@@ -18,13 +18,12 @@ Requirements: Node.js 20.9 or newer (built and tested on Node 24).
 npm install
 cp .env.example .env        # then set AUTH_SECRET: npx auth secret
 npm run db:migrate          # creates the SQLite database (dev.db)
-npm run db:seed             # optional: fictional demo data covering every badge
 npm run dev                 # http://localhost:3000
 ```
 
-**Signing in during development.** With no mail server configured, the sign-in link is shown on the "Check your email" page (and written to `.dev-mail/`) instead of being sent. Any address works; a new address makes a new account. To look around as a demo person, ask for a link for `mara_k@seed.prosophic.example`, or `desk_mod@seed.prosophic.example` for the moderator.
+**Signing in during development.** With no mail server configured, the sign-in link is shown on the "Check your email" page (and written to `.dev-mail/`) instead of being sent. Any address works; a new address makes a new account. To make an account a moderator, set its `role` to `MODERATOR` in the database.
 
-The demo data is invented: the towns, people, outlets and events do not exist, and every web address in it ends in `.example`. Its analyses are examples written by hand, and the page labels them as demo data instead of claiming an AI wrote them.
+**Real information only.** The site shows what real people posted and what real newsrooms published, and nothing else: no sample posts, no placeholder pictures. It starts empty. There is made-up data for developers and tests (`npm run db:seed`, taken out again with `npm run db:unseed`): invented towns, people and outlets, every address ending in `.example`. It refuses to load in production and must never be loaded into a database people visit.
 
 ## Commands
 
@@ -36,7 +35,7 @@ The demo data is invented: the towns, people, outlets and events do not exist, a
 | `npm test` | Unit and integration tests (Vitest). Each file builds its own temporary database; nothing outside the machine is called. |
 | `npm run e2e` | Browser tests (Playwright, using the Edge already installed, headless and muted) against the app on port 3100 with its own throwaway database and build folder, so they can run while `npm run dev` is running. |
 | `npm run db:migrate` | Apply schema changes in development. |
-| `npm run db:seed` | Add the demo data (does nothing if it is already there). |
+| `npm run db:seed`, `npm run db:unseed` | For developers and tests only: add made-up data, and take it out again. Never on a site people visit. |
 | `npm run worker` | The background worker as its own process (see "Background work"). |
 | `npm run account:delete -- <username or email>` | For whoever runs the site: delete an account that was asked for by email. Shows what would go; add `--yes` to do it. |
 
@@ -142,6 +141,21 @@ A news report's score and a claim's badge are different things on purpose. A fre
 - **Location is a place name by default.** An exact position is stored only when the reporter chooses to share it for that post.
 - **Pseudonyms are allowed.** The email address signs a person in and is never shown.
 
+## Private messages
+
+Code in `src/lib/messages.ts`; pages under `/messages`.
+
+- A conversation is between two people, and only they can read it. Messages are not public, not ranked, not fact-checked, and never sent to the AI provider. Moderators have no page that opens them.
+- A message can carry something shared: a news article (from the News page's "send it to someone": its address, headline and outlet, as plain text) or a post ("Send to someone" on a post).
+- Each person chooses who may start a conversation with them: anyone, only people they follow, or nobody. Someone they have written to can always answer. Either person can block the other, which stops messages both ways without telling the other who did it.
+- A sender can delete their own message. Deleting an account deletes the messages it sent.
+- Brakes: 120 messages an hour, 30 new conversations a day, 2,000 characters a message.
+- The bar shows how many messages are waiting. An open conversation asks the server for new messages every few seconds.
+
+## The sign-in page
+
+Laid out the way people know from other sites: on a wide screen the logo, a line about what the site is and what is on it today on the left, and the form on the right, with "Create new account" under it; on a phone the form comes first. There is no bar above it, and the policy links are at the bottom. What appears beside the form is real: current headlines the News page holds and photos members posted. With neither, nothing is shown there.
+
 ## Terms, privacy and cookies
 
 - **The pages.** `/terms`, `/privacy` and `/cookies`, linked from the bottom of every page. They are written to describe what the software does, statement by statement, and several of their numbers are read from the code (how long a session lasts, how long a sign-in link works, when an unposted upload is deleted, the four removal reasons).
@@ -181,7 +195,7 @@ prisma/schema.prisma        the data model
 prisma/seed.ts              fictional demo data
 src/app/                    pages: / (feeds), /news, /post/[id], /new, /debate, /local, /local/[place],
                             /u/[username], /how-it-works, /rules, /flags, /moderation, sign-in,
-                            /terms, /privacy, /cookies
+                            /terms, /privacy, /cookies, /messages, /messages/[id], /messages/new
 src/app/actions.ts          everything a signed-in person can do, as server functions
 src/components/             the composer, the claim panel and Breakdown, badges, cards
 src/lib/independence.ts     which sources count as one
@@ -192,6 +206,7 @@ src/lib/news/               the News page: sources, outlet lean, story matching,
 src/lib/media/              upload processing
 src/lib/posts/              creating posts; the feed and post queries
 src/lib/moderation.ts       flags and removals
+src/lib/messages.ts         private messages: who may write to whom, sharing, blocking
 src/lib/site.ts             who runs the site, and the facts the policy pages quote
 src/lib/account.ts          deleting an account; src/lib/housekeeping.ts: what is deleted on a schedule
 tests/                      unit and integration tests
@@ -207,6 +222,8 @@ e2e/                        browser tests
 - Uploads are processed in memory during the request. Large videos need a machine with memory to match.
 - Not yet exercised against the real thing: the S3 storage driver, Google sign-in, sending mail, the Anthropic provider (Groq has been run end to end), and Postgres.
 - Place pages are lists. There is no map.
+- Private messages are text, a shared news article or a shared post. Photos cannot be sent in a message, there are no group conversations, and messages are not end-to-end encrypted.
+- New messages arrive by the page asking again every few seconds, not instantly.
 - The Terms, Privacy Policy and Cookie Policy have not been reviewed by a lawyer, and two facts in them are still to be set (`GOVERNING_STATE`, `DATA_LOCATION` in `src/lib/site.ts`).
 - There is no way yet to download a copy of your own data from the site; the Privacy Policy says to ask by email.
 - When the Terms change, people are not asked to agree again: the new date is shown on the page, and each account keeps the version it agreed to.

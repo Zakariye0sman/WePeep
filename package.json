@@ -13,6 +13,7 @@
     "worker": "tsx src/worker.ts",
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
+    "db:unseed": "tsx prisma/seed.ts --remove",
     "account:delete": "tsx scripts/delete-account.ts",
     "postinstall": "prisma generate"
   },

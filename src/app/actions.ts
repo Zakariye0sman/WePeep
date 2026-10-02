@@ -10,6 +10,7 @@ import { signOut } from "@/auth";
 import { deleteAccount } from "@/lib/account";
 import { attachEvidence } from "@/lib/claims/attach";
 import { db } from "@/lib/db";
+import { MessageError, deleteMessage, sendMessage, setBlocked, setMessagesFrom } from "@/lib/messages";
 import { FlagError, raiseFlag, resolveFlag } from "@/lib/moderation";
 import { createPost, PostError } from "@/lib/posts/create";
 import { getViewer, safeReturnPath, type Viewer } from "@/lib/session";
@@ -155,4 +156,68 @@ export async function deleteAccountAction(_previous: ActionResult, form: FormDat
     return { error: "Your account could not be deleted just now. You have been signed out; sign in and try again, or email us and we will do it for you." };
   }
   redirect("/?account=deleted");
+}
+
+// ---------------------------------------------------------------- private messages
+
+/** What is being shared with a message, if anything, from the form's hidden fields. */
+function shareFrom(form: FormData) {
+  const postId = text(form, "sharePostId");
+  if (postId) return { kind: "post" as const, postId };
+  const url = text(form, "shareUrl");
+  if (url) return { kind: "article" as const, url, title: text(form, "shareTitle") || url, source: text(form, "shareSource") || undefined };
+  return undefined;
+}
+
+/**
+ * Sends a private message: in a conversation the person is in, or to a username (which starts the conversation, or
+ * finds the one the two already have). The browser then shows the conversation.
+ */
+export async function sendMessageAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn(text(form, "returnTo") || "/messages");
+  const conversationId = text(form, "conversationId");
+  let sent: { conversationId: string };
+  try {
+    let toUserId: string | undefined;
+    if (!conversationId) {
+      const username = text(form, "to").replace(/^@/, "").toLowerCase();
+      if (!username) return { error: "Say who the message is for.", field: "to" };
+      const person = await db.user.findUnique({ where: { username }, select: { id: true } });
+      if (!person) return { error: `There is no one called @${username} on Prosophic.`, field: "to" };
+      toUserId = person.id;
+    }
+    sent = await sendMessage(viewer.id, { conversationId: conversationId || undefined, toUserId, body: text(form, "body"), share: shareFrom(form) });
+  } catch (error) {
+    if (error instanceof MessageError) return { error: error.message };
+    console.error("sending a message failed", error);
+    return { error: "That message could not be sent. Please try again." };
+  }
+  if (!conversationId) redirect(`/messages/${sent.conversationId}`);
+  refresh();
+  return {};
+}
+
+export async function deleteMessageAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn("/messages");
+  await deleteMessage(viewer.id, text(form, "messageId"));
+  refresh();
+}
+
+/** Blocks or unblocks the other person in a conversation. */
+export async function blockAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn("/messages");
+  await setBlocked(viewer.id, text(form, "userId"), text(form, "block") === "yes");
+  refresh();
+}
+
+export async function messagesFromAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/messages");
+  try {
+    await setMessagesFrom(viewer.id, text(form, "messagesFrom"));
+  } catch (error) {
+    if (error instanceof MessageError) return { error: error.message };
+    throw error;
+  }
+  refresh();
+  return { ok: "Saved." };
 }

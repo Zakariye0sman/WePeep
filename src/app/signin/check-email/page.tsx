@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { Logo } from "@/components/site-header";
 import { devMailAllowed, latestDevMail } from "@/lib/dev-mail";
 
 export const metadata: Metadata = { title: "Check your email" };
@@ -12,6 +13,7 @@ export default async function CheckEmailPage({ searchParams }: PageProps<"/signi
   const devMail = email && devMailAllowed() ? await latestDevMail(email) : null;
   return (
     <section className="max-w-md" aria-labelledby="check-title">
+      <Link href="/" aria-label="Prosophic, home" className="mb-6 inline-block"><Logo className="h-12 w-12" /></Link>
       <h1 id="check-title" className="headline text-3xl">Check your email</h1>
       <p className="mt-2 text-ink-soft">
         A sign-in link is on its way{email ? <> to <strong className="text-ink">{email}</strong></> : null}. It works once, for 15 minutes. Check your junk folder if it does not arrive.

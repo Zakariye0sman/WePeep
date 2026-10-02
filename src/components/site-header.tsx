@@ -27,7 +27,7 @@ const PLACES = [
   { href: "/how-it-works", label: "How it works" },
 ];
 
-export function SiteHeader({ viewer }: { viewer: Viewer | null }) {
+export function SiteHeader({ viewer, unread = 0 }: { viewer: Viewer | null; unread?: number }) {
   return (
     <header className="sticky top-0 z-40 border-b border-rule bg-paper/95 backdrop-blur">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-raised focus:px-3 focus:py-2">
@@ -49,6 +49,12 @@ export function SiteHeader({ viewer }: { viewer: Viewer | null }) {
         <ThemeToggle />
         {viewer ? (
           <>
+            <Link href="/messages" className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-surface hover:text-ink" aria-label={unread ? `Messages, ${unread} new` : "Messages"} title="Messages">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
+              </svg>
+              {unread ? <span className="absolute right-0 top-0 min-w-5 rounded-full bg-brand px-1 text-center text-xs font-bold leading-5 text-on-brand">{unread > 99 ? "99+" : unread}</span> : null}
+            </Link>
             <Link href="/new" className="button button-primary whitespace-nowrap">
               <span aria-hidden="true">+</span> Report
             </Link>
@@ -60,6 +66,9 @@ export function SiteHeader({ viewer }: { viewer: Viewer | null }) {
                 <p className="px-3 py-2 text-sm text-ink-soft">@{viewer.username}</p>
                 <Link href={`/u/${viewer.username}`} className="block rounded-md px-3 py-2 hover:bg-surface">
                   Your profile
+                </Link>
+                <Link href="/messages" className="block rounded-md px-3 py-2 hover:bg-surface">
+                  Messages
                 </Link>
                 {viewer.role === "MODERATOR" || viewer.role === "ADMIN" ? (
                   <Link href="/moderation" className="block rounded-md px-3 py-2 hover:bg-surface">

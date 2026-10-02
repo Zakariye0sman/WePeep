@@ -1,10 +1,21 @@
 // Sign in: an emailed link, or Google when it is set up. No password to choose, remember or leak.
+//
+// The page is laid out the way people know from other sites: on a wide screen, the brand and what the site is on the
+// left, the form on the right, the policies at the bottom. What illustrates the left side is REAL and current -- today's
+// headlines from the newsrooms with their scores, and photos members actually posted -- never a stock picture or an
+// invented example. When there is nothing real to show yet, nothing is shown there.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 
 import { auth, googleIsConfigured, signIn } from "@/auth";
+import { NewsScore } from "@/components/news/news-score";
+import { Logo } from "@/components/site-header";
+import { db } from "@/lib/db";
+import { excerpt, POST_TYPE_LABEL } from "@/lib/format";
+import { newsService } from "@/lib/news";
 import { safeReturnPath } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -19,6 +30,20 @@ const ERRORS: Record<string, string> = {
 /** Where a sign-in lands: the page that asks a new person for a username (it passes straight on for everyone else). */
 const viaWelcome = (back: string) => `/welcome?next=${encodeURIComponent(back)}`;
 
+/** What is really on the site right now, to show beside the form: a few headlines, and photos members posted. */
+async function realContent() {
+  const [news, photos] = await Promise.all([
+    newsService().headlines(3).catch(() => ({ headlines: [], scoring: false })),
+    db.mediaAsset.findMany({
+      where: { kind: "IMAGE", status: "READY", post: { removedAt: null, parentId: null } },
+      orderBy: { createdAt: "desc" },
+      take: 2,
+      select: { id: true, altText: true, post: { select: { id: true, type: true, headline: true, body: true, location: { select: { name: true } } } } },
+    }),
+  ]);
+  return { headlines: news.headlines, photos };
+}
+
 export default async function SignInPage({ searchParams }: PageProps<"/signin">) {
   const query = await searchParams;
   const returnTo = safeReturnPath(query.callbackUrl);
@@ -26,6 +51,11 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
   if (session?.user?.id) redirect(session.user.username ? returnTo : `/welcome?next=${encodeURIComponent(returnTo)}`);
   const errorKey = Array.isArray(query.error) ? query.error[0] : query.error;
   const error = errorKey ? ERRORS[errorKey] ?? "Signing in did not work. Please try again." : null;
+  const creating = (Array.isArray(query.new) ? query.new[0] : query.new) === "1";
+  const { headlines, photos } = await realContent();
+  // So that the headlines here are today's: whatever is due is fetched after this page has been sent, never while it
+  // waits. (Nothing is asked of anyone when what is kept is still fresh.)
+  after(() => newsService().page("top").catch(() => undefined));
 
   async function requestLink(formData: FormData) {
     "use server";
@@ -45,31 +75,96 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
     await signIn("google", { redirectTo: viaWelcome(safeReturnPath(String(formData.get("returnTo") ?? "/"))) });
   }
 
+  const other = `/signin?${creating ? "" : "new=1&"}callbackUrl=${encodeURIComponent(returnTo)}`;
+
   return (
-    <section className="max-w-md" aria-labelledby="signin-title">
-      <h1 id="signin-title" className="headline text-3xl">Sign in</h1>
-      <p className="mt-2 text-ink-soft">
-        Enter your email and we will send you a link. New here? The same link creates your account. You choose a username next, and it can be a pseudonym.
-      </p>
-      {error ? <p role="alert" className="error mt-4">{error}</p> : null}
-      <form action={requestLink} className="mt-6 space-y-4">
-        <input type="hidden" name="returnTo" value={returnTo} />
-        <div>
-          <label htmlFor="email" className="label">Email</label>
-          <input id="email" name="email" type="email" autoComplete="email" required maxLength={254} className="field" />
-          <p className="hint mt-1">Used only to sign you in. It is never shown to anyone.</p>
+    <div className="grid gap-10 lg:min-h-[calc(100dvh-14rem)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-0">
+      {/* ---- the form (first on a phone, on the right on a wide screen) */}
+      <section aria-labelledby="signin-title" className="flex items-center lg:order-2 lg:border-l lg:border-rule lg:pl-14">
+        <div className="w-full max-w-md">
+          <Link href="/" aria-label="Prosophic, home" className="mb-6 inline-block lg:hidden">
+            <Logo className="h-12 w-12" />
+          </Link>
+          <h1 id="signin-title" className="text-xl font-bold">{creating ? "Create your Prosophic account" : "Sign in to Prosophic"}</h1>
+          {error ? <p role="alert" className="error mt-4">{error}</p> : null}
+          <form action={requestLink} className="mt-4 space-y-3">
+            <input type="hidden" name="returnTo" value={returnTo} />
+            <div>
+              <label htmlFor="email" className="sr-only">Email</label>
+              <input id="email" name="email" type="email" autoComplete="email" required maxLength={254} placeholder="Email address" className="field min-h-14 rounded-2xl px-4 text-lg" />
+            </div>
+            <button type="submit" className="button button-primary min-h-12 w-full rounded-full text-lg">
+              {creating ? "Email me a link to get started" : "Email me a sign-in link"}
+            </button>
+          </form>
+          <p className="hint mt-3 text-center">
+            {creating
+              ? "No password to choose. Open the link we email you, pick a username (a pseudonym is fine), and you are in."
+              : "No password to remember. We email you a link that signs you in."}
+          </p>
+          {googleIsConfigured ? (
+            <form action={withGoogle} className="mt-3">
+              <input type="hidden" name="returnTo" value={returnTo} />
+              <button type="submit" className="button min-h-12 w-full rounded-full">Continue with Google</button>
+            </form>
+          ) : null}
+
+          <div className="mt-8">
+            <Link href={other} className="button min-h-12 w-full rounded-full border-brand text-brand-ink">
+              {creating ? "I already have an account" : "Create new account"}
+            </Link>
+          </div>
+          <p className="hint mt-6">
+            By signing in you agree to the <Link href="/terms" className="link">Terms of Service</Link> and the <Link href="/privacy" className="link">Privacy Policy</Link>. Signing in sets a cookie that keeps you signed in: see the <Link href="/cookies" className="link">Cookie Policy</Link>. Your email is used only to sign you in and is never shown.
+          </p>
         </div>
-        <button type="submit" className="button button-primary w-full">Email me a sign-in link</button>
-      </form>
-      <p className="hint mt-4">
-        By signing in you agree to the <Link href="/terms" className="link">Terms of Service</Link> and the <Link href="/privacy" className="link">Privacy Policy</Link>. Signing in sets a cookie that keeps you signed in: see the <Link href="/cookies" className="link">Cookie Policy</Link>.
-      </p>
-      {googleIsConfigured ? (
-        <form action={withGoogle} className="mt-4">
-          <input type="hidden" name="returnTo" value={returnTo} />
-          <button type="submit" className="button w-full">Continue with Google</button>
-        </form>
-      ) : null}
-    </section>
+      </section>
+
+      {/* ---- the brand, and what is really on the site today */}
+      <section aria-label="About Prosophic" className="flex flex-col justify-between gap-8 lg:order-1 lg:pr-14">
+        <Link href="/" aria-label="Prosophic, home" className="hidden lg:inline-block">
+          <Logo className="h-14 w-14" />
+        </Link>
+
+        {headlines.length || photos.length ? (
+          <div className="grid gap-3 sm:grid-cols-2" aria-label="On Prosophic today">
+            {photos.map((photo) => (
+              <Link key={photo.id} href={`/post/${photo.post!.id}`} className="card block overflow-hidden hover:border-rule-strong">
+                {/* eslint-disable-next-line @next/next/no-img-element -- a photo a member posted, served by this site */}
+                <img src={`/media/${photo.id}`} alt={photo.altText ?? ""} loading="lazy" className="h-36 w-full object-cover" />
+                <span className="block p-3">
+                  <span className="kicker block">{POST_TYPE_LABEL[photo.post!.type]}{photo.post!.location ? ` · ${photo.post!.location.name}` : ""}</span>
+                  <span className="headline mt-1 block text-base">{photo.post!.headline || excerpt(photo.post!.body, 80)}</span>
+                </span>
+              </Link>
+            ))}
+            {headlines.map((headline) => (
+              <Link key={headline.id} href={`/news?read=${headline.id}`} className="card block p-3 hover:border-rule-strong">
+                <span className="kicker block">
+                  News · {headline.source}
+                  {headline.leanLabel ? ` · ${headline.leanLabel}` : ""}
+                </span>
+                <span className="headline mt-1 block text-base">{headline.title}</span>
+                <span className="mt-2 block"><NewsScore reliability={headline.reliability} /></span>
+              </Link>
+            ))}
+          </div>
+        ) : null}
+
+        <div>
+          <p className="headline text-5xl leading-[1.05] sm:text-6xl">
+            Reach is earned
+            <br />
+            by <span className="text-brand-ink">evidence</span>.
+          </p>
+          <p className="mt-4 max-w-xl text-lg text-ink-soft">
+            Report what you saw. Back your claims with evidence. See exactly why each claim, and each news story, is rated the way it is.
+          </p>
+          <p className="mt-3">
+            <Link href="/" className="link">Look around without signing in</Link>
+          </p>
+        </div>
+      </section>
+    </div>
   );
 }

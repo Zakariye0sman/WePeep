@@ -11,7 +11,7 @@ withTestDatabase();
 process.env.STORAGE_DRIVER = "local";
 process.env.STORAGE_LOCAL_DIR = mkdtempSync(path.join(tmpdir(), "prosophic-seed-storage-"));
 const { db } = await import("@/lib/db");
-const { seedDemoData } = await import("../prisma/seed");
+const { seedDemoData, removeDemoData } = await import("../prisma/seed");
 const { CLAIM_STATUSES, deriveStatus } = await import("@/lib/claims/status");
 const { breakdown: breakdownSchema } = await import("@/lib/factcheck/schema");
 const { feed } = await import("@/lib/posts/queries");
@@ -100,5 +100,48 @@ describe("the demo data", () => {
     expect(best.posts.length).toBeGreaterThan(0);
     expect(best.posts.map((post) => post.id)).not.toContain(liked.id);
     expect((await feed({ tab: "breaking" })).posts.map((post) => post.id)).toContain(liked.id);   // (it is still breaking news)
+  });
+
+  it("can be taken out again, leaving nothing behind and nothing real touched", async () => {
+    // someone real has arrived meanwhile, posted from one of the invented places, and cited an invented post
+    const real = await db.user.create({ data: { email: "real.person@example.test", username: "real_person" }, select: { id: true } });
+    const { createPost } = await import("@/lib/posts/create");
+    const footage = await db.post.findFirstOrThrow({ where: { type: "FOOTAGE" }, select: { id: true } });
+    const body = "The ferry is running again today.";
+    const mine = await createPost(real.id, {
+      type: "REPORT",
+      headline: "Ferry running again",
+      body,
+      place: "Port Merrin",
+      claims: [{ start: 0, end: body.length, evidence: [{ type: "NEWS_ARTICLE", url: "https://a-real-paper.example.org/ferry" }, { type: "FOOTAGE", linkedPostId: footage.id }] }],
+    });
+
+    expect(await removeDemoData(() => {})).toBe(7);
+    expect(await db.user.count({ where: { email: { endsWith: ".prosophic.example" } } })).toBe(0);
+    expect((await db.post.findMany({ select: { id: true } })).map((post) => post.id)).toEqual([mine.id]);
+    expect(await db.mediaAsset.count()).toBe(0);
+    expect(await db.factCheck.count()).toBe(0);
+    expect(await db.flag.count()).toBe(0);
+    expect((await db.location.findMany({ select: { slug: true } })).map((place) => place.slug)).toEqual(["port-merrin"]);   // in use by a real post
+    expect(await db.topic.count()).toBe(0);
+    expect(await db.sourceGroup.count()).toBe(0);
+    expect((await db.source.findMany({ where: { domain: { not: null } }, select: { domain: true } })).map((source) => source.domain)).toEqual(["a-real-paper.example.org"]);
+    // the real person's claim is rated on what is left: their own link
+    const claim = await db.claim.findFirstOrThrow({ where: { postId: mine.id }, include: { evidence: true } });
+    expect([claim.evidence.length, claim.status]).toEqual([1, "SUPPORTED"]);
+    expect(await removeDemoData(() => {})).toBe(0);
+  }, 120_000);
+
+  it("refuses to load into a live site", async () => {
+    const before = process.env.NODE_ENV;
+    try {
+      (process.env as Record<string, string>).NODE_ENV = "production";
+      const lines: string[] = [];
+      expect(await seedDemoData((line) => lines.push(line))).toBe(false);
+      expect(lines.join(" ")).toMatch(/not loaded into a live site/);
+      expect(await db.user.count({ where: { email: { endsWith: ".prosophic.example" } } })).toBe(0);
+    } finally {
+      (process.env as Record<string, string | undefined>).NODE_ENV = before;
+    }
   });
 });

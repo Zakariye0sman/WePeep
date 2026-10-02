@@ -2,8 +2,10 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 
 import { CookieNotice } from "@/components/cookie-notice";
+import { ExceptOn } from "@/components/except-on";
 import { SiteHeader } from "@/components/site-header";
 import { THEME_BOOT } from "@/components/theme-toggle";
+import { unreadCount } from "@/lib/messages";
 import { getViewer } from "@/lib/session";
 import { CONTACT_EMAIL } from "@/lib/site";
 
@@ -23,13 +25,17 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const viewer = await getViewer();
+  const unread = viewer ? await unreadCount(viewer.id) : 0;
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
       </head>
       <body className="bg-paper text-ink antialiased">
-        <SiteHeader viewer={viewer} />
+        {/* (the sign-in pages have the logo and the form, and no bar above them) */}
+        <ExceptOn prefixes={["/signin", "/welcome"]}>
+          <SiteHeader viewer={viewer} unread={unread} />
+        </ExceptOn>
         <main id="main" className="mx-auto max-w-6xl px-4 pb-24 pt-5">
           {children}
         </main>

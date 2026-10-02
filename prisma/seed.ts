@@ -1,4 +1,7 @@
-// Demo data: `npm run db:seed`.
+// Made-up data FOR DEVELOPERS AND TESTS ONLY: `npm run db:seed`, and `npm run db:unseed` to take it out again.
+//
+// The site itself shows real information and real pictures only. This data must never be loaded into a database that
+// people visit: it refuses to load in production, and it is not part of setting the site up.
 //
 // EVERYTHING HERE IS INVENTED. The towns (Ashby Vale, Holloway, Port Merrin), the people, the outlets and the events do
 // not exist; every web address ends in ".example", which can never be a real site. Nothing describes a real person,
@@ -18,6 +21,9 @@ import { pathToFileURL } from "node:url";
 import sharp from "sharp";
 
 const SEED_DOMAIN = "seed.prosophic.example";
+const SEED_PLACES = ["ashby-vale", "marlow-road", "holloway", "port-merrin"];
+const SEED_TOPICS = ["public-transport", "local-news"];
+const SEED_GROUPS = ["Northfield Media", "Coastal Wire ferry report"];
 
 type Answer = {
   rating: string;
@@ -83,6 +89,10 @@ async function picture(label: string): Promise<Buffer> {
 
 /** Adds the demo data to the database in DATABASE_URL. Returns false (and changes nothing) if it is already there. */
 export async function seedDemoData(log: (line: string) => void = console.log): Promise<boolean> {
+  if (process.env.NODE_ENV === "production") {
+    log("This is made-up data for developers. It is not loaded into a live site.");
+    return false;
+  }
   const { db } = await import("@/lib/db");
   const { createPost } = await import("@/lib/posts/create");
   const { attachEvidence } = await import("@/lib/claims/attach");
@@ -535,10 +545,35 @@ export async function seedDemoData(log: (line: string) => void = console.log): P
   return true;
 }
 
-// `npm run db:seed` runs this file directly; a test imports it and calls seedDemoData() on its own database.
+/**
+ * Takes the made-up data out again: the invented people and everything they made, and the invented places, topics and
+ * outlets, where nothing real has come to depend on them. Returns how many invented accounts were removed.
+ */
+export async function removeDemoData(log: (line: string) => void = console.log): Promise<number> {
+  const { db } = await import("@/lib/db");
+  const { deleteAccount } = await import("@/lib/account");
+  const people = await db.user.findMany({ where: { email: { endsWith: `@${SEED_DOMAIN}` } }, select: { id: true } });
+  for (const person of people) await deleteAccount(person.id);
+
+  // (an invented place or topic that a real person has since used is left alone)
+  const unused = { posts: { none: {} }, followers: { none: {} } };
+  const places = await db.location.deleteMany({ where: { slug: { in: SEED_PLACES }, residents: { none: {} }, children: { none: {} }, ...unused } });
+  const parents = await db.location.deleteMany({ where: { slug: { in: SEED_PLACES }, residents: { none: {} }, children: { none: {} }, ...unused } });
+  const topics = await db.topic.deleteMany({ where: { slug: { in: SEED_TOPICS }, ...unused } });
+  const outlets = await db.source.deleteMany({ where: { domain: { endsWith: ".example" }, evidence: { none: {} }, counterEvidence: { none: {} }, links: { none: {} } } });
+  const groups = await db.sourceGroup.deleteMany({ where: { name: { in: SEED_GROUPS }, sources: { none: {} } } });
+  log(`Made-up data removed: ${people.length} invented accounts and what they posted, ${places.count + parents.count} places, ${topics.count} topics, ${outlets.count} outlets, ${groups.count} outlet groups.`);
+  return people.length;
+}
+
+// `npm run db:seed` and `npm run db:unseed` run this file directly; a test imports it and calls the functions on its
+// own database.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   import("dotenv/config")
-    .then(() => seedDemoData())
+    .then(async () => {
+      if (process.argv.includes("--remove")) await removeDemoData();
+      else await seedDemoData();
+    })
     .catch((error) => {
       console.error(error);
       process.exitCode = 1;

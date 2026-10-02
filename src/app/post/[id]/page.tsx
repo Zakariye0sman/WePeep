@@ -199,6 +199,7 @@ export default async function PostPage({ params }: PageProps<"/post/[id]">) {
                 </button>
               </form>
               <Link href={`/new?replyTo=${post.id}`} className="button button-small">Reply</Link>
+              <Link href={`/messages/new?post=${post.id}`} className="button button-small">Send to someone</Link>
               <details className="relative">
                 <summary className="button button-small button-quiet list-none">Report this post</summary>
                 <div className="mt-2 w-full max-w-md rounded-lg border border-rule bg-raised p-3 sm:absolute sm:left-0 sm:z-10 sm:w-96 sm:shadow-lg">

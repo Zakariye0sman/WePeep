@@ -42,6 +42,8 @@ model User {
   /// Which version of the Terms of Service and Privacy Policy the person agreed to (its date), and when.
   termsVersion    String?
   termsAcceptedAt DateTime?
+  /// Who may start a conversation with this person.
+  messagesFrom    MessagesFrom @default(EVERYONE)
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
@@ -59,6 +61,18 @@ model User {
   followers       Follow[]          @relation("FollowedUser")
   /// This person as a source of evidence (their own footage, a document they uploaded).
   reporterSource  Source?
+  conversations   ConversationMember[]
+  messagesSent    Message[]
+  blocking        Block[]           @relation("Blocker")
+  blockedBy       Block[]           @relation("Blocked")
+}
+
+/// Who may START a conversation with someone. (Once two people are talking, either can write.)
+enum MessagesFrom {
+  EVERYONE
+  /// Only people this person follows.
+  FOLLOWING
+  NOBODY
 }
 
 // ---- Auth.js (email magic link + OAuth): its adapter's own tables, unchanged.
@@ -209,6 +223,7 @@ model Post {
   links              PostLink[]
   votes              Vote[]
   flags              Flag[]
+  sharedInMessages   Message[]
   citedAsEvidence    Evidence[]        @relation("EvidencePost")
   citedAsCounterEvid CounterEvidence[] @relation("CounterEvidencePost")
 
@@ -618,4 +633,67 @@ model NewsState {
   key       String   @id
   value     Json
   updatedAt DateTime @updatedAt
+}
+
+// ============================================================ private messages
+
+/// A private conversation between two people. `pairKey` is their two ids in a fixed order, so a pair has one
+/// conversation however it was started. Only its two members can read it.
+model Conversation {
+  id            String   @id @default(cuid())
+  pairKey       String   @unique
+  createdAt     DateTime @default(now())
+  lastMessageAt DateTime @default(now())
+
+  members  ConversationMember[]
+  messages Message[]
+
+  @@index([lastMessageAt])
+}
+
+model ConversationMember {
+  conversationId String
+  userId         String
+  /// Everything up to this moment has been seen by this person.
+  lastReadAt     DateTime?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId])
+}
+
+/// One message. It may carry something shared: a news article (its address, headline and outlet, as plain text) or a
+/// post on Prosophic. A message goes when its sender deletes it, or deletes their account.
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  senderId       String
+  body           String
+  sharedUrl      String?
+  sharedTitle    String?
+  sharedSource   String?
+  sharedPostId   String?
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  sharedPost   Post?        @relation(fields: [sharedPostId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, createdAt])
+  @@index([senderId, createdAt])
+}
+
+/// One person has blocked another: neither can message the other.
+model Block {
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  blocker User @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
 }

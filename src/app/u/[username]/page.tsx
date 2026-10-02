@@ -58,7 +58,12 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             </p>
           ) : null}
         </div>
-        {own ? null : <FollowButton kind="user" id={person.id} following={Boolean(follow)} returnTo={here} what={`@${person.username}`} />}
+        {own ? null : (
+          <div className="flex flex-wrap gap-2">
+            <FollowButton kind="user" id={person.id} following={Boolean(follow)} returnTo={here} what={`@${person.username}`} />
+            <Link href={`/messages/new?to=${person.username}`} className="button button-small">Message</Link>
+          </div>
+        )}
       </div>
       {person.bio ? <p className="mt-3 whitespace-pre-wrap">{person.bio}</p> : null}
 
@@ -108,7 +113,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
           <div className="mt-3 rounded-lg border border-rule-strong p-4">
             <p className="font-semibold">This cannot be undone.</p>
             <p className="mt-1 text-sm">
-              Deleting your account permanently removes your posts and replies and the discussion under them, your claims and their analyses, evidence you attached to anyone&apos;s claims, your uploaded files, and your likes, follows and flags. Your username becomes free for someone else to take. <Link href="/privacy#rights" className="link">Privacy Policy</Link>
+              Deleting your account permanently removes your posts and replies and the discussion under them, your claims and their analyses, evidence you attached to anyone&apos;s claims, your uploaded files, the private messages you sent, and your likes, follows and flags. Your username becomes free for someone else to take. <Link href="/privacy#rights" className="link">Privacy Policy</Link>
             </p>
             <ActionForm action={deleteAccountAction} submitLabel="Delete my account for good" className="mt-3" submitClassName="button" resetOnSuccess={false}>
               <label htmlFor="confirm-delete" className="label">Type your username, {person.username}, to confirm</label>

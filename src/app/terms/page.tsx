@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Terms of Service", description: "The
 
 const GLANCE = [
   "Open to anyone, with their own email address. A pseudonym is fine.",
-  "What you post is public, and it stays yours.",
+  "What you post is public, and it stays yours. Private messages stay between the two of you.",
   "Posts are removed for four reasons only, never for the view they take.",
   "Reach is earned by evidence. Nobody is promised an audience.",
   "Badges and AI analyses inform. They can be wrong, and you can challenge them.",
@@ -51,7 +51,7 @@ const sections: PolicySection[] = [
         <p>
           What you post stays yours. So that Prosophic can work, you give us permission to store it, to show it publicly, and to process it to provide the service. That includes sending the text of your claims, your post and the evidence attached to it to our AI provider so that the fact-check can be written. This permission ends when you delete the content or your account, except for records we keep as the <Link href="/privacy" className="link">Privacy Policy</Link> describes.
         </p>
-        <p><strong>Everything you post is public.</strong> Anyone can read it without an account, and another member can cite your post as evidence for a claim of their own.</p>
+        <p><strong>Everything you post is public.</strong> Anyone can read it without an account, and another member can cite your post as evidence for a claim of their own. Private messages are the exception: only you and the person you write to can read them.</p>
         <p>You are responsible for what you post. Only post things you have the right to share, including the photos, video and documents you upload. Think about the safety of the people in your footage as well as your own: you can blur faces in a photo before it is uploaded.</p>
       </>
     ),
@@ -139,6 +139,16 @@ const sections: PolicySection[] = [
           Anyone signed in can report a post, naming which of the four rules it breaks. A moderator decides, and writes down why. A removed post leaves a notice saying that it was removed and under which rule. Decisions are listed on the <Link href="/flags" className="link">public record</Link>.
         </p>
         <p>We may close an account that is used to break these terms repeatedly or seriously.</p>
+      </>
+    ),
+  },
+  {
+    id: "messages",
+    title: "Private messages",
+    body: (
+      <>
+        <p>You can write privately to another member and share a news article or a post with them. The same four rules apply to messages as to posts, and so does the law: do not use messages to threaten, to harass, or to send advertising nobody asked for.</p>
+        <p>You choose who may start a conversation with you, and you can block anyone. Moderators cannot open a private conversation, so if someone is abusing messages, block them, and tell us at the contact address below if it is serious.</p>
       </>
     ),
   },

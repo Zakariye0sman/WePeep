@@ -16,6 +16,7 @@ const GLANCE = [
   "What you post is public. Location is a town or neighbourhood unless you choose to share more.",
   "Location, time and device details are removed from every file you upload.",
   "Claims and their evidence go to our AI provider for the fact-check, without your email.",
+  "Private messages are read only by the two people in the conversation, and are never sent to the AI.",
   "Delete your account at any time from your profile, and what you posted goes with it.",
 ];
 
@@ -49,6 +50,12 @@ const sections: PolicySection[] = [
           <li>The place a post is tagged to, the time you posted it, and the time you say it happened.</li>
           <li>An exact position, <strong>only</strong> if you choose to share one for that post. By default a post carries the name of a town or neighbourhood and nothing more precise.</li>
           <li>Your likes, the evidence you marked as helpful, who and what you follow, and the flags you raise.</li>
+        </Points>
+        <h3 className="pt-2 font-semibold">Private messages</h3>
+        <Points>
+          <li>The messages you send, with anything you share in them (a news article&apos;s address and headline, or a post), who you are talking to, and when each of you last read the conversation.</li>
+          <li>Your choice of who may start a conversation with you, and who you have blocked.</li>
+          <li>Messages are stored on our servers so that both of you can read them. They are not end-to-end encrypted.</li>
         </Points>
         <h3 className="pt-2 font-semibold">Files you upload</h3>
         <Points>
@@ -101,7 +108,8 @@ const sections: PolicySection[] = [
         <li><strong>Public, to anyone, without an account:</strong> your username, display name and bio; your place; your posts and replies; your claims, their badges and analyses; evidence you attached, with your username beside it; the count of your followers; and your evidence record.</li>
         <li><strong>Public, with your username:</strong> a flag you raise saying a fact-check is wrong, with your reason and the moderator&apos;s decision.</li>
         <li><strong>Shown as a number only:</strong> likes, and “this evidence helped” marks. Who gave them is not shown.</li>
-        <li><strong>Not shown to other members:</strong> your email address, who and what you follow, and that it was you who reported a post. Moderators see who reported a post while the report is open.</li>
+        <li><strong>Private messages</strong> are shown only to the two people in the conversation. They are not public, they are not ranked or fact-checked, they are never sent to the AI provider, and moderators have no way to open them.</li>
+        <li><strong>Not shown to other members:</strong> your email address, who and what you follow, who you have blocked, and that it was you who reported a post. Moderators see who reported a post while the report is open.</li>
         <li><strong>The person who runs Prosophic</strong> has access to the database and so to everything stored in it, including email addresses.</li>
       </Points>
     ),
@@ -136,6 +144,7 @@ const sections: PolicySection[] = [
         <li>A file you uploaded but did not post: {UNPOSTED_UPLOAD_HOURS} hours.</li>
         <li>Analyses of a claim, including earlier versions: kept with the claim, and deleted with it.</li>
         <li>A post removed by a moderator is no longer shown, but its text is kept with the record of the decision until its author&apos;s account is deleted.</li>
+        <li>A private message: until you delete it, or delete your account, which deletes every message you sent. The other person&apos;s messages are theirs and stay until they delete them.</li>
         <li>Flags and moderation decisions are part of the public record. When an account is deleted, its posts and the flags it raised are deleted with it.</li>
         <li>Our hosting provider may keep short-lived backups for recovery from failures; deleted data leaves them as they are replaced.</li>
       </Points>
@@ -149,9 +158,10 @@ const sections: PolicySection[] = [
         <Points>
           <li><strong>See and correct</strong> your display name and bio on your profile at any time.</li>
           <li>
-            <strong>Delete your account</strong> from your profile (“Delete your account”). This permanently removes your account and what you made: your posts and replies and the discussion under them, your claims and their analyses, evidence you attached anywhere, your uploaded files, your likes, follows and flags. It cannot be undone. You can also ask us by email and we will do it for you.
+            <strong>Delete your account</strong> from your profile (“Delete your account”). This permanently removes your account and what you made: your posts and replies and the discussion under them, your claims and their analyses, evidence you attached anywhere, your uploaded files, the private messages you sent, your likes, follows and flags. It cannot be undone. You can also ask us by email and we will do it for you.
           </li>
           <li><strong>Get a copy of your data</strong>, or ask us to restrict or stop a use of it, by emailing <ContactLink />. We answer within 30 days.</li>
+          <li><strong>Control your messages</strong>: choose who may start a conversation with you, block a person, and delete any message you sent.</li>
           <li><strong>Control what is public</strong>: use a pseudonym, leave your place empty, keep to a town or neighbourhood, and blur faces before you upload.</li>
           <li><strong>Challenge a fact-check</strong> you think is wrong, from the Breakdown itself. A person reviews it.</li>
         </Points>

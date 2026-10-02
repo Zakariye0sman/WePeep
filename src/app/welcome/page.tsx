@@ -5,6 +5,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { auth } from "@/auth";
+import { Logo } from "@/components/site-header";
 import { db } from "@/lib/db";
 import { safeReturnPath } from "@/lib/session";
 import { TERMS_VERSION } from "@/lib/site";
@@ -47,6 +48,7 @@ export default async function WelcomePage({ searchParams }: PageProps<"/welcome"
 
   return (
     <section className="max-w-md" aria-labelledby="welcome-title">
+      <Link href="/" aria-label="Prosophic, home" className="mb-6 inline-block"><Logo className="h-12 w-12" /></Link>
       <h1 id="welcome-title" className="headline text-3xl">Choose a username</h1>
       <p className="mt-2 text-ink-soft">
         This is the name people see on what you post. It does not have to be your real name: reporting under a pseudonym is allowed here.

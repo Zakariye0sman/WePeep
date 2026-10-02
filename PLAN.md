@@ -7,8 +7,9 @@ The brief, the decisions and the reasoning are in the reviewed plan (kept in the
 
 - A new Next.js app that replaces the Python site once it works. Nothing in the old site is deleted until the owner says.
 - Scope is the brief: citizen reports, evidence-weighted debate, the transparent fact-check, plus the old site's News
-  page (the owner asked for it on 2 October 2026). Networks, messages and Ask AI are not being ported.
-- Start empty (no import of old accounts or posts yet).
+  page and private messages (the owner asked for both on 2 October 2026). Networks and Ask AI are not being ported.
+- Start empty (no import of old accounts or posts yet). The site shows real information and real pictures only: no
+  sample posts and no placeholder images anywhere a visitor can see.
 - Keep the logo, the fonts and the cream-and-emerald identity. Cream for everyone by default; dark is a choice made with the button in the bar.
 - Local pages are a list by place first; no outside map service.
 - Face blur: photos first, in the browser before upload (boxes drawn by hand; found automatically where the browser can).
@@ -31,6 +32,9 @@ The brief, the decisions and the reasoning are in the reviewed plan (kept in the
 | 8. Local view | Done, as lists by place. |
 | Seed data, README, /how-it-works, /rules | Done. Also /flags (public record) and /moderation. |
 | Terms of Service, Privacy Policy, Cookie Policy | Done, with a one-time notice about cookies, links at the bottom of every page, agreement recorded at sign-up, account deletion and an hourly tidy-up. Two facts are still to be set before launch (governing state, where the servers are), and a lawyer should read them. |
+| Private messages, and sharing | Done. Two-person conversations, sharing a news article or a post, a choice of who may write to you, blocking, deleting your own messages. |
+| Sign-in page | Done. Two columns like the well-known sites, form on the right, real content on the left, policies at the bottom. |
+| Real information only | The made-up demo data is out of the development database and is now a developer and test tool only (`db:seed` / `db:unseed`). |
 | News page (carried over from the Python site) | Done. Three columns by outlet lean, AI reliability with reasons, search, filters, two windows, headlines on Home, "discuss this story". Run against the live feeds, GNews and Groq. |
 
 Tests: 146 unit and integration tests, 4 browser tests, all passing on 2 October 2026.
