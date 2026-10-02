@@ -1,0 +1,99 @@
+// What a post may be: checked the same way whether it comes from the composer or from anywhere else.
+import { z } from "zod";
+
+import { EVIDENCE_TYPES } from "@/lib/claims/status";
+
+export const POST_TYPES = ["REPORT", "FOOTAGE", "LOCAL_ISSUE", "DEBATE"] as const;
+export type PostType = (typeof POST_TYPES)[number];
+
+export const LIMITS = { headline: 160, body: 20_000, claims: 30, evidencePerClaim: 12, media: 10, links: 10, note: 1000, title: 200 } as const;
+
+const webAddress = z
+  .string()
+  .trim()
+  .max(2000)
+  .refine((value) => {
+    try {
+      const url = new URL(value);
+      return url.protocol === "http:" || url.protocol === "https:";
+    } catch {
+      return false;
+    }
+  }, "Enter a full web address, starting with http:// or https://.");
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .transform((value) => value || undefined);
+
+/** One piece of evidence: exactly one of a link, an uploaded file, or a post on Prosophic. */
+export const evidenceInput = z
+  .object({
+    type: z.enum(EVIDENCE_TYPES),
+    url: webAddress.optional(),
+    mediaId: z.string().min(1).max(64).optional(),
+    linkedPostId: z.string().min(1).max(64).optional(),
+    title: optionalText(LIMITS.title),
+    note: optionalText(LIMITS.note),
+  })
+  .refine((evidence) => [evidence.url, evidence.mediaId, evidence.linkedPostId].filter(Boolean).length === 1, "Evidence is a link, an uploaded file, or a post here: exactly one of them.");
+export type EvidenceInput = z.infer<typeof evidenceInput>;
+
+/** A sentence of the body marked as a claim, by where it sits. */
+export const claimInput = z.object({
+  start: z.number().int().min(0),
+  end: z.number().int().min(1),
+  evidence: z.array(evidenceInput).max(LIMITS.evidencePerClaim).default([]),
+});
+
+/** A reply that challenges one claim of the post it answers, with evidence against it. */
+export const challengeInput = z.object({
+  claimId: z.string().min(1).max(64),
+  explanation: z.string().trim().min(1, "Say what the evidence shows and why that contradicts the claim.").max(LIMITS.note),
+  evidence: z.array(evidenceInput).min(1, "A challenge needs at least one piece of counter-evidence.").max(LIMITS.evidencePerClaim),
+});
+
+export const postInput = z
+  .object({
+    type: z.enum(POST_TYPES),
+    headline: optionalText(LIMITS.headline),
+    body: z.string().trim().min(1, "Write something first.").max(LIMITS.body),
+    /** When it happened, as the reporter says. */
+    eventAt: z.coerce.date().optional(),
+    /** A town, city or neighbourhood: the level a report is tagged to by default. */
+    place: optionalText(80),
+    /** An exact position: stored only when the reporter chose to share it for this post. */
+    precise: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }).optional(),
+    topic: optionalText(80),
+    parentId: z.string().min(1).max(64).optional(),
+    challenge: challengeInput.optional(),
+    mediaIds: z.array(z.string().min(1).max(64)).max(LIMITS.media).default([]),
+    links: z.array(z.object({ url: webAddress, title: optionalText(LIMITS.title) })).max(LIMITS.links).default([]),
+    claims: z.array(claimInput).max(LIMITS.claims).default([]),
+  })
+  .superRefine((post, context) => {
+    const problem = (path: string, message: string) => context.addIssue({ code: "custom", path: [path], message });
+    if (!post.parentId) {
+      if ((post.type === "REPORT" || post.type === "LOCAL_ISSUE") && !post.headline) problem("headline", "Give it a headline.");
+      if (post.type === "LOCAL_ISSUE" && !post.place) problem("place", "Say which town, city or neighbourhood this is about.");
+      if (post.type === "FOOTAGE" && post.mediaIds.length === 0) problem("mediaIds", "Add the photo or video.");
+    } else if (post.type !== "DEBATE") {
+      problem("type", "A reply is part of the discussion.");
+    }
+    if (post.challenge && !post.parentId) problem("challenge", "A challenge is a reply to the post whose claim it challenges.");
+    if (post.eventAt && post.eventAt.getTime() > Date.now() + 5 * 60 * 1000) problem("eventAt", "That time is in the future.");
+    // claims: inside the body, not empty, not overlapping
+    const spans = [...post.claims].sort((a, b) => a.start - b.start);
+    spans.forEach((claim, index) => {
+      if (claim.end <= claim.start || claim.end > post.body.length || !post.body.slice(claim.start, claim.end).trim()) {
+        problem("claims", "A marked claim is not part of the text.");
+      } else if (index > 0 && claim.start < spans[index - 1].end) {
+        problem("claims", "Two marked claims overlap.");
+      }
+    });
+  });
+
+export type PostInput = z.infer<typeof postInput>;

@@ -1,0 +1,137 @@
+// Publishing a post: a report, footage, a local issue, a debate post, or a reply (which may challenge one claim).
+//
+// Everything is written in one transaction, so a post is never half there. Afterwards each claim gets its badge, the
+// post gets its visibility, and a fact-check is queued for every claim whose evidence changed.
+import type { Prisma } from "@/generated/prisma/client";
+import { claimChanged } from "@/lib/claims/changed";
+import { refreshPostScore } from "@/lib/claims/refresh";
+import { db } from "@/lib/db";
+import { postInput, type EvidenceInput } from "@/lib/posts/input";
+import { sourceForReporter, sourceForUrl } from "@/lib/sources";
+import { slugify } from "@/lib/text";
+
+type Tx = Prisma.TransactionClient;
+
+/** A sentence the person can act on (shown next to the form). */
+export class PostError extends Error {
+  constructor(
+    message: string,
+    public readonly field?: string,
+  ) {
+    super(message);
+  }
+}
+
+/** Where a piece of evidence comes from, and that the person may attach it. */
+async function resolveEvidence(tx: Tx, evidence: EvidenceInput, authorId: string) {
+  if (evidence.url) {
+    return { url: evidence.url, mediaId: null, linkedPostId: null, sourceId: await sourceForUrl(tx, evidence.url, evidence.type) };
+  }
+  if (evidence.mediaId) {
+    const media = await tx.mediaAsset.findUnique({ where: { id: evidence.mediaId }, select: { uploaderId: true, status: true } });
+    if (!media || media.uploaderId !== authorId || media.status !== "READY") throw new PostError("An attached file is not available. Upload it again.", "claims");
+    return { url: null, mediaId: evidence.mediaId, linkedPostId: null, sourceId: await sourceForReporter(tx, authorId) };
+  }
+  const linked = await tx.post.findUnique({ where: { id: evidence.linkedPostId! }, select: { authorId: true, removedAt: true } });
+  if (!linked || linked.removedAt) throw new PostError("A post cited as evidence could not be found.", "claims");
+  return { url: null, mediaId: null, linkedPostId: evidence.linkedPostId!, sourceId: await sourceForReporter(tx, linked.authorId) };
+}
+
+/** The place a post is tagged to: found by its name, or made the first time someone reports from there. */
+async function placeFor(tx: Tx, name: string): Promise<string> {
+  const slug = slugify(name);
+  if (!slug) throw new PostError("That place name could not be used.", "place");
+  const place = await tx.location.upsert({ where: { slug }, update: {}, create: { slug, name: name.trim() }, select: { id: true } });
+  return place.id;
+}
+
+async function topicFor(tx: Tx, name: string): Promise<string> {
+  const slug = slugify(name);
+  if (!slug) throw new PostError("That topic could not be used.", "topic");
+  const topic = await tx.topic.upsert({ where: { slug }, update: {}, create: { slug, name: name.trim() }, select: { id: true } });
+  return topic.id;
+}
+
+export async function createPost(authorId: string, raw: unknown): Promise<{ id: string; rootId: string }> {
+  const parsed = postInput.safeParse(raw);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new PostError(issue?.message ?? "That post could not be saved.", issue?.path[0] ? String(issue.path[0]) : undefined);
+  }
+  const input = parsed.data;
+
+  const created = await db.$transaction(async (tx) => {
+    let rootId: string | null = null;
+    let challengedClaimId: string | null = null;
+    if (input.parentId) {
+      const parent = await tx.post.findUnique({ where: { id: input.parentId }, select: { id: true, rootId: true, removedAt: true } });
+      if (!parent || parent.removedAt) throw new PostError("The post you are replying to is no longer there.", "parentId");
+      rootId = parent.rootId ?? parent.id;
+      if (input.challenge) {
+        // a claim of the post being answered, or of the post that started the thread
+        const claim = await tx.claim.findUnique({ where: { id: input.challenge.claimId }, select: { id: true, postId: true } });
+        if (!claim || (claim.postId !== parent.id && claim.postId !== rootId)) throw new PostError("That claim is not part of this discussion.", "challenge");
+        challengedClaimId = claim.id;
+      }
+    }
+
+    if (input.mediaIds.length) {
+      const owned = await tx.mediaAsset.count({ where: { id: { in: input.mediaIds }, uploaderId: authorId, status: "READY", postId: null } });
+      if (owned !== new Set(input.mediaIds).size) throw new PostError("An attached file is not available. Upload it again.", "mediaIds");
+    }
+
+    const post = await tx.post.create({
+      data: {
+        type: input.type,
+        authorId,
+        headline: input.headline ?? null,
+        body: input.body,
+        eventAt: input.eventAt ?? null,
+        locationId: input.place ? await placeFor(tx, input.place) : null,
+        // an exact position is kept only when the reporter gave one for this post
+        preciseLocationOptIn: Boolean(input.precise),
+        preciseLatitude: input.precise?.latitude ?? null,
+        preciseLongitude: input.precise?.longitude ?? null,
+        topicId: input.topic ? await topicFor(tx, input.topic) : null,
+        parentId: input.parentId ?? null,
+        rootId,
+        challengesClaimId: challengedClaimId,
+      },
+      select: { id: true },
+    });
+
+    if (input.mediaIds.length) await tx.mediaAsset.updateMany({ where: { id: { in: input.mediaIds }, uploaderId: authorId }, data: { postId: post.id } });
+    for (const link of input.links) {
+      await tx.postLink.create({ data: { postId: post.id, url: link.url, title: link.title ?? null, sourceId: await sourceForUrl(tx, link.url, "NEWS_ARTICLE") } });
+    }
+
+    const claimIds: string[] = [];
+    const ordered = [...input.claims].sort((a, b) => a.start - b.start);
+    for (const [position, claim] of ordered.entries()) {
+      const row = await tx.claim.create({
+        data: { postId: post.id, position, text: input.body.slice(claim.start, claim.end).trim(), startOffset: claim.start, endOffset: claim.end },
+        select: { id: true },
+      });
+      claimIds.push(row.id);
+      for (const evidence of claim.evidence) {
+        const resolved = await resolveEvidence(tx, evidence, authorId);
+        await tx.evidence.create({ data: { claimId: row.id, type: evidence.type, title: evidence.title ?? null, note: evidence.note ?? null, submittedById: authorId, ...resolved } });
+      }
+    }
+
+    if (input.challenge && challengedClaimId) {
+      for (const evidence of input.challenge.evidence) {
+        const resolved = await resolveEvidence(tx, evidence, authorId);
+        await tx.counterEvidence.create({
+          data: { claimId: challengedClaimId, type: evidence.type, title: evidence.title ?? null, explanation: evidence.note ?? input.challenge.explanation, submittedById: authorId, ...resolved },
+        });
+      }
+    }
+    return { id: post.id, rootId: rootId ?? post.id, claimIds, challengedClaimId };
+  });
+
+  // Badges and visibility, then the analysis in the background.
+  for (const claimId of [...created.claimIds, ...(created.challengedClaimId ? [created.challengedClaimId] : [])]) await claimChanged(claimId);
+  if (created.claimIds.length === 0) await refreshPostScore(created.id);
+  return { id: created.id, rootId: created.rootId };
+}
