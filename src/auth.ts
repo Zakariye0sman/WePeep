@@ -1,0 +1,75 @@
+// Sign-in (Auth.js): a link emailed to the person, or Google when it is configured. There are no passwords.
+//
+// An account is an email address (how someone signs in; never shown) and, chosen right after the first sign-in, a
+// username (the public handle; a pseudonym is fine). Sessions are rows in the database, so signing out really ends one.
+import { PrismaAdapter } from "@auth/prisma-adapter";
+import NextAuth, { type DefaultSession } from "next-auth";
+import type { Provider } from "next-auth/providers";
+import Google from "next-auth/providers/google";
+import Nodemailer from "next-auth/providers/nodemailer";
+import { createTransport } from "nodemailer";
+
+import { db } from "@/lib/db";
+import { mailIsConfigured, writeDevMail } from "@/lib/dev-mail";
+
+declare module "next-auth" {
+  interface Session {
+    user: {
+      id: string;
+      username: string | null;
+      displayName: string | null;
+      role: "USER" | "MODERATOR" | "ADMIN";
+    } & DefaultSession["user"];
+  }
+}
+
+const from = process.env.EMAIL_FROM ?? "Prosophic <no-reply@localhost>";
+const server = {
+  host: process.env.EMAIL_SERVER_HOST ?? "localhost",
+  port: Number(process.env.EMAIL_SERVER_PORT ?? 587),
+  auth: { user: process.env.EMAIL_SERVER_USER ?? "", pass: process.env.EMAIL_SERVER_PASSWORD ?? "" },
+};
+
+export const googleIsConfigured = Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
+
+const providers: Provider[] = [
+  Nodemailer({
+    server,
+    from,
+    maxAge: 15 * 60,   // a sign-in link works for fifteen minutes, once
+    async sendVerificationRequest({ identifier, url }) {
+      if (!mailIsConfigured()) {
+        if (process.env.NODE_ENV === "production") throw new Error("No mail server is configured: the sign-in link cannot be sent.");
+        await writeDevMail({ to: identifier, url, at: new Date().toISOString() });
+        return;
+      }
+      const host = new URL(url).host;
+      await createTransport(server).sendMail({
+        to: identifier,
+        from,
+        subject: `Sign in to Prosophic`,
+        text: `Sign in to Prosophic (${host}):\n\n${url}\n\nThis link works once, for 15 minutes. If you did not ask for it, ignore this email: nothing happens without the link.`,
+      });
+    },
+  }),
+];
+if (googleIsConfigured) providers.push(Google);
+
+export const { handlers, auth, signIn, signOut } = NextAuth({
+  // (the generated client is this project's own; the adapter only needs the tables Auth.js defines)
+  adapter: PrismaAdapter(db as unknown as Parameters<typeof PrismaAdapter>[0]),
+  session: { strategy: "database", maxAge: 30 * 24 * 60 * 60 },
+  trustHost: true,
+  providers,
+  pages: { signIn: "/signin", verifyRequest: "/signin/check-email", error: "/signin" },
+  callbacks: {
+    session({ session, user }) {
+      const row = user as typeof user & { username?: string | null; displayName?: string | null; role?: "USER" | "MODERATOR" | "ADMIN" };
+      session.user.id = user.id;
+      session.user.username = row.username ?? null;
+      session.user.displayName = row.displayName ?? null;
+      session.user.role = row.role ?? "USER";
+      return session;
+    },
+  },
+});

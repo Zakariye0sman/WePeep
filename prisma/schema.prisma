@@ -1,0 +1,585 @@
+// Prosophic -- the data model.
+//
+// Three pillars share these tables rather than each having its own: a citizen's report (pillar 1) is a Post, a debate
+// post (pillar 2) is a Post, footage from one can be cited as Evidence for a Claim in another, and every Claim --
+// wherever it was made -- gets the same badge and the same Breakdown (pillar 3).
+//
+// SQLite in development, Postgres in production. Nothing here is specific to either: no native column types, no
+// arrays. Switching is changing `provider` below and the connection address in prisma.config.ts.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ============================================================ people
+
+enum Role {
+  USER
+  MODERATOR
+  ADMIN
+}
+
+/// Someone with an account. `email` is how they sign in and is never shown; `username` is the public handle and may be
+/// a pseudonym -- nothing requires a real name. (`name` and `image` are what a sign-in provider sends: kept for
+/// Auth.js, not displayed unless the person chooses a display name or picture themselves.)
+model User {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  emailVerified  DateTime?
+  name           String?
+  image          String?
+  username       String?   @unique
+  displayName    String?
+  bio            String?
+  role           Role      @default(USER)
+  homeLocationId String?
+  homeLocation   Location? @relation("HomeLocation", fields: [homeLocationId], references: [id])
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  accounts        Account[]
+  sessions        Session[]
+  posts           Post[]
+  media           MediaAsset[]
+  evidence        Evidence[]
+  counterEvidence CounterEvidence[]
+  votes           Vote[]
+  flagsRaised     Flag[]            @relation("FlagRaisedBy")
+  flagsResolved   Flag[]            @relation("FlagResolvedBy")
+  postsRemoved    Post[]            @relation("RemovedBy")
+  following       Follow[]          @relation("Follower")
+  followers       Follow[]          @relation("FollowedUser")
+  /// This person as a source of evidence (their own footage, a document they uploaded).
+  reporterSource  Source?
+}
+
+// ---- Auth.js (email magic link + OAuth): its adapter's own tables, unchanged.
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+// ============================================================ places and topics
+
+/// A place a post can be tagged to: a city, town or neighbourhood. Its coordinates are the centre of the PLACE (for
+/// the map on /local/[place]) -- never where a reporter stood.
+model Location {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  region    String?
+  country   String?
+  latitude  Float?
+  longitude Float?
+  parentId  String?
+  createdAt DateTime @default(now())
+
+  parent    Location?  @relation("Within", fields: [parentId], references: [id])
+  children  Location[] @relation("Within")
+  posts     Post[]
+  residents User[]     @relation("HomeLocation")
+  followers Follow[]
+
+  @@index([parentId])
+}
+
+/// What a debate is about: /debate is organised by these.
+model Topic {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+
+  posts     Post[]
+  followers Follow[]
+}
+
+// ============================================================ posts
+
+enum PostType {
+  REPORT
+  FOOTAGE
+  LOCAL_ISSUE
+  DEBATE
+}
+
+/// The only reasons a post is ever taken down: the published baseline on /rules. There is no reason here for a
+/// viewpoint, and none can be given.
+enum RemovalReason {
+  ILLEGAL_CONTENT
+  DOXXING
+  CREDIBLE_THREAT
+  SPAM
+}
+
+/// A report, a piece of footage, a local issue or a debate post -- and every reply to one (a reply is a Post with a
+/// parent). A reply may challenge one specific claim rather than the whole post.
+model Post {
+  id        String   @id @default(cuid())
+  type      PostType
+  authorId  String
+  headline  String?
+  body      String
+  /// When it happened, as the reporter says. `createdAt` is when it was posted; both are shown.
+  eventAt   DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  /// City level by default.
+  locationId           String?
+  /// An exact position is kept only when the reporter opted in for this post.
+  preciseLocationOptIn Boolean @default(false)
+  preciseLatitude      Float?
+  preciseLongitude     Float?
+
+  topicId           String?
+  parentId          String?
+  rootId            String?
+  challengesClaimId String?
+
+  /// How widely the post is shown. Worked out from its claims' evidence and verification (src/lib/ranking), never from
+  /// likes or replies; kept here so a feed is one indexed query. `rankingVersion` says which formula wrote it.
+  visibilityScore Float     @default(0)
+  rankingVersion  Int       @default(1)
+  rankedAt        DateTime?
+
+  removedAt     DateTime?
+  removalReason RemovalReason?
+  removalNote   String?
+  removedById   String?
+
+  author          User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  location        Location? @relation(fields: [locationId], references: [id])
+  topic           Topic?    @relation(fields: [topicId], references: [id])
+  parent          Post?     @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies         Post[]    @relation("Replies")
+  root            Post?     @relation("Thread", fields: [rootId], references: [id], onDelete: Cascade)
+  thread          Post[]    @relation("Thread")
+  challengesClaim Claim?    @relation("Challenges", fields: [challengesClaimId], references: [id])
+  removedBy       User?     @relation("RemovedBy", fields: [removedById], references: [id])
+
+  claims             Claim[]
+  media              MediaAsset[]
+  links              PostLink[]
+  votes              Vote[]
+  flags              Flag[]
+  citedAsEvidence    Evidence[]        @relation("EvidencePost")
+  citedAsCounterEvid CounterEvidence[] @relation("CounterEvidencePost")
+
+  @@index([type, createdAt])
+  @@index([visibilityScore])
+  @@index([locationId, createdAt])
+  @@index([topicId, visibilityScore])
+  @@index([authorId, createdAt])
+  @@index([parentId, createdAt])
+  @@index([rootId])
+}
+
+/// A source link a reporter gives with a post (as distinct from evidence attached to one of its claims).
+model PostLink {
+  id       String  @id @default(cuid())
+  postId   String
+  url      String
+  title    String?
+  sourceId String?
+
+  post   Post    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  source Source? @relation(fields: [sourceId], references: [id])
+
+  @@index([postId])
+}
+
+enum MediaKind {
+  IMAGE
+  VIDEO
+  DOCUMENT
+}
+
+enum MediaStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+}
+
+/// An uploaded file. It is not shown (status READY) until its metadata -- EXIF, GPS, device -- has been stripped.
+/// `capturedAt` is the one thing read from that metadata first, and only because a report states when its footage
+/// was taken. Where the bytes live is `storageKey`: local disk in development, S3-compatible storage in production.
+model MediaAsset {
+  id                String      @id @default(cuid())
+  uploaderId        String
+  postId            String?
+  kind              MediaKind
+  status            MediaStatus @default(PENDING)
+  storageKey        String      @unique
+  originalName      String?
+  mimeType          String
+  bytes             Int
+  sha256            String
+  width             Int?
+  height            Int?
+  durationSeconds   Float?
+  capturedAt        DateTime?
+  altText           String?
+  metadataStripped  Boolean     @default(false)
+  faceBlurRequested Boolean     @default(false)
+  faceBlurApplied   Boolean     @default(false)
+  createdAt         DateTime    @default(now())
+
+  uploader        User              @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+  post            Post?             @relation(fields: [postId], references: [id], onDelete: Cascade)
+  evidence        Evidence[]
+  counterEvidence CounterEvidence[]
+
+  @@index([postId])
+  @@index([sha256])
+}
+
+// ============================================================ claims and evidence
+
+/// The badge on a claim. These five and no others.
+enum ClaimStatus {
+  UNSUPPORTED
+  SUPPORTED
+  CORROBORATED
+  DISPUTED
+  CONTRADICTED
+}
+
+/// One sentence of a post that its author marked as a claim. `startOffset`/`endOffset` are where it sits in the body,
+/// so the badge is drawn on the sentence itself.
+model Claim {
+  id          String      @id @default(cuid())
+  postId      String
+  position    Int
+  text        String
+  startOffset Int
+  endOffset   Int
+  status      ClaimStatus @default(UNSUPPORTED)
+  /// One plain line: why it has that status.
+  statusReason           String?
+  /// Sources behind it, counted once per owner or origin (src/lib/independence).
+  independentSourceCount Int      @default(0)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  post            Post              @relation(fields: [postId], references: [id], onDelete: Cascade)
+  evidence        Evidence[]
+  counterEvidence CounterEvidence[]
+  factChecks      FactCheck[]
+  challenges      Post[]            @relation("Challenges")
+
+  @@unique([postId, position])
+  @@index([status])
+}
+
+enum EvidenceType {
+  PRIMARY_DOCUMENT
+  FOOTAGE
+  OFFICIAL_RECORD
+  NEWS_ARTICLE
+  DATA
+  OPINION
+}
+
+/// Something attached to a claim in its support: a link, an uploaded file, or a post on Prosophic (footage from a
+/// citizen report can be the evidence for a claim in a debate).
+model Evidence {
+  id            String       @id @default(cuid())
+  claimId       String
+  type          EvidenceType
+  url           String?
+  mediaId       String?
+  linkedPostId  String?
+  sourceId      String?
+  title         String?
+  /// What the person who attached it says it shows.
+  note          String?
+  submittedById String
+  createdAt     DateTime     @default(now())
+
+  claim       Claim       @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  media       MediaAsset? @relation(fields: [mediaId], references: [id])
+  linkedPost  Post?       @relation("EvidencePost", fields: [linkedPostId], references: [id])
+  source      Source?     @relation(fields: [sourceId], references: [id])
+  submittedBy User        @relation(fields: [submittedById], references: [id], onDelete: Cascade)
+  votes       Vote[]
+
+  @@index([claimId])
+  @@index([sourceId])
+}
+
+/// Something attached to a claim AGAINST it, by anyone: a challenge to that claim, not to the whole post.
+model CounterEvidence {
+  id            String       @id @default(cuid())
+  claimId       String
+  type          EvidenceType
+  url           String?
+  mediaId       String?
+  linkedPostId  String?
+  sourceId      String?
+  title         String?
+  /// What it shows, and why that contradicts the claim.
+  explanation   String
+  submittedById String
+  createdAt     DateTime     @default(now())
+
+  claim       Claim       @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  media       MediaAsset? @relation(fields: [mediaId], references: [id])
+  linkedPost  Post?       @relation("CounterEvidencePost", fields: [linkedPostId], references: [id])
+  source      Source?     @relation(fields: [sourceId], references: [id])
+  submittedBy User        @relation(fields: [submittedById], references: [id], onDelete: Cascade)
+  votes       Vote[]
+
+  @@index([claimId])
+  @@index([sourceId])
+}
+
+enum SourceKind {
+  NEWS_OUTLET
+  OFFICIAL_BODY
+  PRIMARY_DOCUMENT
+  ACADEMIC
+  SOCIAL_ACCOUNT
+  PROSOPHIC_REPORTER
+  OTHER
+}
+
+enum SourceGroupKind {
+  /// Outlets with the same owner.
+  OWNER
+  /// Reports that all come from one original (a wire story, a single press release).
+  ORIGIN
+}
+
+/// Sources that must count as ONE when asking how many independent sources stand behind a claim.
+model SourceGroup {
+  id      String          @id @default(cuid())
+  name    String          @unique
+  kind    SourceGroupKind
+  note    String?
+  sources Source[]
+}
+
+/// Where a piece of evidence comes from: an outlet, a public body, a document, a reporter here. An outside source is
+/// known by its `domain`; a reporter here by `userId` (so everything one person uploads counts as one source).
+model Source {
+  id        String     @id @default(cuid())
+  name      String
+  domain    String?    @unique
+  userId    String?    @unique
+  kind      SourceKind
+  groupId   String?
+  createdAt DateTime   @default(now())
+
+  user            User?             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group           SourceGroup?      @relation(fields: [groupId], references: [id])
+  evidence        Evidence[]
+  counterEvidence CounterEvidence[]
+  links           PostLink[]
+
+  @@index([groupId])
+}
+
+// ============================================================ the fact-check
+
+/// What a fact-check may conclude: one of the five badges, or that there is not enough to say.
+enum FactCheckRating {
+  UNSUPPORTED
+  SUPPORTED
+  CORROBORATED
+  DISPUTED
+  CONTRADICTED
+  INSUFFICIENT_EVIDENCE
+}
+
+enum Confidence {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+/// One run of the AI analysis of a claim. `breakdown` is the whole structured answer the Breakdown panel draws (its
+/// shape is checked by src/lib/factcheck/schema.ts before it is stored). A run is never edited: new evidence makes a
+/// new version, and the old one stays, marked superseded. `inputHash` is the claim and its evidence as they were, so
+/// an unchanged claim is not analysed twice. `provider` and `model` are shown with it, with `createdAt`.
+model FactCheck {
+  id           String          @id @default(cuid())
+  claimId      String
+  version      Int
+  rating       FactCheckRating
+  confidence   Confidence
+  breakdown    Json
+  provider     String
+  model        String
+  inputHash    String
+  createdAt    DateTime        @default(now())
+  supersededAt DateTime?
+
+  claim Claim  @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  flags Flag[]
+
+  @@unique([claimId, version])
+  @@index([claimId, inputHash])
+}
+
+enum FlagKind {
+  /// "This breakdown is wrong."
+  BREAKDOWN_WRONG
+  ILLEGAL_CONTENT
+  DOXXING
+  CREDIBLE_THREAT
+  SPAM
+}
+
+enum FlagStatus {
+  OPEN
+  UPHELD
+  REJECTED
+}
+
+/// A flag on a breakdown (it is wrong) or on a post (it breaks the baseline on /rules). Flags on breakdowns, and how
+/// each was resolved, are public.
+model Flag {
+  id           String     @id @default(cuid())
+  kind         FlagKind
+  status       FlagStatus @default(OPEN)
+  reason       String
+  factCheckId  String?
+  postId       String?
+  raisedById   String
+  resolvedById String?
+  resolution   String?
+  resolvedAt   DateTime?
+  createdAt    DateTime   @default(now())
+
+  factCheck  FactCheck? @relation(fields: [factCheckId], references: [id], onDelete: Cascade)
+  post       Post?      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  raisedBy   User       @relation("FlagRaisedBy", fields: [raisedById], references: [id], onDelete: Cascade)
+  resolvedBy User?      @relation("FlagResolvedBy", fields: [resolvedById], references: [id])
+
+  @@index([status, createdAt])
+  @@index([factCheckId])
+  @@index([postId])
+}
+
+// ============================================================ following and votes
+
+/// Someone follows a person, a place or a topic (one of the three per row). The Following feed is these.
+model Follow {
+  id         String   @id @default(cuid())
+  followerId String
+  userId     String?
+  locationId String?
+  topicId    String?
+  createdAt  DateTime @default(now())
+
+  follower User      @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  user     User?     @relation("FollowedUser", fields: [userId], references: [id], onDelete: Cascade)
+  location Location? @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  topic    Topic?    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, userId])
+  @@unique([followerId, locationId])
+  @@unique([followerId, topicId])
+}
+
+enum VoteKind {
+  /// A generic like. It is counted and shown; it never moves a post in a feed.
+  LIKE
+  /// "This evidence helped": on a piece of evidence or counter-evidence, never on a post.
+  HELPFUL_EVIDENCE
+}
+
+model Vote {
+  id                String   @id @default(cuid())
+  userId            String
+  kind              VoteKind
+  postId            String?
+  evidenceId        String?
+  counterEvidenceId String?
+  createdAt         DateTime @default(now())
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post            Post?            @relation(fields: [postId], references: [id], onDelete: Cascade)
+  evidence        Evidence?        @relation(fields: [evidenceId], references: [id], onDelete: Cascade)
+  counterEvidence CounterEvidence? @relation(fields: [counterEvidenceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind, postId])
+  @@unique([userId, kind, evidenceId])
+  @@unique([userId, kind, counterEvidenceId])
+}
+
+// ============================================================ background work
+
+enum JobStatus {
+  QUEUED
+  RUNNING
+  DONE
+  FAILED
+}
+
+/// The queue for work that must not hold up a request: fact-checks, stripping and blurring media, re-ranking. A worker
+/// takes the oldest QUEUED row that is due. `dedupeKey` keeps the same piece of work from being queued twice (a
+/// fact-check's is its claim and input hash).
+model Job {
+  id          String    @id @default(cuid())
+  type        String
+  payload     Json
+  status      JobStatus @default(QUEUED)
+  runAt       DateTime  @default(now())
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5)
+  lockedAt    DateTime?
+  lockedBy    String?
+  lastError   String?
+  dedupeKey   String?
+  createdAt   DateTime  @default(now())
+  finishedAt  DateTime?
+
+  @@unique([type, dedupeKey])
+  @@index([status, runAt])
+}

@@ -1,0 +1,61 @@
+// Right after the first sign-in: choose the public handle. A pseudonym is fine; the email is never shown.
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+
+import { auth } from "@/auth";
+import { db } from "@/lib/db";
+import { safeReturnPath } from "@/lib/session";
+import { displayNameSchema, usernameSchema } from "@/lib/usernames";
+
+export const metadata: Metadata = { title: "Choose a username" };
+
+export default async function WelcomePage({ searchParams }: PageProps<"/welcome">) {
+  const query = await searchParams;
+  const next = safeReturnPath(query.next);
+  const session = await auth();
+  if (!session?.user?.id) redirect("/signin");
+  if (session.user.username) redirect(next);
+  const error = Array.isArray(query.error) ? query.error[0] : query.error;
+
+  async function choose(formData: FormData) {
+    "use server";
+    const current = await auth();
+    if (!current?.user?.id) redirect("/signin");
+    const back = safeReturnPath(String(formData.get("next") ?? "/"));
+    const fail = (message: string) => redirect(`/welcome?next=${encodeURIComponent(back)}&error=${encodeURIComponent(message)}`);
+    const username = usernameSchema.safeParse(formData.get("username"));
+    if (!username.success) return fail(username.error.issues[0]?.message ?? "Choose a different username.");
+    const displayName = displayNameSchema.safeParse(String(formData.get("displayName") ?? ""));
+    if (!displayName.success) return fail(displayName.error.issues[0]?.message ?? "That name is too long.");
+    if (await db.user.findUnique({ where: { username: username.data }, select: { id: true } })) return fail("That username is taken.");
+    try {
+      await db.user.update({ where: { id: current.user.id }, data: { username: username.data, displayName: displayName.data || null } });
+    } catch {
+      return fail("That username is taken.");   // (someone took it between the check and the save)
+    }
+    redirect(back);
+  }
+
+  return (
+    <section className="max-w-md" aria-labelledby="welcome-title">
+      <h1 id="welcome-title" className="headline text-3xl">Choose a username</h1>
+      <p className="mt-2 text-ink-soft">
+        This is the name people see on what you post. It does not have to be your real name: reporting under a pseudonym is allowed here.
+      </p>
+      {error ? <p role="alert" className="error mt-4">{error}</p> : null}
+      <form action={choose} className="mt-6 space-y-4">
+        <input type="hidden" name="next" value={next} />
+        <div>
+          <label htmlFor="username" className="label">Username</label>
+          <input id="username" name="username" required minLength={3} maxLength={30} pattern="[a-z0-9_]{3,30}" autoComplete="off" autoCapitalize="none" spellCheck={false} className="field" aria-describedby="username-hint" />
+          <p id="username-hint" className="hint mt-1">3 to 30 lowercase letters, digits or underscores.</p>
+        </div>
+        <div>
+          <label htmlFor="displayName" className="label">Display name <span className="font-normal text-ink-soft">(optional)</span></label>
+          <input id="displayName" name="displayName" maxLength={60} autoComplete="off" className="field" />
+        </div>
+        <button type="submit" className="button button-primary w-full">Continue</button>
+      </form>
+    </section>
+  );
+}

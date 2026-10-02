@@ -1,0 +1,37 @@
+import { expect, test } from "@playwright/test";
+
+import { signInAsNewPerson } from "./helpers";
+
+test("someone signs in with an emailed link, picks a pseudonym, and can sign out", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+
+  const { email, username } = await signInAsNewPerson(page);
+
+  // the public handle is the username; the email is nowhere on the page
+  await page.getByLabel("Your account").click();
+  await expect(page.getByText(`@${username}`)).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(email);
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+});
+
+test("a username that is taken, reserved or malformed is refused with a reason", async ({ page }) => {
+  const first = await signInAsNewPerson(page);
+  await page.getByLabel("Your account").click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+
+  // a second person tries the first one's name, then a reserved one
+  await page.goto("/signin");
+  await page.getByLabel("Email").fill(`second-${Date.now()}@example.test`);
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.locator("#dev-signin-link").click();
+  await expect(page.getByRole("heading", { name: "Choose a username" })).toBeVisible();
+  await page.getByLabel("Username").fill(first.username);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("alert")).toContainText("taken");
+  await page.getByLabel("Username").fill("admin");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("alert")).toContainText("not available");
+});

@@ -1,0 +1,81 @@
+// The bar across the top of every page: the logo (which is Home), the places, and the way in.
+import Link from "next/link";
+
+import { signOut } from "@/auth";
+import { ThemeToggle } from "@/components/theme-toggle";
+import type { Viewer } from "@/lib/session";
+
+export function Logo({ className = "h-8 w-8" }: { className?: string }) {
+  // The mark: a heavy P with a slanted foot (the same shape as the old site's, so the brand carries over).
+  return (
+    <svg viewBox="-1 -2 108 108" className={className} aria-hidden="true">
+      <rect x="-1" y="-2" width="108" height="108" rx="24" fill="var(--brand)" />
+      <path
+        fill="var(--on-brand)"
+        fillRule="evenodd"
+        d="M22 14 H58 C73 14 84 26 84 41 C84 56 73 68 58 68 H44 V80 L22 90 Z M44 32 V50 H57 C62 50 66 46 66 41 C66 36 62 32 57 32 Z"
+      />
+    </svg>
+  );
+}
+
+const PLACES = [
+  { href: "/", label: "News" },
+  { href: "/debate", label: "Debate" },
+  { href: "/how-it-works", label: "How it works" },
+];
+
+export function SiteHeader({ viewer }: { viewer: Viewer | null }) {
+  return (
+    <header className="sticky top-0 z-40 border-b border-rule bg-paper/95 backdrop-blur">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-raised focus:px-3 focus:py-2">
+        Skip to content
+      </a>
+      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2">
+        <Link href="/" aria-label="Prosophic, home" className="flex shrink-0 items-center">
+          <Logo />
+        </Link>
+        <nav aria-label="Main" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto text-sm font-semibold">
+          {PLACES.map((place) => (
+            <Link key={place.href} href={place.href} className="whitespace-nowrap rounded-md px-3 py-2 text-ink-soft hover:bg-surface hover:text-ink">
+              {place.label}
+            </Link>
+          ))}
+        </nav>
+        <ThemeToggle />
+        {viewer ? (
+          <>
+            <Link href="/new" className="button button-primary whitespace-nowrap">
+              <span aria-hidden="true">+</span> Report
+            </Link>
+            <details className="relative">
+              <summary className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-full border-2 border-brand bg-raised font-bold text-brand-ink" aria-label="Your account">
+                {(viewer.displayName || viewer.username).slice(0, 1).toUpperCase()}
+              </summary>
+              <div className="absolute right-0 mt-2 w-56 rounded-xl border border-rule bg-raised p-2 shadow-lg">
+                <p className="px-3 py-2 text-sm text-ink-soft">@{viewer.username}</p>
+                <Link href={`/u/${viewer.username}`} className="block rounded-md px-3 py-2 hover:bg-surface">
+                  Your profile
+                </Link>
+                <form
+                  action={async () => {
+                    "use server";
+                    await signOut({ redirectTo: "/" });
+                  }}
+                >
+                  <button type="submit" className="block w-full rounded-md px-3 py-2 text-left hover:bg-surface">
+                    Sign out
+                  </button>
+                </form>
+              </div>
+            </details>
+          </>
+        ) : (
+          <Link href="/signin" className="button button-primary whitespace-nowrap">
+            Sign in
+          </Link>
+        )}
+      </div>
+    </header>
+  );
+}

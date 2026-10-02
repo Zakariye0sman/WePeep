@@ -1,0 +1,203 @@
+@import "tailwindcss";
+
+/* Prosophic's look: a newsroom's. Warm paper and emerald by day, ink by night; high contrast (WCAG AA) in both. Every
+   colour is a token here, switched as a set for dark mode, and Tailwind's utilities are mapped onto the tokens below
+   (bg-paper, text-ink, border-rule, ...), so no component names a hex value.
+
+   Dark mode follows the device unless the person chose one (data-theme on <html>, set before first paint: layout.tsx). */
+:root {
+  --paper: #f7f2e7;
+  --surface: #f1ebdc;
+  --raised: #fffdf8;
+  --ink: #1b1816;
+  --ink-soft: #57503f;
+  --rule: #d6ccb6;
+  --rule-strong: #a99f88;
+  --brand: #0e6b4a;
+  --brand-strong: #0a5239;
+  --brand-ink: #0e6b4a;
+  --on-brand: #ffffff;
+  --focus: #0e6b4a;
+  --danger: #9b1c1c;
+
+  /* the five badges: text on its own tint, each at least 4.5:1 */
+  --unsupported-ink: #453f33;
+  --unsupported-bg: #e7e0d0;
+  --supported-ink: #1a4a8a;
+  --supported-bg: #dde8f7;
+  --corroborated-ink: #0b5a3d;
+  --corroborated-bg: #d3ecdc;
+  --disputed-ink: #744700;
+  --disputed-bg: #f6e5bd;
+  --contradicted-ink: #931b1b;
+  --contradicted-bg: #f7dad5;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #14120f;
+    --surface: #1d1a15;
+    --raised: #26221b;
+    --ink: #f3ede0;
+    --ink-soft: #b9af9c;
+    --rule: #3a352b;
+    --rule-strong: #6b6351;
+    --brand: #1a7a55;
+    --brand-strong: #239066;
+    --brand-ink: #62cfa0;
+    --on-brand: #ffffff;
+    --focus: #62cfa0;
+    --danger: #ff9d94;
+    --unsupported-ink: #d9d0bd;
+    --unsupported-bg: #37322a;
+    --supported-ink: #a9c9f5;
+    --supported-bg: #1c2b44;
+    --corroborated-ink: #8fdcb3;
+    --corroborated-bg: #153727;
+    --disputed-ink: #f2cf7e;
+    --disputed-bg: #40300f;
+    --contradicted-ink: #ffada5;
+    --contradicted-bg: #471c19;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --paper: #14120f;
+  --surface: #1d1a15;
+  --raised: #26221b;
+  --ink: #f3ede0;
+  --ink-soft: #b9af9c;
+  --rule: #3a352b;
+  --rule-strong: #6b6351;
+  --brand: #1a7a55;
+  --brand-strong: #239066;
+  --brand-ink: #62cfa0;
+  --on-brand: #ffffff;
+  --focus: #62cfa0;
+  --danger: #ff9d94;
+  --unsupported-ink: #d9d0bd;
+  --unsupported-bg: #37322a;
+  --supported-ink: #a9c9f5;
+  --supported-bg: #1c2b44;
+  --corroborated-ink: #8fdcb3;
+  --corroborated-bg: #153727;
+  --disputed-ink: #f2cf7e;
+  --disputed-bg: #40300f;
+  --contradicted-ink: #ffada5;
+  --contradicted-bg: #471c19;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-ink: var(--brand-ink);
+  --color-on-brand: var(--on-brand);
+  --color-danger: var(--danger);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100dvh;
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}
+
+/* One visible focus ring everywhere, for keyboard users. */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@layer components {
+  .headline {
+    font-family: var(--font-serif);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+  .kicker {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;   /* a thumb-sized target */
+    padding: 0 1rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--rule-strong);
+    background: var(--raised);
+    color: var(--ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .button:hover { border-color: var(--ink-soft); }
+  .button:disabled { opacity: 0.55; cursor: not-allowed; }
+  .button-primary {
+    border-color: var(--brand);
+    background: var(--brand);
+    color: var(--on-brand);
+  }
+  .button-primary:hover { border-color: var(--brand-strong); background: var(--brand-strong); }
+  .field {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: 0.5rem;
+    background: var(--raised);
+    color: var(--ink);
+    font: inherit;
+  }
+  .field::placeholder { color: var(--ink-soft); }
+  .label {
+    display: block;
+    margin-bottom: 0.3rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .hint { color: var(--ink-soft); font-size: 0.875rem; }
+  .error { color: var(--danger); font-size: 0.9rem; font-weight: 600; }
+  .card {
+    border: 1px solid var(--rule);
+    border-radius: 0.75rem;
+    background: var(--surface);
+  }
+  .link { color: var(--brand-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+  .link:hover { text-decoration-thickness: 2px; }
+}
