@@ -3,8 +3,10 @@
 import Link from "next/link";
 
 import { setHomePlaceAction } from "@/app/actions";
+import { NewsScore, scoreWords } from "@/components/news/news-score";
 import { PostList } from "@/components/post-card";
 import { db } from "@/lib/db";
+import { newsService } from "@/lib/news";
 import { feed, FEED_TABS, type FeedTab } from "@/lib/posts/queries";
 import { getViewer } from "@/lib/session";
 
@@ -29,10 +31,13 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const home = viewer && tab === "local" ? await db.user.findUnique({ where: { id: viewer.id }, select: { homeLocation: { select: { id: true, slug: true, name: true } } } }) : null;
   const place = home?.homeLocation ?? null;
   const result = await feed({ tab, viewerId: viewer?.id, placeId: place?.id, page, now });
+  // (what the News page last fetched: Home never waits on a newsroom, and shows nothing rather than a stand-in)
+  const news = await newsService().headlines().catch(() => ({ headlines: [], scoring: false }));
   const href = (to: FeedTab, toPage = 0) => `/?tab=${to}${toPage ? `&page=${toPage}` : ""}`;
 
   return (
-    <div className="max-w-3xl">
+    <div className="grid gap-10 lg:grid-cols-[minmax(0,48rem)_minmax(0,18rem)]">
+    <div className="min-w-0">
       <h1 className="sr-only">Prosophic</h1>
       <nav aria-label="Feeds" className="-mx-4 flex overflow-x-auto border-b border-rule px-4">
         {FEED_TABS.map((name) => (
@@ -99,6 +104,34 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           {result.hasMore ? <Link href={href(tab, page + 1)} className="button">More</Link> : <span />}
         </nav>
       ) : null}
+    </div>
+
+    <aside aria-labelledby="home-news" className="lg:sticky lg:top-20 lg:self-start">
+      <h2 id="home-news" className="kicker border-b-2 border-ink pb-2">
+        <Link href="/news" className="hover:text-ink">News from the newsrooms</Link>
+      </h2>
+      {news.headlines.length ? (
+        <ul>
+          {news.headlines.map((headline) => (
+            <li key={headline.id} className="border-b border-rule py-3">
+              <Link href={`/news?read=${headline.id}`} className="headline block text-base hover:underline">{headline.title}</Link>
+              <p className="mt-1 flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-xs text-ink-soft">
+                  {headline.source}
+                  {headline.leanLabel ? ` · ${headline.leanLabel}` : ""}
+                </span>
+                <Link href={`/news?read=${headline.id}&show=score`} aria-label={`${scoreWords(headline.reliability)}. Why?`} className="rounded-full">
+                  <NewsScore reliability={headline.reliability} />
+                </Link>
+              </p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="py-3 text-sm text-ink-soft">Headlines from outlets on the left, the right and in between, each with a reliability score and the reasons for it.</p>
+      )}
+      <p className="mt-3"><Link href="/news" className="link text-sm">All the news</Link></p>
+    </aside>
     </div>
   );
 }

@@ -15,6 +15,9 @@ const env = {
   STORAGE_LOCAL_DIR: "./.e2e-storage",
   WORKER_IN_APP: "1",
   NEXT_TELEMETRY_DISABLED: "1",
+  NEXT_DIST_DIR: ".next-e2e",     // its own build folder: `npm run dev` may be running beside it
+  NEWS_FEEDS: "off",              // the tests never ask a newsroom's server for anything
+  GNEWS_API_KEY: "",
 };
 
 for (const file of ["e2e.db", "e2e.db-journal", "e2e.db-wal", "e2e.db-shm"]) rmSync(file, { force: true });

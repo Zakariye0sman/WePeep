@@ -20,7 +20,8 @@ export function Logo({ className = "h-8 w-8" }: { className?: string }) {
 }
 
 const PLACES = [
-  { href: "/", label: "News" },
+  { href: "/", label: "Reports" },
+  { href: "/news", label: "News" },
   { href: "/local", label: "Local" },
   { href: "/debate", label: "Debate" },
   { href: "/how-it-works", label: "How it works" },

@@ -1,0 +1,62 @@
+// The shapes the News page is made of.
+import type { Column, Lean } from "@/lib/news/lean";
+
+/** A headline as it was fetched. `publishedAt` is "2026-04-01T10:00:00Z", or "" when the source gave no readable time. */
+export type Article = {
+  title: string;
+  description: string;
+  url: string;
+  publishedAt: string;
+  sourceName?: string;
+  sourceUrl?: string;
+};
+
+export type Band = "strong" | "plain" | "weak" | "none";
+
+export type AlsoReported = { source: string; leanLabel: string | null; title: string; url: string; publishedAt: string };
+
+/** A report's Reliability as a reader is shown it. */
+export type Reliability = {
+  /** 0 to 100, decided by the AI; null for an opinion piece or a report not scored yet. */
+  score: number | null;
+  /** What the score rests on: "Single report", "Corroborated", "Widely corroborated", or "Opinion". */
+  label: string;
+  band: Band;
+  /** A score is still to come. */
+  pending: boolean;
+  reasons: string[];
+  alsoReported: AlsoReported[];
+  alsoCount: number;
+  note: string;
+  how: string | null;
+};
+
+export type ShownArticle = {
+  id: string;
+  title: string;
+  url: string;
+  publishedAt: string;
+  /** Cut short, for a card. */
+  description: string;
+  /** The publisher's own summary, for the reader. Never their article. */
+  summary: string;
+  source: string;
+  domain: string;
+  lean: Lean | null;
+  leanLabel: string | null;
+  reliability: Reliability;
+};
+
+export type NewsPage = {
+  topic: string;
+  topics: { id: string; label: string }[];
+  query: string;
+  columns: Record<Column, ShownArticle[]>;
+  unrated: ShownArticle[];
+  updatedAt: string | null;
+  notice: string | null;
+  /** Reports on the page are still waiting for their score and the AI is answering: worth asking again shortly. */
+  scoring: boolean;
+};
+
+export type Headline = Pick<ShownArticle, "id" | "title" | "source" | "leanLabel"> & { reliability: Pick<Reliability, "score" | "label" | "band" | "pending"> };

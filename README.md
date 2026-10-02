@@ -8,6 +8,8 @@ A place to report what you saw and to argue about what is true. Three things hol
 
 These are one app with one data model: footage from a citizen's report can be cited as evidence for a claim in a debate, and every claim, wherever it was made, gets the same badge and the same Breakdown.
 
+Beside them is the **News** page: what the newsrooms are reporting, in three columns by the lean of the outlet, each report with a reliability score and the reasons for it. A story there can be taken into a debate and cited as evidence.
+
 ## Run it
 
 Requirements: Node.js 20.9 or newer (built and tested on Node 24).
@@ -32,7 +34,7 @@ The demo data is invented: the towns, people, outlets and events do not exist, a
 | `npm run build` then `npm start` | The production build. |
 | `npm run typecheck` | TypeScript, after generating route types. |
 | `npm test` | Unit and integration tests (Vitest). Each file builds its own temporary database; nothing outside the machine is called. |
-| `npm run e2e` | Browser tests (Playwright, using the Edge already installed, headless and muted) against the app on port 3100 with its own throwaway database. |
+| `npm run e2e` | Browser tests (Playwright, using the Edge already installed, headless and muted) against the app on port 3100 with its own throwaway database and build folder, so they can run while `npm run dev` is running. |
 | `npm run db:migrate` | Apply schema changes in development. |
 | `npm run db:seed` | Add the demo data (does nothing if it is already there). |
 | `npm run worker` | The background worker as its own process (see "Background work"). |
@@ -51,6 +53,8 @@ All in `.env` (see `.env.example`). Never commit `.env`.
 | `FACTCHECK_PROVIDER` | `anthropic`, `groq` or `none`. Empty: Anthropic if `ANTHROPIC_API_KEY` is set, otherwise Groq if `GROQ_API_KEY` is set, otherwise none. |
 | `FACTCHECK_MODEL` | The model's name at that service. Empty: `claude-opus-5-5` for Anthropic, `openai/gpt-oss-120b` for Groq. |
 | `ANTHROPIC_API_KEY`, `GROQ_API_KEY` | The key for the chosen service. |
+| `GNEWS_API_KEY` | A gnews.io key for the News page's headlines. Without one, the page is made of the outlets' own feeds alone. |
+| `NEWS_FEEDS` | `off` stops the site reading the outlets' feeds. |
 | `STORAGE_DRIVER` | `local` (a folder) or `s3` (any S3-compatible storage). |
 | `STORAGE_LOCAL_DIR` | The folder, for `local`. Default `./storage`. |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | For `s3`. |
@@ -118,6 +122,18 @@ An analysis is stored against a hash of its input (the claim's words and everyth
 
 **Flags.** Every Breakdown has a "This breakdown is wrong" link. The flag, its reason and the moderator's decision are public (`/flags`). If upheld, the analysis is withdrawn, the badge returns to what the evidence alone gives, and a fresh analysis is queued.
 
+## The News page
+
+Code in `src/lib/news/`, carried over from the earlier Prosophic site. `/news` shows current headlines for a topic in three columns, **Left**, **Unbiased** and **Right**, by the general lean of the outlet (the table in `lean.ts`; it rates outlets, never articles, and an outlet missing from it is listed as not rated).
+
+- **Where headlines come from.** GNews top headlines by category (`gnews.ts`), within a budget of 90 requests a day, one at a time; and a fixed set of outlets' own RSS feeds (`feeds.ts`), each asked at most every half hour. What is fetched is kept in the database, so a reader only waits for a source that is due. A source that fails shows what it gave last time, and the page says so. Nothing is invented.
+- **Who else is reporting it** (`corroboration.ts`). Every headline held, on every topic, is compared with every other by its distinctive words. One report per newsroom counts; sister sites are one newsroom. The matches are listed with each score, because a comparison of words can be wrong.
+- **Reliability** (`scoring.ts`, `reliability.ts`). A percentage from 0 to 100 decided by the site's AI (the same service as the fact-check), with its reasons. It is given the headline, the publisher's summary and the other newsrooms' reports, and is told to judge the report and never the outlet's name or side. Its answer is checked before anything is kept. Until it answers, a report has no number. Opinion pieces are never scored. Scoring runs in the background, a few reports at a time, at most once every 30 seconds and 60 times an hour.
+- **Reading.** A headline's title opens the publisher's own summary with a link to the full article on their site; the article itself is not copied. Its score opens the reliability: the number, the reasons, and who else reported it.
+- **Into the rest of the site.** "Discuss this story" starts a debate post that links the article and offers it as evidence for a claim, where it counts as one source under the usual rules. Home shows a few headlines, a turn from each column.
+
+A news report's score and a claim's badge are different things on purpose. A fresh report has no evidence attached to check, only other newsrooms' reports; a claim in a post is rated on the evidence attached to it.
+
 ## Reporter safety
 
 - **Metadata is stripped from every upload** before it is stored (`src/lib/media/process.ts`): photos are decoded and re-encoded (dropping EXIF, GPS and device data), videos are copied into a new container without metadata, PDFs have their document information cleared. A file's type is decided by its bytes, never its name. The original file and its name are not kept. The one thing read first is the photo's own capture time.
@@ -153,7 +169,7 @@ The schema uses no SQLite-only types, and the queries use nothing database-speci
 ```
 prisma/schema.prisma        the data model
 prisma/seed.ts              fictional demo data
-src/app/                    pages: / (feeds), /post/[id], /new, /debate, /local, /local/[place],
+src/app/                    pages: / (feeds), /news, /post/[id], /new, /debate, /local, /local/[place],
                             /u/[username], /how-it-works, /rules, /flags, /moderation, sign-in
 src/app/actions.ts          everything a signed-in person can do, as server functions
 src/components/             the composer, the claim panel and Breakdown, badges, cards
@@ -161,6 +177,7 @@ src/lib/independence.ts     which sources count as one
 src/lib/claims/             badge rules; refreshing badges and scores
 src/lib/ranking.ts          the ranking formula
 src/lib/factcheck/          the fact-check pipeline
+src/lib/news/               the News page: sources, outlet lean, story matching, AI scoring
 src/lib/media/              upload processing
 src/lib/posts/              creating posts; the feed and post queries
 src/lib/moderation.ts       flags and removals
@@ -177,3 +194,5 @@ e2e/                        browser tests
 - Uploads are processed in memory during the request. Large videos need a machine with memory to match.
 - Not yet exercised against the real thing: the S3 storage driver, Google sign-in, sending mail, the Anthropic provider (Groq has been run end to end), and Postgres.
 - Place pages are lists. There is no map.
+- The outlet lean table and the list of feeds are in code (`src/lib/news/lean.ts`, `feeds.ts`); changing them is an edit and a deploy.
+- After changing `prisma/schema.prisma`, restart `npm run dev`: the background worker keeps running the code it started with.

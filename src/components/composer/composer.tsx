@@ -27,6 +27,8 @@ export type ComposerProps = {
   places: string[];
   topics: string[];
   homePlace: string | null;
+  /** A news article the post is about ("Discuss this story" on the News page): offered as evidence for each claim. */
+  about: { url: string; title: string } | null;
 };
 
 const TYPE_HELP: Record<PostType, string> = {
@@ -36,7 +38,7 @@ const TYPE_HELP: Record<PostType, string> = {
   DEBATE: "An argument on a topic. It rises by the evidence behind its claims.",
 };
 
-export function Composer({ initialType, replyTo, challenge, places, topics, homePlace }: ComposerProps) {
+export function Composer({ initialType, replyTo, challenge, places, topics, homePlace, about: aboutStory }: ComposerProps) {
   const isReply = Boolean(replyTo);
   const [type, setType] = useState<PostType>(isReply ? "DEBATE" : initialType);
   const [headline, setHeadline] = useState("");
@@ -55,6 +57,7 @@ export function Composer({ initialType, replyTo, challenge, places, topics, home
   const [uploadProblem, setUploadProblem] = useState<string | null>(null);
   const [explanation, setExplanation] = useState("");
   const [counter, setCounter] = useState<EvidenceRow[]>(() => (challenge ? [newRow({ type: "OFFICIAL_RECORD" })] : []));
+  const [about, setAbout] = useState(aboutStory);
   const [result, setResult] = useState<{ error?: string; field?: string }>({});
   const [publishing, startPublishing] = useTransition();
   const picker = useRef<HTMLInputElement>(null);
@@ -116,6 +119,7 @@ export function Composer({ initialType, replyTo, challenge, places, topics, home
       parentId: replyTo?.id,
       challenge: challenge ? { claimId: challenge.claimId, explanation: explanation.trim(), evidence: rows(counter) } : undefined,
       mediaIds: media.map((file) => file.id),
+      links: about && !isReply ? [{ url: about.url, title: about.title }] : [],
       claims,
     };
     startPublishing(async () => {
@@ -139,6 +143,13 @@ export function Composer({ initialType, replyTo, challenge, places, topics, home
       {challenge ? (
         <p className="mt-3 rounded-lg border border-rule-strong bg-raised p-3 text-sm">
           You are challenging this claim: <q className="font-serif text-base">{challenge.text}</q>
+        </p>
+      ) : null}
+
+      {about ? (
+        <p className="mt-3 rounded-lg border border-rule bg-surface p-3 text-sm">
+          About the news story: <strong>{about.title}</strong>. It will be linked from your post, and you can attach it as evidence to a claim in the next step.{" "}
+          <button type="button" className="link" onClick={() => setAbout(null)}>Remove</button>
         </p>
       ) : null}
 
@@ -322,6 +333,15 @@ export function Composer({ initialType, replyTo, challenge, places, topics, home
                       <div className="ml-3 mt-2 border-l-2 border-brand pl-3">
                         {marked[sentence.text].length === 0 ? (
                           <p className="mb-2 text-sm text-ink-soft">No evidence yet: this claim will show as Unsupported until some is attached, by you or by anyone else.</p>
+                        ) : null}
+                        {about && !marked[sentence.text].some((row) => row.url.trim() === about.url) ? (
+                          <button
+                            type="button"
+                            className="button button-small mb-2"
+                            onClick={() => setMarked((current) => ({ ...current, [sentence.text]: [...current[sentence.text], newRow({ url: about.url, title: about.title, type: "NEWS_ARTICLE" })] }))}
+                          >
+                            + Attach the news story as evidence
+                          </button>
                         ) : null}
                         <EvidenceRows idPrefix={`claim-${index}`} rows={marked[sentence.text]} onChange={(rows) => setMarked((current) => ({ ...current, [sentence.text]: rows }))} />
                       </div>

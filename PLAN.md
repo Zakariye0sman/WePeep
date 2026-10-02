@@ -6,8 +6,8 @@ The brief, the decisions and the reasoning are in the reviewed plan (kept in the
 ## Decisions in force
 
 - A new Next.js app that replaces the Python site once it works. Nothing in the old site is deleted until the owner says.
-- Scope is the brief: citizen reports, evidence-weighted debate, the transparent fact-check. The old site's News page,
-  networks, messages and Ask AI are not being ported.
+- Scope is the brief: citizen reports, evidence-weighted debate, the transparent fact-check, plus the old site's News
+  page (the owner asked for it on 2 October 2026). Networks, messages and Ask AI are not being ported.
 - Start empty (no import of old accounts or posts yet).
 - Keep the logo, the fonts and the cream-and-emerald identity. Cream for everyone by default; dark is a choice made with the button in the bar.
 - Local pages are a list by place first; no outside map service.
@@ -30,6 +30,7 @@ The brief, the decisions and the reasoning are in the reviewed plan (kept in the
 | 7. Debate threads | Done. Replies, and challenges to one claim with counter-evidence. |
 | 8. Local view | Done, as lists by place. |
 | Seed data, README, /how-it-works, /rules | Done. Also /flags (public record) and /moderation. |
+| News page (carried over from the Python site) | Done. Three columns by outlet lean, AI reliability with reasons, search, filters, two windows, headlines on Home, "discuss this story". Run against the live feeds, GNews and Groq. |
 
 Tests: 146 unit and integration tests, 4 browser tests, all passing on 2 October 2026.
 

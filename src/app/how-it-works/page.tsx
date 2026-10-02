@@ -140,8 +140,32 @@ export default function HowItWorksPage() {
         </div>
       </section>
 
+      <section aria-labelledby="news">
+        <h2 id="news" className="headline scroll-mt-20 text-2xl">5. The News page</h2>
+        <div className="mt-3 space-y-3">
+          <p>
+            <Link href="/news" className="link">News</Link> shows what the newsrooms are reporting, side by side in three columns: Left, Unbiased and Right. The column comes from the general lean of the <em>outlet</em>, as media-bias reviewers commonly publish it. It is not a judgement of the article. “Unbiased” means the outlet is rated as not leaning to either side. An outlet that has not been rated is listed apart and never guessed at.
+          </p>
+          <p>Each report has a <strong>Reliability</strong> from 0% to 100%, and the words beside it say what it rests on:</p>
+          <ul className="list-disc space-y-1 pl-5">
+            <li><strong>Single report</strong>: no other newsroom Prosophic follows is reporting it yet.</li>
+            <li><strong>Corroborated</strong>: another newsroom is independently reporting the same story.</li>
+            <li><strong>Widely corroborated</strong>: several newsrooms are, or newsrooms on every side.</li>
+          </ul>
+          <p>
+            The number is decided by Prosophic&apos;s AI, with its reasons shown. It is given the headline, the publisher&apos;s own summary and which other newsrooms are reporting the same story. It cannot look anything up, and it is told to judge the report and not the name on it: an outlet&apos;s reputation or side is never a reason. Until it has scored a report there is no number, and opinion pieces are never given one.
+          </p>
+          <p>
+            A low number means little stands behind a report <em>yet</em>, which is normal for a new or exclusive story. It is not a finding that the report is wrong. Two newsrooms with one owner count as one.
+          </p>
+          <p>
+            You read the publisher&apos;s summary here and the article itself on their site. From any story you can start a discussion and attach the article as evidence for a claim, where it counts as one source like any other.
+          </p>
+        </div>
+      </section>
+
       <section aria-labelledby="moderation">
-        <h2 id="moderation" className="headline scroll-mt-20 text-2xl">5. What gets removed</h2>
+        <h2 id="moderation" className="headline scroll-mt-20 text-2xl">6. What gets removed</h2>
         <p className="mt-3">
           Very little. Four things are removed: illegal content, doxxing, credible threats and spam. Nothing is removed for the view it takes. A claim you think is false is answered with evidence, not deletion. The full text is on the <Link href="/rules" className="link">rules page</Link>.
         </p>

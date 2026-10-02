@@ -583,3 +583,36 @@ model Job {
   @@unique([type, dedupeKey])
   @@index([status, runAt])
 }
+
+// ============================================================ the News page
+
+/// Headlines as they were last fetched from one place: a GNews category ("gnews:world") or one outlet's own feed (its
+/// address). Kept so that a reader never causes a request to anyone: the page is drawn from these rows.
+model NewsSource {
+  key       String   @id
+  fetchedAt DateTime
+  /// [{ title, description, url, publishedAt, sourceName?, sourceUrl? }]
+  articles  Json
+  updatedAt DateTime @updatedAt
+}
+
+/// The Reliability the AI gave one news report (its id is a hash of its address): a percentage and its reasons.
+/// `basis` is what it was worked out from (how many other newsrooms, on how many sides), so that a report other
+/// newsrooms have since picked up can be scored again.
+model NewsScore {
+  articleId String   @id
+  score     Int
+  reasons   Json
+  basis     String
+  scoredAt  DateTime
+
+  @@index([scoredAt])
+}
+
+/// Small facts the News page keeps between restarts: the day's count of GNews requests, which topics were last asked
+/// for, and a version number that goes up whenever the rows above change.
+model NewsState {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}

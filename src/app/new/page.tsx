@@ -13,12 +13,23 @@ export const dynamic = "force-dynamic";
 
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
+function isWebAddress(value: string): boolean {
+  if (!value || value.length > 2000) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export default async function NewPostPage({ searchParams }: PageProps<"/new">) {
   const query = await searchParams;
   const replyToId = one(query.replyTo);
   const challengeId = one(query.challenge);
   const askedType = one(query.type);
-  const back = `/new${replyToId ? `?replyTo=${encodeURIComponent(replyToId)}${challengeId ? `&challenge=${encodeURIComponent(challengeId)}` : ""}` : askedType ? `?type=${encodeURIComponent(askedType)}` : ""}`;
+  const story = !replyToId && one(query.link) ? `&link=${encodeURIComponent(one(query.link)!)}&title=${encodeURIComponent(one(query.title) ?? "")}` : "";
+  const back = `/new${replyToId ? `?replyTo=${encodeURIComponent(replyToId)}${challengeId ? `&challenge=${encodeURIComponent(challengeId)}` : ""}` : `?type=${encodeURIComponent(askedType ?? "REPORT")}${story}`}`;
   const viewer = await requireViewer(back);
 
   let replyTo: { id: string; summary: string } | null = null;
@@ -34,6 +45,10 @@ export default async function NewPostPage({ searchParams }: PageProps<"/new">) {
       challenge = { claimId: claim.id, text: claim.text };
     }
   }
+
+  // "Discuss this story" on the News page: the article's address and headline, taken as plain text and nothing more.
+  const link = one(query.link) ?? "";
+  const about = !replyToId && isWebAddress(link) ? { url: link, title: (one(query.title) ?? "").trim().slice(0, 200) || link } : null;
 
   const [places, topics, me] = await Promise.all([
     db.location.findMany({ orderBy: { name: "asc" }, take: 200, select: { name: true } }),
@@ -51,6 +66,7 @@ export default async function NewPostPage({ searchParams }: PageProps<"/new">) {
         places={places.map((place) => place.name)}
         topics={topics.map((topic) => topic.name)}
         homePlace={me?.homeLocation?.name ?? null}
+        about={about}
       />
     </div>
   );

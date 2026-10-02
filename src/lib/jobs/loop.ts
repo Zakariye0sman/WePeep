@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 
 import { jobHandlers } from "@/lib/jobs/handlers";
 import { runOne } from "@/lib/jobs/queue";
+import { newsService } from "@/lib/news";
 
 const IDLE_MS = 3_000;
 const AFTER_ERROR_MS = 15_000;
@@ -25,6 +26,14 @@ export function startWorker(label = "worker"): { stop: () => void } {
     } catch (error) {
       console.error("[worker] the queue could not be read", error);
       wait = AFTER_ERROR_MS;
+    }
+    if (wait === IDLE_MS && !stopped) {
+      // Nothing queued: the News page's reports that are waiting for a score get their turn (it paces itself).
+      try {
+        await newsService().scoreDue();
+      } catch (error) {
+        console.error("[worker] the news could not be scored", error);
+      }
     }
     if (!stopped) {
       timer = setTimeout(tick, wait);

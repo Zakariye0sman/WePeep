@@ -1,0 +1,44 @@
+import { expect, test } from "@playwright/test";
+
+import { signInAsNewPerson } from "./helpers";
+
+// (In these tests no newsroom is asked for anything: the feeds are off and there is no GNews key. So the News page has
+// nothing to show, and must say so rather than invent headlines.)
+
+test("the News page has its three columns, its search and filters, and says so when there is no news", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/news");
+  await expect(page.getByRole("heading", { level: 1, name: "News" })).toBeVisible();
+  await expect(page.getByRole("searchbox", { name: "Search the news" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2 }).filter({ hasText: /^(Left|Unbiased|Right)/ })).toHaveText([/Left/, /Unbiased/, /Right/]);
+  await expect(page.getByRole("tab")).toHaveText(["Top stories", "U.S.", "World", "Business", "Technology", "Science", "Health"]);
+  await expect(page.getByText("Couldn't load the news just now. Please try again in a little while.")).toBeVisible();
+  await expect(page.locator("main article")).toHaveCount(0);
+
+  await page.getByRole("button", { name: /Filters/ }).click();
+  await expect(page.getByLabel("Reliability")).toBeVisible();
+  await page.getByLabel("Widely corroborated").check();
+  await expect(page.getByText(/Showing 0 of 0 headlines/)).toBeVisible();
+
+  await page.getByRole("tab", { name: "Science" }).click();
+  await expect(page).toHaveURL(/\/news\?topic=science/);
+  await expect(page.getByRole("tab", { name: "Science" })).toHaveAttribute("aria-selected", "true");
+});
+
+test("a news story can be taken into a debate and attached as evidence for a claim", async ({ page }) => {
+  await signInAsNewPerson(page, "reader");
+  const story = "https://newsroom.example/harbour-bridge-reopens";
+  await page.goto(`/new?type=DEBATE&link=${encodeURIComponent(story)}&title=${encodeURIComponent("Harbour bridge reopens after two years")}`);
+  await expect(page.getByText("About the news story:")).toContainText("Harbour bridge reopens after two years");
+  await page.getByLabel("What happened?").fill("The harbour bridge reopened this week. It took far too long.");
+  await page.getByRole("button", { name: "Next: mark claims" }).click();
+  await page.getByRole("button", { name: /harbour bridge reopened this week/ }).click();
+  await page.getByRole("button", { name: "+ Attach the news story as evidence" }).click();
+  await expect(page.getByLabel("Link")).toHaveValue(story);
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+
+  await expect(page).toHaveURL(/\/post\//);
+  await expect(page.locator("a.claim .badge").first()).toHaveText("Supported");
+  await expect(page.getByRole("heading", { name: "Links given by the author" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Harbour bridge reopens after two years" }).first()).toHaveAttribute("href", story);
+});
