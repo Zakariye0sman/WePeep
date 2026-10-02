@@ -15,10 +15,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f2e7" },
-    { media: "(prefers-color-scheme: dark)", color: "#14120f" },
-  ],
+  themeColor: "#f7f2e7",
+  colorScheme: "light",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
@@ -37,6 +35,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <nav aria-label="About Prosophic" className="mx-auto flex max-w-6xl flex-wrap gap-x-6 gap-y-2 px-4 py-5 text-sm text-ink-soft">
             <Link href="/how-it-works" className="hover:text-ink">How it works</Link>
             <Link href="/rules" className="hover:text-ink">Rules</Link>
+            <Link href="/flags" className="hover:text-ink">Public record</Link>
           </nav>
         </footer>
       </body>

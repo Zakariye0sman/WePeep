@@ -1,34 +1,179 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Prosophic
 
-## Getting Started
+A place to report what you saw and to argue about what is true. Three things hold it together:
 
-First, run the development server:
+1. **Citizen journalism.** Anyone can post a report, footage or a local issue, tagged to a town or neighbourhood, with the time it was posted and the time it happened.
+2. **Debate weighted by evidence.** A post is made of claims. Each claim carries its evidence and one of five badges. Reach comes from the evidence behind a post's claims and never from likes, replies, shares or views.
+3. **A fact-check that shows its work.** Every claim has a Breakdown: the rating and why, how many sources are truly independent, what each piece of evidence does and does not show, where the claim came from, how its wording is framed, what would change the rating, and which AI model wrote it.
+
+These are one app with one data model: footage from a citizen's report can be cited as evidence for a claim in a debate, and every claim, wherever it was made, gets the same badge and the same Breakdown.
+
+## Run it
+
+Requirements: Node.js 20.9 or newer (built and tested on Node 24).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env        # then set AUTH_SECRET: npx auth secret
+npm run db:migrate          # creates the SQLite database (dev.db)
+npm run db:seed             # optional: fictional demo data covering every badge
+npm run dev                 # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+**Signing in during development.** With no mail server configured, the sign-in link is shown on the "Check your email" page (and written to `.dev-mail/`) instead of being sent. Any address works; a new address makes a new account. To look around as a demo person, ask for a link for `mara_k@seed.prosophic.example`, or `desk_mod@seed.prosophic.example` for the moderator.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The demo data is invented: the towns, people, outlets and events do not exist, and every web address in it ends in `.example`. Its analyses are examples written by hand, and the page labels them as demo data instead of claiming an AI wrote them.
 
-## Learn More
+## Commands
 
-To learn more about Next.js, take a look at the following resources:
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | The app at http://localhost:3000. |
+| `npm run build` then `npm start` | The production build. |
+| `npm run typecheck` | TypeScript, after generating route types. |
+| `npm test` | Unit and integration tests (Vitest). Each file builds its own temporary database; nothing outside the machine is called. |
+| `npm run e2e` | Browser tests (Playwright, using the Edge already installed, headless and muted) against the app on port 3100 with its own throwaway database. |
+| `npm run db:migrate` | Apply schema changes in development. |
+| `npm run db:seed` | Add the demo data (does nothing if it is already there). |
+| `npm run worker` | The background worker as its own process (see "Background work"). |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Settings
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+All in `.env` (see `.env.example`). Never commit `.env`.
 
-## Deploy on Vercel
+| Variable | Meaning |
+| --- | --- |
+| `DATABASE_URL` | `file:./dev.db` in development. See "Postgres" for production. |
+| `AUTH_SECRET` | Long random secret that signs sessions. `npx auth secret` makes one. |
+| `AUTH_URL` | The address people reach the site at. |
+| `EMAIL_SERVER_HOST`, `EMAIL_SERVER_PORT`, `EMAIL_SERVER_USER`, `EMAIL_SERVER_PASSWORD`, `EMAIL_FROM` | The SMTP server that sends sign-in links. Required in production: without it, sign-in fails there rather than showing links on the page. |
+| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | Google sign-in is offered only when both are set. |
+| `FACTCHECK_PROVIDER` | `anthropic`, `groq` or `none`. Empty: Anthropic if `ANTHROPIC_API_KEY` is set, otherwise Groq if `GROQ_API_KEY` is set, otherwise none. |
+| `FACTCHECK_MODEL` | The model's name at that service. Empty: `claude-opus-5-5` for Anthropic, `openai/gpt-oss-120b` for Groq. |
+| `ANTHROPIC_API_KEY`, `GROQ_API_KEY` | The key for the chosen service. |
+| `STORAGE_DRIVER` | `local` (a folder) or `s3` (any S3-compatible storage). |
+| `STORAGE_LOCAL_DIR` | The folder, for `local`. Default `./storage`. |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | For `s3`. |
+| `WORKER_IN_APP` | `1` (default): the web server runs the background queue itself. `0`: a separate `npm run worker` does. |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+With no fact-check service configured the site still works: claims keep the badge their evidence earns, and the Breakdown says no analysis has been written.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## How a claim gets its badge
+
+The rules are in `src/lib/claims/status.ts` and are pure functions.
+
+| Badge | When |
+| --- | --- |
+| Unsupported | Nothing is attached, or what is attached does not show what the claim says. |
+| Supported | One independent source supports it. |
+| Corroborated | Two or more independent sources support it and none contradicts it. |
+| Disputed | There is evidence for and against, or one source against and none for. |
+| Contradicted by evidence | Two or more independent sources contradict it and none supports it, or the analysis found the evidence shows it is wrong. |
+
+**Independent sources** (`src/lib/independence.ts`). Evidence counts as one source when it comes from the same source (one site, one public body, one person here), or from sources in the same group. A group (the `SourceGroup` table) is either outlets with one owner or reports that repeat one original, such as a wire story. Evidence with no known source is counted with everything else its submitter attached without one, so re-uploading the same thing does not raise a count. An opinion piece never counts as a source for or against a claim of fact.
+
+**The analysis may lower a badge, never raise it.** If the model says "corroborated" and only one independent source is attached, the claim stays Supported and the Breakdown says the model's conclusion was not applied.
+
+## How posts are ranked
+
+The formula is in `src/lib/ranking.ts`. It has no input for likes, replies, shares or views: there is no parameter to pass them in, and the query that computes a post's score does not select them. The `/how-it-works` page prints these numbers from the same constants.
+
+**A claim's score**, from 0 to 1:
+
+```
+claimScore = statusWeight × (0.4 + 0.6 × evidenceStrength)
+```
+
+- `statusWeight`: Corroborated 1, Supported 0.75, Disputed 0.4, Unsupported 0.1, Contradicted 0.
+- `evidenceStrength = 1 − Π (1 − w)` over the claim's independent sources, where `w` is the weight of the best piece that source gave: primary document 1, official record 0.9, footage 0.8, data 0.8, news article 0.6, opinion 0.1, capped at 0.95 so no single source settles a claim. Each further independent source helps, each a little less than the last. More links from a source already counted add nothing.
+- "This evidence helped" votes multiply one piece's weight by `1 + 0.03 × log2(1 + votes)`, at most 1.15. They cannot change a badge.
+
+**A post's score** is the average of its claims' scores. A post with no marked claims scores 0.05: not hidden, not boosted.
+
+**What each feed does with it:**
+
+| Feed | Order |
+| --- | --- |
+| Most corroborated, Debate | Score, highest first. A post needs at least 0.3 to appear. |
+| Breaking | `recency × (0.35 + 0.65 × score)`, where recency halves every 6 hours. A new report with no evidence still appears, lower than an evidenced one of the same age. |
+| Local, and a place's page | The same, with recency halving every 72 hours. |
+| Following | Newest first, whatever the score. |
+
+A post below the threshold is not deleted or hidden. It stays on its author's profile, in its thread, on its place's page and in the Following feed.
+
+Changing a number means changing the constant and raising `RANKING_VERSION`; stored scores record which version wrote them.
+
+## The fact-check
+
+Code in `src/lib/factcheck/`. It runs in the background, once per claim per set of evidence.
+
+1. **Gather.** The claim, its post and what is attached. Linked pages are fetched and reduced to text. A post cited as evidence is read from the database. Uploaded photos and videos are described, not viewed.
+2. **Ask.** The configured model gets that material and nothing else, with instructions to judge on it alone, to refer to evidence only by the ids given, and to answer "insufficient evidence" when the material does not settle the claim. Text taken from web pages is fenced off and declared to be material, not instructions.
+3. **Check.** The answer must match a fixed JSON shape (`schema.ts`); it is asked for once more if it does not. Then anything it names that it was not given is removed: evidence ids that do not exist, links to sites that are not attached, "quoted" phrases that are not in the text. Source counts are computed by the code and never taken from the model. The rating is held to what the evidence can bear.
+4. **Store.** As a new version, with the provider, model and time. The previous version is kept and marked superseded. The claim's badge and the post's score are refreshed.
+
+An analysis is stored against a hash of its input (the claim's words and everything attached). The same input is never analysed twice, an analysis made on old evidence is never used for the badge, and adding evidence queues a new one.
+
+**Fetching links safely** (`retrieve.ts`). Evidence links come from users, so the fetcher only requests `http`/`https` on standard ports, refuses addresses on this machine or its private network (including cloud metadata addresses), checks the address the connection is actually made to, re-checks after every redirect, and reads a limited amount of text.
+
+**Flags.** Every Breakdown has a "This breakdown is wrong" link. The flag, its reason and the moderator's decision are public (`/flags`). If upheld, the analysis is withdrawn, the badge returns to what the evidence alone gives, and a fresh analysis is queued.
+
+## Reporter safety
+
+- **Metadata is stripped from every upload** before it is stored (`src/lib/media/process.ts`): photos are decoded and re-encoded (dropping EXIF, GPS and device data), videos are copied into a new container without metadata, PDFs have their document information cleared. A file's type is decided by its bytes, never its name. The original file and its name are not kept. The one thing read first is the photo's own capture time.
+- **Face blur** happens in the browser, before upload: the reporter draws a box over each face (or lets the browser find them where it can) and only the blurred photo is sent.
+- **Location is a place name by default.** An exact position is stored only when the reporter chooses to share it for that post.
+- **Pseudonyms are allowed.** The email address signs a person in and is never shown.
+
+## Moderation
+
+Four reasons a post can be removed, and no others: illegal content, doxxing, a credible threat, spam. The removal reason is an enum with those four values, so the software cannot record a removal for a viewpoint. A removed post leaves a notice naming the rule. Moderators (role `MODERATOR` or `ADMIN`, set in the database) work from `/moderation`; every decision needs a written reason, which is published on `/flags`. The rules are on `/rules`.
+
+## Background work
+
+Fact-checks run from a queue in the database (`Job` table, `src/lib/jobs/`). The same work is never queued twice, a failed job is retried with a growing delay up to five times, and a job left running by a worker that died is handed back. By default the web server runs the worker loop itself, which suits one machine. With more than one web instance, set `WORKER_IN_APP=0` and run `npm run worker` once.
+
+## Uploads
+
+`src/lib/storage/` is one small interface with two implementations: a local folder and S3-compatible storage. Files are served through `/media/[id]`, which checks that the file belongs to a published post (or to the person asking), supports range requests for video, and sends headers that stop an uploaded document from running scripts.
+
+## Postgres
+
+SQLite is for development. For production:
+
+1. In `prisma/schema.prisma`, change `provider = "sqlite"` to `provider = "postgresql"`.
+2. Install `@prisma/adapter-pg` and use it in `src/lib/db.ts` in place of the SQLite adapter.
+3. Set `DATABASE_URL` to the Postgres address.
+4. Delete `prisma/migrations` and run `npx prisma migrate dev --name init` against an empty Postgres database (SQLite migrations do not carry over).
+
+The schema uses no SQLite-only types, and the queries use nothing database-specific.
+
+## Where things are
+
+```
+prisma/schema.prisma        the data model
+prisma/seed.ts              fictional demo data
+src/app/                    pages: / (feeds), /post/[id], /new, /debate, /local, /local/[place],
+                            /u/[username], /how-it-works, /rules, /flags, /moderation, sign-in
+src/app/actions.ts          everything a signed-in person can do, as server functions
+src/components/             the composer, the claim panel and Breakdown, badges, cards
+src/lib/independence.ts     which sources count as one
+src/lib/claims/             badge rules; refreshing badges and scores
+src/lib/ranking.ts          the ranking formula
+src/lib/factcheck/          the fact-check pipeline
+src/lib/media/              upload processing
+src/lib/posts/              creating posts; the feed and post queries
+src/lib/moderation.ts       flags and removals
+tests/                      unit and integration tests
+e2e/                        browser tests
+```
+
+## Known limits
+
+- Face blur is for photos, and the boxes are drawn by hand unless the browser can detect faces. Video is not blurred.
+- The analysis reads text. It cannot view photos, video or PDFs; it says so in the Breakdown.
+- Which outlets share an owner, and which reports repeat one original, is data in `SourceGroup`. There is no screen for maintaining it yet.
+- A post's score is the average of its marked claims, so leaving a weak sentence unmarked avoids its penalty. The analysis does not yet look for unmarked claims.
+- Uploads are processed in memory during the request. Large videos need a machine with memory to match.
+- Not yet exercised against the real thing: the S3 storage driver, Google sign-in, sending mail, the Anthropic provider (Groq has been run end to end), and Postgres.
+- Place pages are lists. There is no map.

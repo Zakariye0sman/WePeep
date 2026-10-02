@@ -11,6 +11,8 @@ const env = {
   AUTH_SECRET: process.env.AUTH_SECRET ?? "e2e-only-secret-not-used-anywhere-else",
   EMAIL_SERVER_HOST: "",          // no mail server: sign-in links go to .dev-mail/ and are shown on the page
   FACTCHECK_PROVIDER: "none",     // the tests never call an outside AI service
+  STORAGE_DRIVER: "local",
+  STORAGE_LOCAL_DIR: "./.e2e-storage",
   WORKER_IN_APP: "1",
   NEXT_TELEMETRY_DISABLED: "1",
 };

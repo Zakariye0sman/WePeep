@@ -1,5 +1,5 @@
 // A fresh, empty database for a test file: a temporary SQLite file built from the project's own migrations. Call
-// `useTestDatabase()` at the top of the file, BEFORE importing anything that imports "@/lib/db", then import those
+// `withTestDatabase()` at the top of the file, BEFORE importing anything that imports "@/lib/db", then import those
 // modules with `await import(...)` so they connect to it.
 import { readFileSync, readdirSync, rmSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -8,7 +8,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { afterAll } from "vitest";
 
-export function useTestDatabase(): string {
+export function withTestDatabase(): string {
   const folder = mkdtempSync(path.join(tmpdir(), "prosophic-test-db-"));
   const file = path.join(folder, "test.db");
   const migrations = path.join(process.cwd(), "prisma", "migrations");

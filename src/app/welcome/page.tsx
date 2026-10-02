@@ -1,5 +1,6 @@
 // Right after the first sign-in: choose the public handle. A pseudonym is fine; the email is never shown.
 import type { Metadata } from "next";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { auth } from "@/auth";
@@ -33,6 +34,7 @@ export default async function WelcomePage({ searchParams }: PageProps<"/welcome"
     } catch {
       return fail("That username is taken.");   // (someone took it between the check and the save)
     }
+    revalidatePath("/", "layout");   // the bar at the top now shows the person as signed in
     redirect(back);
   }
 

@@ -1,0 +1,234 @@
+// Reading posts: the feeds, one post with everything on it, a profile's record.
+//
+// The feeds order posts by evidence and time only. Likes and reply counts are fetched to be SHOWN on a card; they are
+// never part of an `orderBy` or of any score here.
+import type { Prisma } from "@/generated/prisma/client";
+import type { ClaimStatus } from "@/lib/claims/status";
+import { db } from "@/lib/db";
+import { breakdown as breakdownSchema, type Breakdown } from "@/lib/factcheck/schema";
+import { breakingScore, localScore, WIDE_FEED_THRESHOLD } from "@/lib/ranking";
+
+export const FEED_TABS = ["breaking", "local", "corroborated", "debate", "following"] as const;
+export type FeedTab = (typeof FEED_TABS)[number];
+
+export const PAGE_SIZE = 20;
+/** How many recent posts a time-ordered feed looks at before ordering them. */
+const WINDOW = 300;
+
+const cardSelect = {
+  id: true,
+  type: true,
+  headline: true,
+  body: true,
+  createdAt: true,
+  eventAt: true,
+  visibilityScore: true,
+  author: { select: { username: true, displayName: true } },
+  location: { select: { slug: true, name: true } },
+  topic: { select: { slug: true, name: true } },
+  claims: { select: { status: true } },
+  media: { select: { id: true, kind: true, altText: true, width: true, height: true }, where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 1 },
+  _count: { select: { replies: { where: { removedAt: null } }, votes: { where: { kind: "LIKE" } } } },
+} satisfies Prisma.PostSelect;
+
+export type PostCard = Prisma.PostGetPayload<{ select: typeof cardSelect }>;
+
+/** A top-level post that has not been taken down. */
+const live = { parentId: null, removedAt: null } satisfies Prisma.PostWhereInput;
+const REPORTS = ["REPORT", "FOOTAGE", "LOCAL_ISSUE"] as const;
+
+export type FeedRequest = { tab: FeedTab; viewerId?: string | null; placeId?: string | null; topicId?: string | null; page?: number; now?: Date };
+export type Feed = { posts: PostCard[]; hasMore: boolean; empty: "sign-in" | "no-place" | "nothing-followed" | null };
+
+const paged = (posts: PostCard[], page: number): Feed => ({ posts: posts.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE), hasMore: posts.length > (page + 1) * PAGE_SIZE, empty: null });
+
+export async function feed(request: FeedRequest): Promise<Feed> {
+  const page = Math.max(0, Math.floor(request.page ?? 0));
+  const now = request.now ?? new Date();
+
+  if (request.tab === "breaking") {
+    // The newest reports, each fading with age; among reports of the same age the better evidenced one is higher.
+    const recent = await db.post.findMany({ where: { ...live, type: { in: [...REPORTS] } }, orderBy: { createdAt: "desc" }, take: WINDOW, select: cardSelect });
+    const ordered = recent
+      .map((post) => ({ post, score: breakingScore(post.visibilityScore, post.createdAt, now) }))
+      .sort((a, b) => b.score - a.score || b.post.createdAt.getTime() - a.post.createdAt.getTime())
+      .map(({ post }) => post);
+    return paged(ordered, page);
+  }
+
+  if (request.tab === "local") {
+    if (!request.placeId) return { posts: [], hasMore: false, empty: request.viewerId ? "no-place" : "sign-in" };
+    return paged(await placePosts(request.placeId, now), page);
+  }
+
+  if (request.tab === "corroborated") {
+    // Best evidenced first. Only posts whose evidence carries them into the wide feeds.
+    const posts = await db.post.findMany({
+      where: { ...live, visibilityScore: { gte: WIDE_FEED_THRESHOLD } },
+      orderBy: [{ visibilityScore: "desc" }, { createdAt: "desc" }],
+      skip: page * PAGE_SIZE,
+      take: PAGE_SIZE + 1,
+      select: cardSelect,
+    });
+    return { posts: posts.slice(0, PAGE_SIZE), hasMore: posts.length > PAGE_SIZE, empty: null };
+  }
+
+  if (request.tab === "debate") {
+    const posts = await debatePosts({ topicId: request.topicId ?? null, page });
+    return { posts: posts.slice(0, PAGE_SIZE), hasMore: posts.length > PAGE_SIZE, empty: null };
+  }
+
+  // Following: everything from the people, places and topics someone chose, newest first. What they chose to follow is
+  // shown whatever its score; this is the one feed that is not weighted.
+  if (!request.viewerId) return { posts: [], hasMore: false, empty: "sign-in" };
+  const follows = await db.follow.findMany({ where: { followerId: request.viewerId }, select: { userId: true, locationId: true, topicId: true } });
+  const pick = (key: "userId" | "locationId" | "topicId") => follows.map((follow) => follow[key]).filter((id): id is string => Boolean(id));
+  if (follows.length === 0) return { posts: [], hasMore: false, empty: "nothing-followed" };
+  const posts = await db.post.findMany({
+    where: { ...live, OR: [{ authorId: { in: pick("userId") } }, { locationId: { in: pick("locationId") } }, { topicId: { in: pick("topicId") } }] },
+    orderBy: { createdAt: "desc" },
+    skip: page * PAGE_SIZE,
+    take: PAGE_SIZE + 1,
+    select: cardSelect,
+  });
+  return { posts: posts.slice(0, PAGE_SIZE), hasMore: posts.length > PAGE_SIZE, empty: null };
+}
+
+/** Everything reported from one place: recent first, better evidenced above worse among posts of the same age. */
+export async function placePosts(placeId: string, now = new Date()): Promise<PostCard[]> {
+  const recent = await db.post.findMany({ where: { ...live, locationId: placeId }, orderBy: { createdAt: "desc" }, take: WINDOW, select: cardSelect });
+  return recent
+    .map((post) => ({ post, score: localScore(post.visibilityScore, post.createdAt, now) }))
+    .sort((a, b) => b.score - a.score || b.post.createdAt.getTime() - a.post.createdAt.getTime())
+    .map(({ post }) => post);
+}
+
+/** Debate posts, best evidenced first: an argument rises by what it can show, not by how many people reacted to it. */
+export async function debatePosts(options: { topicId: string | null; page?: number }): Promise<PostCard[]> {
+  const page = Math.max(0, Math.floor(options.page ?? 0));
+  return db.post.findMany({
+    where: { ...live, type: "DEBATE", ...(options.topicId ? { topicId: options.topicId } : { visibilityScore: { gte: WIDE_FEED_THRESHOLD } }) },
+    orderBy: [{ visibilityScore: "desc" }, { createdAt: "desc" }],
+    skip: page * PAGE_SIZE,
+    take: PAGE_SIZE + 1,
+    select: cardSelect,
+  });
+}
+
+// ---------------------------------------------------------------- one post
+
+const attachedSelect = {
+  id: true,
+  type: true,
+  url: true,
+  title: true,
+  createdAt: true,
+  mediaId: true,
+  linkedPostId: true,
+  media: { select: { id: true, kind: true, altText: true } },
+  linkedPost: { select: { id: true, headline: true, body: true, removedAt: true, author: { select: { username: true } } } },
+  source: { select: { name: true, kind: true, group: { select: { name: true, kind: true } } } },
+  submittedBy: { select: { id: true, username: true } },
+  _count: { select: { votes: { where: { kind: "HELPFUL_EVIDENCE" } } } },
+} as const;
+
+const claimInclude = {
+  evidence: { select: { ...attachedSelect, note: true }, orderBy: { createdAt: "asc" } },
+  counterEvidence: { select: { ...attachedSelect, explanation: true }, orderBy: { createdAt: "asc" } },
+  factChecks: {
+    orderBy: { version: "desc" },
+    select: {
+      id: true,
+      version: true,
+      rating: true,
+      confidence: true,
+      breakdown: true,
+      provider: true,
+      model: true,
+      inputHash: true,
+      createdAt: true,
+      supersededAt: true,
+      flags: { orderBy: { createdAt: "desc" }, select: { id: true, status: true, reason: true, resolution: true, createdAt: true, resolvedAt: true, raisedBy: { select: { username: true } } } },
+    },
+  },
+} satisfies Prisma.ClaimInclude;
+
+const postInclude = {
+  author: { select: { id: true, username: true, displayName: true } },
+  location: { select: { id: true, slug: true, name: true } },
+  topic: { select: { id: true, slug: true, name: true } },
+  media: { where: { status: "READY" }, orderBy: { createdAt: "asc" }, select: { id: true, kind: true, mimeType: true, altText: true, width: true, height: true, capturedAt: true, faceBlurApplied: true } },
+  links: { select: { id: true, url: true, title: true, source: { select: { name: true } } } },
+  claims: { orderBy: { position: "asc" }, include: claimInclude },
+  challengesClaim: { select: { id: true, text: true, postId: true } },
+  _count: { select: { votes: { where: { kind: "LIKE" } } } },
+} satisfies Prisma.PostInclude;
+
+export type FullPost = Prisma.PostGetPayload<{ include: typeof postInclude }>;
+export type FullClaim = FullPost["claims"][number];
+export type AttachedRow = FullClaim["evidence"][number] | FullClaim["counterEvidence"][number];
+
+/** The stored analysis of a claim, if it is in a shape this version can show. */
+export function readBreakdown(value: unknown): Breakdown | null {
+  const parsed = breakdownSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
+/** A post with everything on it, and its thread (every reply, oldest first). Null when there is no such post. */
+export async function getPost(id: string): Promise<{ post: FullPost; replies: FullPost[]; root: { id: string; headline: string | null; body: string } | null } | null> {
+  const post = await db.post.findUnique({ where: { id }, include: postInclude });
+  if (!post) return null;
+  const threadRoot = post.rootId ?? post.id;
+  const [replies, root] = await Promise.all([
+    post.rootId ? db.post.findMany({ where: { parentId: post.id }, orderBy: { createdAt: "asc" }, include: postInclude }) : db.post.findMany({ where: { rootId: threadRoot }, orderBy: { createdAt: "asc" }, include: postInclude }),
+    post.rootId ? db.post.findUnique({ where: { id: post.rootId }, select: { id: true, headline: true, body: true } }) : null,
+  ]);
+  return { post, replies, root };
+}
+
+/** What the viewer has already done on these posts and evidence, so buttons show their state. */
+export async function viewerMarks(viewerId: string | null, posts: FullPost[]): Promise<{ liked: Set<string>; helpful: Set<string> }> {
+  if (!viewerId || posts.length === 0) return { liked: new Set(), helpful: new Set() };
+  const evidenceIds = posts.flatMap((post) => post.claims.flatMap((claim) => claim.evidence.map((item) => item.id)));
+  const counterIds = posts.flatMap((post) => post.claims.flatMap((claim) => claim.counterEvidence.map((item) => item.id)));
+  const votes = await db.vote.findMany({
+    where: { userId: viewerId, OR: [{ kind: "LIKE", postId: { in: posts.map((post) => post.id) } }, { kind: "HELPFUL_EVIDENCE", evidenceId: { in: evidenceIds } }, { kind: "HELPFUL_EVIDENCE", counterEvidenceId: { in: counterIds } }] },
+    select: { postId: true, evidenceId: true, counterEvidenceId: true },
+  });
+  return {
+    liked: new Set(votes.map((vote) => vote.postId).filter((id): id is string => Boolean(id))),
+    helpful: new Set(votes.map((vote) => vote.evidenceId ?? vote.counterEvidenceId).filter((id): id is string => Boolean(id))),
+  };
+}
+
+// ---------------------------------------------------------------- a person's record
+
+export type TrackRecord = {
+  posts: number;
+  claims: number;
+  byStatus: Record<ClaimStatus, number>;
+  /** Evidence this person attached to other people's claims, and counter-evidence to any claim. */
+  evidenceGiven: number;
+  challengesMade: number;
+  /** "This evidence helped" marks on what they attached. */
+  helpfulMarks: number;
+};
+
+/** What someone's claims have come to: counts by badge, from the database as it stands. Not a score, and not a rank. */
+export async function trackRecord(userId: string): Promise<TrackRecord> {
+  const [posts, grouped, evidenceGiven, challengesMade, helpfulOnEvidence, helpfulOnCounter] = await Promise.all([
+    db.post.count({ where: { authorId: userId, removedAt: null, parentId: null } }),
+    db.claim.groupBy({ by: ["status"], where: { post: { authorId: userId, removedAt: null } }, _count: { _all: true } }),
+    db.evidence.count({ where: { submittedById: userId, claim: { post: { authorId: { not: userId } } } } }),
+    db.counterEvidence.count({ where: { submittedById: userId } }),
+    db.vote.count({ where: { kind: "HELPFUL_EVIDENCE", evidence: { submittedById: userId } } }),
+    db.vote.count({ where: { kind: "HELPFUL_EVIDENCE", counterEvidence: { submittedById: userId } } }),
+  ]);
+  const byStatus: Record<ClaimStatus, number> = { UNSUPPORTED: 0, SUPPORTED: 0, CORROBORATED: 0, DISPUTED: 0, CONTRADICTED: 0 };
+  for (const group of grouped) byStatus[group.status as ClaimStatus] = group._count._all;
+  return { posts, claims: Object.values(byStatus).reduce((sum, count) => sum + count, 0), byStatus, evidenceGiven, challengesMade, helpfulMarks: helpfulOnEvidence + helpfulOnCounter };
+}
+
+export async function postsBy(userId: string, page = 0): Promise<PostCard[]> {
+  return db.post.findMany({ where: { authorId: userId, removedAt: null, parentId: null }, orderBy: { createdAt: "desc" }, skip: page * PAGE_SIZE, take: PAGE_SIZE + 1, select: cardSelect });
+}

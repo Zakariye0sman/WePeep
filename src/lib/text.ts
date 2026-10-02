@@ -40,6 +40,17 @@ export function splitSentences(text: string): Sentence[] {
   return sentences;
 }
 
+/** A post on this site, given as a link to it: its id, so it is cited as a post rather than as an outside page. */
+export function ownPostId(url: string, origin: string): string | null {
+  try {
+    const parsed = new URL(url);
+    if (parsed.origin !== new URL(origin).origin) return null;
+    return /^\/post\/([A-Za-z0-9_-]{1,64})\/?$/.exec(parsed.pathname)?.[1] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** The registrable-looking host of an address, for naming its source: "https://www.Example.org/a" -> "example.org". */
 export function hostOf(url: string): string | null {
   try {

@@ -2,9 +2,9 @@
 // No test calls an outside service. Every place, person and outlet is fictional.
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { useTestDatabase } from "./helpers/test-db";
+import { withTestDatabase } from "./helpers/test-db";
 
-useTestDatabase();
+withTestDatabase();
 const { db } = await import("@/lib/db");
 const { createPost } = await import("@/lib/posts/create");
 const { factCheckClaim, parseAnswer, removeUnattachedLinks } = await import("@/lib/factcheck/pipeline");

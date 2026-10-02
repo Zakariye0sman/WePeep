@@ -28,10 +28,10 @@ test("a username that is taken, reserved or malformed is refused with a reason",
   await page.getByRole("button", { name: "Email me a sign-in link" }).click();
   await page.locator("#dev-signin-link").click();
   await expect(page.getByRole("heading", { name: "Choose a username" })).toBeVisible();
-  await page.getByLabel("Username").fill(first.username);
+  await page.getByRole("textbox", { name: "Username" }).fill(first.username);
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByRole("alert")).toContainText("taken");
-  await page.getByLabel("Username").fill("admin");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("taken");
+  await page.getByRole("textbox", { name: "Username" }).fill("admin");
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByRole("alert")).toContainText("not available");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("not available");
 });

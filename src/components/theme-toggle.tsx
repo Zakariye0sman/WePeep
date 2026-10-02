@@ -1,15 +1,13 @@
 "use client";
 
-// Light or dark. The page follows the device until someone chooses; the choice is kept on this device only.
+// Cream or dark. The site is cream for everyone until someone chooses dark here; the choice is kept on this device only.
 import { useEffect, useState } from "react";
 
 const KEY = "prosophic.theme";
 type Theme = "light" | "dark";
 
 function current(): Theme {
-  const chosen = document.documentElement.dataset.theme;
-  if (chosen === "light" || chosen === "dark") return chosen;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 }
 
 export function ThemeToggle() {

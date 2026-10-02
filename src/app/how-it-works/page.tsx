@@ -1,0 +1,151 @@
+// How Prosophic works, in plain words. The numbers on this page are read from the code that does the ranking
+// (lib/ranking.ts), so the page cannot say one thing while the site does another.
+import type { Metadata } from "next";
+import Link from "next/link";
+
+import { StatusBadge } from "@/components/badge";
+import type { ClaimStatus, EvidenceType } from "@/lib/claims/status";
+import { EVIDENCE_TYPE_LABEL } from "@/lib/format";
+import {
+  BREAKING_HALF_LIFE_HOURS,
+  BREAKING_RECENCY_FLOOR,
+  EVIDENCE_TYPE_WEIGHT,
+  LOCAL_HALF_LIFE_HOURS,
+  MAX_HELPFUL_BOOST,
+  NO_CLAIMS_SCORE,
+  RANKING_VERSION,
+  STATUS_FLOOR,
+  STATUS_WEIGHT,
+  WIDE_FEED_THRESHOLD,
+} from "@/lib/ranking";
+
+export const metadata: Metadata = { title: "How it works", description: "How claims are rated, how posts are ranked, and how the fact-check works on Prosophic." };
+
+const BADGES: { status: ClaimStatus; when: string }[] = [
+  { status: "UNSUPPORTED", when: "Nothing is attached, or what is attached does not show what the claim says." },
+  { status: "SUPPORTED", when: "One source supports it. No independent source confirms it yet." },
+  { status: "CORROBORATED", when: "At least two independent sources support it, and none contradicts it." },
+  { status: "DISPUTED", when: "There is evidence for it and evidence against it, or one source against it and none for." },
+  { status: "CONTRADICTED", when: "Two or more independent sources contradict it and none supports it, or the analysis found the evidence shows it is wrong." },
+];
+
+const percent = (value: number) => `${Math.round(value * 100)}%`;
+const byWeight = <T extends string>(weights: Record<T, number>) => (Object.entries(weights) as [T, number][]).sort((a, b) => b[1] - a[1]);
+
+export default function HowItWorksPage() {
+  return (
+    <article className="max-w-3xl space-y-10">
+      <header>
+        <h1 className="headline text-4xl">How it works</h1>
+        <p className="mt-3 text-lg text-ink-soft">
+          Prosophic is a place to report what you saw and to argue about what is true. Three rules hold it together: anyone can report, reach is earned by evidence rather than by attention, and every rating shows its reasons.
+        </p>
+      </header>
+
+      <section aria-labelledby="reporting">
+        <h2 id="reporting" className="headline scroll-mt-20 text-2xl">1. Anyone can report</h2>
+        <div className="mt-3 space-y-3">
+          <p>You can post a report, footage, or a local issue from your phone. A post says where it happened (the town or neighbourhood) and shows two times: when it was posted, and when you say it happened.</p>
+          <p><strong>Your safety comes first.</strong></p>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>Every photo, video and document is rewritten before it is published, so the location, time and device details hidden inside the file are removed.</li>
+            <li>You can blur faces in a photo before it leaves your phone. The original is never uploaded.</li>
+            <li>Posts are tagged to a town or neighbourhood. Your exact position is stored only if you choose to share it for that post.</li>
+            <li>You can report under a pseudonym. Your email is used to sign you in and is never shown.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section aria-labelledby="badges">
+        <h2 id="badges" className="headline scroll-mt-20 text-2xl">2. Claims carry their evidence</h2>
+        <div className="mt-3 space-y-3">
+          <p>When you write a post you mark which sentences are claims of fact, and attach evidence to each: a document, footage, an official record, a news article, data. Anyone else can attach evidence too, for the claim or against it.</p>
+          <p>Each claim then carries one of five badges:</p>
+          <ul className="space-y-2">
+            {BADGES.map(({ status, when }) => (
+              <li key={status} className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
+                <span className="sm:w-56 sm:shrink-0"><StatusBadge status={status} /></span>
+                <span>{when}</span>
+              </li>
+            ))}
+          </ul>
+          <h3 className="pt-2 font-semibold">What counts as an independent source</h3>
+          <p>Ten links are not ten sources if they lead back to one place. Evidence counts as <em>one</em> source when it comes from the same outlet or the same person, from outlets with the same owner, or from reports that all repeat one original (a wire story, a single press release). An opinion piece shows that someone holds a view; it never counts as a source for or against a claim of fact.</p>
+          <p>If you disagree with a claim, you do not flag the post: you challenge the claim, with counter-evidence. The claim becomes Disputed, and everyone can see both sides.</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="ranking">
+        <h2 id="ranking" className="headline scroll-mt-20 text-2xl">3. Reach is earned by evidence, not engagement</h2>
+        <div className="mt-3 space-y-3">
+          <p><strong>Likes, replies, shares and views do not move a post.</strong> They are counted and shown, and that is all. A post&apos;s reach comes only from its claims.</p>
+          <p>Each claim gets a score from 0 to 1, made of two things:</p>
+          <ol className="list-decimal space-y-3 pl-5">
+            <li>
+              <strong>Its badge.</strong>{" "}
+              {byWeight(STATUS_WEIGHT).map(([status, weight], index) => (
+                <span key={status}>
+                  {index ? ", " : ""}
+                  {status.charAt(0) + status.slice(1).toLowerCase()} counts {percent(weight)}
+                </span>
+              ))}
+              .
+            </li>
+            <li>
+              <strong>How strong the evidence is.</strong> Each <em>independent</em> source adds weight by the best thing it gave:{" "}
+              {byWeight(EVIDENCE_TYPE_WEIGHT).map(([type, weight], index) => (
+                <span key={type}>
+                  {index ? ", " : ""}
+                  {EVIDENCE_TYPE_LABEL[type as EvidenceType].toLowerCase()} {percent(weight)}
+                </span>
+              ))}
+              . Every further independent source helps, each a little less than the last. More links from a source already counted add nothing.
+            </li>
+          </ol>
+          <p>
+            The badge gives {percent(STATUS_FLOOR)} of a claim&apos;s score by itself; the strength of the evidence gives the rest. A post&apos;s score is the average of its claims&apos; scores. A post with no marked claims scores {NO_CLAIMS_SCORE}: it is not hidden, and it is not boosted.
+          </p>
+          <p>
+            Readers can mark a piece of evidence as having helped. That can raise the weight of that one piece by at most {percent(MAX_HELPFUL_BOOST - 1)}. It cannot change a badge, and it cannot lift a claim with no evidence.
+          </p>
+          <h3 className="pt-2 font-semibold">What each feed does with the score</h3>
+          <ul className="list-disc space-y-1 pl-5">
+            <li><strong>Most corroborated</strong> and <strong>Debate</strong>: highest score first. A post needs a score of at least {WIDE_FEED_THRESHOLD} to appear.</li>
+            <li><strong>Breaking</strong>: newest first, and a report loses half its place every {BREAKING_HALF_LIFE_HOURS} hours. A brand-new report with no evidence still appears, at {percent(BREAKING_RECENCY_FLOOR)} of the place a fully evidenced one would have.</li>
+            <li><strong>Local</strong>: the same rule on a slower clock (half every {LOCAL_HALF_LIFE_HOURS} hours).</li>
+            <li><strong>Following</strong>: everything from who and what you follow, newest first, whatever its score.</li>
+          </ul>
+          <p>A post below the threshold is not deleted or hidden: it stays on its author&apos;s profile, in its thread, on its place&apos;s page and in the Following feed of anyone who follows them.</p>
+          <p className="hint">This is version {RANKING_VERSION} of the formula. The numbers above are read from the running code.</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="fact-check">
+        <h2 id="fact-check" className="headline scroll-mt-20 text-2xl">4. The fact-check shows its work</h2>
+        <div className="mt-3 space-y-3">
+          <p>Every claim has a <strong>Breakdown</strong>: tap the claim to open it. It shows the rating and why, how many sources there are and how many are truly independent, what each piece of evidence does and does not show, where the claim seems to have come from, how loaded its wording is, and what would change the rating.</p>
+          <p><strong>The Breakdown is written by an AI model, and says so.</strong> It names the model and the date. Here is what it is and is not allowed to do:</p>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>It is given only the claim, its post and the attached evidence. It is told to judge on that alone and to say “insufficient evidence” when the material does not settle the question.</li>
+            <li>The site reads the linked pages for it. A page that could not be read is marked as not read; an uploaded photo or video is described, not viewed.</li>
+            <li>Its answer is checked before it is stored. Anything it names that it was not given, such as a source, a link, or a quoted phrase, is removed.</li>
+            <li>It does not count sources. The counts come from fixed rules in the code.</li>
+            <li>It can lower a badge (the links are there, but they do not show what the claim says). It can never raise one above what the attached evidence earns by the rules above.</li>
+            <li>It describes how a claim is worded. Wording is not part of the rating, and no claim is rated lower for the view it takes.</li>
+            <li>When evidence is added, a new analysis is written. Earlier versions are kept and listed.</li>
+          </ul>
+          <p>
+            It can be wrong. Every Breakdown has a “This breakdown is wrong” link. Flags, their reasons and the moderator&apos;s decision are public: see the <Link href="/flags" className="link">public record</Link>. If a flag is upheld the analysis is withdrawn and the badge goes back to what the evidence alone gives.
+          </p>
+        </div>
+      </section>
+
+      <section aria-labelledby="moderation">
+        <h2 id="moderation" className="headline scroll-mt-20 text-2xl">5. What gets removed</h2>
+        <p className="mt-3">
+          Very little. Four things are removed: illegal content, doxxing, credible threats and spam. Nothing is removed for the view it takes. A claim you think is false is answered with evidence, not deletion. The full text is on the <Link href="/rules" className="link">rules page</Link>.
+        </p>
+      </section>
+    </article>
+  );
+}

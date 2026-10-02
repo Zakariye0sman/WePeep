@@ -1,0 +1,44 @@
+// The worker's loop: take a job, run it, repeat; rest when there is nothing to do. One loop per process.
+import { randomUUID } from "node:crypto";
+
+import { jobHandlers } from "@/lib/jobs/handlers";
+import { runOne } from "@/lib/jobs/queue";
+
+const IDLE_MS = 3_000;
+const AFTER_ERROR_MS = 15_000;
+
+const holder = globalThis as unknown as { prosophicWorker?: { stop: () => void } };
+
+/** Starts the loop (once per process, however often this is called). Returns a way to stop it. */
+export function startWorker(label = "worker"): { stop: () => void } {
+  if (holder.prosophicWorker) return holder.prosophicWorker;
+  const workerId = `${label}-${randomUUID().slice(0, 8)}`;
+  const handlers = jobHandlers();
+  let stopped = false;
+  let timer: NodeJS.Timeout | null = null;
+
+  const tick = async () => {
+    if (stopped) return;
+    let wait = IDLE_MS;
+    try {
+      if (await runOne(handlers, workerId)) wait = 0;   // there was work: look for more at once
+    } catch (error) {
+      console.error("[worker] the queue could not be read", error);
+      wait = AFTER_ERROR_MS;
+    }
+    if (!stopped) {
+      timer = setTimeout(tick, wait);
+      timer.unref?.();   // (the loop alone does not keep a process alive)
+    }
+  };
+  void tick();
+
+  holder.prosophicWorker = {
+    stop() {
+      stopped = true;
+      if (timer) clearTimeout(timer);
+      holder.prosophicWorker = undefined;
+    },
+  };
+  return holder.prosophicWorker;
+}

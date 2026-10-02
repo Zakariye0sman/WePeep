@@ -12,6 +12,9 @@ import { slugify } from "@/lib/text";
 
 type Tx = Prisma.TransactionClient;
 
+/** Posts and replies one person may publish in an hour: a brake on flooding, far above what a person writes. */
+export const POSTS_PER_HOUR = 60;
+
 /** A sentence the person can act on (shown next to the form). */
 export class PostError extends Error {
   constructor(
@@ -59,6 +62,8 @@ export async function createPost(authorId: string, raw: unknown): Promise<{ id: 
     throw new PostError(issue?.message ?? "That post could not be saved.", issue?.path[0] ? String(issue.path[0]) : undefined);
   }
   const input = parsed.data;
+  const lastHour = await db.post.count({ where: { authorId, createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } } });
+  if (lastHour >= POSTS_PER_HOUR) throw new PostError("You have posted a lot in the last hour. Please try again a little later.");
 
   const created = await db.$transaction(async (tx) => {
     let rootId: string | null = null;

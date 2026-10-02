@@ -1,0 +1,53 @@
+// Every place that has been reported from. A list, by name: no map service is asked where anyone is.
+import type { Metadata } from "next";
+import Link from "next/link";
+
+import { db } from "@/lib/db";
+import { plural, timeAgo } from "@/lib/format";
+
+export const metadata: Metadata = { title: "Local" };
+export const dynamic = "force-dynamic";
+
+export default async function PlacesPage() {
+  const now = new Date();
+  const places = await db.location.findMany({
+    orderBy: { name: "asc" },
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      region: true,
+      country: true,
+      _count: { select: { posts: { where: { parentId: null, removedAt: null } } } },
+      posts: { where: { parentId: null, removedAt: null }, orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } },
+    },
+  });
+  const active = places.filter((place) => place._count.posts > 0);
+  return (
+    <div className="max-w-3xl">
+      <p className="kicker">Local</p>
+      <h1 className="headline text-3xl">Places</h1>
+      <p className="mt-2 text-ink-soft">Reports are tagged to a town, city or neighbourhood. Choose a place to see what has been reported there.</p>
+      {active.length ? (
+        <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+          {active.map((place) => (
+            <li key={place.id}>
+              <Link href={`/local/${place.slug}`} className="card block p-4 hover:border-rule-strong">
+                <span className="headline block text-xl">{place.name}</span>
+                {place.region || place.country ? <span className="block text-sm text-ink-soft">{[place.region, place.country].filter(Boolean).join(", ")}</span> : null}
+                <span className="mt-1 block text-sm text-ink-soft">
+                  {plural(place._count.posts, "post")}
+                  {place.posts[0] ? ` · latest ${timeAgo(place.posts[0].createdAt, now)}` : ""}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="card mt-5 p-6 text-ink-soft">
+          Nothing has been reported from anywhere yet. <Link href="/new?type=LOCAL_ISSUE" className="link">Report a local issue</Link>.
+        </div>
+      )}
+    </div>
+  );
+}

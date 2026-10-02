@@ -1,0 +1,35 @@
+// Uploading a photo, a video or a document. Signed-in people only. What is stored is the rewritten file, without its
+// metadata (lib/media/process.ts).
+import { MediaError, MAX_BYTES } from "@/lib/media/process";
+import { saveUpload } from "@/lib/media/upload";
+import { getViewer } from "@/lib/session";
+
+const LARGEST = Math.max(...Object.values(MAX_BYTES));
+
+export async function POST(request: Request) {
+  const viewer = await getViewer();
+  if (!viewer) return Response.json({ error: "Sign in to upload." }, { status: 401 });
+  if (Number(request.headers.get("content-length") ?? 0) > LARGEST + 1024 * 1024) {
+    return Response.json({ error: "That file is too large." }, { status: 413 });
+  }
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return Response.json({ error: "The upload did not arrive whole. Please try again." }, { status: 400 });
+  }
+  const file = form.get("file");
+  if (!(file instanceof File) || file.size === 0) return Response.json({ error: "Choose a file to upload." }, { status: 400 });
+  if (file.size > LARGEST) return Response.json({ error: "That file is too large." }, { status: 413 });
+  try {
+    const saved = await saveUpload(viewer.id, Buffer.from(await file.arrayBuffer()), {
+      altText: String(form.get("altText") ?? ""),
+      faceBlurApplied: form.get("faceBlurApplied") === "1",
+    });
+    return Response.json({ ...saved, url: `/media/${saved.id}` }, { status: 201 });
+  } catch (error) {
+    if (error instanceof MediaError) return Response.json({ error: error.message }, { status: 422 });
+    console.error("upload failed", error);
+    return Response.json({ error: "The upload could not be saved. Please try again." }, { status: 500 });
+  }
+}

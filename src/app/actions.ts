@@ -1,0 +1,138 @@
+"use server";
+
+// Everything a signed-in person can do, as server functions. Each one checks who is asking before it does anything:
+// these can be called directly, not only from this site's own forms.
+import { refresh } from "next/cache";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+
+import { attachEvidence } from "@/lib/claims/attach";
+import { db } from "@/lib/db";
+import { FlagError, raiseFlag, resolveFlag } from "@/lib/moderation";
+import { createPost, PostError } from "@/lib/posts/create";
+import { getViewer, safeReturnPath, type Viewer } from "@/lib/session";
+import { ownPostId, slugify } from "@/lib/text";
+import { toggleFollow, toggleHelpful, toggleLike } from "@/lib/votes";
+
+export type ActionResult = { error?: string; field?: string; ok?: string };
+
+const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
+
+/** The signed-in person, or the browser is sent to sign in and brought back. */
+async function viewerOrSignIn(returnTo: string): Promise<Viewer> {
+  const viewer = await getViewer();
+  if (!viewer) redirect(`/signin?callbackUrl=${encodeURIComponent(safeReturnPath(returnTo))}`);
+  return viewer;
+}
+
+/** Publishes a post, or a reply. On success the browser goes to it; otherwise what was wrong is returned. */
+export async function publishPost(payload: unknown): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (!viewer) return { error: "Your sign-in has ended. Sign in again (what you wrote is kept on this page)." };
+  let created: { id: string; rootId: string };
+  try {
+    created = await createPost(viewer.id, payload);
+  } catch (error) {
+    if (error instanceof PostError) return { error: error.message, field: error.field };
+    console.error("publishing failed", error);
+    return { error: "That could not be published. Please try again." };
+  }
+  redirect(created.rootId === created.id ? `/post/${created.id}` : `/post/${created.rootId}#post-${created.id}`);
+}
+
+/** Attaches evidence for or against a claim. */
+export async function attachEvidenceAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn(text(form, "returnTo"));
+  // (a link to a post on this site is cited as that post, so its author is the source)
+  const url = text(form, "url");
+  const requestHeaders = await headers();
+  const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
+  const cited = url && host ? ownPostId(url, `${requestHeaders.get("x-forwarded-proto") ?? "http"}://${host}`) ?? ownPostId(url, `https://${host}`) : null;
+  try {
+    await attachEvidence(viewer.id, {
+      claimId: text(form, "claimId"),
+      side: text(form, "side"),
+      evidence: {
+        type: text(form, "type"),
+        url: cited ? undefined : url || undefined,
+        mediaId: text(form, "mediaId") || undefined,
+        linkedPostId: cited ?? (text(form, "linkedPostId") || undefined),
+        title: text(form, "title") || undefined,
+        note: text(form, "note") || undefined,
+      },
+    });
+  } catch (error) {
+    if (error instanceof PostError) return { error: error.message, field: error.field };
+    console.error("attaching evidence failed", error);
+    return { error: "That evidence could not be saved. Please try again." };
+  }
+  refresh();
+  return { ok: "Attached. The badge has been updated, and a fresh analysis is on its way." };
+}
+
+export async function likeAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn(text(form, "returnTo"));
+  await toggleLike(viewer.id, text(form, "postId"));
+  refresh();
+}
+
+export async function helpfulAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn(text(form, "returnTo"));
+  const id = text(form, "id");
+  await toggleHelpful(viewer.id, text(form, "side") === "countering" ? { counterEvidenceId: id } : { evidenceId: id });
+  refresh();
+}
+
+export async function followAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn(text(form, "returnTo"));
+  const id = text(form, "id");
+  const kind = text(form, "kind");
+  if (kind === "user") await toggleFollow(viewer.id, { userId: id });
+  else if (kind === "place") await toggleFollow(viewer.id, { locationId: id });
+  else if (kind === "topic") await toggleFollow(viewer.id, { topicId: id });
+  refresh();
+}
+
+/** Makes a place the one the Local tab shows. An empty name clears it. */
+export async function setHomePlaceAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn(text(form, "returnTo"));
+  const name = text(form, "place").slice(0, 80);
+  const slug = slugify(name);
+  const place = slug ? await db.location.upsert({ where: { slug }, update: {}, create: { slug, name }, select: { id: true } }) : null;
+  await db.user.update({ where: { id: viewer.id }, data: { homeLocationId: place?.id ?? null } });
+  refresh();
+}
+
+export async function flagAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn(text(form, "returnTo"));
+  try {
+    await raiseFlag(viewer.id, { kind: text(form, "kind"), factCheckId: text(form, "factCheckId") || undefined, postId: text(form, "postId") || undefined, reason: text(form, "reason") });
+  } catch (error) {
+    if (error instanceof FlagError) return { error: error.message };
+    console.error("flagging failed", error);
+    return { error: "That flag could not be saved. Please try again." };
+  }
+  refresh();
+  return { ok: "Flagged. It is on the public record and a moderator will look at it." };
+}
+
+export async function resolveFlagAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/moderation");
+  try {
+    await resolveFlag(viewer, { flagId: text(form, "flagId"), upheld: text(form, "decision") === "uphold", resolution: text(form, "resolution") });
+  } catch (error) {
+    if (error instanceof FlagError) return { error: error.message };
+    console.error("resolving a flag failed", error);
+    return { error: "That decision could not be saved. Please try again." };
+  }
+  refresh();
+  return { ok: "Resolved. The decision is public." };
+}
+
+/** A person's own display name and bio. */
+export async function updateProfileAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/");
+  await db.user.update({ where: { id: viewer.id }, data: { displayName: text(form, "displayName").slice(0, 60) || null, bio: text(form, "bio").slice(0, 500) || null } });
+  refresh();
+  return { ok: "Saved." };
+}

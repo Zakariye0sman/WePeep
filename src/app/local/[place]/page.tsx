@@ -1,0 +1,103 @@
+// One place: everything reported from it, recent first, better evidenced above worse.
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { setHomePlaceAction } from "@/app/actions";
+import { FollowButton } from "@/components/follow-button";
+import { PostList } from "@/components/post-card";
+import { db } from "@/lib/db";
+import { placePosts } from "@/lib/posts/queries";
+import { getViewer } from "@/lib/session";
+
+export const dynamic = "force-dynamic";
+
+const KINDS = [
+  { key: "all", label: "Everything", types: null },
+  { key: "issues", label: "Local issues", types: ["LOCAL_ISSUE"] },
+  { key: "reports", label: "Reports and footage", types: ["REPORT", "FOOTAGE"] },
+  { key: "debate", label: "Debate", types: ["DEBATE"] },
+] as const;
+
+export async function generateMetadata({ params }: PageProps<"/local/[place]">): Promise<Metadata> {
+  const { place: slug } = await params;
+  const place = await db.location.findUnique({ where: { slug }, select: { name: true } });
+  return { title: place ? place.name : "Local" };
+}
+
+export default async function PlacePage({ params, searchParams }: PageProps<"/local/[place]">) {
+  const { place: slug } = await params;
+  const query = await searchParams;
+  const place = await db.location.findUnique({ where: { slug }, select: { id: true, slug: true, name: true, region: true, country: true, parent: { select: { slug: true, name: true } }, children: { orderBy: { name: "asc" }, select: { slug: true, name: true } } } });
+  if (!place) notFound();
+  const viewer = await getViewer();
+  const now = new Date();
+  const asked = Array.isArray(query.show) ? query.show[0] : query.show;
+  const kind = KINDS.find((item) => item.key === asked) ?? KINDS[0];
+
+  const [all, me, follow] = await Promise.all([
+    placePosts(place.id, now),
+    viewer ? db.user.findUnique({ where: { id: viewer.id }, select: { homeLocationId: true } }) : null,
+    viewer ? db.follow.findFirst({ where: { followerId: viewer.id, locationId: place.id }, select: { id: true } }) : null,
+  ]);
+  const posts = kind.types ? all.filter((post) => (kind.types as readonly string[]).includes(post.type)) : all;
+  const here = `/local/${place.slug}`;
+
+  return (
+    <div className="max-w-3xl">
+      <p className="kicker">
+        <Link href="/local" className="hover:text-ink hover:underline">Local</Link>
+        {place.parent ? (
+          <>
+            {" · "}
+            <Link href={`/local/${place.parent.slug}`} className="hover:text-ink hover:underline">{place.parent.name}</Link>
+          </>
+        ) : null}
+      </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="headline text-3xl">{place.name}</h1>
+          {place.region || place.country ? <p className="text-ink-soft">{[place.region, place.country].filter(Boolean).join(", ")}</p> : null}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <FollowButton kind="place" id={place.id} following={Boolean(follow)} returnTo={here} what={place.name} />
+          {viewer && me?.homeLocationId !== place.id ? (
+            <form action={setHomePlaceAction}>
+              <input type="hidden" name="place" value={place.name} />
+              <input type="hidden" name="returnTo" value={here} />
+              <button type="submit" className="button button-small">Make this my place</button>
+            </form>
+          ) : null}
+          <Link href="/new?type=LOCAL_ISSUE" className="button button-small button-primary">Report from here</Link>
+        </div>
+      </div>
+      {viewer && me?.homeLocationId === place.id ? <p className="hint mt-1">This is your place: it is what the Local tab on Home shows.</p> : null}
+
+      {place.children.length ? (
+        <p className="mt-3 text-sm">
+          Neighbourhoods:{" "}
+          {place.children.map((child, index) => (
+            <span key={child.slug}>
+              {index ? ", " : ""}
+              <Link href={`/local/${child.slug}`} className="link">{child.name}</Link>
+            </span>
+          ))}
+        </p>
+      ) : null}
+
+      <nav aria-label="What to show" className="-mx-4 mt-4 flex overflow-x-auto border-b border-rule px-4">
+        {KINDS.map((item) => (
+          <Link key={item.key} href={item.key === "all" ? here : `${here}?show=${item.key}`} className="tab" aria-current={item.key === kind.key ? "page" : undefined}>
+            {item.label}
+          </Link>
+        ))}
+      </nav>
+      <p className="hint mt-3">
+        Recent first; among posts of the same age, the better evidenced one is higher. <Link href="/how-it-works#ranking" className="link">How ranking works</Link>
+      </p>
+      <div className="mt-4">
+        <PostList posts={posts.slice(0, 60)} now={now} empty="Nothing of this kind has been reported from here yet." />
+      </div>
+    </div>
+  );
+}

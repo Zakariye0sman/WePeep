@@ -1,0 +1,53 @@
+// How things are worded on the page: times, excerpts, counts.
+
+const UNITS: [number, string][] = [
+  [60, "second"],
+  [60, "minute"],
+  [24, "hour"],
+  [7, "day"],
+  [4.345, "week"],
+  [12, "month"],
+  [Number.POSITIVE_INFINITY, "year"],
+];
+
+/** "3 hours ago", "just now", "2 weeks ago". */
+export function timeAgo(date: Date, now = new Date()): string {
+  let value = Math.max(0, (now.getTime() - date.getTime()) / 1000);
+  if (value < 45) return "just now";
+  for (const [size, name] of UNITS) {
+    if (value < size) {
+      const whole = Math.max(1, Math.round(value));
+      return `${whole} ${name}${whole === 1 ? "" : "s"} ago`;
+    }
+    value /= size;
+  }
+  return "long ago";
+}
+
+const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC", timeZoneName: "short" });
+const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+/** "2 Oct 2026, 14:05 UTC": one clock for everyone, stated. */
+export const fullDate = (date: Date) => DATE.format(date);
+export const dayOnly = (date: Date) => DAY.format(date);
+
+/** The start of a text, cut at a word, for a card. */
+export function excerpt(text: string, max = 240): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (flat.length <= max) return flat;
+  const cut = flat.slice(0, max);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max - 40)).replace(/[\s,;:.]+$/, "")}…`;
+}
+
+export const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+
+export const POST_TYPE_LABEL: Record<string, string> = { REPORT: "Report", FOOTAGE: "Footage", LOCAL_ISSUE: "Local issue", DEBATE: "Debate" };
+
+export const EVIDENCE_TYPE_LABEL: Record<string, string> = {
+  PRIMARY_DOCUMENT: "Primary document",
+  FOOTAGE: "Footage",
+  OFFICIAL_RECORD: "Official record",
+  NEWS_ARTICLE: "News article",
+  DATA: "Data",
+  OPINION: "Opinion",
+};

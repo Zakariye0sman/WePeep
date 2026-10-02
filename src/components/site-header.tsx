@@ -21,6 +21,7 @@ export function Logo({ className = "h-8 w-8" }: { className?: string }) {
 
 const PLACES = [
   { href: "/", label: "News" },
+  { href: "/local", label: "Local" },
   { href: "/debate", label: "Debate" },
   { href: "/how-it-works", label: "How it works" },
 ];
@@ -31,11 +32,13 @@ export function SiteHeader({ viewer }: { viewer: Viewer | null }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-raised focus:px-3 focus:py-2">
         Skip to content
       </a>
-      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2">
+      {/* On a phone the places sit on a row of their own under the logo and the buttons, so none is squeezed out. */}
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 px-4 py-2">
         <Link href="/" aria-label="Prosophic, home" className="flex shrink-0 items-center">
           <Logo />
         </Link>
-        <nav aria-label="Main" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto text-sm font-semibold">
+        <span className="flex-1 sm:hidden" />
+        <nav aria-label="Main" className="order-last -mx-1 flex w-full min-w-0 items-center gap-1 overflow-x-auto pt-1 text-sm font-semibold sm:order-none sm:mx-0 sm:w-auto sm:flex-1 sm:pt-0">
           {PLACES.map((place) => (
             <Link key={place.href} href={place.href} className="whitespace-nowrap rounded-md px-3 py-2 text-ink-soft hover:bg-surface hover:text-ink">
               {place.label}
@@ -57,6 +60,11 @@ export function SiteHeader({ viewer }: { viewer: Viewer | null }) {
                 <Link href={`/u/${viewer.username}`} className="block rounded-md px-3 py-2 hover:bg-surface">
                   Your profile
                 </Link>
+                {viewer.role === "MODERATOR" || viewer.role === "ADMIN" ? (
+                  <Link href="/moderation" className="block rounded-md px-3 py-2 hover:bg-surface">
+                    Moderation
+                  </Link>
+                ) : null}
                 <form
                   action={async () => {
                     "use server";

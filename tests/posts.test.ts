@@ -2,9 +2,9 @@
 // visibility each post gets, what a challenge does, and what is refused. Places, people and outlets are fictional.
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { useTestDatabase } from "./helpers/test-db";
+import { withTestDatabase } from "./helpers/test-db";
 
-useTestDatabase();
+withTestDatabase();
 const { db } = await import("@/lib/db");
 const { createPost, PostError } = await import("@/lib/posts/create");
 const { refreshPostScore } = await import("@/lib/claims/refresh");

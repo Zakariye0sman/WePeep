@@ -49,6 +49,8 @@ export const WIDE_FEED_THRESHOLD = 0.3;
 export const BREAKING_HALF_LIFE_HOURS = 6;
 /** Breaking: the share of a brand-new report's place that recency gives even with no evidence at all. */
 export const BREAKING_RECENCY_FLOOR = 0.35;
+/** A place's own page moves more slowly than Breaking: a local report loses half its recency every this many hours. */
+export const LOCAL_HALF_LIFE_HOURS = 72;
 
 export type RankedEvidence = EvidenceOrigin & {
   type: EvidenceType;
@@ -113,6 +115,11 @@ export function recency(postedAt: Date, now: Date, halfLifeHours = BREAKING_HALF
  * Where a report sits in Breaking. Newest first, fading with age; among reports of the same age, the better evidenced
  * one is higher. A new report with no evidence still appears (it is breaking news), but lower than one with evidence.
  */
-export function breakingScore(visibilityScore: number, postedAt: Date, now: Date): number {
-  return recency(postedAt, now) * (BREAKING_RECENCY_FLOOR + (1 - BREAKING_RECENCY_FLOOR) * clamp(visibilityScore, 0, 1));
+export function breakingScore(visibilityScore: number, postedAt: Date, now: Date, halfLifeHours = BREAKING_HALF_LIFE_HOURS): number {
+  return recency(postedAt, now, halfLifeHours) * (BREAKING_RECENCY_FLOOR + (1 - BREAKING_RECENCY_FLOOR) * clamp(visibilityScore, 0, 1));
+}
+
+/** Where a post sits on its place's page: the same rule as Breaking, on a slower clock. */
+export function localScore(visibilityScore: number, postedAt: Date, now: Date): number {
+  return breakingScore(visibilityScore, postedAt, now, LOCAL_HALF_LIFE_HOURS);
 }

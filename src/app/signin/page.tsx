@@ -15,6 +15,9 @@ const ERRORS: Record<string, string> = {
   send: "The sign-in email could not be sent. Please try again in a minute.",
 };
 
+/** Where a sign-in lands: the page that asks a new person for a username (it passes straight on for everyone else). */
+const viaWelcome = (back: string) => `/welcome?next=${encodeURIComponent(back)}`;
+
 export default async function SignInPage({ searchParams }: PageProps<"/signin">) {
   const query = await searchParams;
   const returnTo = safeReturnPath(query.callbackUrl);
@@ -29,7 +32,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
     const back = safeReturnPath(String(formData.get("returnTo") ?? "/"));
     if (!parsed.success) redirect(`/signin?error=email&callbackUrl=${encodeURIComponent(back)}`);
     try {
-      await signIn("nodemailer", { email: parsed.data, redirect: false, redirectTo: back });
+      await signIn("nodemailer", { email: parsed.data, redirect: false, redirectTo: viaWelcome(back) });
     } catch {
       redirect(`/signin?error=send&callbackUrl=${encodeURIComponent(back)}`);
     }
@@ -38,7 +41,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
 
   async function withGoogle(formData: FormData) {
     "use server";
-    await signIn("google", { redirectTo: safeReturnPath(String(formData.get("returnTo") ?? "/")) });
+    await signIn("google", { redirectTo: viaWelcome(safeReturnPath(String(formData.get("returnTo") ?? "/"))) });
   }
 
   return (

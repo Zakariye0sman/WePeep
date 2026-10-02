@@ -1,9 +1,9 @@
 // The background queue, against a real (temporary) database.
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { useTestDatabase } from "./helpers/test-db";
+import { withTestDatabase } from "./helpers/test-db";
 
-useTestDatabase();
+withTestDatabase();
 const { db } = await import("@/lib/db");
 const { claimNext, drain, enqueue, runOne } = await import("@/lib/jobs/queue");
 
