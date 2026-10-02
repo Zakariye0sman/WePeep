@@ -1,12 +1,14 @@
 // The worker's loop: take a job, run it, repeat; rest when there is nothing to do. One loop per process.
 import { randomUUID } from "node:crypto";
 
+import { housekeeping } from "@/lib/housekeeping";
 import { jobHandlers } from "@/lib/jobs/handlers";
 import { runOne } from "@/lib/jobs/queue";
 import { newsService } from "@/lib/news";
 
 const IDLE_MS = 3_000;
 const AFTER_ERROR_MS = 15_000;
+const HOUSEKEEPING_EVERY_MS = 60 * 60 * 1000;
 
 const holder = globalThis as unknown as { prosophicWorker?: { stop: () => void } };
 
@@ -17,6 +19,7 @@ export function startWorker(label = "worker"): { stop: () => void } {
   const handlers = jobHandlers();
   let stopped = false;
   let timer: NodeJS.Timeout | null = null;
+  let tidiedAt = 0;
 
   const tick = async () => {
     if (stopped) return;
@@ -26,6 +29,16 @@ export function startWorker(label = "worker"): { stop: () => void } {
     } catch (error) {
       console.error("[worker] the queue could not be read", error);
       wait = AFTER_ERROR_MS;
+    }
+    if (wait === IDLE_MS && !stopped && Date.now() - tidiedAt > HOUSEKEEPING_EVERY_MS) {
+      // About once an hour: what the Privacy Policy says is deleted on a schedule (expired sessions and sign-in links,
+      // files uploaded but never posted).
+      tidiedAt = Date.now();
+      try {
+        await housekeeping();
+      } catch (error) {
+        console.error("[worker] the hourly tidy-up failed", error);
+      }
     }
     if (wait === IDLE_MS && !stopped) {
       // Nothing queued: the News page's reports that are waiting for a score get their turn (it paces itself).

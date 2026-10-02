@@ -8,7 +8,7 @@ const PORT = process.env.E2E_PORT ?? "3100";
 export default defineConfig({
   testDir: "./e2e",
   timeout: 120_000,
-  expect: { timeout: 20_000 },
+  expect: { timeout: 45_000 },   // (a page is compiled the first time it is asked for, which is slow on a small machine)
   workers: 1,
   reporter: "line",
   use: {
@@ -17,6 +17,9 @@ export default defineConfig({
     headless: true,
     launchOptions: { args: ["--mute-audio"] },
     viewport: { width: 390, height: 800 },   // a phone first: people report from the street
+    // The tests start as someone who has already read the notice about cookies (so it is not in the way of what they
+    // press); the test of the notice itself starts without this.
+    storageState: { cookies: [], origins: [{ origin: `http://localhost:${PORT}`, localStorage: [{ name: "prosophic.cookie-notice", value: "2026-01-01" }] }] },
   },
   webServer: {
     command: "node scripts/e2e-server.mjs",

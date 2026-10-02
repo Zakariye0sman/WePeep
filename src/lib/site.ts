@@ -1,0 +1,39 @@
+// Who runs Prosophic, and the terms people agree to. The policy pages (/terms, /privacy, /cookies) read these, so a
+// fact is stated in one place.
+//
+// The operator's own name is not shown on these pages: they say "the person who runs Prosophic" and give the site's
+// address to write to, never a personal inbox.
+
+export const SITE_NAME = "Prosophic";
+export const CONTACT_EMAIL = "contact@prosophic.com";
+export const OPERATOR_COUNTRY = "United States";
+/** The US state whose law governs the Terms. Null until it is decided; the Terms then name the country only. */
+export const GOVERNING_STATE: string | null = null;
+/** Where the site's servers are, once it is hosted. Null until it is: the Privacy Policy then says so plainly. */
+export const DATA_LOCATION: string | null = null;
+
+/**
+ * The Terms of Service and Privacy Policy in force, by the date they took effect. A person's account records which
+ * version they agreed to. Change this date whenever either document changes in a way that matters.
+ */
+export const TERMS_VERSION = "2026-10-02";
+
+/** How long someone stays signed in (src/auth.ts uses the same number). */
+export const SESSION_DAYS = 30;
+/** How long an emailed sign-in link works (src/auth.ts uses the same number). */
+export const SIGNIN_LINK_MINUTES = 15;
+
+/** What the cookie notice remembers in the browser once it has been read. */
+export const COOKIE_NOTICE_KEY = "prosophic.cookie-notice";
+/** What the cream-or-dark button remembers in the browser. */
+export const THEME_KEY = "prosophic.theme";
+
+const LONG_DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+export function effectiveDate(): string {
+  return LONG_DATE.format(new Date(`${TERMS_VERSION}T00:00:00Z`));
+}
+
+export function governingLaw(): string {
+  return GOVERNING_STATE ? `the laws of the State of ${GOVERNING_STATE}, ${OPERATOR_COUNTRY}` : `the laws of the ${OPERATOR_COUNTRY}`;
+}

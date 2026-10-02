@@ -1,0 +1,189 @@
+// The Terms of Service. They describe what the site actually does: when the software changes in a way that makes a
+// sentence here untrue, the sentence is changed with it (and TERMS_VERSION in lib/site.ts moved on).
+import type { Metadata } from "next";
+import Link from "next/link";
+
+import { ContactLink, Points, Policy, type PolicySection } from "@/components/policy";
+import { REMOVAL_LABEL, REMOVAL_REASONS } from "@/lib/moderation";
+import { governingLaw } from "@/lib/site";
+
+export const metadata: Metadata = { title: "Terms of Service", description: "The agreement between you and Prosophic." };
+
+const GLANCE = [
+  "Open to anyone, with their own email address. A pseudonym is fine.",
+  "What you post is public, and it stays yours.",
+  "Posts are removed for four reasons only, never for the view they take.",
+  "Reach is earned by evidence. Nobody is promised an audience.",
+  "Badges and AI analyses inform. They can be wrong, and you can challenge them.",
+  "Free, with no hidden fees. You can delete your account at any time.",
+];
+
+const sections: PolicySection[] = [
+  {
+    id: "agreeing",
+    title: "Agreeing to these terms",
+    body: (
+      <>
+        <p>
+          These terms are an agreement between you and the person who runs Prosophic (“we”, “us”). You agree to them, and to the <Link href="/privacy" className="link">Privacy Policy</Link>, when you create an account. If you do not agree, please do not use Prosophic.
+        </p>
+        <p>Reading Prosophic needs no account. These terms still apply to how you use what you read.</p>
+      </>
+    ),
+  },
+  {
+    id: "who",
+    title: "Who can use Prosophic",
+    body: (
+      <Points>
+        <li>Prosophic is open to anyone. You sign in with an email address, confirmed by a link we send to it, or with Google where that is offered. There is no password.</li>
+        <li>You choose a username. It may be a pseudonym: nothing requires your real name. Do not pretend to be another real person or organisation.</li>
+        <li>One account per person. You are responsible for what is done with your account, so keep your email account secure.</li>
+        <li>Prosophic is not directed at children under 13, and they may not create an account.</li>
+      </Points>
+    ),
+  },
+  {
+    id: "your-content",
+    title: "Your content",
+    body: (
+      <>
+        <p>
+          What you post stays yours. So that Prosophic can work, you give us permission to store it, to show it publicly, and to process it to provide the service. That includes sending the text of your claims, your post and the evidence attached to it to our AI provider so that the fact-check can be written. This permission ends when you delete the content or your account, except for records we keep as the <Link href="/privacy" className="link">Privacy Policy</Link> describes.
+        </p>
+        <p><strong>Everything you post is public.</strong> Anyone can read it without an account, and another member can cite your post as evidence for a claim of their own.</p>
+        <p>You are responsible for what you post. Only post things you have the right to share, including the photos, video and documents you upload. Think about the safety of the people in your footage as well as your own: you can blur faces in a photo before it is uploaded.</p>
+      </>
+    ),
+  },
+  {
+    id: "claims",
+    title: "Claims and evidence",
+    body: (
+      <Points>
+        <li>When you mark a sentence as a claim, you are saying it is a statement of fact that can be checked.</li>
+        <li>Attach evidence honestly. Do not fabricate a document, alter footage to mislead, or describe a source as saying something it does not say.</li>
+        <li>Anyone may attach evidence for or against your claim, and anyone may challenge it. That is how the site works, and it is not harassment.</li>
+        <li>Do not create several accounts, or coordinate with others, to make one source look like several.</li>
+      </Points>
+    ),
+  },
+  {
+    id: "not-allowed",
+    title: "What is not allowed",
+    body: (
+      <>
+        <p>Four things are removed, and they are set out in full on the <Link href="/rules" className="link">Rules</Link> page:</p>
+        <Points>
+          {REMOVAL_REASONS.map((reason) => (
+            <li key={reason}>{REMOVAL_LABEL[reason]}</li>
+          ))}
+        </Points>
+        <p>And do not:</p>
+        <Points>
+          <li>break the law, or help anyone else to;</li>
+          <li>try to get into someone else&apos;s account, or into parts of Prosophic you are not allowed in;</li>
+          <li>interfere with the service, overload it, or use it to attack another website (for example through evidence links);</li>
+          <li>collect information about members with automated tools.</li>
+        </Points>
+      </>
+    ),
+  },
+  {
+    id: "viewpoints",
+    title: "Viewpoints",
+    body: (
+      <p>
+        We do not remove, hide or rank a post lower for the political, religious or other position it takes, for being unpopular, or for being wrong. A claim you think is false is answered with evidence, not deletion. This is a commitment about how we run Prosophic; it does not stop us removing what the four rules above cover.
+      </p>
+    ),
+  },
+  {
+    id: "ranking",
+    title: "Ranking and reach",
+    body: (
+      <p>
+        Where a post appears is decided by the evidence behind its claims and by time, as <Link href="/how-it-works#ranking" className="link">How it works</Link> explains. Likes, replies and views do not count. We do not promise any post an audience, and a post with little or no evidence is not carried into the wide feeds. We may change the formula; when we do, the explanation on that page changes with it.
+      </p>
+    ),
+  },
+  {
+    id: "fact-check",
+    title: "Badges and the AI fact-check",
+    body: (
+      <>
+        <p>
+          Each claim carries a badge decided by fixed rules on the evidence attached to it, and a Breakdown written by an AI model, which names the model. They are information to help you judge, not verdicts: the analysis can be wrong, sources can disagree, and what is known can change. An AI analysis is not professional advice of any kind.
+        </p>
+        <p>
+          If you think a Breakdown is wrong you can flag it. The flag, your reason and the moderator&apos;s decision are public. A badge or an analysis is about a claim, never a judgement of you as a person.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "news",
+    title: "The News page",
+    body: (
+      <p>
+        The News page lists headlines published by news organisations, with their own short summaries and links to their sites. Those articles belong to their publishers, who are responsible for them. The Reliability score beside a headline is the AI&apos;s judgement of how much stands behind a report, and the column a headline sits in reflects the general lean of the outlet as commonly published. Neither is a statement by us that a report is true or false, and neither is endorsed by the publisher.
+      </p>
+    ),
+  },
+  {
+    id: "moderation",
+    title: "Moderation",
+    body: (
+      <>
+        <p>
+          Anyone signed in can report a post, naming which of the four rules it breaks. A moderator decides, and writes down why. A removed post leaves a notice saying that it was removed and under which rule. Decisions are listed on the <Link href="/flags" className="link">public record</Link>.
+        </p>
+        <p>We may close an account that is used to break these terms repeatedly or seriously.</p>
+      </>
+    ),
+  },
+  { id: "price", title: "Price", body: <p>Prosophic is free. There are no fees, hidden or otherwise. If that ever changes you will be told in advance, and nothing will be charged without your explicit agreement.</p> },
+  { id: "emails", title: "Emails", body: <p>We send one kind of email: the sign-in link you ask for. We send no newsletters or marketing.</p> },
+  {
+    id: "leaving",
+    title: "Leaving, or being removed",
+    body: (
+      <p>
+        You can delete your account whenever you like, from your profile. Deleting it removes what you posted, as the <Link href="/privacy#rights" className="link">Privacy Policy</Link> describes. The parts of these terms that by their nature should continue, such as the disclaimers and the limits on liability, continue after an account ends.
+      </p>
+    ),
+  },
+  {
+    id: "disclaimers",
+    title: "Disclaimers",
+    body: (
+      <p>
+        Prosophic is provided “as is” and “as available”. To the extent the law allows, we make no promises that it will be uninterrupted, error-free or fit for a particular purpose, and we may change or stop features. Content posted by members is theirs, not ours, and we do not vouch for it. Reports on Prosophic are written by members of the public and may be mistaken: check what matters before you act on it.
+      </p>
+    ),
+  },
+  {
+    id: "liability",
+    title: "Limitation of liability",
+    body: (
+      <p>
+        To the extent the law allows, we are not liable for indirect, incidental, special or consequential losses, or for lost data or profits, arising from your use of Prosophic, and our total liability to you for any claim is limited to US$50. Nothing in these terms limits liability that the law does not allow to be limited, or takes away rights you have as a consumer where you live.
+      </p>
+    ),
+  },
+  {
+    id: "law",
+    title: "Governing law",
+    body: <p>These terms are governed by {governingLaw()}. A dispute will be resolved in the courts with jurisdiction under that law, unless the law where you live gives you the right to bring it there.</p>,
+  },
+  {
+    id: "changes",
+    title: "Changes to these terms",
+    body: <p>If we change these terms, we will update them here with a new effective date. If you keep using Prosophic after a change, the new terms apply to you. If you do not agree with them, you can delete your account.</p>,
+  },
+  { id: "contact", title: "Contact", body: <p>Questions about these terms: <ContactLink />.</p> },
+];
+
+export default function TermsPage() {
+  return <Policy title="Terms of Service" lead={<p>The rules for using Prosophic, in plain words.</p>} glance={GLANCE} sections={sections} />;
+}

@@ -1,5 +1,6 @@
 // Sign in: an emailed link, or Google when it is set up. No password to choose, remember or leak.
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -60,6 +61,9 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
         </div>
         <button type="submit" className="button button-primary w-full">Email me a sign-in link</button>
       </form>
+      <p className="hint mt-4">
+        By signing in you agree to the <Link href="/terms" className="link">Terms of Service</Link> and the <Link href="/privacy" className="link">Privacy Policy</Link>. Signing in sets a cookie that keeps you signed in: see the <Link href="/cookies" className="link">Cookie Policy</Link>.
+      </p>
       {googleIsConfigured ? (
         <form action={withGoogle} className="mt-4">
           <input type="hidden" name="returnTo" value={returnTo} />

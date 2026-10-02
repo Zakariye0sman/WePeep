@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { updateProfileAction } from "@/app/actions";
+import { deleteAccountAction, updateProfileAction } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { StatusBadge } from "@/components/badge";
 import { FollowButton } from "@/components/follow-button";
@@ -100,6 +100,21 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
               <textarea id="bio" name="bio" rows={3} maxLength={500} defaultValue={person.bio ?? ""} className="field" />
             </div>
           </ActionForm>
+        </details>
+      ) : null}
+      {own ? (
+        <details className="mt-2">
+          <summary className="link cursor-pointer">Delete your account</summary>
+          <div className="mt-3 rounded-lg border border-rule-strong p-4">
+            <p className="font-semibold">This cannot be undone.</p>
+            <p className="mt-1 text-sm">
+              Deleting your account permanently removes your posts and replies and the discussion under them, your claims and their analyses, evidence you attached to anyone&apos;s claims, your uploaded files, and your likes, follows and flags. Your username becomes free for someone else to take. <Link href="/privacy#rights" className="link">Privacy Policy</Link>
+            </p>
+            <ActionForm action={deleteAccountAction} submitLabel="Delete my account for good" className="mt-3" submitClassName="button" resetOnSuccess={false}>
+              <label htmlFor="confirm-delete" className="label">Type your username, {person.username}, to confirm</label>
+              <input id="confirm-delete" name="confirm" required autoComplete="off" autoCapitalize="none" spellCheck={false} className="field" />
+            </ActionForm>
+          </div>
         </details>
       ) : null}
 

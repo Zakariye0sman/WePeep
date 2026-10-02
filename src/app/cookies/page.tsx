@@ -1,0 +1,112 @@
+// The Cookie Policy: every cookie the site sets and everything it keeps in the browser, by name. The sign-in cookies
+// are set by Auth.js (src/auth.ts); the two browser-storage keys are in lib/site.ts.
+import type { Metadata } from "next";
+
+import { ContactLink, Points, Policy, type PolicySection } from "@/components/policy";
+import { COOKIE_NOTICE_KEY, SESSION_DAYS, THEME_KEY } from "@/lib/site";
+
+export const metadata: Metadata = { title: "Cookie Policy", description: "Every cookie Prosophic sets and everything it keeps in your browser." };
+
+const GLANCE = [
+  "Cookies are used for one thing: signing you in.",
+  "No tracking, advertising or third-party analytics cookies.",
+  "If you only read, and never sign in, no cookie is set at all.",
+  "Two of your own choices are remembered in your browser.",
+];
+
+function Table({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[32rem] border-collapse text-left text-sm">
+        <thead>
+          <tr className="border-b border-rule-strong">
+            {head.map((cell) => (
+              <th key={cell} scope="col" className="py-2 pr-4 font-semibold">{cell}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={index} className="border-b border-rule align-top">
+              {row.map((cell, column) => (
+                <td key={column} className="py-2 pr-4">{cell}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+const Name = ({ children }: { children: React.ReactNode }) => <code className="font-mono text-xs">{children}</code>;
+
+const sections: PolicySection[] = [
+  {
+    id: "cookies",
+    title: "The cookies",
+    body: (
+      <>
+        <p>All of them belong to signing in. None can be read by another website, and none is used to follow you around.</p>
+        <Table
+          head={["Name", "What it is for", "How long"]}
+          rows={[
+            [<Name key="n">authjs.session-token</Name>, "Keeps you signed in. It holds a random token that identifies your session and cannot be read by scripts.", `${SESSION_DAYS} days, or until you sign out`],
+            [<Name key="n">authjs.csrf-token</Name>, "Protects the sign-in and sign-out forms from being submitted by another website. Set when you ask for a sign-in link.", "Until you close the browser"],
+            [<Name key="n">authjs.callback-url</Name>, "Remembers which page to bring you back to after you sign in.", "Until you close the browser"],
+            [
+              <span key="n"><Name>authjs.state</Name>, <Name>authjs.pkce.code_verifier</Name>, <Name>authjs.nonce</Name></span>,
+              "Only if you sign in with Google: they make sure the answer from Google belongs to the sign-in you started.",
+              "15 minutes",
+            ],
+          ]}
+        />
+        <p>On the live site these names begin with <Name>__Secure-</Name> or <Name>__Host-</Name>, which tells your browser to send them only over HTTPS.</p>
+      </>
+    ),
+  },
+  {
+    id: "browser",
+    title: "What is kept in your browser",
+    body: (
+      <>
+        <p>Two choices you make are remembered in your browser&apos;s own storage, so they are still there next time. They stay on your device and are never sent to us.</p>
+        <Table
+          head={["Name", "What it remembers"]}
+          rows={[
+            [<Name key="n">{THEME_KEY}</Name>, "Whether you chose the dark look or the cream one, with the button at the top of the page."],
+            [<Name key="n">{COOKIE_NOTICE_KEY}</Name>, "That you have read the notice about cookies, so it is not shown again."],
+          ]}
+        />
+      </>
+    ),
+  },
+  {
+    id: "notice",
+    title: "The notice about cookies",
+    body: (
+      <>
+        <p>The first time you visit, a short notice at the bottom of the page tells you what is on this page. It has one button, “OK”, which closes it.</p>
+        <p>
+          It does not ask you to accept or refuse anything, because there is nothing optional to refuse: consent is needed for cookies that are not essential, such as tracking, advertising and third-party analytics, and Prosophic uses none. The sign-in cookies are strictly necessary for a service you asked to use. If that ever changes, we will ask first.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "clearing",
+    title: "Clearing them",
+    body: (
+      <Points>
+        <li>Signing out removes the sign-in cookie.</li>
+        <li>You can remove everything Prosophic keeps in your browser at any time by clearing this site&apos;s data in your browser&apos;s settings. You will be signed out, the look will go back to cream, and the notice will be shown again.</li>
+        <li>If you block cookies for this site you can still read everything, but you cannot sign in.</li>
+      </Points>
+    ),
+  },
+  { id: "contact", title: "Contact", body: <p>Questions: <ContactLink />.</p> },
+];
+
+export default function CookiesPage() {
+  return <Policy title="Cookie Policy" lead={<p>Prosophic uses a few cookies to sign you in, and keeps two of your settings in your own browser. This page lists all of them.</p>} glance={GLANCE} sections={sections} />;
+}

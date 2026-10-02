@@ -3,7 +3,9 @@
 // Cream or dark. The site is cream for everyone until someone chooses dark here; the choice is kept on this device only.
 import { useEffect, useState } from "react";
 
-const KEY = "prosophic.theme";
+import { THEME_KEY } from "@/lib/site";
+
+const KEY = THEME_KEY;
 type Theme = "light" | "dark";
 
 function current(): Theme {

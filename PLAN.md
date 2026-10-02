@@ -30,6 +30,7 @@ The brief, the decisions and the reasoning are in the reviewed plan (kept in the
 | 7. Debate threads | Done. Replies, and challenges to one claim with counter-evidence. |
 | 8. Local view | Done, as lists by place. |
 | Seed data, README, /how-it-works, /rules | Done. Also /flags (public record) and /moderation. |
+| Terms of Service, Privacy Policy, Cookie Policy | Done, with a one-time notice about cookies, links at the bottom of every page, agreement recorded at sign-up, account deletion and an hourly tidy-up. Two facts are still to be set before launch (governing state, where the servers are), and a lawyer should read them. |
 | News page (carried over from the Python site) | Done. Three columns by outlet lean, AI reliability with reasons, search, filters, two windows, headlines on Home, "discuss this story". Run against the live feeds, GNews and Groq. |
 
 Tests: 146 unit and integration tests, 4 browser tests, all passing on 2 October 2026.

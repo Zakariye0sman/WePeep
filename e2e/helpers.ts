@@ -15,6 +15,7 @@ export async function signInAsNewPerson(page: Page, prefix = "reporter"): Promis
   await page.locator("#dev-signin-link").click();
   await expect(page.getByRole("heading", { name: "Choose a username" })).toBeVisible();
   await page.getByRole("textbox", { name: "Username" }).fill(username);
+  await page.getByRole("checkbox", { name: /I agree to the Terms of Service/ }).check();
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByLabel("Your account")).toBeVisible();
   return { email, username };

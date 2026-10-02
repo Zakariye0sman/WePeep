@@ -1,0 +1,30 @@
+// Things that are deleted on a schedule, so that the Privacy Policy's "how long we keep it" is what actually happens:
+//   - sign-in sessions that have expired;
+//   - sign-in links that have expired (a used one is deleted when it is used);
+//   - files someone uploaded but never posted or cited;
+//   - the records of background jobs that finished a while ago.
+// Run by the background worker about once an hour (lib/jobs/loop.ts).
+import { db } from "@/lib/db";
+import { getStorage } from "@/lib/storage";
+
+/** A file uploaded but not posted, or cited as evidence, within this long is deleted. */
+export const UNPOSTED_UPLOAD_HOURS = 24;
+const FINISHED_JOBS_KEPT_DAYS = 7;
+
+export async function housekeeping(now = new Date()): Promise<{ sessions: number; links: number; uploads: number; jobs: number }> {
+  const sessions = await db.session.deleteMany({ where: { expires: { lt: now } } });
+  const links = await db.verificationToken.deleteMany({ where: { expires: { lt: now } } });
+
+  const stale = await db.mediaAsset.findMany({
+    where: { postId: null, evidence: { none: {} }, counterEvidence: { none: {} }, createdAt: { lt: new Date(now.getTime() - UNPOSTED_UPLOAD_HOURS * 3_600_000) } },
+    select: { id: true, storageKey: true },
+    take: 200,
+  });
+  for (const file of stale) {
+    await getStorage().delete(file.storageKey);
+    await db.mediaAsset.delete({ where: { id: file.id } });
+  }
+
+  const jobs = await db.job.deleteMany({ where: { status: { in: ["DONE", "FAILED"] }, finishedAt: { lt: new Date(now.getTime() - FINISHED_JOBS_KEPT_DAYS * 86_400_000) } } });
+  return { sessions: sessions.count, links: links.count, uploads: stale.length, jobs: jobs.count };
+}

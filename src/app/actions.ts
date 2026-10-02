@@ -6,6 +6,8 @@ import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { signOut } from "@/auth";
+import { deleteAccount } from "@/lib/account";
 import { attachEvidence } from "@/lib/claims/attach";
 import { db } from "@/lib/db";
 import { FlagError, raiseFlag, resolveFlag } from "@/lib/moderation";
@@ -135,4 +137,22 @@ export async function updateProfileAction(_previous: ActionResult, form: FormDat
   await db.user.update({ where: { id: viewer.id }, data: { displayName: text(form, "displayName").slice(0, 60) || null, bio: text(form, "bio").slice(0, 500) || null } });
   refresh();
   return { ok: "Saved." };
+}
+
+/**
+ * Deletes the signed-in person's own account and everything they made. They type their username to confirm, so it is
+ * never done by a stray click. Nobody can delete anyone else's account with this.
+ */
+export async function deleteAccountAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/");
+  if (text(form, "confirm").toLowerCase() !== viewer.username.toLowerCase()) return { error: "Type your username exactly to confirm." };
+  // Signed out first (while the session still exists to be ended), then deleted.
+  await signOut({ redirect: false });
+  try {
+    await deleteAccount(viewer.id);
+  } catch (error) {
+    console.error("deleting an account failed", error);
+    return { error: "Your account could not be deleted just now. You have been signed out; sign in and try again, or email us and we will do it for you." };
+  }
+  redirect("/?account=deleted");
 }

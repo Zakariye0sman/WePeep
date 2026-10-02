@@ -38,6 +38,7 @@ The demo data is invented: the towns, people, outlets and events do not exist, a
 | `npm run db:migrate` | Apply schema changes in development. |
 | `npm run db:seed` | Add the demo data (does nothing if it is already there). |
 | `npm run worker` | The background worker as its own process (see "Background work"). |
+| `npm run account:delete -- <username or email>` | For whoever runs the site: delete an account that was asked for by email. Shows what would go; add `--yes` to do it. |
 
 ## Settings
 
@@ -141,6 +142,15 @@ A news report's score and a claim's badge are different things on purpose. A fre
 - **Location is a place name by default.** An exact position is stored only when the reporter chooses to share it for that post.
 - **Pseudonyms are allowed.** The email address signs a person in and is never shown.
 
+## Terms, privacy and cookies
+
+- **The pages.** `/terms`, `/privacy` and `/cookies`, linked from the bottom of every page. They are written to describe what the software does, statement by statement, and several of their numbers are read from the code (how long a session lasts, how long a sign-in link works, when an unposted upload is deleted, the four removal reasons).
+- **The facts they quote** are in `src/lib/site.ts`: the contact address, the operator's country, `GOVERNING_STATE`, `DATA_LOCATION`, and `TERMS_VERSION` (the date the documents took effect). **Before the site goes live, set `GOVERNING_STATE` and `DATA_LOCATION`, make sure the contact address is a mailbox someone reads, and have the three documents read by a lawyer.** They are careful drafts, not legal advice.
+- **Agreeing.** The sign-in page says that signing in means agreeing to the Terms and the Privacy Policy. Choosing a username, the first time, needs a ticked box, and the account records which version was agreed to and when.
+- **The notice about cookies** (`src/components/cookie-notice.tsx`) is shown once to each new visitor, at the bottom of the page, with one button. It does not offer "accept" and "reject", because the only cookies are the ones that sign a person in: a visitor who only reads gets no cookie at all (a browser test checks this). If the site ever uses an optional cookie, a real choice belongs there.
+- **Deleting an account.** From the person's own profile, after typing their username; or by the operator with `npm run account:delete`. It removes the person and what they made (`src/lib/account.ts`), including their files in storage, and re-rates other people's claims that lose evidence.
+- **The hourly tidy-up** (`src/lib/housekeeping.ts`, run by the background worker) deletes expired sessions, expired sign-in links, and files uploaded but never posted.
+
 ## Moderation
 
 Four reasons a post can be removed, and no others: illegal content, doxxing, a credible threat, spam. The removal reason is an enum with those four values, so the software cannot record a removal for a viewpoint. A removed post leaves a notice naming the rule. Moderators (role `MODERATOR` or `ADMIN`, set in the database) work from `/moderation`; every decision needs a written reason, which is published on `/flags`. The rules are on `/rules`.
@@ -170,7 +180,8 @@ The schema uses no SQLite-only types, and the queries use nothing database-speci
 prisma/schema.prisma        the data model
 prisma/seed.ts              fictional demo data
 src/app/                    pages: / (feeds), /news, /post/[id], /new, /debate, /local, /local/[place],
-                            /u/[username], /how-it-works, /rules, /flags, /moderation, sign-in
+                            /u/[username], /how-it-works, /rules, /flags, /moderation, sign-in,
+                            /terms, /privacy, /cookies
 src/app/actions.ts          everything a signed-in person can do, as server functions
 src/components/             the composer, the claim panel and Breakdown, badges, cards
 src/lib/independence.ts     which sources count as one
@@ -181,6 +192,8 @@ src/lib/news/               the News page: sources, outlet lean, story matching,
 src/lib/media/              upload processing
 src/lib/posts/              creating posts; the feed and post queries
 src/lib/moderation.ts       flags and removals
+src/lib/site.ts             who runs the site, and the facts the policy pages quote
+src/lib/account.ts          deleting an account; src/lib/housekeeping.ts: what is deleted on a schedule
 tests/                      unit and integration tests
 e2e/                        browser tests
 ```
@@ -194,5 +207,8 @@ e2e/                        browser tests
 - Uploads are processed in memory during the request. Large videos need a machine with memory to match.
 - Not yet exercised against the real thing: the S3 storage driver, Google sign-in, sending mail, the Anthropic provider (Groq has been run end to end), and Postgres.
 - Place pages are lists. There is no map.
+- The Terms, Privacy Policy and Cookie Policy have not been reviewed by a lawyer, and two facts in them are still to be set (`GOVERNING_STATE`, `DATA_LOCATION` in `src/lib/site.ts`).
+- There is no way yet to download a copy of your own data from the site; the Privacy Policy says to ask by email.
+- When the Terms change, people are not asked to agree again: the new date is shown on the page, and each account keeps the version it agreed to.
 - The outlet lean table and the list of feeds are in code (`src/lib/news/lean.ts`, `feeds.ts`); changing them is an edit and a deploy.
 - After changing `prisma/schema.prisma`, restart `npm run dev`: the background worker keeps running the code it started with.

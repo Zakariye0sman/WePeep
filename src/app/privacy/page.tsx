@@ -1,0 +1,218 @@
+// The Privacy Policy. It describes what the software actually does: each statement here corresponds to code (the data
+// model in prisma/schema.prisma, uploads in lib/media, the fact-check in lib/factcheck, housekeeping in lib/housekeeping).
+// When the software changes in a way that makes a sentence untrue, the sentence is changed with it.
+import type { Metadata } from "next";
+import Link from "next/link";
+
+import { ContactLink, Points, Policy, type PolicySection } from "@/components/policy";
+import { UNPOSTED_UPLOAD_HOURS } from "@/lib/housekeeping";
+import { DATA_LOCATION, OPERATOR_COUNTRY, SESSION_DAYS, SIGNIN_LINK_MINUTES } from "@/lib/site";
+
+export const metadata: Metadata = { title: "Privacy Policy", description: "What Prosophic collects, why, who else sees it, how long it is kept, and what you can do about it." };
+
+const GLANCE = [
+  "No ads, no trackers, and your data is never sold.",
+  "Your email signs you in and is never shown. You can post under a pseudonym.",
+  "What you post is public. Location is a town or neighbourhood unless you choose to share more.",
+  "Location, time and device details are removed from every file you upload.",
+  "Claims and their evidence go to our AI provider for the fact-check, without your email.",
+  "Delete your account at any time from your profile, and what you posted goes with it.",
+];
+
+const sections: PolicySection[] = [
+  {
+    id: "who-we-are",
+    title: "Who we are",
+    body: (
+      <p>
+        Prosophic is run by an individual in the {OPERATOR_COUNTRY}, who is responsible for your personal data (the “controller” under data-protection law). “We” and “us” in this policy mean the person who runs Prosophic. You can reach us at <ContactLink />.
+      </p>
+    ),
+  },
+  {
+    id: "collect",
+    title: "What we collect",
+    body: (
+      <>
+        <h3 className="font-semibold">Your account</h3>
+        <Points>
+          <li>Your email address. It is how you sign in, and it is never shown to anyone on the site. There is no password.</li>
+          <li>Your username, and a display name and a short bio if you add them. None of them has to be your real name.</li>
+          <li>The town or neighbourhood you choose as your place, if you choose one.</li>
+          <li>Which version of the Terms and this policy you agreed to, and when.</li>
+          <li>Your sign-in sessions, and whether you are a moderator.</li>
+          <li>If you sign in with Google: the account identifier, name, email address and picture Google sends us. We use the email address; the name and picture are not displayed.</li>
+        </Points>
+        <h3 className="pt-2 font-semibold">What you post</h3>
+        <Points>
+          <li>Your posts and replies, the sentences you mark as claims, the evidence you attach to your own claims and to other people&apos;s, and your challenges.</li>
+          <li>The place a post is tagged to, the time you posted it, and the time you say it happened.</li>
+          <li>An exact position, <strong>only</strong> if you choose to share one for that post. By default a post carries the name of a town or neighbourhood and nothing more precise.</li>
+          <li>Your likes, the evidence you marked as helpful, who and what you follow, and the flags you raise.</li>
+        </Points>
+        <h3 className="pt-2 font-semibold">Files you upload</h3>
+        <Points>
+          <li>Photos, video and PDF documents. Before a file is stored it is rewritten so that the details hidden inside it are removed: where it was taken (GPS), with which device, and any name embedded in it.</li>
+          <li>The file as you sent it, and its original file name, are not kept.</li>
+          <li>One thing is read from a photo before that: the time it says it was taken, because a report states when its footage was taken. It is shown with the post.</li>
+          <li>If you blur faces in a photo, that happens in your browser. The unblurred photo never reaches us.</li>
+          <li>A file you uploaded but never posted is deleted after {UNPOSTED_UPLOAD_HOURS} hours.</li>
+        </Points>
+        <h3 className="pt-2 font-semibold">Checks on what is posted</h3>
+        <Points>
+          <li>Each claim gets a badge worked out from the evidence attached to it, and an analysis written by an AI model. Both are stored with the claim, along with earlier versions of the analysis.</li>
+          <li>Your profile shows a count of how the claims you made currently stand. It is a count, not a score of you.</li>
+        </Points>
+      </>
+    ),
+  },
+  {
+    id: "dont-collect",
+    title: "What we don't collect",
+    body: (
+      <Points>
+        <li>A password, your date of birth, or any payment details. Prosophic is free.</li>
+        <li>Your IP address or browser details: the site does not store them in its database. The company that hosts the site handles IP addresses as traffic passes through it.</li>
+        <li>Advertising or analytics data. The site loads no scripts, fonts or trackers from any other company, and it does not record which pages you read.</li>
+        <li>Your position, unless you press the button that shares it for a post.</li>
+      </Points>
+    ),
+  },
+  {
+    id: "use",
+    title: "How we use it",
+    body: (
+      <>
+        <Points>
+          <li><strong>To run Prosophic</strong>: signing you in, publishing what you post, and showing each claim with its evidence (legal basis where the GDPR applies: our agreement with you, the Terms).</li>
+          <li><strong>To help people judge what they read</strong>: working out badges, writing the fact-check, and ordering the feeds by evidence (our legitimate interest in a trustworthy service).</li>
+          <li><strong>To keep it safe</strong>: limiting how fast posts, uploads and flags can be made, and acting on reports under the four published rules (our legitimate interest in a safe service).</li>
+          <li><strong>To send one kind of email</strong>: the sign-in link you ask for.</li>
+        </Points>
+        <p>We do not use your data for advertising, we do not sell it, and we do not “share” it for cross-context advertising as California law uses that word.</p>
+      </>
+    ),
+  },
+  {
+    id: "who-sees",
+    title: "Who can see what",
+    body: (
+      <Points>
+        <li><strong>Public, to anyone, without an account:</strong> your username, display name and bio; your place; your posts and replies; your claims, their badges and analyses; evidence you attached, with your username beside it; the count of your followers; and your evidence record.</li>
+        <li><strong>Public, with your username:</strong> a flag you raise saying a fact-check is wrong, with your reason and the moderator&apos;s decision.</li>
+        <li><strong>Shown as a number only:</strong> likes, and “this evidence helped” marks. Who gave them is not shown.</li>
+        <li><strong>Not shown to other members:</strong> your email address, who and what you follow, and that it was you who reported a post. Moderators see who reported a post while the report is open.</li>
+        <li><strong>The person who runs Prosophic</strong> has access to the database and so to everything stored in it, including email addresses.</li>
+      </Points>
+    ),
+  },
+  {
+    id: "share",
+    title: "Who we share it with",
+    body: (
+      <>
+        <p>Only these receive personal data, and only what their job needs:</p>
+        <Points>
+          <li><strong>Our AI provider</strong> (Groq today; Anthropic if we switch to it) writes the fact-check. It receives the text of a claim, the post it is in, and the text of the evidence attached to it, including any post cited as evidence. It does not receive your email address or your account. Everything it receives is already public on the site.</li>
+          <li><strong>An email delivery service</strong> receives your email address and the message, to deliver a sign-in link.</li>
+          <li><strong>Google</strong>, if you choose to sign in with Google.</li>
+          <li><strong>Our hosting and file-storage providers</strong> run the servers and hold the data and the uploaded files.</li>
+        </Points>
+        <p>
+          When a link is attached as evidence, our server visits that address to read the page, so the site at that address sees a request from our server, not from you. The News page&apos;s headlines are fetched from news organisations and from GNews by our server in the same way; nothing about you is sent.
+        </p>
+        <p>We may also disclose information if the law requires it, or to protect someone&apos;s safety.</p>
+      </>
+    ),
+  },
+  {
+    id: "keep",
+    title: "How long we keep it",
+    body: (
+      <Points>
+        <li>Your account and what you posted: until you delete the account, which removes it straight away (see below).</li>
+        <li>A sign-in session: {SESSION_DAYS} days, or until you sign out. Expired sessions are deleted automatically.</li>
+        <li>A sign-in link: it works once, for {SIGNIN_LINK_MINUTES} minutes, and is stored only as a one-way fingerprint. Used and expired links are deleted automatically.</li>
+        <li>A file you uploaded but did not post: {UNPOSTED_UPLOAD_HOURS} hours.</li>
+        <li>Analyses of a claim, including earlier versions: kept with the claim, and deleted with it.</li>
+        <li>A post removed by a moderator is no longer shown, but its text is kept with the record of the decision until its author&apos;s account is deleted.</li>
+        <li>Flags and moderation decisions are part of the public record. When an account is deleted, its posts and the flags it raised are deleted with it.</li>
+        <li>Our hosting provider may keep short-lived backups for recovery from failures; deleted data leaves them as they are replaced.</li>
+      </Points>
+    ),
+  },
+  {
+    id: "rights",
+    title: "Your choices and rights",
+    body: (
+      <>
+        <Points>
+          <li><strong>See and correct</strong> your display name and bio on your profile at any time.</li>
+          <li>
+            <strong>Delete your account</strong> from your profile (“Delete your account”). This permanently removes your account and what you made: your posts and replies and the discussion under them, your claims and their analyses, evidence you attached anywhere, your uploaded files, your likes, follows and flags. It cannot be undone. You can also ask us by email and we will do it for you.
+          </li>
+          <li><strong>Get a copy of your data</strong>, or ask us to restrict or stop a use of it, by emailing <ContactLink />. We answer within 30 days.</li>
+          <li><strong>Control what is public</strong>: use a pseudonym, leave your place empty, keep to a town or neighbourhood, and blur faces before you upload.</li>
+          <li><strong>Challenge a fact-check</strong> you think is wrong, from the Breakdown itself. A person reviews it.</li>
+        </Points>
+        <p>These choices are open to everyone, wherever you live. If you are in the European Economic Area or the United Kingdom, you also have the right to complain to your data-protection authority. We will never treat you differently for using any of these rights.</p>
+      </>
+    ),
+  },
+  {
+    id: "safety",
+    title: "A note on reporting safely",
+    body: (
+      <p>
+        Removing the hidden details from a file does not hide what the picture itself shows. A street sign, a landmark, a reflection or a voice can identify a place or a person. Look at your footage before you post it, and think about the people in it as well as yourself. See <Link href="/how-it-works#reporting" className="link">How it works</Link>.
+      </p>
+    ),
+  },
+  {
+    id: "children",
+    title: "Children",
+    body: <p>Prosophic is not directed at children under 13. We do not knowingly collect personal data from children under 13; if we learn that we have, we delete it. If you think a child under 13 has an account, email <ContactLink />.</p>,
+  },
+  {
+    id: "security",
+    title: "Security",
+    body: (
+      <>
+        <Points>
+          <li>There are no passwords to leak: you sign in with a link sent to your email, or with Google.</li>
+          <li>The sign-in cookie cannot be read by scripts, and on the live site it is only sent over HTTPS.</li>
+          <li>Uploaded files are served in a way that stops a document from running scripts on the site.</li>
+        </Points>
+        <p>No system is perfectly secure. If a breach affects your data, we will tell you as the law requires.</p>
+      </>
+    ),
+  },
+  {
+    id: "where",
+    title: "Where data is kept",
+    body: (
+      <p>
+        {DATA_LOCATION
+          ? `Prosophic's servers are in ${DATA_LOCATION}. If you use it from elsewhere, your data is transferred to and stored in ${DATA_LOCATION}.`
+          : `Prosophic is run from the ${OPERATOR_COUNTRY}, and its data is held by the hosting provider that runs its servers. If you use Prosophic from another country, your data is transferred to and stored in the country where those servers are.`}
+      </p>
+    ),
+  },
+  {
+    id: "changes",
+    title: "Changes to this policy",
+    body: <p>If we change this policy, we will update it here with a new effective date.</p>,
+  },
+  { id: "contact", title: "Contact", body: <p>Questions or requests about your data: <ContactLink />.</p> },
+];
+
+export default function PrivacyPage() {
+  return (
+    <Policy
+      title="Privacy Policy"
+      lead={<p>What Prosophic collects when you use it, why, who else sees it, how long it is kept, and what you can do about it. It describes what the software actually does.</p>}
+      glance={GLANCE}
+      sections={sections}
+    />
+  );
+}

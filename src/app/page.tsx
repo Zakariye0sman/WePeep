@@ -39,6 +39,9 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
     <div className="grid gap-10 lg:grid-cols-[minmax(0,48rem)_minmax(0,18rem)]">
     <div className="min-w-0">
       <h1 className="sr-only">Prosophic</h1>
+      {query.account === "deleted" ? (
+        <p role="status" className="card mb-4 p-4">Your account and what you posted have been deleted. You are signed out.</p>
+      ) : null}
       <nav aria-label="Feeds" className="-mx-4 flex overflow-x-auto border-b border-rule px-4">
         {FEED_TABS.map((name) => (
           <Link key={name} href={href(name)} className="tab" aria-current={name === tab ? "page" : undefined}>

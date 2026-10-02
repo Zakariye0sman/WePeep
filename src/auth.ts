@@ -11,6 +11,7 @@ import { createTransport } from "nodemailer";
 
 import { db } from "@/lib/db";
 import { mailIsConfigured, writeDevMail } from "@/lib/dev-mail";
+import { SESSION_DAYS, SIGNIN_LINK_MINUTES } from "@/lib/site";
 
 declare module "next-auth" {
   interface Session {
@@ -36,7 +37,7 @@ const providers: Provider[] = [
   Nodemailer({
     server,
     from,
-    maxAge: 15 * 60,   // a sign-in link works for fifteen minutes, once
+    maxAge: SIGNIN_LINK_MINUTES * 60,   // a sign-in link works for a quarter of an hour, once
     async sendVerificationRequest({ identifier, url }) {
       if (!mailIsConfigured()) {
         if (process.env.NODE_ENV === "production") throw new Error("No mail server is configured: the sign-in link cannot be sent.");
@@ -48,7 +49,7 @@ const providers: Provider[] = [
         to: identifier,
         from,
         subject: `Sign in to Prosophic`,
-        text: `Sign in to Prosophic (${host}):\n\n${url}\n\nThis link works once, for 15 minutes. If you did not ask for it, ignore this email: nothing happens without the link.`,
+        text: `Sign in to Prosophic (${host}):\n\n${url}\n\nThis link works once, for ${SIGNIN_LINK_MINUTES} minutes. If you did not ask for it, ignore this email: nothing happens without the link.`,
       });
     },
   }),
@@ -58,7 +59,7 @@ if (googleIsConfigured) providers.push(Google);
 export const { handlers, auth, signIn, signOut } = NextAuth({
   // (the generated client is this project's own; the adapter only needs the tables Auth.js defines)
   adapter: PrismaAdapter(db as unknown as Parameters<typeof PrismaAdapter>[0]),
-  session: { strategy: "database", maxAge: 30 * 24 * 60 * 60 },
+  session: { strategy: "database", maxAge: SESSION_DAYS * 24 * 60 * 60 },
   trustHost: true,
   providers,
   pages: { signIn: "/signin", verifyRequest: "/signin/check-email", error: "/signin" },

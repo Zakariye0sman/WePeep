@@ -1,11 +1,13 @@
 // Right after the first sign-in: choose the public handle. A pseudonym is fine; the email is never shown.
 import type { Metadata } from "next";
 import { revalidatePath } from "next/cache";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { safeReturnPath } from "@/lib/session";
+import { TERMS_VERSION } from "@/lib/site";
 import { displayNameSchema, usernameSchema } from "@/lib/usernames";
 
 export const metadata: Metadata = { title: "Choose a username" };
@@ -24,13 +26,18 @@ export default async function WelcomePage({ searchParams }: PageProps<"/welcome"
     if (!current?.user?.id) redirect("/signin");
     const back = safeReturnPath(String(formData.get("next") ?? "/"));
     const fail = (message: string) => redirect(`/welcome?next=${encodeURIComponent(back)}&error=${encodeURIComponent(message)}`);
+    if (formData.get("agree") !== "yes") return fail("Please read and agree to the Terms of Service and the Privacy Policy to continue.");
     const username = usernameSchema.safeParse(formData.get("username"));
     if (!username.success) return fail(username.error.issues[0]?.message ?? "Choose a different username.");
     const displayName = displayNameSchema.safeParse(String(formData.get("displayName") ?? ""));
     if (!displayName.success) return fail(displayName.error.issues[0]?.message ?? "That name is too long.");
     if (await db.user.findUnique({ where: { username: username.data }, select: { id: true } })) return fail("That username is taken.");
     try {
-      await db.user.update({ where: { id: current.user.id }, data: { username: username.data, displayName: displayName.data || null } });
+      await db.user.update({
+        where: { id: current.user.id },
+        // (which Terms and Privacy Policy the person agreed to, and when)
+        data: { username: username.data, displayName: displayName.data || null, termsVersion: TERMS_VERSION, termsAcceptedAt: new Date() },
+      });
     } catch {
       return fail("That username is taken.");   // (someone took it between the check and the save)
     }
@@ -56,6 +63,12 @@ export default async function WelcomePage({ searchParams }: PageProps<"/welcome"
           <label htmlFor="displayName" className="label">Display name <span className="font-normal text-ink-soft">(optional)</span></label>
           <input id="displayName" name="displayName" maxLength={60} autoComplete="off" className="field" />
         </div>
+        <label className="flex items-start gap-3">
+          <input type="checkbox" name="agree" value="yes" required className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" />
+          <span>
+            I agree to the <Link href="/terms" target="_blank" className="link">Terms of Service</Link> and the <Link href="/privacy" target="_blank" className="link">Privacy Policy</Link>.
+          </span>
+        </label>
         <button type="submit" className="button button-primary w-full">Continue</button>
       </form>
     </section>
