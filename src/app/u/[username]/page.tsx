@@ -8,10 +8,12 @@ import { deleteAccountAction, updateProfileAction } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { StatusBadge } from "@/components/badge";
 import { FollowButton } from "@/components/follow-button";
+import { PlaceField } from "@/components/place-field";
 import { PostList } from "@/components/post-card";
 import type { ClaimStatus } from "@/lib/claims/status";
 import { db } from "@/lib/db";
 import { dayOnly, plural } from "@/lib/format";
+import { knownPlaceNames } from "@/lib/places/home";
 import { PAGE_SIZE, postsBy, trackRecord } from "@/lib/posts/queries";
 import { getViewer } from "@/lib/session";
 
@@ -93,7 +95,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
 
       {own ? (
         <details className="mt-4">
-          <summary className="link cursor-pointer">Edit your name and bio</summary>
+          <summary className="link cursor-pointer">Edit your name, bio and place</summary>
           <ActionForm action={updateProfileAction} submitLabel="Save" className="mt-3 space-y-3" resetOnSuccess={false}>
             <div>
               <label htmlFor="displayName" className="label">Display name (optional)</label>
@@ -104,6 +106,13 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
               <label htmlFor="bio" className="label">About you (optional)</label>
               <textarea id="bio" name="bio" rows={3} maxLength={500} defaultValue={person.bio ?? ""} className="field" />
             </div>
+            <PlaceField
+              id="home-place"
+              label="Your place (optional)"
+              places={await knownPlaceNames()}
+              defaultValue={person.homeLocation?.name ?? ""}
+              hint="The Local tab on Home shows it, and it is shown above. Empty it to remove it. Only the place's name is kept, never where you are."
+            />
           </ActionForm>
         </details>
       ) : null}

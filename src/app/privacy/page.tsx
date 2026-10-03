@@ -39,7 +39,9 @@ const sections: PolicySection[] = [
         <Points>
           <li>Your email address. It is how you sign in, and it is never shown to anyone on the site. There is no password.</li>
           <li>Your username, and a display name and a short bio if you add them. None of them has to be your real name.</li>
-          <li>The town or neighbourhood you choose as your place, if you choose one.</li>
+          <li>
+            The town or neighbourhood you choose as your place, if you choose one. If you tap &ldquo;Use my current location&rdquo; to fill it in, your device asks you first; then its position is sent to our server rounded to about a kilometre, used once to find the name of the town, and not stored. Only the place name you save is kept.
+          </li>
           <li>Which version of the Terms and this policy you agreed to, and when.</li>
           <li>Your sign-in sessions, and whether you are a moderator.</li>
           <li>If you sign in with Google: the account identifier, name, email address and picture Google sends us. We use the email address; the name and picture are not displayed.</li>
@@ -136,7 +138,7 @@ const sections: PolicySection[] = [
           <li><strong>Our hosting and file-storage providers</strong> run the servers and hold the data and the uploaded files.</li>
         </Points>
         <p>
-          When a link is attached as evidence, our server visits that address to read the page, so the site at that address sees a request from our server, not from you. To put a place on the map, our server sends its name (only its name: never who typed it) to OpenStreetMap&apos;s search service, and the map pictures are fetched from OpenStreetMap by our server and shown to you from our own site. The News page&apos;s headlines and the pictures that come with them are fetched from news organisations and from GNews by our server in the same way, and the pictures are shown to you as small copies from our own site. Nothing about you is sent, and the publisher does not see that you looked.
+          When a link is attached as evidence, our server visits that address to read the page, so the site at that address sees a request from our server, not from you. To put a place on the map, our server sends its name (only its name: never who typed it) to OpenStreetMap&apos;s search service; to find your town when you use your location, it sends that position, rounded to about a kilometre and without anything about you; and the map pictures are fetched from OpenStreetMap by our server and shown to you from our own site. The News page&apos;s headlines and the pictures that come with them are fetched from news organisations and from GNews by our server in the same way, and the pictures are shown to you as small copies from our own site. Nothing about you is sent, and the publisher does not see that you looked.
         </p>
         <p>We may also disclose information if the law requires it, or to protect someone&apos;s safety.</p>
       </>

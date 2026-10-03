@@ -17,6 +17,12 @@ test("someone signs in with an emailed link, picks a pseudonym, and can sign out
   await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
 });
 
+test("a new person names their place while joining, and the Local tab shows it", async ({ page }) => {
+  await signInAsNewPerson(page, "local", "Quarry Vale");
+  await page.goto("/?tab=local");
+  await expect(page.getByRole("link", { name: "Quarry Vale" })).toBeVisible();
+});
+
 test("a username that is taken, reserved or malformed is refused with a reason", async ({ page }) => {
   const first = await signInAsNewPerson(page);
   await page.getByLabel("Your account").click();

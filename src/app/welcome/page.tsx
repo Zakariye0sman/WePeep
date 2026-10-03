@@ -1,4 +1,5 @@
-// Right after the first sign-in: choose the public handle. A pseudonym is fine; the email is never shown.
+// Right after the first sign-in, step 1 of 2: choose the public handle. A pseudonym is fine; the email is never shown.
+// Step 2 (welcome/place) asks for the person's place, and can be skipped.
 import type { Metadata } from "next";
 import { revalidatePath } from "next/cache";
 import Link from "next/link";
@@ -43,12 +44,13 @@ export default async function WelcomePage({ searchParams }: PageProps<"/welcome"
       return fail("That username is taken.");   // (someone took it between the check and the save)
     }
     revalidatePath("/", "layout");   // the bar at the top now shows the person as signed in
-    redirect(back);
+    redirect(`/welcome/place?next=${encodeURIComponent(back)}`);
   }
 
   return (
     <section className="max-w-md" aria-labelledby="welcome-title">
       <Link href="/" aria-label="Prosophic, home" className="mb-6 inline-block"><Logo className="h-12 w-12" /></Link>
+      <p className="kicker">Step 1 of 2</p>
       <h1 id="welcome-title" className="headline text-3xl">Choose a username</h1>
       <p className="mt-2 text-ink-soft">
         This is the name people see on what you post. It does not have to be your real name: reporting under a pseudonym is allowed here.

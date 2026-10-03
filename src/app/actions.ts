@@ -12,10 +12,12 @@ import { attachEvidence } from "@/lib/claims/attach";
 import { db } from "@/lib/db";
 import { MessageError, addToGroup, deleteMessage, leaveGroup, sendMessage, setBlocked, setMessagesFrom, startGroup } from "@/lib/messages";
 import { FlagError, raiseFlag, resolveFlag } from "@/lib/moderation";
+import { nearestPlaceName } from "@/lib/places/geocode";
+import { setHomePlace } from "@/lib/places/home";
 import { createPost, PostError } from "@/lib/posts/create";
 import { deletePost, editPost } from "@/lib/posts/manage";
 import { getViewer, safeReturnPath, type Viewer } from "@/lib/session";
-import { ownPostId, slugify } from "@/lib/text";
+import { ownPostId } from "@/lib/text";
 import { toggleFollow, toggleHelpful, toggleLike } from "@/lib/votes";
 
 export type ActionResult = { error?: string; field?: string; ok?: string };
@@ -100,11 +102,23 @@ export async function followAction(form: FormData): Promise<void> {
 /** Makes a place the one the Local tab shows. An empty name clears it. */
 export async function setHomePlaceAction(form: FormData): Promise<void> {
   const viewer = await viewerOrSignIn(text(form, "returnTo"));
-  const name = text(form, "place").slice(0, 80);
-  const slug = slugify(name);
-  const place = slug ? await db.location.upsert({ where: { slug }, update: {}, create: { slug, name }, select: { id: true } }) : null;
-  await db.user.update({ where: { id: viewer.id }, data: { homeLocationId: place?.id ?? null } });
+  await setHomePlace(viewer.id, text(form, "place"));
   refresh();
+}
+
+/**
+ * Which town or city a position from the person's own device is in, so they need not type it. The position is rounded
+ * to about a kilometre, used for this one lookup, and not kept; only a place name they then save is.
+ */
+export async function nearestPlaceAction(latitude: number, longitude: number): Promise<{ name?: string; error?: string }> {
+  const viewer = await getViewer();
+  if (!viewer) return { error: "Sign in first." };
+  try {
+    const name = await nearestPlaceName(latitude, longitude);
+    return name ? { name } : { error: "No town or city was found there just now. Type your place instead." };
+  } catch {
+    return { error: "That position could not be read. Type your place instead." };
+  }
 }
 
 export async function flagAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
@@ -137,6 +151,7 @@ export async function resolveFlagAction(_previous: ActionResult, form: FormData)
 export async function updateProfileAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
   const viewer = await viewerOrSignIn("/");
   await db.user.update({ where: { id: viewer.id }, data: { displayName: text(form, "displayName").slice(0, 60) || null, bio: text(form, "bio").slice(0, 500) || null } });
+  if (form.has("place")) await setHomePlace(viewer.id, text(form, "place"));
   refresh();
   return { ok: "Saved." };
 }
