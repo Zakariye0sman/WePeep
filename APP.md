@@ -97,17 +97,61 @@ A service worker is a small program the browser keeps for a site. Prosophic's do
 
 It stores **nothing else**: no pages, no messages, no pictures. What people read here can be private (messages) or taken down later (posts), so none of it is kept on a device by this program. The cost is that the app does not work offline beyond that one page. That is deliberate. If offline reading is wanted later, it must be limited to public pages, and must forget a post that has been removed.
 
-## Android (stage 3), when the time comes
+## Getting into the stores
 
-Google Play accepts an installed web app packaged as a "Trusted Web Activity". The package is generated from the manifest (Google's Bubblewrap tool, or PWABuilder.com), not written by hand.
+Checked against the stores' rules on 3 October 2026. They change: check again before starting.
 
-1. Put the site online at its real address.
-2. Generate the Android package from `https://<the site>/manifest.webmanifest`. Choose a package name (`com.prosophic.app`) and keep the signing key safe: it is needed for every update.
-3. Tell this site about the app, so Android shows it with no browser bar. Set two settings where the site is hosted:
+Neither store can be started until the site is online at its real `https://` address, because the app in either
+store is that site. Hosting comes first, with a mail service so sign-in links are really sent.
+
+### Google Play (stage 3)
+
+Google Play accepts an installed web app as it is, packaged as a "Trusted Web Activity". The package is generated from
+the manifest, not written by hand.
+
+1. **A Google Play developer account** (the owner's, a one-off US$25, with proof of identity).
+   - A new *personal* account must first run a closed test with at least 12 testers, opted in for 14 days running,
+     before it may publish to everyone. If the count drops below 12 the 14 days start again. An *organisation* account
+     is not held to this, but needs a registered business.
+2. **The package.** Generate an Android App Bundle (`.aab`) from `https://<the site>/manifest.webmanifest` with
+   PWABuilder.com (it builds in the cloud: nothing to install on this PC) or Google's Bubblewrap. Package name
+   `com.prosophic.app`. Keep the signing key safe: it is needed for every update.
+3. **Tell this site about the app**, so Android shows it with no browser bar. Set two settings where the site is hosted:
    - `ANDROID_APP_PACKAGE`: the package name.
-   - `ANDROID_APP_SHA256`: the signing key's SHA-256 fingerprint (several, separated by commas, if Google Play re-signs the app).
-   The site then answers at `/.well-known/assetlinks.json` (`assetLinks` in `src/lib/app.ts`). Until both are set it answers with an empty list.
-4. Upload the package to Google Play.
+   - `ANDROID_APP_SHA256`: the signing key's SHA-256 fingerprint (several, separated by commas: Google Play re-signs
+     the app with a key of its own, shown in the Play Console under App integrity, and both must be listed).
+   The site then answers at `/.well-known/assetlinks.json` (`assetLinks` in `src/lib/app.ts`). Until both are set it
+   answers with an empty list.
+4. **The store page**: name, short and full description, the 512 icon (`public/icons/icon-512.png`), a 1024 by 500
+   picture for the top of the page, at least two phone screenshots, the Privacy Policy's address, a content rating,
+   and the "data safety" form (what is collected: an email address, what people post; nothing sold, no advertising).
+5. **What Google asks of an app where people post**, and where Prosophic has it:
+   - reporting what someone posted: flags on posts and analyses, "Report" on a message;
+   - blocking a person: from a conversation (there is no block that hides someone's posts: a likely question);
+   - deleting your account inside the app, and a web address for asking: Settings, and the Privacy Policy.
+6. Closed test (step 1), then apply for production, then Google's review.
+
+### The App Store (stage 4)
+
+Apple takes no installed web apps. It needs a real app built with Apple's tools that shows the site inside it, and
+it turns away apps that are only that.
+
+1. **An Apple Developer account** (the owner's, US$99 a year).
+2. **A Mac, or a cloud service that builds on one.** The app is built and sent to Apple with Xcode, which runs only on a
+   Mac. This PC cannot do it.
+3. **A wrapper app** (Capacitor is the usual tool): a small project, kept in this repository, that opens the site.
+4. **What has to be built first, or Apple will refuse it:**
+   - *More than a website* (their rule 4.2). Notifications on the phone (stage 2) are the usual answer, with the
+     camera for reports and sharing into the app.
+   - *Sign in with Apple* (their rule 4.8), because Google sign-in is offered: an app that offers another company's
+     sign-in must also offer one that keeps the email address private. The alternative is to leave Google out of the
+     iPhone app.
+   - *Google sign-in itself* does not work inside such an app as it stands: Google refuses to sign people in from a
+     page embedded in an app. It needs the phone's own sign-in sheet.
+   - Reporting, blocking and deleting your account, as for Google.
+5. The store page (screenshots at Apple's sizes, the privacy answers), a test through TestFlight, then Apple's review.
+
+Until then, iPhone users add the app from Safari: Share, then Add to Home Screen. That needs only the hosting.
 
 ## Checking it
 
