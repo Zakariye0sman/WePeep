@@ -1,5 +1,6 @@
 // Uploading a photo, a video or a document. Signed-in people only. What is stored is the rewritten file, without its
 // metadata (lib/media/process.ts).
+import { readBlurBoxes } from "@/lib/media/blur-video";
 import { MediaError, MAX_BYTES } from "@/lib/media/process";
 import { saveUpload } from "@/lib/media/upload";
 import { getViewer } from "@/lib/session";
@@ -21,10 +22,15 @@ export async function POST(request: Request) {
   const file = form.get("file");
   if (!(file instanceof File) || file.size === 0) return Response.json({ error: "Choose a file to upload." }, { status: 400 });
   if (file.size > LARGEST) return Response.json({ error: "That file is too large." }, { status: 413 });
+  // the areas of a video to blur: if they were sent but cannot be read, nothing is stored (never a video unblurred by mistake)
+  const sentBoxes = form.get("blurBoxes");
+  const blurBoxes = typeof sentBoxes === "string" && sentBoxes ? readBlurBoxes(sentBoxes) : undefined;
+  if (blurBoxes === null) return Response.json({ error: "The areas to blur did not arrive properly. Please try again." }, { status: 400 });
   try {
     const saved = await saveUpload(viewer.id, Buffer.from(await file.arrayBuffer()), {
       altText: String(form.get("altText") ?? ""),
       faceBlurApplied: form.get("faceBlurApplied") === "1",
+      blurBoxes,
     });
     return Response.json({ ...saved, url: `/media/${saved.id}` }, { status: 201 });
   } catch (error) {

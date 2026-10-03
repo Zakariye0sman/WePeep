@@ -1,11 +1,14 @@
 // Taking in an upload: the file is rewritten without its metadata (process.ts), stored, and recorded. Nothing is kept
 // of the file as it arrived, and its original name is not stored either (file names often carry a person's name).
+// A video with faces to blur is not shown until the blurred copy has been made and the unblurred one deleted.
 import { createHash, randomUUID } from "node:crypto";
 
 import sharp from "sharp";
 
 import { db } from "@/lib/db";
-import { MediaError, processUpload, sniff } from "@/lib/media/process";
+import { enqueue } from "@/lib/jobs/queue";
+import { BLUR_JOB, BLUR_MAX_SECONDS, blurVideo, readBlurBoxes, type BlurBox } from "@/lib/media/blur-video";
+import { MediaError, processUpload, sniff, type Processed } from "@/lib/media/process";
 import { getStorage } from "@/lib/storage";
 
 /** Uploads one person may make in an hour. */
@@ -30,23 +33,34 @@ export async function capturedAtOf(input: Buffer): Promise<Date | null> {
   }
 }
 
-export type SavedUpload = { id: string; kind: "IMAGE" | "VIDEO" | "DOCUMENT"; mimeType: string; width: number | null; height: number | null };
+export type SavedUpload = { id: string; kind: "IMAGE" | "VIDEO" | "DOCUMENT"; status: "READY" | "PROCESSING"; mimeType: string; width: number | null; height: number | null };
 
-export async function saveUpload(uploaderId: string, input: Buffer, options: { altText?: string; faceBlurApplied?: boolean } = {}): Promise<SavedUpload> {
+const storageKeyFor = (extension: string, now = new Date()) =>
+  `media/${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}/${randomUUID().replace(/-/g, "")}.${extension}`;
+
+/**
+ * Stores an upload. `faceBlurApplied`: a photo whose faces were blurred in the browser. `blurBoxes`: the areas of a
+ * video to blur; the video is then PROCESSING, not shown, until the background job has made the blurred copy.
+ */
+export async function saveUpload(uploaderId: string, input: Buffer, options: { altText?: string; faceBlurApplied?: boolean; blurBoxes?: BlurBox[] } = {}): Promise<SavedUpload> {
   const recent = await db.mediaAsset.count({ where: { uploaderId, createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } } });
   if (recent >= UPLOADS_PER_HOUR) throw new MediaError("You have uploaded a lot in the last hour. Please try again a little later.");
 
+  const blurring = Boolean(options.blurBoxes?.length);
+  if (blurring && sniff(input)?.kind !== "VIDEO") throw new MediaError("Only a video's faces are blurred after upload; a photo's are blurred on your device.");
   const capturedAt = sniff(input)?.kind === "IMAGE" ? await capturedAtOf(input) : null;
   const processed = await processUpload(input);
-  const now = new Date();
-  const storageKey = `media/${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}/${randomUUID().replace(/-/g, "")}.${processed.extension}`;
+  if (blurring && (processed.durationSeconds ?? 0) > BLUR_MAX_SECONDS + 1) {
+    throw new MediaError(`Faces can be blurred in videos up to ${BLUR_MAX_SECONDS / 60} minutes long. Trim the video, or upload it without blurring.`);
+  }
+  const storageKey = storageKeyFor(processed.extension);
   await getStorage().put(storageKey, processed.data, processed.mimeType);
   try {
     const row = await db.mediaAsset.create({
       data: {
         uploaderId,
         kind: processed.kind,
-        status: "READY",
+        status: blurring ? "PROCESSING" : "READY",
         storageKey,
         mimeType: processed.mimeType,
         bytes: processed.data.length,
@@ -57,16 +71,75 @@ export async function saveUpload(uploaderId: string, input: Buffer, options: { a
         capturedAt,
         altText: options.altText?.trim().slice(0, ALT_TEXT_MAX) || null,
         metadataStripped: true,
-        faceBlurRequested: Boolean(options.faceBlurApplied),
-        faceBlurApplied: Boolean(options.faceBlurApplied),
+        faceBlurRequested: blurring || Boolean(options.faceBlurApplied),
+        faceBlurApplied: !blurring && Boolean(options.faceBlurApplied),
       },
       select: { id: true, kind: true, mimeType: true, width: true, height: true },
     });
-    return row;
+    if (blurring) {
+      try {
+        await enqueue(BLUR_JOB, { mediaId: row.id, boxes: options.blurBoxes }, { dedupeKey: row.id });
+      } catch (error) {
+        await db.mediaAsset.delete({ where: { id: row.id } });
+        throw error;
+      }
+    }
+    return { ...row, status: blurring ? "PROCESSING" : "READY" };
   } catch (error) {
     await getStorage().delete(storageKey);   // (no row, so no file left behind)
     throw error;
   }
+}
+
+/**
+ * The background job for a video with faces to blur: makes the blurred copy, puts it in the unblurred one's place, and
+ * deletes the unblurred one. If it cannot be blurred, the video is deleted and marked FAILED (the reporter is told and
+ * can try again): it is never shown unblurred instead.
+ */
+export async function blurQueuedVideo(mediaId: string, rawBoxes: unknown, blur: (input: Buffer, boxes: BlurBox[]) => Promise<Processed> = blurVideo): Promise<void> {
+  const asset = await db.mediaAsset.findUnique({ where: { id: mediaId }, select: { status: true, storageKey: true } });
+  if (!asset || asset.status !== "PROCESSING") return;   // deleted meanwhile, or done already
+  const storage = getStorage();
+  const fail = async () => {
+    await storage.delete(asset.storageKey);
+    await db.mediaAsset.updateMany({ where: { id: mediaId, status: "PROCESSING" }, data: { status: "FAILED" } });
+  };
+  const boxes = readBlurBoxes(rawBoxes);
+  const original = boxes ? await storage.get(asset.storageKey) : null;
+  if (!boxes || !original) return fail();
+  let blurred: Processed;
+  try {
+    blurred = await blur(original, boxes);
+  } catch (error) {
+    console.error("[media] a video could not be blurred", error instanceof Error ? error.message : error);
+    return fail();
+  }
+  const storageKey = storageKeyFor(blurred.extension);
+  await storage.put(storageKey, blurred.data, blurred.mimeType);
+  try {
+    const swapped = await db.mediaAsset.updateMany({
+      where: { id: mediaId, status: "PROCESSING" },
+      data: {
+        status: "READY",
+        storageKey,
+        mimeType: blurred.mimeType,
+        bytes: blurred.data.length,
+        sha256: createHash("sha256").update(blurred.data).digest("hex"),
+        width: blurred.width,
+        height: blurred.height,
+        durationSeconds: blurred.durationSeconds,
+        faceBlurApplied: true,
+      },
+    });
+    if (swapped.count === 0) {
+      await storage.delete(storageKey);   // deleted while it was being blurred
+      return;
+    }
+  } catch (error) {
+    await storage.delete(storageKey);
+    throw error;
+  }
+  await storage.delete(asset.storageKey);   // the unblurred copy
 }
 
 /**

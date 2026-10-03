@@ -69,6 +69,9 @@ const sections: PolicySection[] = [
           <li>The file as you sent it, and its original file name, are not kept.</li>
           <li>One thing is read from a photo before that: the time it says it was taken, because a report states when its footage was taken. It is shown with the post.</li>
           <li>If you blur faces in a photo, that happens in your browser. The unblurred photo never reaches us.</li>
+          <li>
+            If you blur faces in a video, the video reaches us unblurred, with the areas you marked, because a browser cannot re-make a whole video reliably. Our server makes the blurred copy, usually within a few minutes, and deletes the unblurred one as soon as the blurred one is stored. The unblurred video is never shown to anyone, and if it cannot be blurred it is deleted.
+          </li>
           <li>A file you uploaded but never posted is deleted after {UNPOSTED_UPLOAD_HOURS} hours.</li>
         </Points>
         <h3 className="pt-2 font-semibold">Checks on what is posted</h3>

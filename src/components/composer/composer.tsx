@@ -6,12 +6,13 @@
 //   3. Publish.
 // A sentence that is not marked is just text. A marked sentence gets a badge, and the evidence attached to it is what
 // carries the post into the wide feeds.
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
 import { publishPost } from "@/app/actions";
 import { EvidenceRows, newRow, rowAsInput, type EvidenceRow } from "@/components/composer/evidence-rows";
 import { FaceBlur } from "@/components/composer/face-blur";
-import { ACCEPTED_FILES, uploadFile, type Uploaded } from "@/components/composer/upload";
+import { ACCEPTED_FILES, uploadFile, uploadStatus, type BlurArea, type Uploaded } from "@/components/composer/upload";
+import { VideoBlur } from "@/components/composer/video-blur";
 import { POST_TYPE_LABEL } from "@/lib/format";
 import { LIMITS, POST_TYPES, type PostType } from "@/lib/posts/input";
 import { splitSentences } from "@/lib/text";
@@ -52,7 +53,8 @@ export function Composer({ initialType, replyTo, challenge, places, topics, home
   const [exact, setExact] = useState<{ latitude: number; longitude: number } | null>(null);
   const [exactProblem, setExactProblem] = useState<string | null>(null);
   const [media, setMedia] = useState<Attached[]>([]);
-  const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
+  /** A photo or a video picked, waiting at the face-blur step before it is uploaded. */
+  const [pending, setPending] = useState<{ file: File; kind: "photo" | "video" } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadProblem, setUploadProblem] = useState<string | null>(null);
   const [explanation, setExplanation] = useState("");
@@ -75,11 +77,11 @@ export function Composer({ initialType, replyTo, challenge, places, topics, home
     });
   }
 
-  async function send(file: Blob, name: string, blurred: boolean) {
+  async function send(file: Blob, name: string, blurred: boolean, blurAreas?: BlurArea[]) {
     setUploading(true);
     setUploadProblem(null);
     try {
-      const saved = await uploadFile(file, { name, faceBlurApplied: blurred });
+      const saved = await uploadFile(file, { name, faceBlurApplied: blurred && !blurAreas, blurAreas });
       setMedia((current) => [...current, { ...saved, name, blurred }]);
     } catch (error) {
       setUploadProblem((error as Error).message);
@@ -87,6 +89,27 @@ export function Composer({ initialType, replyTo, challenge, places, topics, home
       setUploading(false);
     }
   }
+
+  // a video whose faces the site is blurring: asked after every few seconds until it is ready (or could not be done)
+  const blurring = media.filter((file) => file.status === "PROCESSING").map((file) => file.id).join(" ");
+  useEffect(() => {
+    if (!blurring) return;
+    const timer = setInterval(async () => {
+      for (const id of blurring.split(" ")) {
+        const status = await uploadStatus(id);
+        if (status === "READY") setMedia((current) => current.map((file) => (file.id === id ? { ...file, status: "READY" } : file)));
+        if (status === "FAILED" || status === "GONE") {
+          setMedia((current) => current.filter((file) => file.id !== id));
+          setUploadProblem(
+            status === "FAILED"
+              ? "Faces could not be blurred in that video, so it has been deleted and nothing was published. You can try again, or choose a different video."
+              : "That video is no longer on the site. Please add it again.",
+          );
+        }
+      }
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [blurring]);
 
   function askForPosition() {
     setExactProblem(null);
@@ -131,7 +154,7 @@ export function Composer({ initialType, replyTo, challenge, places, topics, home
     });
   }
 
-  const canContinue = text.length > 0 && !uploading && !pendingPhoto && (!challenge || explanation.trim().length > 0);
+  const canContinue = text.length > 0 && !uploading && !pending && !blurring && (!challenge || explanation.trim().length > 0);
 
   return (
     <div className="max-w-2xl">
@@ -203,31 +226,43 @@ export function Composer({ initialType, replyTo, challenge, places, topics, home
                   <li key={file.id} className="flex items-center justify-between gap-2 rounded border border-rule bg-raised px-3 py-2">
                     <span className="min-w-0 truncate">
                       {file.name}
-                      {file.blurred ? " (faces blurred)" : ""}
+                      {file.status === "PROCESSING" ? " (blurring faces: this takes a minute or two, and you can keep writing)" : file.blurred ? " (faces blurred)" : ""}
                     </span>
                     <button type="button" className="link shrink-0 text-sm" onClick={() => setMedia((current) => current.filter((other) => other.id !== file.id))}>Remove</button>
                   </li>
                 ))}
               </ul>
             ) : null}
-            {pendingPhoto ? (
+            {pending ? (
               <div className="space-y-2">
-                <FaceBlur
-                  file={pendingPhoto}
-                  onDone={(blurred) => {
-                    const name = pendingPhoto.name;
-                    setPendingPhoto(null);
-                    void send(blurred, name, true);
-                  }}
-                  onCancel={() => setPendingPhoto(null)}
-                />
+                {pending.kind === "photo" ? (
+                  <FaceBlur
+                    file={pending.file}
+                    onDone={(blurred) => {
+                      const name = pending.file.name;
+                      setPending(null);
+                      void send(blurred, name, true);
+                    }}
+                    onCancel={() => setPending(null)}
+                  />
+                ) : (
+                  <VideoBlur
+                    file={pending.file}
+                    onDone={(areas) => {
+                      const { file } = pending;
+                      setPending(null);
+                      void send(file, file.name, true, areas);
+                    }}
+                    onCancel={() => setPending(null)}
+                  />
+                )}
                 <button
                   type="button"
                   className="button button-small"
                   onClick={() => {
-                    const photo = pendingPhoto;
-                    setPendingPhoto(null);
-                    void send(photo, photo.name, false);
+                    const { file } = pending;
+                    setPending(null);
+                    void send(file, file.name, false);
                   }}
                 >
                   Upload without blurring
@@ -250,13 +285,14 @@ export function Composer({ initialType, replyTo, challenge, places, topics, home
                 event.target.value = "";
                 if (!file) return;
                 setUploadProblem(null);
-                // a photo is offered the face-blur step first; anything else is uploaded at once
-                if (file.type.startsWith("image/") && file.type !== "image/gif") setPendingPhoto(file);
+                // a photo or a video is offered the face-blur step first; a document is uploaded at once
+                if (file.type.startsWith("image/") && file.type !== "image/gif") setPending({ file, kind: "photo" });
+                else if (file.type.startsWith("video/") || /\.(mp4|m4v|mov|webm)$/i.test(file.name)) setPending({ file, kind: "video" });
                 else void send(file, file.name, false);
               }}
             />
             {uploadProblem ? <p role="alert" className="error mt-2">{uploadProblem}</p> : null}
-            <p className="hint mt-2">Location, time and device details are removed from every file before it is published. You can blur faces in a photo before it is uploaded.</p>
+            <p className="hint mt-2">Location, time and device details are removed from every file before it is published. You can blur faces in a photo or a video before it is published.</p>
           </fieldset>
 
           {!isReply ? (

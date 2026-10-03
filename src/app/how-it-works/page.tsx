@@ -50,6 +50,7 @@ export default function HowItWorksPage() {
           <ul className="list-disc space-y-1 pl-5">
             <li>Every photo, video and document is rewritten before it is published, so the location, time and device details hidden inside the file are removed.</li>
             <li>You can blur faces in a photo before it leaves your phone. The original is never uploaded.</li>
+            <li>You can blur faces in a video too: you mark each face, and the site makes a blurred copy and deletes the unblurred one before anything is shown.</li>
             <li>Posts are tagged to a town or neighbourhood. Your exact position is stored only if you choose to share it for that post.</li>
             <li>You can report under a pseudonym. Your email is used to sign you in and is never shown.</li>
           </ul>

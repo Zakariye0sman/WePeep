@@ -8,6 +8,7 @@
 //   - a video is copied into a new container with all metadata and chapters left out (the pictures and sound are not
 //     re-encoded, so it is fast and loses no quality);
 //   - a PDF has its document information (author, creator, producer, dates, title) cleared.
+// A video whose reporter marked faces to blur is re-encoded afterwards, with those parts pixelated (blur-video.ts).
 // What a file IS is decided by its first bytes, never by the name or the type the browser claimed.
 
 import { spawn } from "node:child_process";
@@ -79,22 +80,49 @@ async function processImage(input: Buffer, sniffed: Sniffed): Promise<Processed>
   }
 }
 
-function runFfmpeg(args: string[]): Promise<{ code: number; stderr: string }> {
+/** Runs ffmpeg; with a time limit, it is stopped (and this throws) when it runs longer. */
+export function runFfmpeg(args: string[], options: { timeoutMs?: number } = {}): Promise<{ code: number; stderr: string }> {
   return new Promise((resolve, reject) => {
     if (!ffmpegPath) return reject(new MediaError("Video processing is not available on this server."));
     const child = spawn(ffmpegPath, args, { windowsHide: true });
     let stderr = "";
+    let timedOut = false;
+    const timer = options.timeoutMs
+      ? setTimeout(() => {
+          timedOut = true;
+          child.kill("SIGKILL");
+        }, options.timeoutMs)
+      : null;
     child.stderr.on("data", (chunk: Buffer) => {
       stderr = (stderr + chunk.toString("utf8")).slice(-20_000);
     });
-    child.on("error", reject);
-    child.on("close", (code) => resolve({ code: code ?? 1, stderr }));
+    child.on("error", (error) => {
+      if (timer) clearTimeout(timer);
+      console.error("[media] ffmpeg could not be started", error);
+      reject(new MediaError("Video processing is not available on this server just now."));
+    });
+    child.on("close", (code) => {
+      if (timer) clearTimeout(timer);
+      if (timedOut) reject(new MediaError("That video took too long to process."));
+      else resolve({ code: code ?? 1, stderr });
+    });
   });
 }
 
 /** What ffmpeg reports about a file (its stderr when asked only to read it): used to check the result. */
 export async function describeVideo(file: string): Promise<string> {
   return (await runFfmpeg(["-hide_banner", "-i", file])).stderr;
+}
+
+/** A video's stored size and length, from what describeVideo reports (null where it does not say). */
+export function readVideoInfo(described: string): { width: number | null; height: number | null; durationSeconds: number | null } {
+  const duration = /Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/.exec(described);
+  const size = /, (\d{2,5})x(\d{2,5})[\s,]/.exec(described);
+  return {
+    width: size ? Number(size[1]) : null,
+    height: size ? Number(size[2]) : null,
+    durationSeconds: duration ? Number(duration[1]) * 3600 + Number(duration[2]) * 60 + Number(duration[3]) : null,
+  };
 }
 
 async function processVideo(input: Buffer, sniffed: Sniffed): Promise<Processed> {
@@ -116,17 +144,7 @@ async function processVideo(input: Buffer, sniffed: Sniffed): Promise<Processed>
     ]);
     if (result.code !== 0) throw new MediaError("That video could not be read. MP4 and WebM work best.");
     const data = await readFile(target);
-    const described = await describeVideo(target);
-    const duration = /Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/.exec(described);
-    const size = /, (\d{2,5})x(\d{2,5})[\s,]/.exec(described);
-    return {
-      ...out,
-      data,
-      width: size ? Number(size[1]) : null,
-      height: size ? Number(size[2]) : null,
-      durationSeconds: duration ? Number(duration[1]) * 3600 + Number(duration[2]) * 60 + Number(duration[3]) : null,
-      metadataStripped: true,
-    };
+    return { ...out, data, ...readVideoInfo(await describeVideo(target)), metadataStripped: true };
   } finally {
     await rm(work, { recursive: true, force: true });
   }

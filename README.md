@@ -138,7 +138,8 @@ A news report's score and a claim's badge are different things on purpose. A fre
 ## Reporter safety
 
 - **Metadata is stripped from every upload** before it is stored (`src/lib/media/process.ts`): photos are decoded and re-encoded (dropping EXIF, GPS and device data), videos are copied into a new container without metadata, PDFs have their document information cleared. A file's type is decided by its bytes, never its name. The original file and its name are not kept. The one thing read first is the photo's own capture time.
-- **Face blur** happens in the browser, before upload: the reporter draws a box over each face (or lets the browser find them where it can) and only the blurred photo is sent.
+- **Face blur in a photo** happens in the browser, before upload: the reporter draws a box over each face (or lets the browser find them where it can) and only the blurred photo is sent.
+- **Face blur in a video** (`src/components/composer/video-blur.tsx`, `src/lib/media/blur-video.ts`): the reporter marks each face on a frame, with a muted preview and a slider to check the whole video. A browser cannot re-encode a whole video reliably, so the video is uploaded with the marked areas, stored as `PROCESSING` (never shown), and a `media.blur` job re-encodes every frame with ffmpeg, those areas pixelated (H.264/AAC MP4, at most 1080p, no metadata). The blurred copy then replaces the unblurred one, which is deleted. If blurring fails, the video is deleted and marked `FAILED`; it is never shown unblurred. The composer waits for it (`GET /api/media/[id]`) before it can publish. Videos up to 3 minutes.
 - **Location is a place name by default.** An exact position is stored only when the reporter chooses to share it for that post.
 - **Pseudonyms are allowed.** The email address signs a person in and is never shown.
 
@@ -231,7 +232,7 @@ e2e/                        browser tests
 
 ## Known limits
 
-- Face blur is for photos, and the boxes are drawn by hand unless the browser can detect faces. Video is not blurred.
+- Face-blur boxes are drawn by hand unless the browser can detect faces. In a video, a box stays where it is drawn for the whole video: nothing follows a face that moves, so the reporter must check the video through (the preview shows exactly what will be blurred). Blurring a video re-encodes it on the server, which takes time and processing; one video at a time, up to 3 minutes.
 - The analysis reads text. It cannot view photos, video or PDFs; it says so in the Breakdown.
 - Which outlets share an owner, and which reports repeat one original, is data in `SourceGroup`. There is no screen for maintaining it yet.
 - A post's score is the average of its marked claims, so leaving a weak sentence unmarked avoids its penalty. The analysis does not yet look for unmarked claims.
