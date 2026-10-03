@@ -59,6 +59,7 @@ All in `.env` (see `.env.example`). Never commit `.env`.
 | `STORAGE_LOCAL_DIR` | The folder, for `local`. Default `./storage`. |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | For `s3`. |
 | `WORKER_IN_APP` | `1` (default): the web server runs the background queue itself. `0`: a separate `npm run worker` does. |
+| `ANDROID_APP_PACKAGE`, `ANDROID_APP_SHA256` | Only when there is an Android app (see `APP.md`): its package name and its signing key's SHA-256 fingerprint. Empty: the site vouches for no app. |
 
 With no fact-check service configured the site still works: claims keep the badge their evidence earns, and the Breakdown says no analysis has been written.
 
@@ -169,6 +170,14 @@ Code in `src/lib/messages.ts`; pages under `/messages`.
 - Brakes: 120 messages an hour, 30 new conversations a day, 2,000 characters a message.
 - The bar shows how many messages are waiting. An open conversation asks the server for new messages every few seconds.
 
+## The app
+
+Prosophic can be installed on a phone or a computer as an app: it is this site with its own icon and its own window, not a second codebase. The plan, what is built and what the app stores need are in [`APP.md`](APP.md).
+
+- `src/app/manifest.ts` (name, icons, shortcuts, "share to Prosophic"), `public/sw.js` and `public/offline.html` (the "You're offline" page: the service worker keeps that page on the device and nothing else), `/app` ("Get the app", with an Install button), `/.well-known/assetlinks.json` (for an Android app, later).
+- Icons are made from the logo by `npx tsx scripts/make-icons.ts`.
+- A phone will only offer to install it from an `https://` address, so this starts working for real once the site is online.
+
 ## The sign-in page
 
 Laid out the way people know from other sites: on a wide screen the logo, a line about what the site is and what is on it today on the left, and the form on the right, with "Create new account" under it; on a phone the form comes first. There is no bar above it, and the policy links are at the bottom. What appears beside the form is real: current headlines the News page holds and photos members posted. With neither, nothing is shown there.
@@ -237,7 +246,8 @@ e2e/                        browser tests
 - Which outlets share an owner, and which reports repeat one original, is data in `SourceGroup`. There is no screen for maintaining it yet.
 - A post's score is the average of its marked claims, so leaving a weak sentence unmarked avoids its penalty. The analysis does not yet look for unmarked claims.
 - Uploads are processed in memory during the request. Large videos need a machine with memory to match.
-- Not yet exercised against the real thing: the S3 storage driver, Google sign-in, sending mail, the Anthropic provider (Groq has been run end to end), and Postgres.
+- Not yet exercised against the real thing: the S3 storage driver, sending mail, the Anthropic provider (Groq has been run end to end), and Postgres. Google sign-in has been checked as far as Google's own account page (the keys and both return addresses are accepted); no test signs in with a Google account.
+- The app (see `APP.md`) has been checked in a desktop browser: the manifest, the icons, the service worker and the offline page. Installing it on a phone needs the site online over `https://`; that, and the Install button itself, have not been tried on a real phone. It has no notifications yet and does not work offline beyond the "You're offline" page.
 - The map's pictures come from OpenStreetMap's public tile server, through this site. That is fine for a small site; with real traffic, OpenStreetMap's rules ask for a tile provider of your own (several are paid, some free at low volume) or self-hosted tiles: change the address in `src/lib/places/tiles.ts`.
 - Messages are not end-to-end encrypted. Only photos can be sent in a message (not video or documents).
 - New messages arrive by the page asking again every few seconds, not instantly.

@@ -1,0 +1,53 @@
+# Prosophic as an app
+
+This is the plan for getting Prosophic onto phones as an app, and what has been built so far.
+
+## The approach
+
+Prosophic's app is the website itself, installed. A phone or a computer can install a website that says how (an "installable web app"): it gets its own icon, opens full screen in its own window, and keeps the person signed in. Nothing is rewritten, so the app and the site can never drift apart, and every fix reaches both at once.
+
+The other route, a separate app written for phones (React Native or similar), would mean building and maintaining everything twice, and a new set of screens for every feature. It is worth it only if the app must do things a website cannot. Nothing on Prosophic's list does yet.
+
+## Stages
+
+| Stage | What | Status |
+|---|---|---|
+| 1 | **Installable app.** Icon, own window, shortcuts, "share to Prosophic", an offline page, a "Get the app" page. | **Built.** Works once the site is online at an `https://` address (and on `localhost` for testing). |
+| 2 | **Notifications on the phone** (a reply, a challenge to your claim, a new message) even when the app is closed. | Not started. It can be built before the site is online, but trying it on a phone cannot. On an iPhone it works only for people who have added the app to their home screen. |
+| 3 | **Google Play (Android).** The installed app, packaged for the store. | Not started. Needs the site online, a Google Play developer account (a one-off US$25), and a signing key. This site's side is ready (see "Android" below). |
+| 4 | **App Store (iPhone).** A thin app around the site. | Not started. Needs an Apple developer account (US$99 a year) and a Mac, or a cloud build service, to build it. Apple can refuse apps that are only a website, so this comes after stage 2: notifications are what make it more than one. |
+
+Until stage 4, iPhone users install it from Safari: Share, then Add to Home Screen. The "Get the app" page says how.
+
+## What is built (stage 1)
+
+- **The manifest** (`src/app/manifest.ts`, served at `/manifest.webmanifest`): the name, the icons, the cream background while it opens, that it opens in its own window, four shortcuts (Report, News, Local, Messages), and the share target.
+- **Icons** (`public/icons/`, `src/app/icon.svg`, `src/app/apple-icon.png`), all made from the logo by `scripts/make-icons.ts`. Run it again if the logo or the brand colour changes: `npx tsx scripts/make-icons.ts`.
+- **Share to Prosophic** (Android): "Share" in a browser or a news app offers Prosophic, and the link opens in a new post about that story (`sharedStory` in `src/lib/app.ts`, read by `/new`). It is the same path the News page's "Discuss this story" uses.
+- **The offline page** (`public/offline.html`, shown by `public/sw.js`): with no connection, the app shows "You're offline" and carries on when the connection returns.
+- **Get the app** (`/app`, linked from the footer): an Install button where the browser offers one, and steps for Android, iPhone and computers.
+- **Fitting a phone's screen**: the page reaches the screen's edges and keeps clear of a notch and the bar at the bottom (`viewportFit` in `src/app/layout.tsx`, the `env(safe-area-inset-*)` padding in `globals.css`). The back arrow at the top of each page stands in for the browser's back button, which an installed app does not have.
+
+### What the service worker does, and does not
+
+A service worker is a small program the browser keeps for a site. Prosophic's does one thing: it shows the offline page when a page cannot be fetched.
+
+It stores **nothing else**: no pages, no messages, no pictures. What people read here can be private (messages) or taken down later (posts), so none of it is kept on a device by this program. The cost is that the app does not work offline beyond that one page. That is deliberate. If offline reading is wanted later, it must be limited to public pages, and must forget a post that has been removed.
+
+## Android (stage 3), when the time comes
+
+Google Play accepts an installed web app packaged as a "Trusted Web Activity". The package is generated from the manifest (Google's Bubblewrap tool, or PWABuilder.com), not written by hand.
+
+1. Put the site online at its real address.
+2. Generate the Android package from `https://<the site>/manifest.webmanifest`. Choose a package name (`com.prosophic.app`) and keep the signing key safe: it is needed for every update.
+3. Tell this site about the app, so Android shows it with no browser bar. Set two settings where the site is hosted:
+   - `ANDROID_APP_PACKAGE`: the package name.
+   - `ANDROID_APP_SHA256`: the signing key's SHA-256 fingerprint (several, separated by commas, if Google Play re-signs the app).
+   The site then answers at `/.well-known/assetlinks.json` (`assetLinks` in `src/lib/app.ts`). Until both are set it answers with an empty list.
+4. Upload the package to Google Play.
+
+## Checking it
+
+- `tests/app.test.ts`: the manifest's icons exist at the sizes it says, a shared link becomes the story of a new post, the offline page needs no other file, the service worker keeps only that page.
+- `e2e/app.spec.ts`: in a real browser, every page links the manifest, the service worker starts, and going offline shows the offline page.
+- By hand, once the site is online: open it on a phone and install it from `/app`.

@@ -78,6 +78,9 @@ const sections: PolicySection[] = [
             [<Name key="n">{COOKIE_NOTICE_KEY}</Name>, "That you have read the notice about cookies, so it is not shown again."],
           ]}
         />
+        <p>
+          One page is also kept: the &ldquo;You&apos;re offline&rdquo; page, so that it can be shown when there is no connection. A small program your browser keeps for this site (a service worker) does that and nothing else. It stores no posts, no messages and no pictures, and nothing about you.
+        </p>
       </>
     ),
   },

@@ -11,9 +11,10 @@ The brief, the decisions and the reasoning are in the reviewed plan (kept in the
 - Start empty (no import of old accounts or posts yet). The site shows real information and real pictures only: no
   sample posts and no placeholder images anywhere a visitor can see.
 - Keep the logo, the fonts and the cream-and-emerald identity. Cream for everyone by default; dark is a choice made with the button in the bar.
-- Local pages are a list by place first; no outside map service.
-- Face blur: photos first, in the browser before upload (boxes drawn by hand; found automatically where the browser can).
-- Sign-in: Auth.js 5, emailed link, Google when configured. No passwords.
+- Local pages are lists by place, with a map. The map's pictures and place look-ups come from OpenStreetMap through this site's own server, so a reader's browser talks to nobody else.
+- Face blur: photos in the browser before upload; videos on the server, which deletes the unblurred copy (boxes drawn by hand; found automatically where the browser can).
+- Sign-in: Auth.js 5, emailed link, and Google (switched on, 2 October 2026). No passwords.
+- The app is this site, installed (`APP.md`): no second codebase. App stores come after the site is online.
 - The fact-check's provider is a setting. The owner chose Groq (3 October 2026); Anthropic stays supported and runs only if asked for by name (`FACTCHECK_PROVIDER=anthropic`).
 
 ## Build order and status
@@ -22,28 +23,39 @@ The brief, the decisions and the reasoning are in the reviewed plan (kept in the
 | --- | --- |
 | Project, data model, database | Done. Prisma 7.10.0, SQLite, first migration applied. |
 | Core logic: source independence, claim badges, ranking | Done and unit-tested. |
-| 1. Sign-in, username | Done. Emailed link, Google when configured. Browser-tested. |
-| 2. Posts and uploads | Done. Composer, uploads with metadata stripping, face blur in the browser. |
+| 1. Sign-in, username | Done. Emailed link, and Google (keys set; Google accepts them and both return addresses). Browser-tested. |
+| 2. Posts and uploads | Done. Composer, uploads with metadata stripping, face blur in photos (in the browser) and in videos (on the server). |
 | 3. Claims and evidence | Done. Sentences marked as claims, evidence for and against, badges on the sentence. Browser-tested. |
 | 4. Ranking in the feeds | Done. Breaking, Local, Most corroborated, Debate, Following. |
 | 5. Fact-check pipeline | Done. Run end to end with Groq; Anthropic is supported but has not been run (no key yet). |
 | 6. Breakdown panel | Done, with public flags and version history. |
 | 7. Debate threads | Done. Replies, and challenges to one claim with counter-evidence. |
-| 8. Local view | Done, as lists by place. |
+| 8. Local view | Done: lists by place, and a map of places (and of reports whose reporters shared an exact position). |
 | Seed data, README, /how-it-works, /rules | Done. Also /flags (public record) and /moderation. |
 | Terms of Service, Privacy Policy, Cookie Policy | Done, with a one-time notice about cookies, links at the bottom of every page, agreement recorded at sign-up, account deletion and an hourly tidy-up. Two facts are still to be set before launch (governing state, where the servers are), and a lawyer should read them. |
-| Private messages, and sharing | Done. Two-person conversations, sharing a news article or a post, a choice of who may write to you, blocking, deleting your own messages. |
+| Private messages, and sharing | Done. Two-person and group conversations, photos, sharing a news article or a post, a choice of who may write to you, blocking, reporting a message, deleting your own messages. |
+| Editing and deleting your own post, notifications, search | Done. An edited post shows its earlier wordings; search covers posts, people, places and topics. |
+| Setting up after joining | Done. Five steps: username and Terms, your place (typed, or from the device's position rounded to about a kilometre), how Prosophic works, staying safe, what to follow. Skippable after the first; picked up again if left part-way. Browser-tested. |
+| A back arrow on every page but Home | Done. Never takes anyone off the site. |
+| The app, stage 1 (`APP.md`) | Done: installable (manifest, icons, shortcuts, share to Prosophic), an offline page, "Get the app". Checked in a desktop browser; a real phone needs the site online. Stages 2 to 4 (notifications, Google Play, App Store) not started. |
 | Sign-in page | Done. Two columns like the well-known sites, form on the right, real content on the left, policies at the bottom. |
 | Real information only | The made-up demo data is out of the development database and is now a developer and test tool only (`db:seed` / `db:unseed`). |
 | News page (carried over from the Python site) | Done. Three columns by outlet lean, AI reliability with reasons, search, filters, two windows, headlines on Home, "discuss this story". Run against the live feeds, GNews and Groq. |
 
-Tests: 146 unit and integration tests, 4 browser tests, all passing on 2 October 2026.
+Tests: 272 unit and integration tests in 23 files, and 16 browser tests in 7 files, all passing on 3 October 2026.
+On this machine the full unit run can time out a test or two when memory is short (they pass when run again), and the
+browser tests are slow: the whole set takes about 12 minutes. The last full browser run found a real fault (a sign-in
+that failed when the browser still held the cookie of a session already ended), since fixed.
 
 ## Not done yet
 
-- It is not deployed. The Python site is still the one at prosophic.com, and nothing in it has been removed.
-- See "Known limits" in the README: video face blur, a screen for source groups, a map, and the parts not yet run
-  against a real service (S3 storage, Google sign-in, mail, Anthropic, Postgres).
+- It is not deployed. The Python site is still the one online, and nothing in it has been removed. Hosting needs the
+  owner's go-ahead and a budget; with it come a mail service (so sign-in links are really sent) and the two facts the
+  policies still lack (governing state, where the servers are).
+- Not carried over from the Python site, and not decided: communities, Ask AI, the other languages, the help pages.
+- The app's later stages (`APP.md`): notifications on the phone, Google Play, the App Store.
+- See "Known limits" in the README: a screen for source groups, and the parts not yet run against a real service (S3
+  storage, mail, Anthropic, Postgres).
 
 ## This machine
 

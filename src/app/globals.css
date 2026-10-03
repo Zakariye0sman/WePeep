@@ -107,6 +107,8 @@
 
 html {
   background: var(--paper);
+  /* (installed as an app, the page reaches the screen's edges: stay clear of a notch at the sides and the bar below) */
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   color: var(--ink);
   -webkit-text-size-adjust: 100%;
 }

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { Composer } from "@/components/composer/composer";
+import { sharedStory } from "@/lib/app";
 import { db } from "@/lib/db";
 import { excerpt } from "@/lib/format";
 import { POST_TYPES, type PostType } from "@/lib/posts/input";
@@ -13,22 +14,15 @@ export const dynamic = "force-dynamic";
 
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
-function isWebAddress(value: string): boolean {
-  if (!value || value.length > 2000) return false;
-  try {
-    const url = new URL(value);
-    return url.protocol === "http:" || url.protocol === "https:";
-  } catch {
-    return false;
-  }
-}
-
 export default async function NewPostPage({ searchParams }: PageProps<"/new">) {
   const query = await searchParams;
   const replyToId = one(query.replyTo);
   const challengeId = one(query.challenge);
   const askedType = one(query.type);
-  const story = !replyToId && one(query.link) ? `&link=${encodeURIComponent(one(query.link)!)}&title=${encodeURIComponent(one(query.title) ?? "")}` : "";
+  // "Discuss this story" on the News page, or a link shared into the app from another one (app/manifest.ts): the
+  // article's address and headline, taken as plain text and nothing more.
+  const about = replyToId ? null : sharedStory({ link: one(query.link), title: one(query.title), text: one(query.text) });
+  const story = about ? `&link=${encodeURIComponent(about.url)}&title=${encodeURIComponent(about.title)}` : "";
   const back = `/new${replyToId ? `?replyTo=${encodeURIComponent(replyToId)}${challengeId ? `&challenge=${encodeURIComponent(challengeId)}` : ""}` : `?type=${encodeURIComponent(askedType ?? "REPORT")}${story}`}`;
   const viewer = await requireViewer(back);
 
@@ -45,10 +39,6 @@ export default async function NewPostPage({ searchParams }: PageProps<"/new">) {
       challenge = { claimId: claim.id, text: claim.text };
     }
   }
-
-  // "Discuss this story" on the News page: the article's address and headline, taken as plain text and nothing more.
-  const link = one(query.link) ?? "";
-  const about = !replyToId && isWebAddress(link) ? { url: link, title: (one(query.title) ?? "").trim().slice(0, 200) || link } : null;
 
   const [places, topics, me] = await Promise.all([
     db.location.findMany({ orderBy: { name: "asc" }, take: 200, select: { name: true } }),
