@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { setHomePlaceAction } from "@/app/actions";
 import { FollowButton } from "@/components/follow-button";
 import { PostList } from "@/components/post-card";
+import { PlacesMap } from "@/components/places-map";
 import { db } from "@/lib/db";
 import { placePosts } from "@/lib/posts/queries";
 import { getViewer } from "@/lib/session";
@@ -28,7 +29,10 @@ export async function generateMetadata({ params }: PageProps<"/local/[place]">):
 export default async function PlacePage({ params, searchParams }: PageProps<"/local/[place]">) {
   const { place: slug } = await params;
   const query = await searchParams;
-  const place = await db.location.findUnique({ where: { slug }, select: { id: true, slug: true, name: true, region: true, country: true, parent: { select: { slug: true, name: true } }, children: { orderBy: { name: "asc" }, select: { slug: true, name: true } } } });
+  const place = await db.location.findUnique({
+    where: { slug },
+    select: { id: true, slug: true, name: true, region: true, country: true, latitude: true, longitude: true, parent: { select: { slug: true, name: true } }, children: { orderBy: { name: "asc" }, select: { slug: true, name: true } } },
+  });
   if (!place) notFound();
   const viewer = await getViewer();
   const now = new Date();
@@ -83,6 +87,23 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/lo
             </span>
           ))}
         </p>
+      ) : null}
+
+      {place.latitude !== null && place.longitude !== null ? (
+        <div className="mt-4">
+          <PlacesMap
+            label={`Map of ${place.name}`}
+            className="h-64"
+            places={[{ slug: place.slug, name: place.name, latitude: place.latitude, longitude: place.longitude, posts: all.length }]}
+            points={(await db.post.findMany({
+              where: { locationId: place.id, removedAt: null, preciseLocationOptIn: true, preciseLatitude: { not: null }, preciseLongitude: { not: null } },
+              orderBy: { createdAt: "desc" },
+              take: 100,
+              select: { id: true, headline: true, body: true, preciseLatitude: true, preciseLongitude: true },
+            })).map((post) => ({ id: post.id, title: post.headline || post.body.slice(0, 80), latitude: post.preciseLatitude!, longitude: post.preciseLongitude! }))}
+          />
+          <p className="hint mt-1">The circle is the centre of {place.name}. A dot is a report whose reporter chose to share exactly where it was.</p>
+        </div>
       ) : null}
 
       <nav aria-label="What to show" className="-mx-4 mt-4 flex overflow-x-auto border-b border-rule px-4">

@@ -1,7 +1,8 @@
-// Every place that has been reported from. A list, by name: no map service is asked where anyone is.
+// Every place that has been reported from: on a map (each place at its centre, never where anyone stood) and as a list.
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { PlacesMap } from "@/components/places-map";
 import { db } from "@/lib/db";
 import { plural, timeAgo } from "@/lib/format";
 
@@ -18,6 +19,8 @@ export default async function PlacesPage() {
       name: true,
       region: true,
       country: true,
+      latitude: true,
+      longitude: true,
       _count: { select: { posts: { where: { parentId: null, removedAt: null } } } },
       posts: { where: { parentId: null, removedAt: null }, orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } },
     },
@@ -28,6 +31,15 @@ export default async function PlacesPage() {
       <p className="kicker">Local</p>
       <h1 className="headline text-3xl">Places</h1>
       <p className="mt-2 text-ink-soft">Reports are tagged to a town, city or neighbourhood. Choose a place to see what has been reported there.</p>
+      <div className="mt-5">
+        <PlacesMap
+          label="Map of the places reported from"
+          places={active
+            .filter((place) => place.latitude !== null && place.longitude !== null)
+            .map((place) => ({ slug: place.slug, name: place.name, latitude: place.latitude!, longitude: place.longitude!, posts: place._count.posts }))}
+        />
+      </div>
+      <p className="hint mt-2">Each circle is the centre of a place, never where a reporter stood. A place appears on the map a little while after its first report.</p>
       {active.length ? (
         <ul className="mt-5 grid gap-3 sm:grid-cols-2">
           {active.map((place) => (

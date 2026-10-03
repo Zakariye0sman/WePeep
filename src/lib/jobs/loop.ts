@@ -5,6 +5,7 @@ import { housekeeping } from "@/lib/housekeeping";
 import { jobHandlers } from "@/lib/jobs/handlers";
 import { runOne } from "@/lib/jobs/queue";
 import { newsService } from "@/lib/news";
+import { geocodeDue } from "@/lib/places/geocode";
 
 const IDLE_MS = 3_000;
 const AFTER_ERROR_MS = 15_000;
@@ -41,7 +42,15 @@ export function startWorker(label = "worker"): { stop: () => void } {
       }
     }
     if (wait === IDLE_MS && !stopped) {
-      // Nothing queued: the News page's reports that are waiting for a score get their turn (it paces itself).
+      // Nothing queued: a place not yet on the map is looked up (one at a time, paced)...
+      try {
+        await geocodeDue();
+      } catch (error) {
+        console.error("[worker] a place could not be put on the map", error);
+      }
+    }
+    if (wait === IDLE_MS && !stopped) {
+      // ...and the News page's reports that are waiting for a score get their turn (it paces itself).
       try {
         await newsService().scoreDue();
       } catch (error) {

@@ -149,6 +149,13 @@ A news report's score and a claim's badge are different things on purpose. A fre
 - **Notifications** (`src/lib/notifications.ts`, `/notifications`, the bell in the bar): a reply to your post, a challenge to your claim, evidence for or against it, a first or changed analysis of it, a new follower, a post of yours taken down, a decision on a flag you raised. Nobody is told about what they did themselves. Seen notifications are deleted after 90 days.
 - **Search** (`src/lib/search.ts`, `/search`): people (by username or display name, never email), live posts, places and topics.
 
+## The map
+
+`/local` shows every place reported from on a map, each a circle at the place's centre sized by how much has been reported there; a place's page shows its own map, with a dot for each report whose reporter chose to share an exact position.
+
+- **Coordinates** (`src/lib/places/geocode.ts`): a place is created from a typed name. The background worker then looks the name up with OpenStreetMap's search service (Nominatim), one place every two seconds at most, and keeps the centre it finds. Only the name is sent. A name that finds nothing is tried again after 30 days.
+- **Map pictures** (`src/lib/places/tiles.ts`, `/map/tiles/...`): fetched from OpenStreetMap by this server and passed on, so readers' browsers talk to nobody else. Recent tiles are kept in memory and browsers keep them a week. The map is drawn with Leaflet, bundled with the site.
+
 ## Private messages
 
 Code in `src/lib/messages.ts`; pages under `/messages`.
@@ -230,7 +237,7 @@ e2e/                        browser tests
 - A post's score is the average of its marked claims, so leaving a weak sentence unmarked avoids its penalty. The analysis does not yet look for unmarked claims.
 - Uploads are processed in memory during the request. Large videos need a machine with memory to match.
 - Not yet exercised against the real thing: the S3 storage driver, Google sign-in, sending mail, the Anthropic provider (Groq has been run end to end), and Postgres.
-- Place pages are lists. There is no map.
+- The map's pictures come from OpenStreetMap's public tile server, through this site. That is fine for a small site; with real traffic, OpenStreetMap's rules ask for a tile provider of your own (several are paid, some free at low volume) or self-hosted tiles: change the address in `src/lib/places/tiles.ts`.
 - Messages are not end-to-end encrypted. Only photos can be sent in a message (not video or documents).
 - New messages arrive by the page asking again every few seconds, not instantly.
 - The Terms, Privacy Policy and Cookie Policy have not been reviewed by a lawyer, and two facts in them are still to be set (`GOVERNING_STATE`, `DATA_LOCATION` in `src/lib/site.ts`).

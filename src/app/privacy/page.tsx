@@ -133,7 +133,7 @@ const sections: PolicySection[] = [
           <li><strong>Our hosting and file-storage providers</strong> run the servers and hold the data and the uploaded files.</li>
         </Points>
         <p>
-          When a link is attached as evidence, our server visits that address to read the page, so the site at that address sees a request from our server, not from you. The News page&apos;s headlines and the pictures that come with them are fetched from news organisations and from GNews by our server in the same way, and the pictures are shown to you as small copies from our own site. Nothing about you is sent, and the publisher does not see that you looked.
+          When a link is attached as evidence, our server visits that address to read the page, so the site at that address sees a request from our server, not from you. To put a place on the map, our server sends its name (only its name: never who typed it) to OpenStreetMap&apos;s search service, and the map pictures are fetched from OpenStreetMap by our server and shown to you from our own site. The News page&apos;s headlines and the pictures that come with them are fetched from news organisations and from GNews by our server in the same way, and the pictures are shown to you as small copies from our own site. Nothing about you is sent, and the publisher does not see that you looked.
         </p>
         <p>We may also disclose information if the law requires it, or to protect someone&apos;s safety.</p>
       </>
