@@ -10,6 +10,61 @@ export const APP_BACKGROUND = "#f7f2e7";
  *  (sometimes) a web address; many give the address inside the text. */
 export const SHARE_PARAMS = { title: "title", text: "text", url: "link" } as const;
 
+// ---------------------------------------------------------------- the app's own look
+//
+// Opened as the installed app, Prosophic must look like an app and not like a website in a window: tabs at the bottom
+// (the website's row of links is gone), a bar at the top with the screen's name and a back arrow, no website footer
+// (its links are on the "You" screen). In a browser tab nothing changes. The page is told which it is before it is
+// drawn (APP_BOOT puts data-app on <html>), and everything else is CSS: the `app:` variant in globals.css. The same
+// HTML is sent either way, so nothing flashes and nothing has to be worked out twice.
+
+/** Run before the page is drawn (app/layout.tsx): marks the page when it is running as the installed app. */
+export const APP_BOOT = `(function(){try{var a=navigator.standalone===true,m=["standalone","fullscreen","minimal-ui","window-controls-overlay"];for(var i=0;i<m.length&&!a;i++)a=window.matchMedia("(display-mode: "+m[i]+")").matches;if(a)document.documentElement.dataset.app="1"}catch(e){}})();`;
+
+/** The app's tabs, in order. The one in the middle is the thing to do, not a place: report something. */
+export const APP_TABS = [
+  { href: "/", label: "Home" },
+  { href: "/news", label: "News" },
+  { href: "/new", label: "Report" },
+  { href: "/debate", label: "Debate" },
+  { href: "/local", label: "Local" },
+] as const;
+
+/** The tab a page belongs to (the one lit in the bar), or null for a page that belongs to none. */
+export function appTabFor(path: string): string | null {
+  if (path === "/") return "/";
+  for (const { href } of APP_TABS) {
+    if (href !== "/" && (path === href || path.startsWith(`${href}/`))) return href;
+  }
+  return null;
+}
+
+/** The screens at the top of the app. The bar shows the logo on these; on every other screen it shows a back arrow. */
+export function isAppRoot(path: string): boolean {
+  return path === "/" || path === "/news" || path === "/debate" || path === "/local";
+}
+
+const APP_TITLES: Record<string, string> = {
+  "/": "Prosophic",
+  "/news": "News",
+  "/debate": "Debate",
+  "/local": "Local",
+  "/new": "New post",
+  "/messages": "Messages",
+  "/messages/new": "New message",
+  "/notifications": "Notifications",
+  "/search": "Search",
+  "/you": "You",
+};
+
+/**
+ * The name shown in the app's top bar: the screen's own for the main ones; otherwise the page's title as the browser
+ * has it (without the " - Prosophic" every page's title ends in), or the app's name when there is none yet.
+ */
+export function appTitle(path: string, pageTitle = ""): string {
+  return APP_TITLES[path] ?? (pageTitle.replace(/\s+-\s+Prosophic$/, "").trim() || APP_NAME);
+}
+
 export function isWebAddress(value: string): boolean {
   if (!value || value.length > 2000) return false;
   try {

@@ -27,18 +27,30 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
-/** In every page: starts the service worker. Shows nothing. */
+/** In every page: starts the service worker, and keeps the colour around the app in step with the look. Shows nothing. */
 export function RegisterApp() {
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
     navigator.serviceWorker.register("/sw.js").catch(() => undefined);   // (without it the site works as before)
   }, []);
+  useEffect(() => {
+    // The colour a phone gives the status bar above the app (and a computer gives the window's title bar) is the
+    // page's paper: cream, or near-black once someone has chosen the dark look.
+    const match = () => {
+      const paper = getComputedStyle(document.documentElement).getPropertyValue("--paper").trim();
+      if (paper) document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute("content", paper));
+    };
+    match();
+    const look = new MutationObserver(match);
+    look.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => look.disconnect();
+  }, []);
   return null;
 }
 
-/** Whether this page is running as the installed app (in its own window), not in a browser tab. */
+/** Whether this page is running as the installed app (in its own window), not in a browser tab: as lib/app.ts marked it. */
 function runningAsApp(): boolean {
-  return window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return document.documentElement.dataset.app === "1";
 }
 
 export function InstallButton() {

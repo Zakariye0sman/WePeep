@@ -1,0 +1,124 @@
+// "You": the app's account screen. In the installed app there is no website footer and no drop-down account menu;
+// what they hold is here, as a list to tap: your profile, messages and notifications, light or dark, how the site
+// works, the rules, the policies, and signing out. (It works in a browser too, but nothing there leads to it.)
+import type { Metadata } from "next";
+import Link from "next/link";
+
+import { signOut } from "@/auth";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { unreadCount } from "@/lib/messages";
+import { unreadNotificationCount } from "@/lib/notifications";
+import { getViewer } from "@/lib/session";
+import { CONTACT_EMAIL } from "@/lib/site";
+
+export const metadata: Metadata = { title: "You" };
+export const dynamic = "force-dynamic";
+
+const ROW = "flex min-h-14 items-center justify-between gap-3 px-4 hover:bg-surface";
+
+function Chevron() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-ink-soft" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 6l6 6-6 6" />
+    </svg>
+  );
+}
+
+function Row({ href, children, count = 0 }: { href: string; children: React.ReactNode; count?: number }) {
+  return (
+    <li>
+      <Link href={href} className={ROW}>
+        <span>{children}</span>
+        <span className="flex items-center gap-2">
+          {count ? <span className="min-w-6 rounded-full bg-brand px-1.5 text-center text-xs font-bold leading-6 text-on-brand">{count > 99 ? "99+" : count}</span> : null}
+          <Chevron />
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="mt-6" aria-label={title}>
+      <h2 className="kicker px-1">{title}</h2>
+      <ul className="card mt-2 divide-y divide-rule overflow-hidden">{children}</ul>
+    </section>
+  );
+}
+
+export default async function YouPage() {
+  const viewer = await getViewer();
+  const [unread, notices] = viewer ? await Promise.all([unreadCount(viewer.id), unreadNotificationCount(viewer.id)]) : [0, 0];
+
+  return (
+    <div className="mx-auto max-w-xl">
+      <h1 className="sr-only">You</h1>
+      {viewer ? (
+        <Link href={`/u/${viewer.username}`} className="card flex items-center gap-4 p-4 hover:border-rule-strong">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 border-brand bg-raised text-xl font-bold text-brand-ink" aria-hidden="true">
+            {(viewer.displayName || viewer.username).slice(0, 1).toUpperCase()}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-lg font-semibold">{viewer.displayName || `@${viewer.username}`}</span>
+            <span className="block truncate text-sm text-ink-soft">@{viewer.username} · your profile</span>
+          </span>
+          <Chevron />
+        </Link>
+      ) : (
+        <div className="card p-5">
+          <p className="text-lg font-semibold">You are not signed in</p>
+          <p className="mt-1 text-ink-soft">Sign in to report what happens where you live, reply, and follow people, places and topics.</p>
+          <Link href="/signin?callbackUrl=%2Fyou" className="button button-primary mt-4 w-full">Sign in or create an account</Link>
+        </div>
+      )}
+
+      {viewer ? (
+        <Group title="Yours">
+          <Row href="/messages" count={unread}>Messages</Row>
+          <Row href="/notifications" count={notices}>Notifications</Row>
+          <Row href="/search">Search</Row>
+          {viewer.role === "MODERATOR" || viewer.role === "ADMIN" ? <Row href="/moderation">Moderation</Row> : null}
+        </Group>
+      ) : null}
+
+      <Group title="Appearance">
+        <li className="flex min-h-14 items-center justify-between gap-3 pl-4 pr-2">
+          <span>Light or dark</span>
+          <ThemeToggle />
+        </li>
+      </Group>
+
+      <Group title="About Prosophic">
+        <Row href="/how-it-works">How it works</Row>
+        <Row href="/rules">Rules</Row>
+        <Row href="/flags">Public record</Row>
+      </Group>
+
+      <Group title="Legal">
+        <Row href="/terms">Terms of Service</Row>
+        <Row href="/privacy">Privacy Policy</Row>
+        <Row href="/cookies">Cookie Policy</Row>
+        <li>
+          <a href={`mailto:${CONTACT_EMAIL}`} className={ROW}>
+            <span>Contact</span>
+            <Chevron />
+          </a>
+        </li>
+      </Group>
+
+      {viewer ? (
+        <form
+          className="mt-6"
+          action={async () => {
+            "use server";
+            await signOut({ redirectTo: "/" });
+          }}
+        >
+          <button type="submit" className="button w-full">Sign out</button>
+        </form>
+      ) : null}
+      <p className="mt-6 text-center text-sm text-ink-soft">No ads. No trackers. Reach is earned by evidence.</p>
+    </div>
+  );
+}

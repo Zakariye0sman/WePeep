@@ -2,16 +2,16 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 
 import { RegisterApp } from "@/components/app-install";
+import { AppTabs } from "@/components/app-shell";
 import { BackButton } from "@/components/back-button";
 import { CookieNotice } from "@/components/cookie-notice";
 import { ExceptOn } from "@/components/except-on";
 import { SiteHeader } from "@/components/site-header";
-import { THEME_BOOT } from "@/components/theme-toggle";
-import { APP_BACKGROUND, APP_NAME } from "@/lib/app";
+import { APP_BACKGROUND, APP_BOOT, APP_NAME } from "@/lib/app";
 import { unreadCount } from "@/lib/messages";
 import { unreadNotificationCount } from "@/lib/notifications";
 import { getViewer } from "@/lib/session";
-import { CONTACT_EMAIL } from "@/lib/site";
+import { CONTACT_EMAIL, THEME_BOOT } from "@/lib/site";
 
 import "./globals.css";
 
@@ -38,18 +38,26 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+        {/* Before anything is drawn: the chosen look (cream or dark), and whether this is the installed app. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT + APP_BOOT }} />
       </head>
-      <body className="bg-paper text-ink antialiased">
+      {/* (suppressHydrationWarning: browser extensions, Grammarly for one, add attributes of their own to <body>
+          before the page starts; they are not a fault in the page and must not be reported as one) */}
+      <body className="bg-paper text-ink antialiased" suppressHydrationWarning>
         {/* (the sign-in pages have the logo and the form, and no bar above them) */}
         <ExceptOn prefixes={["/signin", "/welcome"]}>
           <SiteHeader viewer={viewer} unread={unread} notices={notices} />
         </ExceptOn>
-        <main id="main" className="mx-auto max-w-6xl px-4 pb-24 pt-5">
+        {/* (in the app, room at the foot of every screen for the tabs) */}
+        <main id="main" className="mx-auto max-w-6xl px-4 pb-24 pt-5 app:pb-32">
           <BackButton />
           {children}
         </main>
-        <footer className="border-t border-rule">
+        {/* In the installed app: tabs here, and no website footer (its links are on the "You" screen). */}
+        <ExceptOn prefixes={["/signin", "/welcome"]}>
+          <AppTabs />
+        </ExceptOn>
+        <footer className="border-t border-rule app:hidden">
           <div className="mx-auto max-w-6xl px-4 py-6 text-sm text-ink-soft">
             <nav aria-label="About Prosophic" className="flex flex-wrap gap-x-6 gap-y-2">
               <Link href="/how-it-works" className="hover:text-ink">How it works</Link>

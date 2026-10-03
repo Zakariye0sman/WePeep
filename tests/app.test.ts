@@ -1,6 +1,8 @@
 // Prosophic as an installed app: what the manifest promises a phone is really there, a link shared from another app
 // becomes the story a post is about, the offline page needs nothing it cannot have offline, and the Android link file
 // says nothing until there is an Android app.
+// And its own look: the page is told before it is drawn whether it is the installed app, and the tabs, the top bar's
+// back arrow and its title follow from where the person is.
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -8,7 +10,8 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 import manifest from "@/app/manifest";
-import { SHARE_PARAMS, assetLinks, sharedStory } from "@/lib/app";
+import { APP_BOOT, APP_TABS, SHARE_PARAMS, appTabFor, appTitle, assetLinks, isAppRoot, sharedStory } from "@/lib/app";
+import { THEME_BOOT } from "@/lib/site";
 
 const env = (values: Record<string, string>) => values as unknown as NodeJS.ProcessEnv;
 
@@ -79,5 +82,72 @@ describe("the link between this site and an Android app", () => {
     expect(assetLinks(env({ ANDROID_APP_PACKAGE: "com.prosophic.app", ANDROID_APP_SHA256: `${fingerprint}, nonsense` }))).toEqual([
       { relation: ["delegate_permission/common.handle_all_urls"], target: { namespace: "android_app", package_name: "com.prosophic.app", sha256_cert_fingerprints: [fingerprint.toUpperCase()] } },
     ]);
+  });
+});
+
+describe("the scripts that run before the page is drawn", () => {
+  /** Runs one as the browser would, with stand-ins for what it reads; gives back what it set on <html>. */
+  function run(script: string, has: { stored?: string | null; standalone?: boolean; displayMode?: string } = {}): Record<string, string> {
+    const dataset: Record<string, string> = {};
+    const fakes = {
+      document: { documentElement: { dataset } },
+      localStorage: { getItem: () => has.stored ?? null },
+      navigator: { standalone: has.standalone },
+      window: { matchMedia: (query: string) => ({ matches: query === `(display-mode: ${has.displayMode})` }) },
+    };
+    new Function(...Object.keys(fakes), script)(...Object.values(fakes));
+    return dataset;
+  }
+
+  it("mark the page as the installed app when it is one, however the device says so, and never in a browser tab", () => {
+    expect(run(APP_BOOT)).toEqual({});
+    expect(run(APP_BOOT, { displayMode: "browser" })).toEqual({});
+    expect(run(APP_BOOT, { displayMode: "standalone" })).toEqual({ app: "1" });
+    expect(run(APP_BOOT, { displayMode: "window-controls-overlay" })).toEqual({ app: "1" });
+    expect(run(APP_BOOT, { standalone: true })).toEqual({ app: "1" });   // an iPhone's home screen
+  });
+
+  it("apply the look someone chose, and nothing else", () => {
+    expect(run(THEME_BOOT, { stored: "dark" })).toEqual({ theme: "dark" });
+    expect(run(THEME_BOOT, { stored: "light" })).toEqual({ theme: "light" });
+    expect(run(THEME_BOOT, { stored: "purple" })).toEqual({});
+    expect(run(THEME_BOOT)).toEqual({});
+    expect(run(THEME_BOOT + APP_BOOT, { stored: "dark", standalone: true })).toEqual({ theme: "dark", app: "1" });   // as the page runs them
+  });
+
+  it("come from files the server can read: one exported from a browser-only file reaches the page as broken code", async () => {
+    // (that happened: the look's script came from the button's own "use client" file, never ran, and the chosen
+    // look was forgotten at every page load)
+    const layout = await readFile(path.join(process.cwd(), "src", "app", "layout.tsx"), "utf8");
+    const inline = /__html:\s*([A-Z_+\s]+)\}\}/.exec(layout)?.[1].split("+").map((name) => name.trim()) ?? [];
+    expect(inline).toEqual(["THEME_BOOT", "APP_BOOT"]);
+    for (const name of inline) {
+      const from = layout.split("\n").find((line) => line.startsWith("import {") && line.split(/[{},\s]+/).includes(name))?.match(/from "@\/([^"]+)"/)?.[1];
+      expect(from, name).toBeDefined();
+      // (a file's first line marks it for the browser only; .ts files hold values, .tsx components)
+      const source = await readFile(path.join(process.cwd(), "src", `${from}.ts`), "utf8").catch(() => readFile(path.join(process.cwd(), "src", `${from}.tsx`), "utf8"));
+      expect(/^\s*["']use client["']/m.test(source), `${name} is exported from a browser-only file`).toBe(false);
+    }
+  });
+});
+
+describe("the app's tabs and top bar", () => {
+  it("light the tab a screen belongs to, and none for a screen that belongs to none", () => {
+    expect(APP_TABS.map((tab) => tab.href)).toEqual(["/", "/news", "/new", "/debate", "/local"]);
+    expect([appTabFor("/"), appTabFor("/news"), appTabFor("/new"), appTabFor("/debate"), appTabFor("/local"), appTabFor("/local/ashby-vale")]).toEqual(["/", "/news", "/new", "/debate", "/local", "/local"]);
+    for (const path of ["/post/abc", "/u/someone", "/messages", "/you", "/newsroom", "/locals"]) expect(appTabFor(path), path).toBeNull();
+  });
+
+  it("show the logo on the main screens and a back arrow on every other", () => {
+    for (const path of ["/", "/news", "/debate", "/local"]) expect(isAppRoot(path), path).toBe(true);
+    for (const path of ["/new", "/local/ashby-vale", "/post/abc", "/messages", "/you", "/search"]) expect(isAppRoot(path), path).toBe(false);
+  });
+
+  it("name the screen: its own name for the main ones, the page's title for the rest", () => {
+    expect([appTitle("/"), appTitle("/news"), appTitle("/messages"), appTitle("/you")]).toEqual(["Prosophic", "News", "Messages", "You"]);
+    expect(appTitle("/news", "Something else - Prosophic")).toBe("News");
+    expect(appTitle("/post/abc", "Footbridge closed - Prosophic")).toBe("Footbridge closed");
+    expect(appTitle("/u/someone", "someone - Prosophic")).toBe("someone");
+    expect(appTitle("/post/abc")).toBe("Prosophic");   // (until the page has said what it is)
   });
 });

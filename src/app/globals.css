@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* `app:` classes apply only when Prosophic runs as the installed app (data-app on <html>, set before the page is drawn:
+   lib/app.ts). In a browser tab they do nothing. */
+@custom-variant app (&:where([data-app], [data-app] *));
+
 /* Prosophic's look: a newsroom's. Warm cream paper and deep emerald; high contrast (WCAG AA). Every colour is a token
    here, switched as a set for dark mode, and Tailwind's utilities are mapped onto the tokens below (bg-paper, text-ink,
    border-rule, ...), so no component names a hex value.
@@ -117,6 +121,14 @@ body {
   min-height: 100dvh;
   font-family: var(--font-sans);
   line-height: 1.5;
+}
+
+/* As the installed app: no grey flash where a finger touches (a browser's habit, not an app's), and the notice about
+   cookies sits above the tabs, not on them. */
+:root[data-app] { -webkit-tap-highlight-color: transparent; }
+:root[data-app] #cookie-notice { bottom: calc(4rem + env(safe-area-inset-bottom)); }
+@media (min-width: 64rem) {
+  :root[data-app] #cookie-notice { bottom: 1rem; }
 }
 
 /* One visible focus ring everywhere, for keyboard users. */

@@ -27,6 +27,14 @@ export const SIGNIN_LINK_MINUTES = 15;
 export const COOKIE_NOTICE_KEY = "prosophic.cookie-notice";
 /** What the cream-or-dark button remembers in the browser. */
 export const THEME_KEY = "prosophic.theme";
+/**
+ * Runs before the page is painted (app/layout.tsx), so a chosen look never flashes the other one first.
+ *
+ * It lives in this file, which the server can read, on purpose. It used to be exported from the button's own file,
+ * which is marked for the browser only; on the server such an export is a placeholder, not the text, so what reached
+ * the page was broken code that never ran, and a chosen dark look was forgotten at every page load.
+ */
+export const THEME_BOOT = `(function(){try{var t=localStorage.getItem(${JSON.stringify(THEME_KEY)});if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}})();`;
 
 const LONG_DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 

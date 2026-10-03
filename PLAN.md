@@ -39,12 +39,12 @@ The brief, the decisions and the reasoning are in the reviewed plan, [`docs/revi
 | Editing and deleting your own post, notifications, search | Done. An edited post shows its earlier wordings; search covers posts, people, places and topics. |
 | Setting up after joining | Done. Five steps: username and Terms, your place (typed, or from the device's position rounded to about a kilometre), how Prosophic works, staying safe, what to follow. Skippable after the first; picked up again if left part-way. Browser-tested. |
 | A back arrow on every page but Home | Done. Never takes anyone off the site. |
-| The app, stage 1 (`APP.md`) | Done: installable (manifest, icons, shortcuts, share to Prosophic), an offline page, "Get the app". Checked in a desktop browser; a real phone needs the site online. Stages 2 to 4 (notifications, Google Play, App Store) not started. |
+| The app, stage 1 (`APP.md`) | Done: installable (manifest, icons, shortcuts, share to Prosophic), an offline page, "Get the app", and an app's own layout when it is opened as the installed app (tabs, top bar with a back arrow, a "You" screen) in place of the website's links and footer. Checked in a desktop browser; a real phone needs the site online. Stages 2 to 4 (notifications, Google Play, App Store) not started. |
 | Sign-in page | Done. Two columns like the well-known sites, form on the right, real content on the left, policies at the bottom. |
 | Real information only | The made-up demo data is out of the development database and is now a developer and test tool only (`db:seed` / `db:unseed`). |
 | News page (carried over from the Python site) | Done. Three columns by outlet lean, AI reliability with reasons, search, filters, two windows, headlines on Home, "discuss this story". Run against the live feeds, GNews and Groq. |
 
-Tests: 272 unit and integration tests in 23 files, and 16 browser tests in 7 files, all passing on 3 October 2026.
+Tests: 278 unit and integration tests in 23 files, and 19 browser tests in 7 files, all passing on 3 October 2026.
 On this machine the full unit run can time out a test or two when memory is short (they pass when run again), and the
 browser tests are slow: the whole set takes about 12 minutes. The last full browser run found a real fault (a sign-in
 that failed when the browser still held the cookie of a session already ended), since fixed.

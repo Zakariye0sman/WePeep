@@ -174,6 +174,7 @@ Code in `src/lib/messages.ts`; pages under `/messages`.
 
 Prosophic can be installed on a phone or a computer as an app: it is this site with its own icon and its own window, not a second codebase. The plan, what is built and what the app stores need are in [`APP.md`](APP.md).
 
+- Opened as the installed app it has an app's layout (tabs, a top bar with the screen's name and a back arrow, a "You" screen at `/you`) in place of the website's links and footer: `APP_BOOT` in `src/lib/app.ts` marks the page before it is drawn, and the `app:` classes do the rest (`src/components/app-shell.tsx`).
 - `src/app/manifest.ts` (name, icons, shortcuts, "share to Prosophic"), `public/sw.js` and `public/offline.html` (the "You're offline" page: the service worker keeps that page on the device and nothing else), `/app` ("Get the app", with an Install button), `/.well-known/assetlinks.json` (for an Android app, later).
 - Icons are made from the logo by `npx tsx scripts/make-icons.ts`.
 - A phone will only offer to install it from an `https://` address, so this starts working for real once the site is online.

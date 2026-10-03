@@ -1,6 +1,7 @@
 "use client";
 
 // Cream or dark. The site is cream for everyone until someone chooses dark here; the choice is kept on this device only.
+// (The script that applies the choice before the page is painted is THEME_BOOT in lib/site.ts.)
 import { useEffect, useState } from "react";
 
 import { THEME_KEY } from "@/lib/site";
@@ -46,6 +47,3 @@ export function ThemeToggle() {
     </button>
   );
 }
-
-/** Runs before the page is painted, so a chosen theme never flashes the other one first. */
-export const THEME_BOOT = `(function(){try{var t=localStorage.getItem(${JSON.stringify(KEY)});if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}})();`;

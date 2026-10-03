@@ -12,7 +12,7 @@ The other route, a separate app written for phones (React Native or similar), wo
 
 | Stage | What | Status |
 |---|---|---|
-| 1 | **Installable app.** Icon, own window, shortcuts, "share to Prosophic", an offline page, a "Get the app" page. | **Built.** Works once the site is online at an `https://` address (and on `localhost` for testing). |
+| 1 | **Installable app that looks like one.** Icon, own window, an app's tabs and top bar, shortcuts, "share to Prosophic", an offline page, a "Get the app" page. | **Built.** Works once the site is online at an `https://` address (and on `localhost` for testing). |
 | 2 | **Notifications on the phone** (a reply, a challenge to your claim, a new message) even when the app is closed. | Not started. It can be built before the site is online, but trying it on a phone cannot. On an iPhone it works only for people who have added the app to their home screen. |
 | 3 | **Google Play (Android).** The installed app, packaged for the store. | Not started. Needs the site online, a Google Play developer account (a one-off US$25), and a signing key. This site's side is ready (see "Android" below). |
 | 4 | **App Store (iPhone).** A thin app around the site. | Not started. Needs an Apple developer account (US$99 a year) and a Mac, or a cloud build service, to build it. Apple can refuse apps that are only a website, so this comes after stage 2: notifications are what make it more than one. |
@@ -20,6 +20,34 @@ The other route, a separate app written for phones (React Native or similar), wo
 Until stage 4, iPhone users install it from Safari: Share, then Add to Home Screen. The "Get the app" page says how.
 
 ## What is built (stage 1)
+
+### It looks like an app, not like a website in a window
+
+The owner's rule: someone who installs the app must get an app. So, opened as the installed app, Prosophic is laid out
+differently from the website, from the same pages:
+
+| | In a browser (the website) | As the installed app |
+|---|---|---|
+| Getting around | A row of links under the logo | Tabs: Home, News, a round "report" button, Debate, Local. Along the bottom of a phone; in the middle of the top bar on a wide window. |
+| The top bar | Logo, links, light-or-dark, search, notifications, messages, Report, account menu | Logo (or a back arrow on any screen that is not a tab), the screen's name, search, notifications, messages, "You" |
+| The foot of the page | Links to how it works, the rules, the policies | Nothing: those are on the "You" screen |
+| Your account | A drop-down menu | The "You" screen (`/you`): profile, messages, notifications, light or dark, about, the policies, sign out |
+
+How it is done:
+
+- **Knowing which it is** (`APP_BOOT` in `src/lib/app.ts`): a few lines that run before the page is drawn put `data-app`
+  on `<html>` when the page is running as an installed app (the browser's `display-mode`, or what an iPhone reports for
+  a page opened from the home screen).
+- **Everything else is CSS**: the `app:` variant in `src/app/globals.css` (`app:hidden`, `app:flex`, ...). The same HTML
+  is sent either way, so nothing flashes or jumps, and there is one set of pages to maintain.
+- **The pieces** are in `src/components/app-shell.tsx` (the tabs, the bar's title, logo-or-back-arrow), the header
+  (`site-header.tsx`), and `src/app/you/page.tsx`.
+- The colour a phone puts around the app (the status bar) follows the look: cream, or near-black in the dark look.
+
+Not done yet: an iPhone shows a plain screen while the app starts (it wants a start-up picture for each screen size),
+and on the main screens the screen's name is shown twice, in the bar and as the page's heading.
+
+### The rest
 
 - **The manifest** (`src/app/manifest.ts`, served at `/manifest.webmanifest`): the name, the icons, the cream background while it opens, that it opens in its own window, four shortcuts (Report, News, Local, Messages), and the share target.
 - **Icons** (`public/icons/`, `src/app/icon.svg`, `src/app/apple-icon.png`), all made from the logo by `scripts/make-icons.ts`. Run it again if the logo or the brand colour changes: `npx tsx scripts/make-icons.ts`.
@@ -48,6 +76,7 @@ Google Play accepts an installed web app packaged as a "Trusted Web Activity". T
 
 ## Checking it
 
-- `tests/app.test.ts`: the manifest's icons exist at the sizes it says, a shared link becomes the story of a new post, the offline page needs no other file, the service worker keeps only that page.
-- `e2e/app.spec.ts`: in a real browser, every page links the manifest, the service worker starts, and going offline shows the offline page.
+- `tests/app.test.ts`: the manifest's icons exist at the sizes it says, a shared link becomes the story of a new post, the offline page needs no other file, the service worker keeps only that page; the scripts that run before the page is drawn work and come from files the server can read; which tab is lit, where the back arrow shows, and what the top bar is called.
+- `e2e/app.spec.ts`: in a real browser, every page links the manifest, the service worker starts, and going offline shows the offline page; opened as the installed app the tabs and the app's top bar are there and the website's links and footer are not, signed in and signed out; a chosen dark look survives a reload.
+- A test browser cannot be put into a real installed window, so those tests tell the page what an iPhone would (`navigator.standalone`). The page answers to both the same way.
 - By hand, once the site is online: open it on a phone and install it from `/app`.
