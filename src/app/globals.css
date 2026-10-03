@@ -162,6 +162,11 @@ body {
     cursor: pointer;
   }
   .button:hover { border-color: var(--ink-soft); }
+  /* "Continue with Google", in the colours Google's sign-in guidelines give: white, or near-black in dark mode. */
+  .google-button { background: #ffffff; border-color: #747775; color: #1f1f1f; }
+  .google-button:hover { background: #f8f9fa; border-color: #747775; }
+  :root[data-theme="dark"] .google-button { background: #131314; border-color: #8e918f; color: #e3e3e3; }
+  :root[data-theme="dark"] .google-button:hover { background: #1f1f20; }
   .button:disabled { opacity: 0.55; cursor: not-allowed; }
   .button-primary {
     border-color: var(--brand);

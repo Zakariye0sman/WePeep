@@ -11,6 +11,7 @@ import { after } from "next/server";
 import { z } from "zod";
 
 import { auth, googleIsConfigured, signIn } from "@/auth";
+import { GoogleLogo } from "@/components/google-logo";
 import { NewsPicture } from "@/components/news/news-picture";
 import { NewsScore } from "@/components/news/news-score";
 import { Logo } from "@/components/site-header";
@@ -110,7 +111,10 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
           {googleIsConfigured ? (
             <form action={withGoogle} className="mt-3">
               <input type="hidden" name="returnTo" value={returnTo} />
-              <button type="submit" className="button min-h-12 w-full rounded-full">Continue with Google</button>
+              <button type="submit" className="button google-button min-h-12 w-full gap-3 rounded-full">
+                <GoogleLogo className="h-5 w-5 shrink-0" />
+                Continue with Google
+              </button>
             </form>
           ) : null}
 
