@@ -15,12 +15,13 @@ import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { Viewer } from "@/lib/session";
 
+// ("How it works" is not one of them: the owner took it out of the bar. It is at the foot of every page, and on the
+// "You" screen in the app.)
 const PLACES = [
   { href: "/", label: "Reports" },
   { href: "/news", label: "News" },
   { href: "/local", label: "Local" },
   { href: "/debate", label: "Debate" },
-  { href: "/how-it-works", label: "How it works" },
 ];
 
 function Count({ n }: { n: number }) {
