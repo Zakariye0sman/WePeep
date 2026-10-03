@@ -1,11 +1,13 @@
 # Prosophic rebuild: plan and progress
 
-The brief, the decisions and the reasoning are in the reviewed plan (kept in the old project at
-`prosophic-next/PLAN.md`). This file tracks where the build is.
+The brief, the decisions and the reasoning are in the reviewed plan, [`docs/reviewed-plan.md`](docs/reviewed-plan.md)
+(written before the build, and kept as it was). This file tracks where the build is.
 
 ## Decisions in force
 
-- A new Next.js app that replaces the Python site once it works. Nothing in the old site is deleted until the owner says.
+- A new Next.js app that replaces the Python site. On 3 October 2026 the owner had the old site stopped and its files
+  deleted from this PC, to keep only what belongs to the new site. See "The old Python site" below for what is left
+  of it and where.
 - Scope is the brief: citizen reports, evidence-weighted debate, the transparent fact-check, plus the old site's News
   page and private messages (the owner asked for both on 2 October 2026). Networks and Ask AI are not being ported.
 - Start empty (no import of old accounts or posts yet). The site shows real information and real pictures only: no
@@ -49,13 +51,31 @@ that failed when the browser still held the cookie of a session already ended), 
 
 ## Not done yet
 
-- It is not deployed. The Python site is still the one online, and nothing in it has been removed. Hosting needs the
+- It is not deployed. prosophic.com answers nothing until it is: the old site no longer runs anywhere but as a demo
+  on Render. Hosting needs the
   owner's go-ahead and a budget; with it come a mail service (so sign-in links are really sent) and the two facts the
   policies still lack (governing state, where the servers are).
 - Not carried over from the Python site, and not decided: communities, Ask AI, the other languages, the help pages.
 - The app's later stages (`APP.md`): notifications on the phone, Google Play, the App Store.
 - See "Known limits" in the README: a screen for source groups, and the parts not yet run against a real service (S3
   storage, mail, Anthropic, Postgres).
+
+## The old Python site
+
+It ran on the owner's PC behind a Cloudflare tunnel, and started itself at sign-in. On 3 October 2026, at the owner's
+request, it was stopped, its start-up task was removed, and its project folder was emptied.
+
+- **Its code** is in the owner's private GitHub repository `prosophic` (branches `main` and `site-oct-2026`). That copy
+  was never complete: an ignore rule meant for the data folder also left out the package `src/prosophic/data` (the
+  market-data code, 30 files), which much of the rest imports.
+- **Everything that was never on GitHub** is in one zip in the owner's OneDrive Documents folder,
+  `Prosophic old site backup 2026-10-03.zip`: that package, the `data` folder (the old site's accounts, posts, settings
+  and backups), its settings file with its keys, and its logs. Each file in it was checked against its original
+  before anything was deleted. The old site's mail settings are in there too, if the new site is to send its sign-in
+  links through the same mailbox.
+- **A demo of it** is still online at Render, deployed from the GitHub branch `site-oct-2026`. It was not touched.
+- **The Cloudflare tunnel** is a Windows service on the PC and needs an administrator to switch off; it has nothing
+  behind it now. prosophic.com's DNS still points at the tunnel in a way no visitor can reach.
 
 ## This machine
 
