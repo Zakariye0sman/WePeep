@@ -42,7 +42,7 @@ export default async function WelcomeDonePage({ searchParams }: PageProps<"/welc
         </div>
       </dl>
       <p className="hint mt-2">
-        Change your place and profile on <Link href={`/u/${username}`} className="link">your profile</Link>, and who can message you on <Link href="/messages" className="link">Messages</Link>.
+        Change any of this at any time in <Link href="/settings" className="link">Settings</Link>.
       </p>
 
       <h2 className="mt-8 font-semibold">Where to start</h2>

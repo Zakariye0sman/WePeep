@@ -160,7 +160,7 @@ const sections: PolicySection[] = [
     title: "Leaving, or being removed",
     body: (
       <p>
-        You can delete your account whenever you like, from your profile. Deleting it removes what you posted, as the <Link href="/privacy#rights" className="link">Privacy Policy</Link> describes. The parts of these terms that by their nature should continue, such as the disclaimers and the limits on liability, continue after an account ends.
+        You can delete your account whenever you like, from Settings. Deleting it removes what you posted, as the <Link href="/privacy#rights" className="link">Privacy Policy</Link> describes. The parts of these terms that by their nature should continue, such as the disclaimers and the limits on liability, continue after an account ends.
       </p>
     ),
   },

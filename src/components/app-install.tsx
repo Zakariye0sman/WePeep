@@ -45,6 +45,18 @@ export function RegisterApp() {
     look.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     return () => look.disconnect();
   }, []);
+  useEffect(() => {
+    // The app is made for phones for now. Installed on a computer anyway, its window takes a phone's shape when it
+    // is opened (once: after that it is the person's to resize), so what is seen there is what a phone shows.
+    if (document.documentElement.dataset.app !== "1" || window.outerWidth <= 560) return;
+    try {
+      if (sessionStorage.getItem("prosophic.sized")) return;
+      sessionStorage.setItem("prosophic.sized", "1");
+      window.resizeTo(430, Math.min(900, window.screen.availHeight));
+    } catch {
+      /* a browser that will not let a page size its own window: it stays as it is */
+    }
+  }, []);
   return null;
 }
 
@@ -53,12 +65,22 @@ function runningAsApp(): boolean {
   return document.documentElement.dataset.app === "1";
 }
 
+/** A phone, as far as the browser says. The app is for phones for now, so only a phone is offered it. */
+function device(): "phone" | "other" {
+  const told = (navigator as Navigator & { userAgentData?: { mobile?: boolean } }).userAgentData?.mobile;
+  return told === true || /Android.+Mobile|iPhone|iPod/i.test(navigator.userAgent) ? "phone" : "other";
+}
+const never = () => () => undefined;
+
 export function InstallButton() {
   const canInstall = useSyncExternalStore(subscribe, () => offer !== null, () => false);
-  const asApp = useSyncExternalStore(() => () => undefined, runningAsApp, () => false);
+  const asApp = useSyncExternalStore(never, runningAsApp, () => false);
+  const on = useSyncExternalStore<"phone" | "other" | "unknown">(never, device, () => "unknown");
   const [outcome, setOutcome] = useState<"accepted" | "dismissed" | null>(null);
 
   if (asApp) return <p role="status" className="card p-4">You are using the Prosophic app.</p>;
+  if (on === "unknown") return null;   // (until the page knows what it is running on)
+  if (on === "other") return <p className="card p-4">The Prosophic app is made for phones for now. Open this page on your phone to install it.</p>;
   if (outcome === "accepted") return <p role="status" className="card p-4">Installed. Look for the Prosophic icon on your home screen or in your apps.</p>;
   if (!canInstall) {
     return <p className="card p-4 text-ink-soft">Your browser has not offered to install it here. Follow the steps for your device below.</p>;

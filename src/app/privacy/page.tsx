@@ -17,7 +17,7 @@ const GLANCE = [
   "Location, time and device details are removed from every file you upload.",
   "Claims and their evidence go to our AI provider for the fact-check, without your email.",
   "Private messages are read only by the people in the conversation, and are never sent to the AI.",
-  "Delete your account at any time from your profile, and what you posted goes with it.",
+  "Delete your account at any time from Settings, and what you posted goes with it.",
 ];
 
 const sections: PolicySection[] = [
@@ -169,9 +169,9 @@ const sections: PolicySection[] = [
     body: (
       <>
         <Points>
-          <li><strong>See and correct</strong> your display name and bio on your profile at any time.</li>
+          <li><strong>See and correct</strong> your display name, bio and place in Settings at any time.</li>
           <li>
-            <strong>Delete your account</strong> from your profile (“Delete your account”). This permanently removes your account and what you made: your posts and replies and the discussion under them, your claims and their analyses, evidence you attached anywhere, your uploaded files, the private messages you sent, your likes, follows and flags. It cannot be undone. You can also ask us by email and we will do it for you.
+            <strong>Delete your account</strong> from Settings (“Delete your account”). This permanently removes your account and what you made: your posts and replies and the discussion under them, your claims and their analyses, evidence you attached anywhere, your uploaded files, the private messages you sent, your likes, follows and flags. It cannot be undone. You can also ask us by email and we will do it for you.
           </li>
           <li><strong>Get a copy of your data</strong>, or ask us to restrict or stop a use of it, by emailing <ContactLink />. We answer within 30 days.</li>
           <li><strong>Control your messages</strong>: choose who may start a conversation with you, block a person, and delete any message you sent.</li>

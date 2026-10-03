@@ -79,8 +79,15 @@ test("opened as the installed app it has an app's tabs and top bar, and none of 
   await expect(tabs.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
   await expect(page.getByRole("contentinfo")).toBeHidden();
-  await expect(page.locator("#app-bar-title")).toHaveText("Prosophic");
+  await expect(page.locator("#app-bar-title")).toHaveText("");   // Home: the logo alone
   await page.screenshot({ path: testInfo.outputPath("app-home.png") });
+
+  // the app is for phones: on a wide screen it is the same app, tabs along the bottom still
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const where = (await tabs.boundingBox())!;
+  expect(where.y + where.height).toBeGreaterThan(790);
+  expect(where.y).toBeGreaterThan(700);
+  await page.setViewportSize({ width: 390, height: 800 });
 
   // a tab: a main screen, so the logo stays and there is no back arrow
   await tabs.getByRole("link", { name: "News" }).click();
@@ -126,6 +133,15 @@ test("signed in, the app's top bar leads to messages, notifications and You, whe
   await bar.getByRole("link", { name: "You", exact: true }).click();
   await expect(page.getByRole("main").getByText(`@${username}`).first()).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: "Messages" })).toBeVisible();
+
+  // Settings is one tap from You
+  await page.getByRole("main").getByRole("link", { name: "Settings" }).click();
+  await expect(page.locator("#app-bar-title")).toHaveText("Settings");
+  await expect(page.getByRole("main").getByText("Signed in as")).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("app-settings.png"), fullPage: true });
+  await bar.getByRole("button", { name: "Go back" }).click();
+  await expect(page.getByRole("main").getByText("You", { exact: true })).toHaveCount(1);   // back on You (its own heading)
+  await expect(page.locator("#app-bar-title")).toHaveText("You");
   await page.getByRole("main").getByRole("button", { name: "Sign out" }).click();
   await expect(bar.getByRole("link", { name: "Sign in" })).toBeVisible();
 });

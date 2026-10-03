@@ -127,9 +127,6 @@ body {
    cookies sits above the tabs, not on them. */
 :root[data-app] { -webkit-tap-highlight-color: transparent; }
 :root[data-app] #cookie-notice { bottom: calc(4rem + env(safe-area-inset-bottom)); }
-@media (min-width: 64rem) {
-  :root[data-app] #cookie-notice { bottom: 1rem; }
-}
 
 /* One visible focus ring everywhere, for keyboard users. */
 :focus-visible {

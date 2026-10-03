@@ -76,6 +76,7 @@ export default async function YouPage() {
 
       {viewer ? (
         <Group title="Yours">
+          <Row href="/settings">Settings</Row>
           <Row href="/messages" count={unread}>Messages</Row>
           <Row href="/notifications" count={notices}>Notifications</Row>
           <Row href="/search">Search</Row>

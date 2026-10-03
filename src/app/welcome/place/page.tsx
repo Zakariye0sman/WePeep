@@ -28,7 +28,7 @@ export default async function WelcomePlacePage({ searchParams }: PageProps<"/wel
         <button type="submit" className="button button-primary w-full">Continue</button>
       </form>
       <SkipLinks step="place" next={next} />
-      <p className="hint mt-4 text-center">You can change or remove your place at any time from your profile.</p>
+      <p className="hint mt-4 text-center">You can change or remove your place at any time in Settings.</p>
     </section>
   );
 }

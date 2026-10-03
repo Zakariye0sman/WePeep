@@ -168,11 +168,15 @@ describe("the app's tabs and top bar", () => {
     for (const path of ["/new", "/local/ashby-vale", "/post/abc", "/messages", "/you", "/search"]) expect(isAppRoot(path), path).toBe(false);
   });
 
-  it("name the screen: its own name for the main ones, the page's title for the rest", () => {
-    expect([appTitle("/"), appTitle("/news"), appTitle("/messages"), appTitle("/you")]).toEqual(["Prosophic", "News", "Messages", "You"]);
+  it("name the screen: its own name for the main ones, the page's title for the rest, and nothing on Home", () => {
+    expect([appTitle("/news"), appTitle("/messages"), appTitle("/you"), appTitle("/settings")]).toEqual(["News", "Messages", "You", "Settings"]);
     expect(appTitle("/news", "Something else - Prosophic")).toBe("News");
     expect(appTitle("/post/abc", "Footbridge closed - Prosophic")).toBe("Footbridge closed");
     expect(appTitle("/u/someone", "someone - Prosophic")).toBe("someone");
-    expect(appTitle("/post/abc")).toBe("Prosophic");   // (until the page has said what it is)
+    // Home shows the logo alone, and the app's own name is never used as a screen's name
+    expect(appTitle("/")).toBe("");
+    expect(appTitle("/", "Prosophic")).toBe("");
+    expect(appTitle("/post/abc")).toBe("");          // (until the page has said what it is)
+    expect(appTitle("/flags", "Prosophic")).toBe("");
   });
 });

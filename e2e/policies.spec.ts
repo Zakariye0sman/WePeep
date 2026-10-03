@@ -75,8 +75,10 @@ test("creating an account means agreeing to the terms, and an account can be del
   await expect(page.getByLabel("Your account")).toBeVisible();
   expect((await context.cookies()).map((cookie) => cookie.name)).toContain("authjs.session-token");
 
-  // deleting it: the username must be typed, then the account and the sign-in are gone
+  // deleting it, from Settings: the username must be typed, then the account and the sign-in are gone
   await page.goto(`/u/${username}`);
+  await page.getByRole("main").getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
   await page.getByText("Delete your account", { exact: true }).click();
   await page.getByLabel(/Type your username/).fill("someone_else");
   await page.getByRole("button", { name: "Delete my account for good" }).click();
@@ -93,4 +95,28 @@ test("a signed-in person's helper account still works after the terms were added
   const { username } = await signInAsNewPerson(page, "agrees");
   await page.goto(`/u/${username}`);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(username);
+});
+
+test("Settings: a person changes their name and who may message them in one place, and it shows", async ({ page }) => {
+  const { email, username } = await signInAsNewPerson(page, "settler");
+  await page.getByLabel("Your account").click();
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+  await expect(page.getByRole("main")).toContainText(email);   // their own email, shown to them and nobody else
+
+  await page.getByLabel("Display name (optional)").fill("Sam of Quarry Lane");
+  await page.getByRole("combobox", { name: "Your place (optional)" }).fill("Quarry Lane");
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+
+  await page.getByRole("radio", { name: "Nobody" }).check();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toHaveCount(2);
+  await expect(page.getByText("Nobody. You can block a person from inside a conversation with them.")).toBeVisible();   // nobody blocked
+
+  await page.goto(`/u/${username}`);
+  await expect(page.getByRole("heading", { level: 1, name: "Sam of Quarry Lane" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Quarry Lane" })).toBeVisible();
+  await page.goto("/settings");
+  await expect(page.getByRole("radio", { name: "Nobody" })).toBeChecked();
 });

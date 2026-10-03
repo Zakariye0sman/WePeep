@@ -170,9 +170,17 @@ Code in `src/lib/messages.ts`; pages under `/messages`.
 - Brakes: 120 messages an hour, 30 new conversations a day, 2,000 characters a message.
 - The bar shows how many messages are waiting. An open conversation asks the server for new messages every few seconds.
 
+## Settings
+
+`/settings` is the one place for everything a person can change about their own account: display name, a line about
+themselves and their place; who may message them, and the people they have blocked (with Unblock); light or dark;
+the app's introduction; their sign-in email (shown to them only), signing out, and deleting the account. It is reached
+from the account menu, from the Settings button on one's own profile, and from the You screen in the app. Every control
+on it changes something real.
+
 ## The app
 
-Prosophic can be installed on a phone or a computer as an app: it is this site with its own icon and its own window, not a second codebase. The plan, what is built and what the app stores need are in [`APP.md`](APP.md).
+Prosophic can be installed on a phone as an app: it is this site with its own icon and its own screen, not a second codebase. It is made for phones only, for now (the owner's decision): there is no laptop or tablet layout of it. The plan, what is built and what the app stores need are in [`APP.md`](APP.md).
 
 - Opened as the installed app it has an app's layout (tabs, a top bar with the screen's name and a back arrow, a "You" screen at `/you`) in place of the website's links and footer: `APP_BOOT` in `src/lib/app.ts` marks the page before it is drawn, and the `app:` classes do the rest (`src/components/app-shell.tsx`).
 - `src/app/manifest.ts` (name, icons, shortcuts, "share to Prosophic"), `public/sw.js` and `public/offline.html` (the "You're offline" page: the service worker keeps that page on the device and nothing else), `/app` ("Get the app", with an Install button), `/.well-known/assetlinks.json` (for an Android app, later).

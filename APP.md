@@ -2,6 +2,18 @@
 
 This is the plan for getting Prosophic onto phones as an app, and what has been built so far.
 
+## For phones, for now
+
+The owner's decision (3 October 2026): the app is mobile first, and for now mobile only. There is no laptop or tablet
+layout of it, and none is to be built until that changes.
+
+- The app has one layout: a phone's, with tabs along the bottom.
+- "Get the app" offers it on phones, with steps for Android and iPhone. On a computer the page says the app is made
+  for phones and offers nothing.
+- A browser on a computer can still install any site that has a manifest, and nothing stops that. Opened that way,
+  the app's window takes a phone's shape (once, when it opens), so what is seen is the phone's layout. That is also how
+  the owner looks at the app before the site is online.
+
 ## The approach
 
 Prosophic's app is the website itself, installed. A phone or a computer can install a website that says how (an "installable web app"): it gets its own icon, opens full screen in its own window, and keeps the person signed in. Nothing is rewritten, so the app and the site can never drift apart, and every fix reaches both at once.
@@ -28,10 +40,10 @@ differently from the website, from the same pages:
 
 | | In a browser (the website) | As the installed app |
 |---|---|---|
-| Getting around | A row of links under the logo | Tabs: Home, News, a round "report" button, Debate, Local. Along the bottom of a phone; in the middle of the top bar on a wide window. |
-| The top bar | Logo, links, light-or-dark, search, notifications, messages, Report, account menu | Logo (or a back arrow on any screen that is not a tab), the screen's name, search, notifications, messages, "You" |
+| Getting around | A row of links under the logo | Tabs along the bottom: Home, News, a round "report" button, Debate, Local. |
+| The top bar | Logo, links, light-or-dark, search, notifications, messages, Report, account menu | Logo (or a back arrow on any screen that is not a tab), the screen's name (none on Home: the logo alone), search, notifications, messages, "You" |
 | The foot of the page | Links to how it works, the rules, the policies | Nothing: those are on the "You" screen |
-| Your account | A drop-down menu | The "You" screen (`/you`): profile, messages, notifications, light or dark, about, the policies, sign out |
+| Your account | A drop-down menu | The "You" screen (`/you`): profile, Settings, messages, notifications, light or dark, about, the policies, sign out |
 
 How it is done:
 
@@ -76,7 +88,7 @@ screens, each with a small moving picture.
 - **The logo and the icons**: the owner's artwork is `assets/logo-source.png` (a green P that grows like a shoot, on cream). `scripts/make-icons.ts` cuts the logo out of its background and makes every picture of it: `public/logo.png` and `public/logo-512.png` for the pages, `src/app/icon.png` for the browser tab, `src/app/apple-icon.png` for an iPhone's home screen, `public/icons/` for the manifest, and the copy inside the offline page. To change the logo, replace that one file and run `npx tsx scripts/make-icons.ts`.
 - **Share to Prosophic** (Android): "Share" in a browser or a news app offers Prosophic, and the link opens in a new post about that story (`sharedStory` in `src/lib/app.ts`, read by `/new`). It is the same path the News page's "Discuss this story" uses.
 - **The offline page** (`public/offline.html`, shown by `public/sw.js`): with no connection, the app shows "You're offline" and carries on when the connection returns.
-- **Get the app** (`/app`, linked from the footer): an Install button where the browser offers one, and steps for Android, iPhone and computers.
+- **Get the app** (`/app`, linked from the footer): on a phone, an Install button where the browser offers one, and steps for Android and iPhone; on anything else, a line saying the app is made for phones.
 - **Fitting a phone's screen**: the page reaches the screen's edges and keeps clear of a notch and the bar at the bottom (`viewportFit` in `src/app/layout.tsx`, the `env(safe-area-inset-*)` padding in `globals.css`). The back arrow at the top of each page stands in for the browser's back button, which an installed app does not have.
 
 ### What the service worker does, and does not

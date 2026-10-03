@@ -12,6 +12,9 @@ export const SHARE_PARAMS = { title: "title", text: "text", url: "link" } as con
 
 // ---------------------------------------------------------------- the app's own look
 //
+// The app is made for phones, and for now only for phones: there is no laptop or tablet layout of it (the owner's
+// decision, 3 October 2026). Installed on a computer anyway, it is the phone's layout in a phone-shaped window.
+//
 // Opened as the installed app, Prosophic must look like an app and not like a website in a window: tabs at the bottom
 // (the website's row of links is gone), a bar at the top with the screen's name and a back arrow, no website footer
 // (its links are on the "You" screen). In a browser tab nothing changes. The page is told which it is before it is
@@ -52,7 +55,7 @@ export function isAppRoot(path: string): boolean {
 }
 
 const APP_TITLES: Record<string, string> = {
-  "/": "Prosophic",
+  "/": "",   // (Home: the logo alone. The owner asked for the name to go.)
   "/news": "News",
   "/debate": "Debate",
   "/local": "Local",
@@ -62,14 +65,19 @@ const APP_TITLES: Record<string, string> = {
   "/notifications": "Notifications",
   "/search": "Search",
   "/you": "You",
+  "/settings": "Settings",
 };
 
 /**
- * The name shown in the app's top bar: the screen's own for the main ones; otherwise the page's title as the browser
- * has it (without the " - Prosophic" every page's title ends in), or the app's name when there is none yet.
+ * The name shown in the app's top bar: the screen's own for the main ones (none on Home); otherwise the page's title
+ * as the browser has it, without the " - Prosophic" every page's title ends in. Never the app's own name: a page with
+ * no title of its own shows none.
  */
 export function appTitle(path: string, pageTitle = ""): string {
-  return APP_TITLES[path] ?? (pageTitle.replace(/\s+-\s+Prosophic$/, "").trim() || APP_NAME);
+  const own = APP_TITLES[path];
+  if (own !== undefined) return own;
+  const title = pageTitle.replace(/\s+-\s+Prosophic$/, "").trim();
+  return title === APP_NAME ? "" : title;
 }
 
 export function isWebAddress(value: string): boolean {

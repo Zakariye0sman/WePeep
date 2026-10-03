@@ -41,25 +41,25 @@ const ICONS: Record<string, React.ReactNode> = {
 };
 
 /**
- * The app's tabs: along the bottom of a phone, where a thumb reaches; in the middle of the top bar on a wide window.
- * The round one in the middle is "report something".
+ * The app's tabs: along the bottom of the screen, where a thumb reaches. The round one in the middle is "report
+ * something". (The app is for phones for now; there is no other arrangement of these for a wide screen.)
  */
 export function AppTabs() {
   const current = appTabFor(usePathname());
   return (
     <nav
       aria-label="App"
-      className="fixed inset-x-0 bottom-0 z-50 hidden select-none border-t border-rule bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur app:block lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-0 lg:-translate-x-1/2 lg:border-t-0 lg:bg-transparent lg:pb-0 lg:backdrop-blur-none"
+      className="fixed inset-x-0 bottom-0 z-50 hidden select-none border-t border-rule bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur app:block"
     >
-      <ul className="mx-auto flex h-16 max-w-xl items-stretch lg:h-[3.75rem] lg:gap-2">
+      <ul className="mx-auto flex h-16 max-w-xl items-stretch">
         {APP_TABS.map((tab) => {
           const here = current === tab.href;
           return (
-            <li key={tab.href} className="flex flex-1 lg:flex-none">
+            <li key={tab.href} className="flex flex-1">
               <Link
                 href={tab.href}
                 aria-current={here ? "page" : undefined}
-                className={`flex min-w-16 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-semibold lg:min-w-20 ${here ? "text-brand-ink" : "text-ink-soft hover:text-ink"}`}
+                className={`flex min-w-16 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-semibold ${here ? "text-brand-ink" : "text-ink-soft hover:text-ink"}`}
               >
                 {/* (every tab's picture sits in a box of one height, so the names under them line up) */}
                 <span className="flex h-9 items-center justify-center">

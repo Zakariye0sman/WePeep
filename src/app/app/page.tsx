@@ -1,5 +1,5 @@
-// Get the app: Prosophic installed on a phone or a computer. It is this site, with its own icon and its own window
-// (APP.md); nothing is downloaded from an app store.
+// Get the app: Prosophic installed on a phone. It is this site, with its own icon and its own screen (APP.md);
+// nothing is downloaded from an app store. The app is made for phones for now: a computer is told so, and not offered it.
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -16,10 +16,6 @@ const STEPS: { device: string; steps: string[] }[] = [
     device: "iPhone or iPad (Safari)",
     steps: ["Tap the Share button (the square with an arrow).", "Scroll down and choose Add to Home Screen.", "Tap Add. Open Prosophic from its icon on your home screen."],
   },
-  {
-    device: "Computer (Chrome or Edge)",
-    steps: ["Click Install Prosophic above, or the install icon at the end of the address bar.", "Confirm. Prosophic opens in a window of its own, and is in your list of apps."],
-  },
 ];
 
 export default function GetTheAppPage() {
@@ -28,7 +24,7 @@ export default function GetTheAppPage() {
       <p className="kicker">The app</p>
       <h1 className="headline text-3xl">Get the Prosophic app</h1>
       <p className="mt-2 text-ink-soft">
-        Put Prosophic on your home screen. It opens full screen like any other app, with its own icon, and you stay signed in. It is the same Prosophic, and there is nothing to download from a store.
+        Put Prosophic on your phone&apos;s home screen. It opens full screen like any other app, with its own icon, and you stay signed in. It is the same Prosophic, and there is nothing to download from a store.
       </p>
 
       <div className="mt-6">
@@ -37,7 +33,7 @@ export default function GetTheAppPage() {
 
       <h2 className="mt-8 font-semibold">What you get</h2>
       <ul className="mt-2 list-disc space-y-1 pl-5">
-        <li>An icon on your home screen, and Prosophic in a window of its own.</li>
+        <li>An icon on your home screen, and Prosophic on a screen of its own, with tabs along the bottom.</li>
         <li>Shortcuts from the icon (press and hold it): report something, News, Local, Messages.</li>
         <li>On Android: Share a link from your browser or another app straight into a new Prosophic post.</li>
         <li>A plain &ldquo;You&apos;re offline&rdquo; page when there is no connection, and it carries on when the connection is back.</li>
