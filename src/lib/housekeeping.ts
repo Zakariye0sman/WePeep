@@ -18,7 +18,7 @@ export async function housekeeping(now = new Date()): Promise<{ sessions: number
   const links = await db.verificationToken.deleteMany({ where: { expires: { lt: now } } });
 
   const stale = await db.mediaAsset.findMany({
-    where: { postId: null, evidence: { none: {} }, counterEvidence: { none: {} }, createdAt: { lt: new Date(now.getTime() - UNPOSTED_UPLOAD_HOURS * 3_600_000) } },
+    where: { postId: null, evidence: { none: {} }, counterEvidence: { none: {} }, messages: { none: {} }, createdAt: { lt: new Date(now.getTime() - UNPOSTED_UPLOAD_HOURS * 3_600_000) } },
     select: { id: true, storageKey: true },
     take: 200,
   });

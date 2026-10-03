@@ -153,8 +153,9 @@ A news report's score and a claim's badge are different things on purpose. A fre
 
 Code in `src/lib/messages.ts`; pages under `/messages`.
 
-- A conversation is between two people, and only they can read it. Messages are not public, not ranked, not fact-checked, and never sent to the AI provider. Moderators have no page that opens them.
-- A message can carry something shared: a news article (from the News page's "send it to someone": its address, headline and outlet, as plain text) or a post ("Send to someone" on a post).
+- A conversation is between two people, or a group of up to 20 (started by typing several usernames; members can add people and leave). Only its members can read it. Messages are not public, not ranked, not fact-checked, and never sent to the AI provider. Moderators cannot open a conversation.
+- A message can carry something shared: a news article (from the News page's "send it to someone": its address, headline and outlet, as plain text), a post ("Send to someone" on a post), or a photo (uploaded and stripped like any other; served only to the conversation's members).
+- **Reporting**: anyone in a conversation can report someone else's message under one of the four rules. The moderators' queue then shows that message (and its photo) and nothing else of the conversation. Upheld, the message's content is removed and its place says so. Reports of messages are not on the public record.
 - Each person chooses who may start a conversation with them: anyone, only people they follow, or nobody. Someone they have written to can always answer. Either person can block the other, which stops messages both ways without telling the other who did it.
 - A sender can delete their own message. Deleting an account deletes the messages it sent.
 - Brakes: 120 messages an hour, 30 new conversations a day, 2,000 characters a message.
@@ -230,7 +231,7 @@ e2e/                        browser tests
 - Uploads are processed in memory during the request. Large videos need a machine with memory to match.
 - Not yet exercised against the real thing: the S3 storage driver, Google sign-in, sending mail, the Anthropic provider (Groq has been run end to end), and Postgres.
 - Place pages are lists. There is no map.
-- Private messages are text, a shared news article or a shared post. Photos cannot be sent in a message, there are no group conversations, and messages are not end-to-end encrypted.
+- Messages are not end-to-end encrypted. Only photos can be sent in a message (not video or documents).
 - New messages arrive by the page asking again every few seconds, not instantly.
 - The Terms, Privacy Policy and Cookie Policy have not been reviewed by a lawyer, and two facts in them are still to be set (`GOVERNING_STATE`, `DATA_LOCATION` in `src/lib/site.ts`).
 - There is no way yet to download a copy of your own data from the site; the Privacy Policy says to ask by email.

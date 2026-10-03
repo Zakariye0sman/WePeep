@@ -28,6 +28,7 @@ export default async function ModerationPage() {
       createdAt: true,
       raisedBy: { select: { username: true } },
       post: { select: { id: true, rootId: true, headline: true, body: true } },
+      message: { select: { body: true, sharedTitle: true, sharedUrl: true, mediaId: true, createdAt: true, sender: { select: { username: true } } } },
       factCheck: { select: { version: true, claim: { select: { id: true, text: true, postId: true } } } },
     },
   });
@@ -41,12 +42,22 @@ export default async function ModerationPage() {
       <ol className="mt-5 space-y-4">
         {flags.map((flag) => (
           <li key={flag.id} className="card p-4">
-            <p className="kicker">{flag.kind === "BREAKDOWN_WRONG" ? "A fact-check is said to be wrong" : `A post is reported: ${REMOVAL_LABEL[flag.kind as RemovalReason]}`}</p>
+            <p className="kicker">{flag.kind === "BREAKDOWN_WRONG" ? "A fact-check is said to be wrong" : `${flag.message ? "A message" : "A post"} is reported: ${REMOVAL_LABEL[flag.kind as RemovalReason]}`}</p>
             {flag.factCheck ? (
               <p className="mt-2">
                 The analysis (version {flag.factCheck.version}) of{" "}
                 <Link href={`/post/${flag.factCheck.claim.postId}#claim-${flag.factCheck.claim.id}`} className="link">“{excerpt(flag.factCheck.claim.text, 140)}”</Link>
               </p>
+            ) : flag.message ? (
+              <div className="mt-2 rounded-lg border border-rule-strong bg-raised p-3">
+                <p className="text-xs text-ink-soft">A private message from @{flag.message.sender.username ?? "someone"}, {fullDate(flag.message.createdAt)}. Shown to moderators because someone in the conversation reported it; nothing else of the conversation is.</p>
+                {flag.message.body ? <p className="mt-1 whitespace-pre-wrap">{flag.message.body}</p> : null}
+                {flag.message.sharedTitle ? <p className="mt-1 text-sm">Shared: {flag.message.sharedTitle} ({flag.message.sharedUrl})</p> : null}
+                {flag.message.mediaId ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- the reported photo, for the moderator to judge
+                  <img src={`/media/${flag.message.mediaId}`} alt="The photo in the reported message" className="mt-2 max-h-64 rounded border border-rule" />
+                ) : null}
+              </div>
             ) : flag.post ? (
               <p className="mt-2">
                 <Link href={`/post/${flag.post.rootId ?? flag.post.id}${flag.post.rootId ? `#post-${flag.post.id}` : ""}`} className="link">{flag.post.headline || excerpt(flag.post.body, 140)}</Link>
@@ -62,10 +73,10 @@ export default async function ModerationPage() {
               <fieldset>
                 <legend className="label">Decision</legend>
                 <label className="mr-4 inline-flex items-center gap-2">
-                  <input type="radio" name="decision" value="reject" defaultChecked /> {flag.kind === "BREAKDOWN_WRONG" ? "Not upheld: the analysis stands" : "Not upheld: the post stays"}
+                  <input type="radio" name="decision" value="reject" defaultChecked /> {flag.kind === "BREAKDOWN_WRONG" ? "Not upheld: the analysis stands" : flag.message ? "Not upheld: the message stays" : "Not upheld: the post stays"}
                 </label>
                 <label className="inline-flex items-center gap-2">
-                  <input type="radio" name="decision" value="uphold" /> {flag.kind === "BREAKDOWN_WRONG" ? "Upheld: withdraw the analysis" : "Upheld: remove the post"}
+                  <input type="radio" name="decision" value="uphold" /> {flag.kind === "BREAKDOWN_WRONG" ? "Upheld: withdraw the analysis" : flag.message ? "Upheld: remove the message" : "Upheld: remove the post"}
                 </label>
               </fieldset>
               <label htmlFor={`why-${flag.id}`} className="label mt-3">Why? (published)</label>

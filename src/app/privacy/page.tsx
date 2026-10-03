@@ -16,7 +16,7 @@ const GLANCE = [
   "What you post is public. Location is a town or neighbourhood unless you choose to share more.",
   "Location, time and device details are removed from every file you upload.",
   "Claims and their evidence go to our AI provider for the fact-check, without your email.",
-  "Private messages are read only by the two people in the conversation, and are never sent to the AI.",
+  "Private messages are read only by the people in the conversation, and are never sent to the AI.",
   "Delete your account at any time from your profile, and what you posted goes with it.",
 ];
 
@@ -58,9 +58,10 @@ const sections: PolicySection[] = [
         </Points>
         <h3 className="pt-2 font-semibold">Private messages</h3>
         <Points>
-          <li>The messages you send, with anything you share in them (a news article&apos;s address and headline, or a post), who you are talking to, and when each of you last read the conversation.</li>
+          <li>The messages you send, with anything you share in them (a news article&apos;s address and headline, a post, or a photo), who is in the conversation, a group&apos;s name, and when each person last read it.</li>
+          <li>A photo sent in a message is stripped of its hidden details like any upload, and only the people in that conversation can open it.</li>
           <li>Your choice of who may start a conversation with you, and who you have blocked.</li>
-          <li>Messages are stored on our servers so that both of you can read them. They are not end-to-end encrypted.</li>
+          <li>Messages are stored on our servers so that the people in the conversation can read them. They are not end-to-end encrypted.</li>
         </Points>
         <h3 className="pt-2 font-semibold">Files you upload</h3>
         <Points>
@@ -113,7 +114,7 @@ const sections: PolicySection[] = [
         <li><strong>Public, to anyone, without an account:</strong> your username, display name and bio; your place; your posts and replies; your claims, their badges and analyses; evidence you attached, with your username beside it; the count of your followers; and your evidence record.</li>
         <li><strong>Public, with your username:</strong> a flag you raise saying a fact-check is wrong, with your reason and the moderator&apos;s decision.</li>
         <li><strong>Shown as a number only:</strong> likes, and “this evidence helped” marks. Who gave them is not shown.</li>
-        <li><strong>Private messages</strong> are shown only to the two people in the conversation. They are not public, they are not ranked or fact-checked, they are never sent to the AI provider, and moderators have no way to open them.</li>
+        <li><strong>Private messages</strong> are shown only to the people in the conversation. They are not public, they are not ranked or fact-checked, and they are never sent to the AI provider. Moderators cannot open a conversation. If someone in it reports a message, the moderators see that one message (and its photo, if it has one), and nothing else of the conversation.</li>
         <li><strong>Not shown to other members:</strong> your email address, who and what you follow, who you have blocked, and that it was you who reported a post. Moderators see who reported a post while the report is open.</li>
         <li><strong>The person who runs Prosophic</strong> has access to the database and so to everything stored in it, including email addresses.</li>
       </Points>

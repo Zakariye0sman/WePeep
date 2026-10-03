@@ -10,7 +10,7 @@ import { signOut } from "@/auth";
 import { deleteAccount } from "@/lib/account";
 import { attachEvidence } from "@/lib/claims/attach";
 import { db } from "@/lib/db";
-import { MessageError, deleteMessage, sendMessage, setBlocked, setMessagesFrom } from "@/lib/messages";
+import { MessageError, addToGroup, deleteMessage, leaveGroup, sendMessage, setBlocked, setMessagesFrom, startGroup } from "@/lib/messages";
 import { FlagError, raiseFlag, resolveFlag } from "@/lib/moderation";
 import { createPost, PostError } from "@/lib/posts/create";
 import { deletePost, editPost } from "@/lib/posts/manage";
@@ -171,23 +171,30 @@ function shareFrom(form: FormData) {
 }
 
 /**
- * Sends a private message: in a conversation the person is in, or to a username (which starts the conversation, or
- * finds the one the two already have). The browser then shows the conversation.
+ * Sends a private message: in a conversation the person is in, or to one or more usernames ("to", separated by commas
+ * or spaces). To one person, it starts the conversation or finds the one the two already have; to several, it starts a
+ * group. The browser then shows the conversation.
  */
 export async function sendMessageAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
   const viewer = await viewerOrSignIn(text(form, "returnTo") || "/messages");
   const conversationId = text(form, "conversationId");
+  const content = { body: text(form, "body"), share: shareFrom(form), mediaId: text(form, "mediaId") || undefined };
   let sent: { conversationId: string };
   try {
-    let toUserId: string | undefined;
-    if (!conversationId) {
-      const username = text(form, "to").replace(/^@/, "").toLowerCase();
-      if (!username) return { error: "Say who the message is for.", field: "to" };
-      const person = await db.user.findUnique({ where: { username }, select: { id: true } });
-      if (!person) return { error: `There is no one called @${username} on Prosophic.`, field: "to" };
-      toUserId = person.id;
+    if (conversationId) {
+      sent = await sendMessage(viewer.id, { conversationId, ...content });
+    } else {
+      const names = [...new Set(text(form, "to").split(/[\s,;]+/).map((name) => name.replace(/^@/, "").toLowerCase()).filter(Boolean))];
+      if (names.length === 0) return { error: "Say who the message is for.", field: "to" };
+      const people = await db.user.findMany({ where: { username: { in: names } }, select: { id: true, username: true } });
+      const missing = names.filter((name) => !people.some((person) => person.username === name));
+      if (missing.length) return { error: `There is no one called ${missing.map((name) => `@${name}`).join(", ")} on Prosophic.`, field: "to" };
+      const others = people.filter((person) => person.id !== viewer.id);
+      if (others.length === 0) return { error: "That is you.", field: "to" };
+      sent = others.length === 1
+        ? await sendMessage(viewer.id, { toUserId: others[0].id, ...content })
+        : await startGroup(viewer.id, { userIds: others.map((person) => person.id), title: text(form, "title") || undefined, ...content });
     }
-    sent = await sendMessage(viewer.id, { conversationId: conversationId || undefined, toUserId, body: text(form, "body"), share: shareFrom(form) });
   } catch (error) {
     if (error instanceof MessageError) return { error: error.message };
     console.error("sending a message failed", error);
@@ -196,6 +203,43 @@ export async function sendMessageAction(_previous: ActionResult, form: FormData)
   if (!conversationId) redirect(`/messages/${sent.conversationId}`);
   refresh();
   return {};
+}
+
+export async function leaveGroupAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn("/messages");
+  try {
+    await leaveGroup(viewer.id, text(form, "conversationId"));
+  } catch (error) {
+    if (!(error instanceof MessageError)) throw error;
+  }
+  redirect("/messages");
+}
+
+export async function addToGroupAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/messages");
+  const username = text(form, "username").replace(/^@/, "").toLowerCase();
+  const person = username ? await db.user.findUnique({ where: { username }, select: { id: true } }) : null;
+  if (!person) return { error: username ? `There is no one called @${username} on Prosophic.` : "Type their username." };
+  try {
+    await addToGroup(viewer.id, text(form, "conversationId"), person.id);
+  } catch (error) {
+    if (error instanceof MessageError) return { error: error.message };
+    throw error;
+  }
+  refresh();
+  return { ok: `@${username} is in the group now.` };
+}
+
+/** Reports a message to the moderators, who then see that message (and only that one). */
+export async function reportMessageAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/messages");
+  try {
+    await raiseFlag(viewer.id, { kind: text(form, "kind"), messageId: text(form, "messageId"), reason: text(form, "reason") });
+  } catch (error) {
+    if (error instanceof FlagError) return { error: error.message };
+    throw error;
+  }
+  return { ok: "Reported. A moderator will look at this message. You can also block the person." };
 }
 
 export async function deleteMessageAction(form: FormData): Promise<void> {

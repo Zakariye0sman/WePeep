@@ -73,8 +73,11 @@ export default async function NewMessagePage({ searchParams }: PageProps<"/messa
             </p>
           ) : (
             <div>
-              <label htmlFor="to" className="label">To (their username)</label>
-              <input id="to" name="to" required maxLength={31} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="username" className="field" list="recent-people" />
+              <label htmlFor="to" className="label">To (their username, or several for a group)</label>
+              <input id="to" name="to" required maxLength={600} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="username, or name_one, name_two" className="field" list="recent-people" />
+              <p className="hint mt-1">Separate several usernames with commas to start a group (up to 20 people).</p>
+              <label htmlFor="title" className="label mt-3">Group name (optional, for a group)</label>
+              <input id="title" name="title" maxLength={80} className="field" />
               <datalist id="recent-people">
                 {recent.map((conversation) => (
                   <option key={conversation.id} value={conversation.other!.username!}>{conversation.other!.displayName ?? ""}</option>

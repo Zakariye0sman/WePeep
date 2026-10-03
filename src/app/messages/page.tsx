@@ -35,7 +35,8 @@ export default async function MessagesPage() {
               <Link href={`/messages/${conversation.id}`} className="flex items-start justify-between gap-3 px-1 py-3 hover:bg-surface">
                 <span className="min-w-0">
                   <span className={`block ${conversation.unread ? "font-bold" : "font-semibold"}`}>
-                    {conversation.other ? conversation.other.displayName || `@${conversation.other.username}` : "Someone who has left Prosophic"}
+                    {conversation.isGroup ? <span className="mr-1 rounded bg-surface px-1 text-xs font-normal text-ink-soft">Group</span> : null}
+                    {conversation.name}
                   </span>
                   {conversation.last ? (
                     <span className={`block truncate text-sm ${conversation.unread ? "text-ink" : "text-ink-soft"}`}>

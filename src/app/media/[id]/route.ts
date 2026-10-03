@@ -2,6 +2,7 @@
 // down; before that, only the person who uploaded it can see it.
 import { db } from "@/lib/db";
 import { parseRange } from "@/lib/media/upload";
+import { mayViewMessagePhoto } from "@/lib/messages";
 import { getViewer } from "@/lib/session";
 import { getStorage } from "@/lib/storage";
 
@@ -27,7 +28,8 @@ export async function GET(request: Request, context: RouteContext<"/media/[id]">
     (asset.post && !asset.post.removedAt) || [...asset.evidence, ...asset.counterEvidence].some((cited) => !cited.claim.post.removedAt);
   if (!published) {
     const viewer = await getViewer();
-    if (!viewer || viewer.id !== asset.uploaderId) return notFound();
+    const moderatorLooking = viewer && (viewer.role === "MODERATOR" || viewer.role === "ADMIN") && (await db.flag.count({ where: { status: "OPEN", message: { mediaId: id } } })) > 0;
+    if (!viewer || (viewer.id !== asset.uploaderId && !moderatorLooking && !(await mayViewMessagePhoto(viewer.id, id)))) return notFound();
   }
   const data = await getStorage().get(asset.storageKey);
   if (!data) return notFound();

@@ -13,6 +13,7 @@ import { FACTCHECK_JOB } from "@/lib/claims/changed";
 import { db } from "@/lib/db";
 import { enqueue } from "@/lib/jobs/queue";
 import { notify } from "@/lib/notifications";
+import { getStorage } from "@/lib/storage";
 
 export const REMOVAL_REASONS = ["ILLEGAL_CONTENT", "DOXXING", "CREDIBLE_THREAT", "SPAM"] as const;
 export type RemovalReason = (typeof REMOVAL_REASONS)[number];
@@ -30,6 +31,8 @@ const reason = z.string().trim().min(10, "Say what is wrong, in a sentence or tw
 const flagInput = z.union([
   z.object({ kind: z.literal("BREAKDOWN_WRONG"), factCheckId: z.string().min(1).max(64), reason }),
   z.object({ kind: z.enum(REMOVAL_REASONS), postId: z.string().min(1).max(64), reason }),
+  // (a private message, reported by someone in its conversation: only then can a moderator read it, and only it)
+  z.object({ kind: z.enum(REMOVAL_REASONS), messageId: z.string().min(1).max(64), reason }),
 ]);
 
 /** Flags one person may raise in a day. */
@@ -48,6 +51,14 @@ export async function raiseFlag(userId: string, raw: unknown): Promise<{ id: str
     const open = await db.flag.findFirst({ where: { raisedById: userId, factCheckId: input.factCheckId, status: "OPEN" }, select: { id: true } });
     if (open) throw new FlagError("You have already flagged this analysis. It is waiting to be looked at.");
     return db.flag.create({ data: { kind: input.kind, reason: input.reason, factCheckId: input.factCheckId, raisedById: userId }, select: { id: true } });
+  }
+  if ("messageId" in input) {
+    const message = await db.message.findUnique({ where: { id: input.messageId }, select: { senderId: true, removedAt: true, conversation: { select: { members: { select: { userId: true } } } } } });
+    if (!message || message.removedAt || !message.conversation.members.some((member) => member.userId === userId)) throw new FlagError("That message is no longer there.");
+    if (message.senderId === userId) throw new FlagError("That is your own message: you can delete it instead.");
+    const open = await db.flag.findFirst({ where: { raisedById: userId, messageId: input.messageId, status: "OPEN" }, select: { id: true } });
+    if (open) throw new FlagError("You have already reported this message. It is waiting to be looked at.");
+    return db.flag.create({ data: { kind: input.kind, reason: input.reason, messageId: input.messageId, raisedById: userId }, select: { id: true } });
   }
   const post = await db.post.findUnique({ where: { id: input.postId }, select: { removedAt: true } });
   if (!post || post.removedAt) throw new FlagError("That post is no longer there.");
@@ -71,7 +82,17 @@ export async function resolveFlag(moderator: { id: string; role: string }, raw: 
 
   const flag = await db.flag.findUnique({
     where: { id: flagId },
-    select: { status: true, kind: true, postId: true, factCheckId: true, raisedById: true, post: { select: { authorId: true } }, factCheck: { select: { claimId: true, supersededAt: true } } },
+    select: {
+      status: true,
+      kind: true,
+      postId: true,
+      factCheckId: true,
+      messageId: true,
+      raisedById: true,
+      post: { select: { authorId: true } },
+      message: { select: { media: { select: { id: true, storageKey: true } } } },
+      factCheck: { select: { claimId: true, supersededAt: true } },
+    },
   });
   if (!flag || flag.status !== "OPEN") throw new FlagError("That flag has already been resolved.");
 
@@ -81,12 +102,19 @@ export async function resolveFlag(moderator: { id: string; role: string }, raw: 
     if (!upheld) return;
     if (flag.kind === "BREAKDOWN_WRONG") {
       if (flag.factCheckId && flag.factCheck && !flag.factCheck.supersededAt) await tx.factCheck.update({ where: { id: flag.factCheckId }, data: { supersededAt: now } });
+    } else if (flag.messageId) {
+      // the message's content goes; its place in the conversation says a moderator removed it
+      await tx.message.update({ where: { id: flag.messageId }, data: { removedAt: now, body: "", sharedUrl: null, sharedTitle: null, sharedSource: null, sharedPostId: null, mediaId: null } });
     } else if (flag.postId) {
       // (the removal reason is the flag's kind: one of the four on /rules, by construction)
       await tx.post.update({ where: { id: flag.postId }, data: { removedAt: now, removalReason: flag.kind as RemovalReason, removalNote: resolution, removedById: moderator.id } });
     }
   });
 
+  if (upheld && flag.message?.media) {
+    await db.mediaAsset.delete({ where: { id: flag.message.media.id } }).catch(() => undefined);
+    await getStorage().delete(flag.message.media.storageKey).catch(() => undefined);
+  }
   await notify({ userId: flag.raisedById, kind: "FLAG_DECIDED", actorId: moderator.id, postId: flag.postId, claimId: flag.factCheck?.claimId, detail: `${upheld ? "Upheld" : "Not upheld"}: ${resolution}` });
   if (upheld && flag.post) await notify({ userId: flag.post.authorId, kind: "POST_REMOVED", actorId: moderator.id, postId: flag.postId, detail: resolution });
 

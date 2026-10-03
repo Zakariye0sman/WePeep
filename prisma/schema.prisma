@@ -697,6 +697,8 @@ model Message {
   sharedPostId   String?
   /// A photo sent with the message (uploaded, and stripped of its hidden details, like any other).
   mediaId        String?
+  /// Taken down by a moderator after someone in the conversation reported it: its content is gone, its place stays.
+  removedAt      DateTime?
   createdAt      DateTime @default(now())
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
