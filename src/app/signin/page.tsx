@@ -26,6 +26,10 @@ const ERRORS: Record<string, string> = {
   Verification: "That sign-in link has expired or was already used. Ask for a new one.",
   Configuration: "Sign-in is not set up correctly on this server. Please try again later.",
   send: "The sign-in email could not be sent. Please try again in a minute.",
+  AccessDenied: "Signing in with Google was cancelled. You can try again, or use your email instead.",
+  OAuthSignin: "Google could not be reached just now. Please try again, or use your email instead.",
+  OAuthCallbackError: "Signing in with Google did not work. Please try again, or use your email instead.",
+  OAuthAccountNotLinked: "That email address already has an account. Sign in with an email link instead.",
 };
 
 /** Where a sign-in lands: the page that asks a new person for a username (it passes straight on for everyone else). */

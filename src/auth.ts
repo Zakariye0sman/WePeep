@@ -54,7 +54,9 @@ const providers: Provider[] = [
     },
   }),
 ];
-if (googleIsConfigured) providers.push(Google);
+// Someone who joined with an email link and later chooses Google with the same address reaches the same account:
+// Google has checked that the address is theirs, just as the emailed link does.
+if (googleIsConfigured) providers.push(Google({ allowDangerousEmailAccountLinking: true }));
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   // (the generated client is this project's own; the adapter only needs the tables Auth.js defines)
