@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { claimChanged } from "@/lib/claims/changed";
 import { db } from "@/lib/db";
+import { notify } from "@/lib/notifications";
 import { PostError } from "@/lib/posts/create";
 import { evidenceInput, LIMITS } from "@/lib/posts/input";
 import { sourceForReporter, sourceForUrl } from "@/lib/sources";
@@ -58,5 +59,9 @@ export async function attachEvidence(userId: string, raw: unknown): Promise<{ po
 
   const changed = await claimChanged(claimId);
   if (!changed) throw new PostError("That claim is no longer there.", "claimId");
+  const claim = await db.claim.findUnique({ where: { id: claimId }, select: { text: true, postId: true, post: { select: { authorId: true } } } });
+  if (claim) {
+    await notify({ userId: claim.post.authorId, kind: side === "supporting" ? "EVIDENCE_FOR" : "EVIDENCE_AGAINST", actorId: userId, postId: claim.postId, claimId, detail: claim.text });
+  }
   return changed;
 }

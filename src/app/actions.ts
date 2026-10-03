@@ -13,6 +13,7 @@ import { db } from "@/lib/db";
 import { MessageError, deleteMessage, sendMessage, setBlocked, setMessagesFrom } from "@/lib/messages";
 import { FlagError, raiseFlag, resolveFlag } from "@/lib/moderation";
 import { createPost, PostError } from "@/lib/posts/create";
+import { deletePost, editPost } from "@/lib/posts/manage";
 import { getViewer, safeReturnPath, type Viewer } from "@/lib/session";
 import { ownPostId, slugify } from "@/lib/text";
 import { toggleFollow, toggleHelpful, toggleLike } from "@/lib/votes";
@@ -220,4 +221,35 @@ export async function messagesFromAction(_previous: ActionResult, form: FormData
   }
   refresh();
   return { ok: "Saved." };
+}
+
+// ---------------------------------------------------------------- an author's own post
+
+export async function editPostAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const postId = text(form, "postId");
+  const viewer = await viewerOrSignIn(`/post/${postId}/edit`);
+  let edited: { id: string; rootId: string };
+  try {
+    edited = await editPost(viewer.id, postId, { headline: form.has("headline") ? text(form, "headline") : undefined, body: text(form, "body") });
+  } catch (error) {
+    if (error instanceof PostError) return { error: error.message, field: error.field };
+    console.error("editing a post failed", error);
+    return { error: "That edit could not be saved. Please try again." };
+  }
+  redirect(edited.rootId === edited.id ? `/post/${edited.id}` : `/post/${edited.rootId}#post-${edited.id}`);
+}
+
+export async function deletePostAction(form: FormData): Promise<void> {
+  const postId = text(form, "postId");
+  const viewer = await viewerOrSignIn(`/post/${postId}`);
+  let rootId: string | null;
+  try {
+    ({ rootId } = await deletePost(viewer.id, postId));
+  } catch (error) {
+    if (error instanceof PostError) redirect(`/post/${postId}`);
+    throw error;
+  }
+  if (rootId) redirect(`/post/${rootId}`);
+  const left = await db.post.findUnique({ where: { id: postId }, select: { id: true } });
+  redirect(left ? `/post/${postId}` : `/u/${viewer.username}?deleted=1`);
 }

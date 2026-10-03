@@ -6,6 +6,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { claimChanged } from "@/lib/claims/changed";
 import { refreshPostScore } from "@/lib/claims/refresh";
 import { db } from "@/lib/db";
+import { notify } from "@/lib/notifications";
 import { postInput, type EvidenceInput } from "@/lib/posts/input";
 import { sourceForReporter, sourceForUrl } from "@/lib/sources";
 import { slugify } from "@/lib/text";
@@ -68,15 +69,19 @@ export async function createPost(authorId: string, raw: unknown): Promise<{ id: 
   const created = await db.$transaction(async (tx) => {
     let rootId: string | null = null;
     let challengedClaimId: string | null = null;
+    let parentAuthorId: string | null = null;
+    let challenged: { authorId: string; text: string } | null = null;
     if (input.parentId) {
-      const parent = await tx.post.findUnique({ where: { id: input.parentId }, select: { id: true, rootId: true, removedAt: true } });
+      const parent = await tx.post.findUnique({ where: { id: input.parentId }, select: { id: true, rootId: true, removedAt: true, authorId: true } });
       if (!parent || parent.removedAt) throw new PostError("The post you are replying to is no longer there.", "parentId");
       rootId = parent.rootId ?? parent.id;
+      parentAuthorId = parent.authorId;
       if (input.challenge) {
         // a claim of the post being answered, or of the post that started the thread
-        const claim = await tx.claim.findUnique({ where: { id: input.challenge.claimId }, select: { id: true, postId: true } });
+        const claim = await tx.claim.findUnique({ where: { id: input.challenge.claimId }, select: { id: true, postId: true, text: true, post: { select: { authorId: true } } } });
         if (!claim || (claim.postId !== parent.id && claim.postId !== rootId)) throw new PostError("That claim is not part of this discussion.", "challenge");
         challengedClaimId = claim.id;
+        challenged = { authorId: claim.post.authorId, text: claim.text };
       }
     }
 
@@ -132,8 +137,16 @@ export async function createPost(authorId: string, raw: unknown): Promise<{ id: 
         });
       }
     }
-    return { id: post.id, rootId: rootId ?? post.id, claimIds, challengedClaimId };
+    return { id: post.id, rootId: rootId ?? post.id, claimIds, challengedClaimId, parentAuthorId, challenged };
   });
+
+  // The person whose claim is challenged is told so; the person replied to is told of the reply (once, not twice).
+  if (created.challenged && created.challengedClaimId) {
+    await notify({ userId: created.challenged.authorId, kind: "CHALLENGE", actorId: authorId, postId: created.id, claimId: created.challengedClaimId, detail: created.challenged.text });
+  }
+  if (created.parentAuthorId && created.parentAuthorId !== created.challenged?.authorId) {
+    await notify({ userId: created.parentAuthorId, kind: "REPLY", actorId: authorId, postId: created.id, detail: input.body });
+  }
 
   // Badges and visibility, then the analysis in the background.
   for (const claimId of [...created.claimIds, ...(created.challengedClaimId ? [created.challengedClaimId] : [])]) await claimChanged(claimId);

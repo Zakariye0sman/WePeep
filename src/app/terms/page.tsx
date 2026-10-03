@@ -52,6 +52,7 @@ const sections: PolicySection[] = [
           What you post stays yours. So that Prosophic can work, you give us permission to store it, to show it publicly, and to process it to provide the service. That includes sending the text of your claims, your post and the evidence attached to it to our AI provider so that the fact-check can be written. This permission ends when you delete the content or your account, except for records we keep as the <Link href="/privacy" className="link">Privacy Policy</Link> describes.
         </p>
         <p><strong>Everything you post is public.</strong> Anyone can read it without an account, and another member can cite your post as evidence for a claim of their own. Private messages are the exception: only you and the person you write to can read them.</p>
+        <p>You can edit or delete what you post. An edit is marked, and the earlier wording stays readable. A claim other people have attached evidence to or challenged cannot be edited away, though you can delete the whole post.</p>
         <p>You are responsible for what you post. Only post things you have the right to share, including the photos, video and documents you upload. Think about the safety of the people in your footage as well as your own: you can blur faces in a photo before it is uploaded.</p>
       </>
     ),

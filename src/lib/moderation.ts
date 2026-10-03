@@ -12,6 +12,7 @@ import { refreshClaimAndPost } from "@/lib/claims/refresh";
 import { FACTCHECK_JOB } from "@/lib/claims/changed";
 import { db } from "@/lib/db";
 import { enqueue } from "@/lib/jobs/queue";
+import { notify } from "@/lib/notifications";
 
 export const REMOVAL_REASONS = ["ILLEGAL_CONTENT", "DOXXING", "CREDIBLE_THREAT", "SPAM"] as const;
 export type RemovalReason = (typeof REMOVAL_REASONS)[number];
@@ -68,7 +69,10 @@ export async function resolveFlag(moderator: { id: string; role: string }, raw: 
   if (!parsed.success) throw new FlagError(parsed.error.issues[0]?.message ?? "That decision could not be saved.");
   const { flagId, upheld, resolution } = parsed.data;
 
-  const flag = await db.flag.findUnique({ where: { id: flagId }, select: { status: true, kind: true, postId: true, factCheckId: true, factCheck: { select: { claimId: true, supersededAt: true } } } });
+  const flag = await db.flag.findUnique({
+    where: { id: flagId },
+    select: { status: true, kind: true, postId: true, factCheckId: true, raisedById: true, post: { select: { authorId: true } }, factCheck: { select: { claimId: true, supersededAt: true } } },
+  });
   if (!flag || flag.status !== "OPEN") throw new FlagError("That flag has already been resolved.");
 
   const now = new Date();
@@ -82,6 +86,9 @@ export async function resolveFlag(moderator: { id: string; role: string }, raw: 
       await tx.post.update({ where: { id: flag.postId }, data: { removedAt: now, removalReason: flag.kind as RemovalReason, removalNote: resolution, removedById: moderator.id } });
     }
   });
+
+  await notify({ userId: flag.raisedById, kind: "FLAG_DECIDED", actorId: moderator.id, postId: flag.postId, claimId: flag.factCheck?.claimId, detail: `${upheld ? "Upheld" : "Not upheld"}: ${resolution}` });
+  if (upheld && flag.post) await notify({ userId: flag.post.authorId, kind: "POST_REMOVED", actorId: moderator.id, postId: flag.postId, detail: resolution });
 
   if (upheld && flag.kind === "BREAKDOWN_WRONG" && flag.factCheck && !flag.factCheck.supersededAt) {
     // the badge goes back to the evidence's own, and the claim is analysed afresh

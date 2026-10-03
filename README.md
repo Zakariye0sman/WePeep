@@ -142,6 +142,13 @@ A news report's score and a claim's badge are different things on purpose. A fre
 - **Location is a place name by default.** An exact position is stored only when the reporter chooses to share it for that post.
 - **Pseudonyms are allowed.** The email address signs a person in and is never shown.
 
+## Editing, deleting, notifications and search
+
+- **Editing** (`src/lib/posts/manage.ts`, `/post/[id]/edit`): an author can change a post's headline and text at any time. The post says it was edited, and every earlier wording is kept (`PostRevision`) and readable on the post. A claim stays marked while its sentence is still there word for word; a claim other people have attached evidence to or challenged cannot be edited away.
+- **Deleting**: a post without replies is removed; a post with replies leaves an empty place ("Deleted by its author") so the thread still makes sense. Its claims, files and links go, and evidence elsewhere that cited it is removed and those claims are re-rated. Author deletions are not listed as moderators' decisions.
+- **Notifications** (`src/lib/notifications.ts`, `/notifications`, the bell in the bar): a reply to your post, a challenge to your claim, evidence for or against it, a first or changed analysis of it, a new follower, a post of yours taken down, a decision on a flag you raised. Nobody is told about what they did themselves. Seen notifications are deleted after 90 days.
+- **Search** (`src/lib/search.ts`, `/search`): people (by username or display name, never email), live posts, places and topics.
+
 ## Private messages
 
 Code in `src/lib/messages.ts`; pages under `/messages`.

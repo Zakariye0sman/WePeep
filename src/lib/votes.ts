@@ -5,6 +5,7 @@
 // the only vote that reaches a post's visibility.
 import { refreshPostScore } from "@/lib/claims/refresh";
 import { db } from "@/lib/db";
+import { notify } from "@/lib/notifications";
 
 /** Likes or unlikes a post. Returns whether it is now liked. No score is touched. */
 export async function toggleLike(userId: string, postId: string): Promise<boolean> {
@@ -50,5 +51,6 @@ export async function toggleFollow(followerId: string, target: FollowTarget): Pr
     : await db.topic.count({ where: { id: target.topicId } });
   if (!exists) return false;
   await db.follow.create({ data: { followerId, ...target } });
+  if ("userId" in target) await notify({ userId: target.userId, kind: "FOLLOW", actorId: followerId });
   return true;
 }

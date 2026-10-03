@@ -10,6 +10,8 @@ import { getStorage } from "@/lib/storage";
 /** A file uploaded but not posted, or cited as evidence, within this long is deleted. */
 export const UNPOSTED_UPLOAD_HOURS = 24;
 const FINISHED_JOBS_KEPT_DAYS = 7;
+/** A notification that has been seen is deleted after this long. */
+export const READ_NOTIFICATIONS_KEPT_DAYS = 90;
 
 export async function housekeeping(now = new Date()): Promise<{ sessions: number; links: number; uploads: number; jobs: number }> {
   const sessions = await db.session.deleteMany({ where: { expires: { lt: now } } });
@@ -25,6 +27,7 @@ export async function housekeeping(now = new Date()): Promise<{ sessions: number
     await db.mediaAsset.delete({ where: { id: file.id } });
   }
 
+  await db.notification.deleteMany({ where: { readAt: { lt: new Date(now.getTime() - READ_NOTIFICATIONS_KEPT_DAYS * 86_400_000) } } });
   const jobs = await db.job.deleteMany({ where: { status: { in: ["DONE", "FAILED"] }, finishedAt: { lt: new Date(now.getTime() - FINISHED_JOBS_KEPT_DAYS * 86_400_000) } } });
   return { sessions: sessions.count, links: links.count, uploads: stale.length, jobs: jobs.count };
 }

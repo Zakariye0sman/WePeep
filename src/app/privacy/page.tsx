@@ -50,6 +50,11 @@ const sections: PolicySection[] = [
           <li>The place a post is tagged to, the time you posted it, and the time you say it happened.</li>
           <li>An exact position, <strong>only</strong> if you choose to share one for that post. By default a post carries the name of a town or neighbourhood and nothing more precise.</li>
           <li>Your likes, the evidence you marked as helpful, who and what you follow, and the flags you raise.</li>
+          <li>If you edit a post, its earlier wording is kept and stays public beside it, so that an edit never quietly changes what people answered.</li>
+        </Points>
+        <h3 className="pt-2 font-semibold">Notifications</h3>
+        <Points>
+          <li>What you are told about (a reply, a challenge, evidence on your claim, a new analysis, a new follower, a moderator&apos;s decision), who it was from, and whether you have seen it. Only you can see your notifications.</li>
         </Points>
         <h3 className="pt-2 font-semibold">Private messages</h3>
         <Points>
@@ -142,6 +147,8 @@ const sections: PolicySection[] = [
         <li>A sign-in session: {SESSION_DAYS} days, or until you sign out. Expired sessions are deleted automatically.</li>
         <li>A sign-in link: it works once, for {SIGNIN_LINK_MINUTES} minutes, and is stored only as a one-way fingerprint. Used and expired links are deleted automatically.</li>
         <li>A file you uploaded but did not post: {UNPOSTED_UPLOAD_HOURS} hours.</li>
+        <li>A notification you have seen: 90 days.</li>
+        <li>A post you delete: its words, claims, files and links go at once. If others replied to it, an empty place saying you deleted it stays, so their replies still make sense.</li>
         <li>Analyses of a claim, including earlier versions: kept with the claim, and deleted with it.</li>
         <li>A post removed by a moderator is no longer shown, but its text is kept with the record of the decision until its author&apos;s account is deleted.</li>
         <li>A private message: until you delete it, or delete your account, which deletes every message you sent. The other person&apos;s messages are theirs and stay until they delete them.</li>

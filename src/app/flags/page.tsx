@@ -30,7 +30,7 @@ export default async function FlagsPage() {
       },
     }),
     db.post.findMany({
-      where: { removedAt: { not: null } },
+      where: { removedAt: { not: null }, removalReason: { not: null } },   // (a post its author deleted is not a moderator's decision)
       orderBy: { removedAt: "desc" },
       take: 100,
       select: { id: true, rootId: true, removedAt: true, removalReason: true, removalNote: true },

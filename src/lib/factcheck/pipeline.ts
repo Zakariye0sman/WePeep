@@ -19,6 +19,7 @@ import { retryPrompt, SYSTEM_PROMPT, userPrompt, type Material, type MaterialIte
 import { providerFromEnvironment, type Provider } from "@/lib/factcheck/providers";
 import { fetchPageText, NotFetchable } from "@/lib/factcheck/retrieve";
 import { breakdown as breakdownSchema, LOADEDNESS_LABEL, modelAnswer, type Breakdown, type ModelAnswer } from "@/lib/factcheck/schema";
+import { notify } from "@/lib/notifications";
 import { hostOf } from "@/lib/text";
 
 export type PageReader = (url: string) => Promise<{ title: string | null; text: string }>;
@@ -286,5 +287,8 @@ export async function factCheckClaim(claimId: string, options: FactCheckOptions 
   });
   if (!stored) return { outcome: "changed" };
   await refreshClaimAndPost(claimId);
+  if (!current || current.rating !== result.rating) {
+    await notify({ userId: claim.post.authorId, kind: "ANALYSIS", postId: claim.post.id, claimId, detail: claim.text });
+  }
   return { outcome: "stored", factCheckId: stored.id, version: stored.version, rating: result.rating };
 }

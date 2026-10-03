@@ -62,7 +62,10 @@ model User {
   /// This person as a source of evidence (their own footage, a document they uploaded).
   reporterSource  Source?
   conversations   ConversationMember[]
+  conversationsStarted Conversation[] @relation("ConversationStarter")
   messagesSent    Message[]
+  notifications   Notification[]    @relation("NotificationFor")
+  notificationsCaused Notification[] @relation("NotificationBy")
   blocking        Block[]           @relation("Blocker")
   blockedBy       Block[]           @relation("Blocked")
 }
@@ -130,6 +133,8 @@ model Location {
   country   String?
   latitude  Float?
   longitude Float?
+  /// When the place's name was last looked up on the map (with no coordinates found, it is not looked up again soon).
+  geocodedAt DateTime?
   parentId  String?
   createdAt DateTime @default(now())
 
@@ -203,10 +208,14 @@ model Post {
   rankingVersion  Int       @default(1)
   rankedAt        DateTime?
 
+  /// Taken down by a moderator (with one of the four reasons), or deleted by its author (no reason; removedById is the
+  /// author). Either way it is no longer shown, and the place it held in its thread says why.
   removedAt     DateTime?
   removalReason RemovalReason?
   removalNote   String?
   removedById   String?
+  /// The last time its author changed its words. Every earlier wording is kept in PostRevision and can be read.
+  editedAt      DateTime?
 
   author          User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
   location        Location? @relation(fields: [locationId], references: [id])
@@ -224,6 +233,8 @@ model Post {
   votes              Vote[]
   flags              Flag[]
   sharedInMessages   Message[]
+  revisions          PostRevision[]
+  notifications      Notification[]
   citedAsEvidence    Evidence[]        @relation("EvidencePost")
   citedAsCounterEvid CounterEvidence[] @relation("CounterEvidencePost")
 
@@ -291,6 +302,7 @@ model MediaAsset {
   post            Post?             @relation(fields: [postId], references: [id], onDelete: Cascade)
   evidence        Evidence[]
   counterEvidence CounterEvidence[]
+  messages        Message[]
 
   @@index([postId])
   @@index([sha256])
@@ -508,6 +520,7 @@ model Flag {
   reason       String
   factCheckId  String?
   postId       String?
+  messageId    String?
   raisedById   String
   resolvedById String?
   resolution   String?
@@ -516,12 +529,14 @@ model Flag {
 
   factCheck  FactCheck? @relation(fields: [factCheckId], references: [id], onDelete: Cascade)
   post       Post?      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  message    Message?   @relation(fields: [messageId], references: [id], onDelete: Cascade)
   raisedBy   User       @relation("FlagRaisedBy", fields: [raisedById], references: [id], onDelete: Cascade)
   resolvedBy User?      @relation("FlagResolvedBy", fields: [resolvedById], references: [id])
 
   @@index([status, createdAt])
   @@index([factCheckId])
   @@index([postId])
+  @@index([messageId])
 }
 
 // ============================================================ following and votes
@@ -637,16 +652,21 @@ model NewsState {
 
 // ============================================================ private messages
 
-/// A private conversation between two people. `pairKey` is their two ids in a fixed order, so a pair has one
-/// conversation however it was started. Only its two members can read it.
+/// A private conversation. Between two people, `pairKey` is their two ids in a fixed order, so a pair has one
+/// conversation however it was started. A group (up to twenty people) has no pair key, may have a name, and records who
+/// started it. Only its members can read it.
 model Conversation {
   id            String   @id @default(cuid())
-  pairKey       String   @unique
+  pairKey       String?  @unique
+  isGroup       Boolean  @default(false)
+  title         String?
+  startedById   String?
   createdAt     DateTime @default(now())
   lastMessageAt DateTime @default(now())
 
-  members  ConversationMember[]
-  messages Message[]
+  startedBy User?                @relation("ConversationStarter", fields: [startedById], references: [id], onDelete: SetNull)
+  members   ConversationMember[]
+  messages  Message[]
 
   @@index([lastMessageAt])
 }
@@ -675,11 +695,15 @@ model Message {
   sharedTitle    String?
   sharedSource   String?
   sharedPostId   String?
+  /// A photo sent with the message (uploaded, and stripped of its hidden details, like any other).
+  mediaId        String?
   createdAt      DateTime @default(now())
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
   sharedPost   Post?        @relation(fields: [sharedPostId], references: [id], onDelete: SetNull)
+  media        MediaAsset?  @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+  flags        Flag[]
 
   @@index([conversationId, createdAt])
   @@index([senderId, createdAt])
@@ -696,4 +720,60 @@ model Block {
 
   @@id([blockerId, blockedId])
   @@index([blockedId])
+}
+
+// ============================================================ edits, and what people are told about
+
+/// An earlier wording of a post, kept when its author edits it, so that anyone can see what it said before.
+model PostRevision {
+  id        String   @id @default(cuid())
+  postId    String
+  headline  String?
+  body      String
+  /// When this wording was replaced.
+  replacedAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId, replacedAt])
+}
+
+enum NotificationKind {
+  /// Someone replied to your post.
+  REPLY
+  /// Someone challenged one of your claims, with counter-evidence.
+  CHALLENGE
+  /// Someone attached evidence for one of your claims.
+  EVIDENCE_FOR
+  /// Someone attached evidence against one of your claims.
+  EVIDENCE_AGAINST
+  /// The analysis of one of your claims is ready (or has changed).
+  ANALYSIS
+  /// Someone followed you.
+  FOLLOW
+  /// A moderator took down one of your posts.
+  POST_REMOVED
+  /// A moderator decided on a flag you raised.
+  FLAG_DECIDED
+}
+
+/// Something a person is told about. Private to them.
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  kind      NotificationKind
+  actorId   String?
+  postId    String?
+  claimId   String?
+  /// A short line of extra context (the claim's words, a moderator's reason).
+  detail    String?
+  createdAt DateTime         @default(now())
+  readAt    DateTime?
+
+  user  User  @relation("NotificationFor", fields: [userId], references: [id], onDelete: Cascade)
+  actor User? @relation("NotificationBy", fields: [actorId], references: [id], onDelete: SetNull)
+  post  Post? @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
 }

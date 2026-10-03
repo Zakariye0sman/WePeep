@@ -4,13 +4,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { flagAction, likeAction } from "@/app/actions";
+import { deletePostAction, flagAction, likeAction } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { BreakdownOpener } from "@/components/breakdown-opener";
 import { ClaimPanel } from "@/components/claim-panel";
 import { ClaimText } from "@/components/claim-text";
 import { Byline, Times } from "@/components/post-card";
-import { dayOnly, excerpt, plural, POST_TYPE_LABEL } from "@/lib/format";
+import { db } from "@/lib/db";
+import { dayOnly, excerpt, fullDate, plural, POST_TYPE_LABEL, timeAgo } from "@/lib/format";
 import { REMOVAL_LABEL, REMOVAL_REASONS, type RemovalReason } from "@/lib/moderation";
 import { getPost, viewerMarks, type FullPost } from "@/lib/posts/queries";
 import { getViewer } from "@/lib/session";
@@ -25,7 +26,59 @@ export async function generateMetadata({ params }: PageProps<"/post/[id]">): Pro
   return { title: found.post.headline || excerpt(found.post.body, 70), description: excerpt(found.post.body, 160) };
 }
 
+type Revision = { id: string; headline: string | null; body: string; replacedAt: Date };
+
+/** "Edited" and, for anyone who wants to see, every earlier wording. */
+function Edited({ post, revisions, now }: { post: FullPost; revisions: Revision[]; now: Date }) {
+  if (!post.editedAt) return null;
+  return (
+    <details className="mt-1 text-sm text-ink-soft">
+      <summary className="cursor-pointer">
+        Edited <time dateTime={post.editedAt.toISOString()} title={fullDate(post.editedAt)}>{timeAgo(post.editedAt, now)}</time> · see what it said before
+      </summary>
+      <ol className="mt-2 space-y-3">
+        {revisions.map((revision) => (
+          <li key={revision.id} className="rounded-lg border border-rule p-3 text-ink">
+            <p className="text-xs text-ink-soft">Until {fullDate(revision.replacedAt)}</p>
+            {revision.headline ? <p className="headline mt-1">{revision.headline}</p> : null}
+            <p className="mt-1 whitespace-pre-wrap">{revision.body}</p>
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
+/** For the person who wrote it: change it, or delete it. */
+function OwnerTools({ post }: { post: FullPost }) {
+  return (
+    <>
+      <Link href={`/post/${post.id}/edit`} className="button button-small">Edit</Link>
+      <details className="relative">
+        <summary className="button button-small button-quiet list-none">Delete</summary>
+        <div className="mt-2 w-full max-w-sm rounded-lg border border-rule bg-raised p-3 text-sm sm:absolute sm:left-0 sm:z-10 sm:w-80 sm:shadow-lg">
+          <p>
+            Delete this {post.parentId ? "reply" : "post"} for good? Its words, claims, files and links go. If people have replied, their replies stay, under a note that you deleted it.
+          </p>
+          <form action={deletePostAction} className="mt-2">
+            <input type="hidden" name="postId" value={post.id} />
+            <button type="submit" className="button button-small">Delete it</button>
+          </form>
+        </div>
+      </details>
+    </>
+  );
+}
+
 function Removed({ post }: { post: FullPost }) {
+  if (!post.removalReason && post.removedById === post.authorId) {
+    return (
+      <div className="card p-4">
+        <p className="font-semibold">Deleted by its author.</p>
+        <p className="mt-1 text-sm text-ink-soft">The replies below were written in answer to it.</p>
+      </div>
+    );
+  }
   return (
     <div className="card p-4">
       <p className="font-semibold">This post was removed.</p>
@@ -75,7 +128,7 @@ function Claims({ post, viewer, helped, returnTo }: { post: FullPost; viewer: { 
   );
 }
 
-function Reply({ post, children, now, viewer, helped, returnTo }: { post: FullPost; children: React.ReactNode; now: Date; viewer: { id: string } | null; helped: ReadonlySet<string>; returnTo: string }) {
+function Reply({ post, children, now, viewer, helped, returnTo, revisions }: { post: FullPost; children: React.ReactNode; now: Date; viewer: { id: string } | null; helped: ReadonlySet<string>; returnTo: string; revisions: Revision[] }) {
   return (
     <li id={`post-${post.id}`} className="scroll-mt-20">
       <article className="rounded-lg border border-rule bg-surface p-4">
@@ -92,15 +145,17 @@ function Reply({ post, children, now, viewer, helped, returnTo }: { post: FullPo
               </p>
             ) : null}
             <div className="mt-2"><ClaimText body={post.body} claims={post.claims} /></div>
+            <Edited post={post} revisions={revisions} now={now} />
             {post.claims.length ? (
               <details className="mt-3">
                 <summary className="cursor-pointer text-sm font-semibold">{plural(post.claims.length, "claim")} in this reply, with evidence</summary>
                 <div className="mt-2"><Claims post={post} viewer={viewer} helped={helped} returnTo={returnTo} /></div>
               </details>
             ) : null}
-            <p className="mt-3">
+            <div className="mt-3 flex flex-wrap gap-2">
               <Link href={`/new?replyTo=${post.id}`} className="button button-small">Reply</Link>
-            </p>
+              {viewer?.id === post.authorId ? <OwnerTools post={post} /> : null}
+            </div>
           </>
         )}
       </article>
@@ -118,6 +173,10 @@ export default async function PostPage({ params }: PageProps<"/post/[id]">) {
   const now = new Date();
   const returnTo = `/post/${post.id}`;
   const marks = await viewerMarks(viewer?.id ?? null, [post, ...replies]);
+  // every earlier wording of anything in the thread that was edited
+  const edited = [post, ...replies].filter((item) => item.editedAt).map((item) => item.id);
+  const revisionRows = edited.length ? await db.postRevision.findMany({ where: { postId: { in: edited } }, orderBy: { replacedAt: "desc" }, select: { id: true, postId: true, headline: true, body: true, replacedAt: true } }) : [];
+  const revisionsOf = (id: string) => revisionRows.filter((row) => row.postId === id);
 
   // the thread as a tree: each reply under the post it answers
   const childrenOf = new Map<string, FullPost[]>();
@@ -132,7 +191,7 @@ export default async function PostPage({ params }: PageProps<"/post/[id]">) {
     return (
       <ol className={`mt-3 space-y-3 ${depth > 0 && depth < 4 ? "border-l-2 border-rule pl-3 sm:pl-5" : ""}`}>
         {children.map((reply) => (
-          <Reply key={reply.id} post={reply} now={now} viewer={viewer} helped={marks.helpful} returnTo={returnTo}>
+          <Reply key={reply.id} post={reply} now={now} viewer={viewer} helped={marks.helpful} returnTo={returnTo} revisions={revisionsOf(reply.id)}>
             {thread(reply.id, depth + 1)}
           </Reply>
         ))}
@@ -163,6 +222,7 @@ export default async function PostPage({ params }: PageProps<"/post/[id]">) {
             <p className="mt-3 text-sm text-ink-soft">
               <Byline author={post.author} /> · <Times createdAt={post.createdAt} eventAt={post.eventAt} now={now} />
             </p>
+            <Edited post={post} revisions={revisionsOf(post.id)} now={now} />
             {post.preciseLocationOptIn && post.preciseLatitude !== null && post.preciseLongitude !== null ? (
               <p className="mt-1 text-sm text-ink-soft">
                 The reporter chose to share where this was: {post.preciseLatitude.toFixed(4)}, {post.preciseLongitude.toFixed(4)}.
@@ -200,6 +260,7 @@ export default async function PostPage({ params }: PageProps<"/post/[id]">) {
               </form>
               <Link href={`/new?replyTo=${post.id}`} className="button button-small">Reply</Link>
               <Link href={`/messages/new?post=${post.id}`} className="button button-small">Send to someone</Link>
+              {viewer?.id === post.authorId ? <OwnerTools post={post} /> : null}
               <details className="relative">
                 <summary className="button button-small button-quiet list-none">Report this post</summary>
                 <div className="mt-2 w-full max-w-md rounded-lg border border-rule bg-raised p-3 sm:absolute sm:left-0 sm:z-10 sm:w-96 sm:shadow-lg">

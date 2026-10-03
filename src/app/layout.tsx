@@ -6,6 +6,7 @@ import { ExceptOn } from "@/components/except-on";
 import { SiteHeader } from "@/components/site-header";
 import { THEME_BOOT } from "@/components/theme-toggle";
 import { unreadCount } from "@/lib/messages";
+import { unreadNotificationCount } from "@/lib/notifications";
 import { getViewer } from "@/lib/session";
 import { CONTACT_EMAIL } from "@/lib/site";
 
@@ -25,7 +26,7 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const viewer = await getViewer();
-  const unread = viewer ? await unreadCount(viewer.id) : 0;
+  const [unread, notices] = viewer ? await Promise.all([unreadCount(viewer.id), unreadNotificationCount(viewer.id)]) : [0, 0];
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -34,7 +35,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="bg-paper text-ink antialiased">
         {/* (the sign-in pages have the logo and the form, and no bar above them) */}
         <ExceptOn prefixes={["/signin", "/welcome"]}>
-          <SiteHeader viewer={viewer} unread={unread} />
+          <SiteHeader viewer={viewer} unread={unread} notices={notices} />
         </ExceptOn>
         <main id="main" className="mx-auto max-w-6xl px-4 pb-24 pt-5">
           {children}

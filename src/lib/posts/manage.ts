@@ -1,0 +1,150 @@
+// An author changing or deleting their own post.
+//
+// Editing: the headline and the text can be changed at any time, and every earlier wording is kept and can be read by
+// anyone (PostRevision), so an edit never quietly rewrites what people answered. A marked claim stays marked if its
+// sentence is still in the text, word for word. A claim that other people have attached evidence to, or challenged,
+// must stay: its sentence cannot be edited away. A claim only the author has backed can be dropped by editing it out.
+//
+// Deleting: a post with replies leaves its place in the thread ("deleted by its author"), so the discussion under it
+// still makes sense; its words, claims, files and links are removed. A post without replies is removed entirely. Either
+// way, evidence elsewhere that cited it is removed too, and the claims it supported are rated again.
+import { z } from "zod";
+
+import { claimChanged } from "@/lib/claims/changed";
+import { refreshPostScore } from "@/lib/claims/refresh";
+import { db } from "@/lib/db";
+import { PostError } from "@/lib/posts/create";
+import { LIMITS } from "@/lib/posts/input";
+import { getStorage } from "@/lib/storage";
+
+const editInput = z.object({
+  headline: z.string().trim().max(LIMITS.headline).optional().transform((value) => value || null),
+  body: z.string().trim().min(1, "Write something first.").max(LIMITS.body),
+});
+
+/** Where `text` sits in `body`: the occurrence nearest to where it used to be, or -1. */
+function relocate(body: string, text: string, near: number): number {
+  let best = -1;
+  for (let at = body.indexOf(text); at >= 0; at = body.indexOf(text, at + 1)) {
+    if (best < 0 || Math.abs(at - near) < Math.abs(best - near)) best = at;
+  }
+  return best;
+}
+
+export async function editPost(userId: string, postId: string, raw: unknown): Promise<{ id: string; rootId: string; droppedClaims: number }> {
+  const parsed = editInput.safeParse(raw);
+  if (!parsed.success) throw new PostError(parsed.error.issues[0]?.message ?? "That edit could not be saved.", String(parsed.error.issues[0]?.path[0] ?? ""));
+  const { headline, body } = parsed.data;
+
+  const post = await db.post.findUnique({
+    where: { id: postId },
+    select: {
+      id: true,
+      type: true,
+      authorId: true,
+      parentId: true,
+      rootId: true,
+      headline: true,
+      body: true,
+      removedAt: true,
+      claims: {
+        orderBy: { position: "asc" },
+        select: {
+          id: true,
+          text: true,
+          startOffset: true,
+          endOffset: true,
+          _count: { select: { challenges: true } },
+          evidence: { select: { submittedById: true } },
+          counterEvidence: { select: { submittedById: true } },
+        },
+      },
+    },
+  });
+  if (!post || post.removedAt) throw new PostError("That post is no longer there.");
+  if (post.authorId !== userId) throw new PostError("Only the person who wrote a post can edit it.");
+  if (!post.parentId && (post.type === "REPORT" || post.type === "LOCAL_ISSUE") && !headline) throw new PostError("Give it a headline.", "headline");
+  if (headline === post.headline && body === post.body) return { id: post.id, rootId: post.rootId ?? post.id, droppedClaims: 0 };
+
+  // where each claim's sentence now sits; which claims go
+  const kept: { id: string; start: number; end: number }[] = [];
+  const dropped: string[] = [];
+  for (const claim of post.claims) {
+    const at = relocate(body, claim.text, claim.startOffset);
+    if (at >= 0) {
+      kept.push({ id: claim.id, start: at, end: at + claim.text.length });
+      continue;
+    }
+    const othersInvolved = claim._count.challenges > 0 || [...claim.evidence, ...claim.counterEvidence].some((item) => item.submittedById !== userId);
+    if (othersInvolved) {
+      throw new PostError(`This sentence has evidence or a challenge from other people, so it has to stay exactly as it is: “${claim.text}”. You can change the text around it.`, "body");
+    }
+    dropped.push(claim.id);
+  }
+  kept.sort((a, b) => a.start - b.start);
+  for (let index = 1; index < kept.length; index += 1) {
+    if (kept[index].start < kept[index - 1].end) throw new PostError("Two of your claims would overlap in the new text. Keep each marked sentence separate.", "body");
+  }
+
+  await db.$transaction(async (tx) => {
+    await tx.postRevision.create({ data: { postId, headline: post.headline, body: post.body } });
+    if (dropped.length) await tx.claim.deleteMany({ where: { id: { in: dropped } } });
+    // (positions are moved out of the way first: each claim's position is unique within its post)
+    for (const [index, claim] of kept.entries()) await tx.claim.update({ where: { id: claim.id }, data: { position: 10_000 + index } });
+    for (const [index, claim] of kept.entries()) await tx.claim.update({ where: { id: claim.id }, data: { position: index, startOffset: claim.start, endOffset: claim.end } });
+    await tx.post.update({ where: { id: postId }, data: { headline, body, editedAt: new Date() } });
+  });
+  await refreshPostScore(postId);
+  return { id: post.id, rootId: post.rootId ?? post.id, droppedClaims: dropped.length };
+}
+
+/** Takes out evidence that cited a post that is no longer there, and rates the claims it was attached to again. */
+async function removeEvidenceCiting(postId: string): Promise<void> {
+  const [supporting, countering] = await Promise.all([
+    db.evidence.findMany({ where: { linkedPostId: postId }, select: { id: true, claimId: true } }),
+    db.counterEvidence.findMany({ where: { linkedPostId: postId }, select: { id: true, claimId: true } }),
+  ]);
+  if (supporting.length) await db.evidence.deleteMany({ where: { id: { in: supporting.map((row) => row.id) } } });
+  if (countering.length) await db.counterEvidence.deleteMany({ where: { id: { in: countering.map((row) => row.id) } } });
+  for (const claimId of new Set([...supporting, ...countering].map((row) => row.claimId))) await claimChanged(claimId);
+}
+
+export async function deletePost(userId: string, postId: string): Promise<{ rootId: string | null }> {
+  const post = await db.post.findUnique({
+    where: { id: postId },
+    select: { id: true, authorId: true, rootId: true, removedAt: true, _count: { select: { replies: true } }, media: { select: { storageKey: true } } },
+  });
+  if (!post || post.removedAt) throw new PostError("That post is no longer there.");
+  if (post.authorId !== userId) throw new PostError("Only the person who wrote a post can delete it.");
+
+  await removeEvidenceCiting(postId);
+  if (post._count.replies > 0) {
+    // its place in the thread stays, empty, so the replies under it still make sense
+    await db.$transaction([
+      db.claim.deleteMany({ where: { postId } }),
+      db.mediaAsset.deleteMany({ where: { postId } }),
+      db.postLink.deleteMany({ where: { postId } }),
+      db.postRevision.deleteMany({ where: { postId } }),
+      db.notification.deleteMany({ where: { postId } }),
+      db.post.update({
+        where: { id: postId },
+        data: { headline: null, body: "", removedAt: new Date(), removedById: userId, removalReason: null, removalNote: null, challengesClaimId: null, preciseLatitude: null, preciseLongitude: null, preciseLocationOptIn: false },
+      }),
+    ]);
+  } else {
+    await db.post.delete({ where: { id: postId } });
+  }
+  for (const file of post.media) {
+    try {
+      await getStorage().delete(file.storageKey);
+    } catch (error) {
+      console.error("a deleted post's file could not be removed from storage", file.storageKey, error);
+    }
+  }
+  return { rootId: post.rootId };
+}
+
+/** The earlier wordings of a post, the most recent first. */
+export async function revisionsOf(postId: string) {
+  return db.postRevision.findMany({ where: { postId }, orderBy: { replacedAt: "desc" }, select: { id: true, headline: true, body: true, replacedAt: true } });
+}

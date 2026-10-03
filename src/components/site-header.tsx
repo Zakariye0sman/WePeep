@@ -27,7 +27,11 @@ const PLACES = [
   { href: "/how-it-works", label: "How it works" },
 ];
 
-export function SiteHeader({ viewer, unread = 0 }: { viewer: Viewer | null; unread?: number }) {
+function Count({ n }: { n: number }) {
+  return n ? <span className="absolute right-0 top-0 min-w-5 rounded-full bg-brand px-1 text-center text-xs font-bold leading-5 text-on-brand">{n > 99 ? "99+" : n}</span> : null;
+}
+
+export function SiteHeader({ viewer, unread = 0, notices = 0 }: { viewer: Viewer | null; unread?: number; notices?: number }) {
   return (
     <header className="sticky top-0 z-40 border-b border-rule bg-paper/95 backdrop-blur">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-raised focus:px-3 focus:py-2">
@@ -46,17 +50,32 @@ export function SiteHeader({ viewer, unread = 0 }: { viewer: Viewer | null; unre
             </Link>
           ))}
         </nav>
-        <ThemeToggle />
+        {/* (on a phone, someone signed in finds the light-or-dark switch in their account menu, to leave room) */}
+        <span className={viewer ? "hidden sm:flex" : "flex"}><ThemeToggle /></span>
+        <Link href="/search" className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-surface hover:text-ink" aria-label="Search" title="Search">
+          <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-4-4" />
+          </svg>
+        </Link>
         {viewer ? (
           <>
+            <Link href="/notifications" className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-surface hover:text-ink" aria-label={notices ? `Notifications, ${notices} new` : "Notifications"} title="Notifications">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                <path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" />
+              </svg>
+              <Count n={notices} />
+            </Link>
             <Link href="/messages" className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-surface hover:text-ink" aria-label={unread ? `Messages, ${unread} new` : "Messages"} title="Messages">
               <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
               </svg>
-              {unread ? <span className="absolute right-0 top-0 min-w-5 rounded-full bg-brand px-1 text-center text-xs font-bold leading-5 text-on-brand">{unread > 99 ? "99+" : unread}</span> : null}
+              <Count n={unread} />
             </Link>
-            <Link href="/new" className="button button-primary whitespace-nowrap">
-              <span aria-hidden="true">+</span> Report
+            <Link href="/new" className="button button-primary whitespace-nowrap px-3 sm:px-4" aria-label="Report">
+              <span aria-hidden="true">+</span>
+              <span className="hidden sm:inline">Report</span>
             </Link>
             <details className="relative">
               <summary className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-full border-2 border-brand bg-raised font-bold text-brand-ink" aria-label="Your account">
@@ -70,6 +89,13 @@ export function SiteHeader({ viewer, unread = 0 }: { viewer: Viewer | null; unre
                 <Link href="/messages" className="block rounded-md px-3 py-2 hover:bg-surface">
                   Messages
                 </Link>
+                <Link href="/notifications" className="block rounded-md px-3 py-2 hover:bg-surface">
+                  Notifications
+                </Link>
+                <div className="flex items-center gap-2 rounded-md px-1 sm:hidden">
+                  <ThemeToggle />
+                  <span className="text-sm text-ink-soft">Light or dark</span>
+                </div>
                 {viewer.role === "MODERATOR" || viewer.role === "ADMIN" ? (
                   <Link href="/moderation" className="block rounded-md px-3 py-2 hover:bg-surface">
                     Moderation
