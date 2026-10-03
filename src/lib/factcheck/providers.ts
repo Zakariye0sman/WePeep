@@ -1,8 +1,10 @@
-// Which AI service runs the fact-check. It is a setting, not a dependency: Anthropic's API and Groq's are both
-// supported, and the rest of the pipeline only sees "give this text, get text back".
+// Which AI service runs the fact-check (and scores the News page's reports). It is a setting, not a dependency:
+// Groq's API and Anthropic's are both supported, and the rest of the pipeline only sees "give this text, get text
+// back". Groq is the one the owner chose (3 October 2026); Anthropic runs only when it is asked for by name, or when
+// it is the only key there is.
 //
-//   FACTCHECK_PROVIDER  "anthropic" | "groq" | "none". Empty: Anthropic if ANTHROPIC_API_KEY is set, else Groq if
-//                       GROQ_API_KEY is set, else none (no analysis runs; claims keep the badge their evidence gives).
+//   FACTCHECK_PROVIDER  "groq" | "anthropic" | "none". Empty: Groq if GROQ_API_KEY is set, else Anthropic if
+//                       ANTHROPIC_API_KEY is set, else none (no analysis runs; claims keep the badge their evidence gives).
 //   FACTCHECK_MODEL     the model's name at that service. Empty: the default below for the service.
 
 export type Completion = (request: { system: string; user: string }) => Promise<string>;
@@ -73,7 +75,7 @@ export function providerFromEnvironment(env: NodeJS.ProcessEnv = process.env): P
   const wanted = (env.FACTCHECK_PROVIDER ?? "").trim().toLowerCase();
   if (wanted === "none") return null;
   const model = (env.FACTCHECK_MODEL ?? "").trim();
-  if ((wanted === "anthropic" || !wanted) && env.ANTHROPIC_API_KEY) return anthropic(env.ANTHROPIC_API_KEY, model || DEFAULT_MODEL.anthropic);
   if ((wanted === "groq" || !wanted) && env.GROQ_API_KEY) return groq(env.GROQ_API_KEY, model || DEFAULT_MODEL.groq);
+  if ((wanted === "anthropic" || !wanted) && env.ANTHROPIC_API_KEY) return anthropic(env.ANTHROPIC_API_KEY, model || DEFAULT_MODEL.anthropic);
   return null;
 }

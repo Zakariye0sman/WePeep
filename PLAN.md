@@ -14,7 +14,7 @@ The brief, the decisions and the reasoning are in the reviewed plan (kept in the
 - Local pages are a list by place first; no outside map service.
 - Face blur: photos first, in the browser before upload (boxes drawn by hand; found automatically where the browser can).
 - Sign-in: Auth.js 5, emailed link, Google when configured. No passwords.
-- The fact-check's provider is a setting: Groq now, Anthropic when `ANTHROPIC_API_KEY` is added.
+- The fact-check's provider is a setting. The owner chose Groq (3 October 2026); Anthropic stays supported and runs only if asked for by name (`FACTCHECK_PROVIDER=anthropic`).
 
 ## Build order and status
 

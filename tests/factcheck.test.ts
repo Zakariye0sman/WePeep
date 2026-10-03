@@ -274,7 +274,9 @@ describe("the pieces", () => {
     expect(providerFromEnvironment(env({}))).toBeNull();
     expect(providerFromEnvironment(env({ FACTCHECK_PROVIDER: "none", GROQ_API_KEY: "k" }))).toBeNull();
     expect(providerFromEnvironment(env({ GROQ_API_KEY: "k" }))).toMatchObject({ name: "groq" });
-    expect(providerFromEnvironment(env({ GROQ_API_KEY: "k", ANTHROPIC_API_KEY: "k" }))).toMatchObject({ name: "anthropic" });
+    expect(providerFromEnvironment(env({ GROQ_API_KEY: "k", ANTHROPIC_API_KEY: "k" }))).toMatchObject({ name: "groq" });   // Groq is the owner's choice
+    expect(providerFromEnvironment(env({ ANTHROPIC_API_KEY: "k" }))).toMatchObject({ name: "anthropic" });
+    expect(providerFromEnvironment(env({ FACTCHECK_PROVIDER: "anthropic", GROQ_API_KEY: "k", ANTHROPIC_API_KEY: "k" }))).toMatchObject({ name: "anthropic" });
     expect(providerFromEnvironment(env({ FACTCHECK_PROVIDER: "groq", GROQ_API_KEY: "k", ANTHROPIC_API_KEY: "k", FACTCHECK_MODEL: "some-model" }))).toMatchObject({ name: "groq", model: "some-model" });
     expect(providerFromEnvironment(env({ FACTCHECK_PROVIDER: "anthropic", GROQ_API_KEY: "k" }))).toBeNull();
   });

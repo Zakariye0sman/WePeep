@@ -50,7 +50,7 @@ All in `.env` (see `.env.example`). Never commit `.env`.
 | `AUTH_URL` | The address people reach the site at. |
 | `EMAIL_SERVER_HOST`, `EMAIL_SERVER_PORT`, `EMAIL_SERVER_USER`, `EMAIL_SERVER_PASSWORD`, `EMAIL_FROM` | The SMTP server that sends sign-in links. Required in production: without it, sign-in fails there rather than showing links on the page. |
 | `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | Google sign-in is offered only when both are set. |
-| `FACTCHECK_PROVIDER` | `anthropic`, `groq` or `none`. Empty: Anthropic if `ANTHROPIC_API_KEY` is set, otherwise Groq if `GROQ_API_KEY` is set, otherwise none. |
+| `FACTCHECK_PROVIDER` | `groq` (the one Prosophic uses), `anthropic` or `none`. Empty: Groq if `GROQ_API_KEY` is set, otherwise Anthropic if `ANTHROPIC_API_KEY` is set, otherwise none. |
 | `FACTCHECK_MODEL` | The model's name at that service. Empty: `claude-opus-5-5` for Anthropic, `openai/gpt-oss-120b` for Groq. |
 | `ANTHROPIC_API_KEY`, `GROQ_API_KEY` | The key for the chosen service. |
 | `GNEWS_API_KEY` | A gnews.io key for the News page's headlines. Without one, the page is made of the outlets' own feeds alone. |
