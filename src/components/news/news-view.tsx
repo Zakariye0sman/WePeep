@@ -9,6 +9,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { NewsPicture } from "@/components/news/news-picture";
 import { NewsScore, scoreWords } from "@/components/news/news-score";
 import { COLUMN_LABELS, COLUMNS, type Column } from "@/lib/news/lean";
 import type { AlsoReported, NewsPage, ShownArticle } from "@/lib/news/types";
@@ -51,6 +52,11 @@ function Meta({ article, now }: { article: Pick<ShownArticle, "source" | "leanLa
 function Card({ article, now, open }: { article: ShownArticle; now: number; open: (article: ShownArticle, mode: Mode) => void }) {
   return (
     <article className="border-b border-rule py-4">
+      {article.picture ? (
+        <button type="button" className="block w-full" tabIndex={-1} aria-hidden="true" onClick={() => open(article, "article")}>
+          <NewsPicture id={article.id} frame="mb-3" className="aspect-[16/9] w-full rounded-lg border border-rule" />
+        </button>
+      ) : null}
       <h3 className="headline text-lg">
         <button type="button" className="text-left hover:underline" onClick={() => open(article, "article")}>
           {article.title}
@@ -348,6 +354,12 @@ export function NewsView({ initial, renderedAt, read, show }: { initial: NewsPag
 
             {opened.mode === "article" ? (
               <section aria-label="The article" className="mt-4">
+                {reading.picture ? (
+                  <figure className="mb-4">
+                    <NewsPicture id={reading.id} className="max-h-80 w-full rounded-lg border border-rule" />
+                    <figcaption className="mt-1 text-xs text-ink-soft">Picture: {reading.source || reading.domain}</figcaption>
+                  </figure>
+                ) : null}
                 <p className={`font-serif text-lg ${reading.summary ? "" : "text-ink-soft"}`}>{reading.summary || "The publisher gave no summary of this article."}</p>
                 <p className="hint mt-3">This is the publisher&apos;s own summary. The article itself is theirs to publish, so it opens on their site.</p>
                 <div className="mt-4 flex flex-wrap gap-2">

@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { setHomePlaceAction } from "@/app/actions";
+import { NewsPicture } from "@/components/news/news-picture";
 import { NewsScore, scoreWords } from "@/components/news/news-score";
 import { PostList } from "@/components/post-card";
 import { db } from "@/lib/db";
@@ -117,7 +118,10 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         <ul>
           {news.headlines.map((headline) => (
             <li key={headline.id} className="border-b border-rule py-3">
-              <Link href={`/news?read=${headline.id}`} className="headline block text-base hover:underline">{headline.title}</Link>
+              <Link href={`/news?read=${headline.id}`} className="flex gap-3 hover:underline">
+                <span className="headline min-w-0 flex-1 text-base">{headline.title}</span>
+                {headline.picture ? <NewsPicture id={headline.id} frame="shrink-0" className="h-16 w-20 rounded-md border border-rule" /> : null}
+              </Link>
               <p className="mt-1 flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-xs text-ink-soft">
                   {headline.source}

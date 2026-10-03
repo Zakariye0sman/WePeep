@@ -93,6 +93,37 @@ function when(text: string | undefined): string {
 
 const local = (tag: string) => tag.split(":").pop()!.toLowerCase();
 
+/** A picture this wide is enough for the page (the copy shown is 640 pixels wide). */
+const WIDE_ENOUGH = 600;
+const attribute = (tag: string, name: string) => new RegExp(`\\b${name}\\s*=\\s*["']([^"']*)["']`, "i").exec(tag)?.[1] ?? "";
+const webPicture = (address: string) => {
+  const cleaned = unescape(address).trim();
+  return /^https?:\/\//i.test(cleaned) ? cleaned : "";
+};
+
+/**
+ * The picture a feed gives with an item, if it gives one: a media element marked as (or looking like) an image, a
+ * thumbnail, an image enclosure, or failing those the first picture in the item's own text.
+ */
+function pictureOf(item: string, description: string): string {
+  // Of several sizes, the smallest that is still wide enough for the page; failing that, the largest given.
+  const offered = (item.match(/<media:content\b[^>]*>/gi) ?? [])
+    .map((tag) => ({ url: webPicture(attribute(tag, "url")), kind: `${attribute(tag, "medium")} ${attribute(tag, "type")}`.toLowerCase(), width: Number(attribute(tag, "width")) || 0 }))
+    .filter(({ url, kind }) => url && (kind.includes("image") || (!kind.trim() && /\.(jpe?g|png|webp|gif|avif)(\?|$)/i.test(url))));
+  if (offered.length) {
+    const wideEnough = offered.filter((picture) => picture.width >= WIDE_ENOUGH).sort((a, b) => a.width - b.width);
+    return (wideEnough[0] ?? [...offered].sort((a, b) => b.width - a.width)[0]).url;
+  }
+  for (const tag of item.match(/<media:thumbnail\b[^>]*>/gi) ?? []) {
+    if (webPicture(attribute(tag, "url"))) return webPicture(attribute(tag, "url"));
+  }
+  for (const tag of item.match(/<enclosure\b[^>]*>/gi) ?? []) {
+    if (/image\//i.test(attribute(tag, "type")) && webPicture(attribute(tag, "url"))) return webPicture(attribute(tag, "url"));
+  }
+  const inText = /<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/i.exec(description);
+  return inText ? webPicture(inText[1]) : "";
+}
+
 /**
  * The items of an RSS or Atom document, as title, description, url and publishedAt. Throws FeedError for anything that
  * is not a feed. (No entity of the document's own is ever expanded: a feed has no use for one, and a document that
@@ -120,11 +151,13 @@ export function parseFeed(raw: string): Article[] {
     }
     const title = plain(fields.get("title"));
     if (!title || !/^https?:\/\//i.test(link)) continue;   // nothing a reader could open
+    const image = pictureOf(item[2], `${fields.get("description") ?? ""} ${fields.get("encoded") ?? ""}`);
     found.push({
       title,
       description: plain(fields.get("description") ?? fields.get("summary")),
       url: link,
       publishedAt: when(fields.get("pubdate") ?? fields.get("published") ?? fields.get("updated") ?? fields.get("date")),
+      ...(image ? { image } : {}),
     });
   }
   if (found.length === 0 && !["rss", "feed", "rdf"].includes(local(root))) throw new FeedError("the document is not a feed");

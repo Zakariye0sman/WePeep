@@ -108,6 +108,7 @@ export class NewsService {
   private gnewsQueue: Promise<unknown> = Promise.resolve();           // GNews requests go one at a time
   private lastRequestAt: number | null = null;
   private stories: StoryIndex | null = null;                          // everything held, ready to be compared
+  private pictures: Map<string, string> | null = null;                // story id -> the address of its publisher's picture
   private readonly pages = new Map<string, { fresh: boolean; page: NewsPage }>();
   private readonly wanted = new Map<string, Waiting>();               // reports waiting their turn with the AI
   private aiCalls: number[] = [];                                     // the scoring requests of the last hour
@@ -143,6 +144,7 @@ export class NewsService {
 
   private changed(): void {
     this.stories = null;
+    this.pictures = null;
     this.pages.clear();
   }
 
@@ -266,6 +268,19 @@ export class NewsService {
     return this.stories;
   }
 
+  /**
+   * The address of the picture a publisher gave with a story this page holds (by the story's id), or null. Only for
+   * what is held: a picture is never fetched for an address someone merely asks about.
+   */
+  async pictureOf(id: string): Promise<string | null> {
+    await this.sync();
+    if (!this.pictures) {
+      this.pictures = new Map();
+      for (const article of this.storyIndex().articles) if (article.image) this.pictures.set(articleId(article.url), article.image);
+    }
+    return this.pictures.get(id) ?? null;
+  }
+
   // ---------------------------------------------------------------- the AI's scores
 
   /** Is the AI being asked for scores at the moment (so a page with reports still to score is worth asking for again)? */
@@ -381,6 +396,7 @@ export class NewsService {
       domain,
       lean,
       leanLabel: lean ? LEAN_LABELS[lean] : null,
+      picture: Boolean(article.image),
       reliability: describe(article, also, scored),
     };
   }
@@ -500,6 +516,7 @@ export class NewsService {
         title: article.title,
         source: article.source,
         leanLabel: article.leanLabel,
+        picture: article.picture,
         reliability: { score: article.reliability.score, label: article.reliability.label, band: article.reliability.band, pending: article.reliability.pending },
       })),
       scoring: page.scoring,

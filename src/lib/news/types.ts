@@ -9,6 +9,8 @@ export type Article = {
   publishedAt: string;
   sourceName?: string;
   sourceUrl?: string;
+  /** The address of the picture the publisher gave with the story, if it gave one. */
+  image?: string;
 };
 
 export type Band = "strong" | "plain" | "weak" | "none";
@@ -44,6 +46,8 @@ export type ShownArticle = {
   domain: string;
   lean: Lean | null;
   leanLabel: string | null;
+  /** The publisher gave a picture with the story: this site serves a small copy of it at /news/image/<id>. */
+  picture: boolean;
   reliability: Reliability;
 };
 
@@ -59,4 +63,4 @@ export type NewsPage = {
   scoring: boolean;
 };
 
-export type Headline = Pick<ShownArticle, "id" | "title" | "source" | "leanLabel"> & { reliability: Pick<Reliability, "score" | "label" | "band" | "pending"> };
+export type Headline = Pick<ShownArticle, "id" | "title" | "source" | "leanLabel" | "picture"> & { reliability: Pick<Reliability, "score" | "label" | "band" | "pending"> };

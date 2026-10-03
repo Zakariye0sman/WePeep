@@ -126,7 +126,7 @@ const sections: PolicySection[] = [
     title: "The News page",
     body: (
       <p>
-        The News page lists headlines published by news organisations, with their own short summaries and links to their sites. Those articles belong to their publishers, who are responsible for them. The Reliability score beside a headline is the AI&apos;s judgement of how much stands behind a report, and the column a headline sits in reflects the general lean of the outlet as commonly published. Neither is a statement by us that a report is true or false, and neither is endorsed by the publisher.
+        The News page lists headlines published by news organisations, with their own short summaries, the picture they gave with the story (as a small copy) and links to their sites. Those articles and pictures belong to their publishers, who are responsible for them. The Reliability score beside a headline is the AI&apos;s judgement of how much stands behind a report, and the column a headline sits in reflects the general lean of the outlet as commonly published. Neither is a statement by us that a report is true or false, and neither is endorsed by the publisher.
       </p>
     ),
   },

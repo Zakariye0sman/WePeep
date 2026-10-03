@@ -11,6 +11,7 @@ import { after } from "next/server";
 import { z } from "zod";
 
 import { auth, googleIsConfigured, signIn } from "@/auth";
+import { NewsPicture } from "@/components/news/news-picture";
 import { NewsScore } from "@/components/news/news-score";
 import { Logo } from "@/components/site-header";
 import { db } from "@/lib/db";
@@ -139,13 +140,16 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
               </Link>
             ))}
             {headlines.map((headline) => (
-              <Link key={headline.id} href={`/news?read=${headline.id}`} className="card block p-3 hover:border-rule-strong">
+              <Link key={headline.id} href={`/news?read=${headline.id}`} className="card block overflow-hidden hover:border-rule-strong">
+                {headline.picture ? <NewsPicture id={headline.id} className="h-36 w-full" /> : null}
+                <span className="block p-3">
                 <span className="kicker block">
                   News · {headline.source}
                   {headline.leanLabel ? ` · ${headline.leanLabel}` : ""}
                 </span>
                 <span className="headline mt-1 block text-base">{headline.title}</span>
                 <span className="mt-2 block"><NewsScore reliability={headline.reliability} /></span>
+                </span>
               </Link>
             ))}
           </div>

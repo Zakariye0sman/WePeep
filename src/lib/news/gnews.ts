@@ -40,6 +40,7 @@ export function readGnews(data: unknown): Article[] {
     const url = String(article?.url ?? "").trim();
     if (!title || !/^https?:\/\//i.test(url)) continue;
     const published = new Date(String(article?.publishedAt ?? ""));
+    const image = String(article?.image ?? "").trim();
     found.push({
       title,
       description: String(article?.description ?? "").trim(),
@@ -47,6 +48,7 @@ export function readGnews(data: unknown): Article[] {
       publishedAt: Number.isNaN(published.getTime()) ? "" : published.toISOString().replace(/\.\d{3}Z$/, "Z"),
       sourceName: String(source.name ?? "").trim(),
       sourceUrl: String(source.url ?? "").trim(),
+      ...(/^https?:\/\//i.test(image) ? { image } : {}),
     });
   }
   return found;

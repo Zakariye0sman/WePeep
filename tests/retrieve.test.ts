@@ -12,7 +12,14 @@ describe("which addresses are private", () => {
     "%s is",
     (address) => expect(isPrivateAddress(address)).toBe(true),
   );
-  it.each(["93.184.216.34", "172.32.0.1", "8.8.8.8", "2606:2800:220:1::1"])("%s is not", (address) => expect(isPrivateAddress(address)).toBe(false));
+  it.each(["93.184.216.34", "172.32.0.1", "8.8.8.8", "192.0.66.32", "198.51.99.1", "2606:2800:220:1::1", "64:ff9b::93.184.216.34", "64:ff9b::5db8:d822", "::ffff:93.184.216.34"])(
+    "%s is not",
+    (address) => expect(isPrivateAddress(address)).toBe(false),
+  );
+  it.each(["192.0.0.8", "192.0.2.1", "198.51.100.7", "203.0.113.9", "64:ff9b::127.0.0.1", "64:ff9b::7f00:1", "64:ff9b::a9fe:a9fe", "::ffff:7f00:1", "::ffff:192.168.1.1", "2001:db8::1", "::127.0.0.1", "1::2::3"])(
+    "%s, which carries a private address or is not a usable one, is",
+    (address) => expect(isPrivateAddress(address)).toBe(true),
+  );
 });
 
 describe("what is refused before any connection is made", () => {
