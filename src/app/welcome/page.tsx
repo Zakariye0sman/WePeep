@@ -1,13 +1,14 @@
-// Right after the first sign-in, step 1 of 2: choose the public handle. A pseudonym is fine; the email is never shown.
-// Step 2 (welcome/place) asks for the person's place, and can be skipped.
+// Right after the first sign-in, step 1 of the setting-up steps (lib/onboarding.ts): choose the public handle and
+// agree to the Terms. A pseudonym is fine; the email is never shown. The steps after this one can be skipped.
 import type { Metadata } from "next";
 import { revalidatePath } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { auth } from "@/auth";
-import { Logo } from "@/components/site-header";
+import { StepHeader } from "@/components/onboarding";
 import { db } from "@/lib/db";
+import { stepHref } from "@/lib/onboarding";
 import { safeReturnPath } from "@/lib/session";
 import { TERMS_VERSION } from "@/lib/site";
 import { displayNameSchema, usernameSchema } from "@/lib/usernames";
@@ -19,7 +20,11 @@ export default async function WelcomePage({ searchParams }: PageProps<"/welcome"
   const next = safeReturnPath(query.next);
   const session = await auth();
   if (!session?.user?.id) redirect("/signin");
-  if (session.user.username) redirect(next);
+  if (session.user.username) {
+    // (someone who has not finished setting up picks it up again; everyone else goes where they were going)
+    const me = await db.user.findUnique({ where: { id: session.user.id }, select: { onboardedAt: true } });
+    redirect(me?.onboardedAt ? next : stepHref("place", next));
+  }
   const error = Array.isArray(query.error) ? query.error[0] : query.error;
 
   async function choose(formData: FormData) {
@@ -44,13 +49,12 @@ export default async function WelcomePage({ searchParams }: PageProps<"/welcome"
       return fail("That username is taken.");   // (someone took it between the check and the save)
     }
     revalidatePath("/", "layout");   // the bar at the top now shows the person as signed in
-    redirect(`/welcome/place?next=${encodeURIComponent(back)}`);
+    redirect(stepHref("place", back));
   }
 
   return (
     <section className="max-w-md" aria-labelledby="welcome-title">
-      <Link href="/" aria-label="Prosophic, home" className="mb-6 inline-block"><Logo className="h-12 w-12" /></Link>
-      <p className="kicker">Step 1 of 2</p>
+      <StepHeader step="name" />
       <h1 id="welcome-title" className="headline text-3xl">Choose a username</h1>
       <p className="mt-2 text-ink-soft">
         This is the name people see on what you post. It does not have to be your real name: reporting under a pseudonym is allowed here.

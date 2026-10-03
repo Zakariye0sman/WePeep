@@ -4,7 +4,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { StatusBadge } from "@/components/badge";
-import type { ClaimStatus, EvidenceType } from "@/lib/claims/status";
+import { BADGE_MEANINGS } from "@/lib/claims/meaning";
+import type { EvidenceType } from "@/lib/claims/status";
 import { EVIDENCE_TYPE_LABEL } from "@/lib/format";
 import {
   BREAKING_HALF_LIFE_HOURS,
@@ -20,14 +21,6 @@ import {
 } from "@/lib/ranking";
 
 export const metadata: Metadata = { title: "How it works", description: "How claims are rated, how posts are ranked, and how the fact-check works on Prosophic." };
-
-const BADGES: { status: ClaimStatus; when: string }[] = [
-  { status: "UNSUPPORTED", when: "Nothing is attached, or what is attached does not show what the claim says." },
-  { status: "SUPPORTED", when: "One source supports it. No independent source confirms it yet." },
-  { status: "CORROBORATED", when: "At least two independent sources support it, and none contradicts it." },
-  { status: "DISPUTED", when: "There is evidence for it and evidence against it, or one source against it and none for." },
-  { status: "CONTRADICTED", when: "Two or more independent sources contradict it and none supports it, or the analysis found the evidence shows it is wrong." },
-];
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 const byWeight = <T extends string>(weights: Record<T, number>) => (Object.entries(weights) as [T, number][]).sort((a, b) => b[1] - a[1]);
@@ -63,7 +56,7 @@ export default function HowItWorksPage() {
           <p>When you write a post you mark which sentences are claims of fact, and attach evidence to each: a document, footage, an official record, a news article, data. Anyone else can attach evidence too, for the claim or against it.</p>
           <p>Each claim then carries one of five badges:</p>
           <ul className="space-y-2">
-            {BADGES.map(({ status, when }) => (
+            {BADGE_MEANINGS.map(({ status, when }) => (
               <li key={status} className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
                 <span className="sm:w-56 sm:shrink-0"><StatusBadge status={status} /></span>
                 <span>{when}</span>

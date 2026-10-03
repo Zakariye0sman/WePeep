@@ -8,6 +8,7 @@ import { NewsScore, scoreWords } from "@/components/news/news-score";
 import { PostList } from "@/components/post-card";
 import { db } from "@/lib/db";
 import { newsService } from "@/lib/news";
+import { stepHref } from "@/lib/onboarding";
 import { feed, FEED_TABS, type FeedTab } from "@/lib/posts/queries";
 import { getViewer } from "@/lib/session";
 
@@ -29,6 +30,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const viewer = await getViewer();
   const now = new Date();
 
+  // (someone who left setting up part-way through is reminded, until they finish it or skip the rest)
+  const unfinished = viewer ? !(await db.user.findUnique({ where: { id: viewer.id }, select: { onboardedAt: true } }))?.onboardedAt : false;
   const home = viewer && tab === "local" ? await db.user.findUnique({ where: { id: viewer.id }, select: { homeLocation: { select: { id: true, slug: true, name: true } } } }) : null;
   const place = home?.homeLocation ?? null;
   const result = await feed({ tab, viewerId: viewer?.id, placeId: place?.id, page, now });
@@ -42,6 +45,12 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       <h1 className="sr-only">Prosophic</h1>
       {query.account === "deleted" ? (
         <p role="status" className="card mb-4 p-4">Your account and what you posted have been deleted. You are signed out.</p>
+      ) : null}
+      {unfinished ? (
+        <p className="card mb-4 flex flex-wrap items-center justify-between gap-3 p-4">
+          <span>Finish setting up your account: your place, staying safe, and what to follow. It takes a minute.</span>
+          <Link href={stepHref("place", "/")} className="button button-small button-primary">Finish setting up</Link>
+        </p>
       ) : null}
       <nav aria-label="Feeds" className="-mx-4 flex overflow-x-auto border-b border-rule px-4">
         {FEED_TABS.map((name) => (

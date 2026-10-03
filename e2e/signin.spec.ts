@@ -18,9 +18,47 @@ test("someone signs in with an emailed link, picks a pseudonym, and can sign out
 });
 
 test("a new person names their place while joining, and the Local tab shows it", async ({ page }) => {
-  await signInAsNewPerson(page, "local", "Quarry Vale");
+  await signInAsNewPerson(page, "local", { place: "Quarry Vale" });
   await page.goto("/?tab=local");
   await expect(page.getByRole("link", { name: "Quarry Vale" })).toBeVisible();
+});
+
+test("a new person goes through every step of setting up, and is not asked again", async ({ page }) => {
+  const { email } = await signInAsNewPerson(page, "newcomer", { setUp: true });
+
+  // leaving part-way: Home reminds them, and brings them back to where the steps begin again
+  await page.goto("/");
+  await page.getByRole("link", { name: "Finish setting up" }).click();
+  await expect(page.getByText("Step 2 of 5 · Your place")).toBeVisible();
+  await page.getByRole("combobox", { name: "Your place (optional)" }).fill("Harbour Row");
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  await expect(page.getByRole("heading", { name: "How Prosophic works" })).toBeVisible();
+  await expect(page.getByText("Corroborated", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Next", exact: true }).click();
+
+  await expect(page.getByRole("heading", { name: "Staying safe" })).toBeVisible();
+  await page.getByRole("radio", { name: "Only people I follow" }).check();
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  await expect(page.getByRole("heading", { name: "Follow what you care about" })).toBeVisible();
+  await page.getByRole("button", { name: "Finish" }).click();
+
+  await expect(page.getByRole("heading", { name: /You're all set/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Harbour Row" })).toBeVisible();
+  await expect(page.getByText("Only people I follow")).toBeVisible();
+  await page.getByRole("link", { name: "Go to Home" }).click();
+  await expect(page.getByRole("link", { name: "Finish setting up" })).toHaveCount(0);
+
+  // signing in again goes straight to the site
+  await page.getByLabel("Your account").click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.goto("/signin");
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.locator("#dev-signin-link").click();
+  await expect(page.getByLabel("Your account")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Where are you?" })).toHaveCount(0);
 });
 
 test("a username that is taken, reserved or malformed is refused with a reason", async ({ page }) => {
