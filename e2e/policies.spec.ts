@@ -69,6 +69,9 @@ test("creating an account means agreeing to the terms, and an account can be del
   await expect(page.getByRole("heading", { name: "Choose a username" })).toBeVisible();   // still here: the box is required
   await agree.check();
   await page.getByRole("button", { name: "Continue" }).click();
+  // (the steps after the username can be skipped)
+  await expect(page.getByRole("heading", { name: "Where are you?" })).toBeVisible();
+  await page.getByRole("button", { name: "Skip the rest of setup" }).click();
   await expect(page.getByLabel("Your account")).toBeVisible();
   expect((await context.cookies()).map((cookie) => cookie.name)).toContain("authjs.session-token");
 

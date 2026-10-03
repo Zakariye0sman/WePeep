@@ -25,6 +25,6 @@ export default defineConfig({
     command: "node scripts/e2e-server.mjs",
     url: `http://localhost:${PORT}/signin`,
     reuseExistingServer: false,
-    timeout: 180_000,
+    timeout: 300_000,   // (the first page is compiled before the server answers: slow on a small, busy machine)
   },
 });

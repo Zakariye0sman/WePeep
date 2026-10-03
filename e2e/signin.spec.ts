@@ -53,6 +53,7 @@ test("a new person goes through every step of setting up, and is not asked again
   // signing in again goes straight to the site
   await page.getByLabel("Your account").click();
   await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();   // (signed out, before going anywhere)
   await page.goto("/signin");
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Email me a sign-in link" }).click();
@@ -65,6 +66,7 @@ test("a username that is taken, reserved or malformed is refused with a reason",
   const first = await signInAsNewPerson(page);
   await page.getByLabel("Your account").click();
   await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
 
   // a second person tries the first one's name, then a reserved one
   await page.goto("/signin");

@@ -2,14 +2,13 @@
 //
 // An account is an email address (how someone signs in; never shown) and, chosen right after the first sign-in, a
 // username (the public handle; a pseudonym is fine). Sessions are rows in the database, so signing out really ends one.
-import { PrismaAdapter } from "@auth/prisma-adapter";
 import NextAuth, { type DefaultSession } from "next-auth";
 import type { Provider } from "next-auth/providers";
 import Google from "next-auth/providers/google";
 import Nodemailer from "next-auth/providers/nodemailer";
 import { createTransport } from "nodemailer";
 
-import { db } from "@/lib/db";
+import { authAdapter } from "@/lib/auth-adapter";
 import { mailIsConfigured, writeDevMail } from "@/lib/dev-mail";
 import { SESSION_DAYS, SIGNIN_LINK_MINUTES } from "@/lib/site";
 
@@ -59,8 +58,7 @@ const providers: Provider[] = [
 if (googleIsConfigured) providers.push(Google({ allowDangerousEmailAccountLinking: true }));
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  // (the generated client is this project's own; the adapter only needs the tables Auth.js defines)
-  adapter: PrismaAdapter(db as unknown as Parameters<typeof PrismaAdapter>[0]),
+  adapter: authAdapter(),
   session: { strategy: "database", maxAge: SESSION_DAYS * 24 * 60 * 60 },
   trustHost: true,
   providers,
