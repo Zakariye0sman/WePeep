@@ -1,7 +1,6 @@
 // Editing your own post: its headline and its words. Every earlier wording stays readable on the post, and a claim
 // other people have answered cannot be edited away (lib/posts/manage.ts).
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { editPostAction } from "@/app/actions";
@@ -31,14 +30,12 @@ export default async function EditPostPage({ params }: PageProps<"/post/[id]/edi
     },
   });
   if (!post || post.removedAt || post.authorId !== viewer.id) notFound();
-  const back = post.rootId ? `/post/${post.rootId}#post-${post.id}` : `/post/${post.id}`;
   const fixed = post.claims.filter((claim) => claim._count.challenges > 0 || [...claim.evidence, ...claim.counterEvidence].some((item) => item.submittedById !== viewer.id));
   const free = post.claims.filter((claim) => !fixed.includes(claim));
 
   return (
     <div className="max-w-2xl">
-      <p className="text-sm"><Link href={back} className="link">← Back to the post</Link></p>
-      <h1 className="headline mt-2 text-3xl">Edit your {post.parentId ? "reply" : "post"}</h1>
+      <h1 className="headline text-3xl">Edit your {post.parentId ? "reply" : "post"}</h1>
       <p className="hint mt-1">Everyone can see that it was edited, and read what it said before.</p>
 
       <ActionForm action={editPostAction} submitLabel="Save changes" className="mt-5 space-y-4" resetOnSuccess={false}>

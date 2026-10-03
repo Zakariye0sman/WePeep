@@ -30,8 +30,7 @@ export default async function ConversationPage({ params }: PageProps<"/messages/
   return (
     <div className="max-w-2xl">
       <AutoRefresh seconds={8} />
-      <p className="text-sm"><Link href="/messages" className="link">← Messages</Link></p>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="headline text-2xl">
           {!isGroup && other?.username ? <Link href={`/u/${other.username}`} className="hover:underline">{conversation.name}</Link> : conversation.name}
         </h1>

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 
 import { CookieNotice } from "@/components/cookie-notice";
+import { BackButton } from "@/components/back-button";
 import { ExceptOn } from "@/components/except-on";
 import { SiteHeader } from "@/components/site-header";
 import { THEME_BOOT } from "@/components/theme-toggle";
@@ -38,6 +39,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <SiteHeader viewer={viewer} unread={unread} notices={notices} />
         </ExceptOn>
         <main id="main" className="mx-auto max-w-6xl px-4 pb-24 pt-5">
+          <BackButton />
           {children}
         </main>
         <footer className="border-t border-rule">

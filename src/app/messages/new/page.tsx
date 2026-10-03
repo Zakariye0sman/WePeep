@@ -47,8 +47,7 @@ export default async function NewMessagePage({ searchParams }: PageProps<"/messa
 
   return (
     <div className="max-w-xl">
-      <p className="text-sm"><Link href="/messages" className="link">← Messages</Link></p>
-      <h1 className="headline mt-2 text-3xl">{sharing ? "Send to someone" : "New message"}</h1>
+      <h1 className="headline text-3xl">{sharing ? "Send to someone" : "New message"}</h1>
       <p className="hint mt-1">Private: only you and the person you choose can read it.</p>
 
       {sharing ? <div className="mt-4"><SharedCard article={article} post={post} /></div> : null}
