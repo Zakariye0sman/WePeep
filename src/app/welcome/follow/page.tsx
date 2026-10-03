@@ -37,7 +37,7 @@ export default async function WelcomeFollowPage({ searchParams }: PageProps<"/we
   const nothing = topics.length + places.length + people.length === 0;
 
   return (
-    <section className="max-w-xl" aria-labelledby="follow-title">
+    <section className="rise-in max-w-xl" aria-labelledby="follow-title">
       <StepHeader step="follow" />
       <h1 id="follow-title" className="headline text-3xl">Follow what you care about</h1>
       <p className="mt-2 text-ink-soft">The Following tab on Home shows everything from the topics, places and reporters you follow, newest first. The most active are listed here.</p>

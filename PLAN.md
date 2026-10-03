@@ -12,7 +12,7 @@ The brief, the decisions and the reasoning are in the reviewed plan, [`docs/revi
   page and private messages (the owner asked for both on 2 October 2026). Networks and Ask AI are not being ported.
 - Start empty (no import of old accounts or posts yet). The site shows real information and real pictures only: no
   sample posts and no placeholder images anywhere a visitor can see.
-- Keep the logo, the fonts and the cream-and-emerald identity. Cream for everyone by default; dark is a choice made with the button in the bar.
+- Keep the fonts and the cream-and-emerald pages. Cream for everyone by default; dark is a choice made with the button in the bar. The logo is the owner's new artwork (3 October 2026): a green P that grows like a shoot, outlined in black (`assets/logo-source.png`).
 - Local pages are lists by place, with a map. The map's pictures and place look-ups come from OpenStreetMap through this site's own server, so a reader's browser talks to nobody else.
 - Face blur: photos in the browser before upload; videos on the server, which deletes the unblurred copy (boxes drawn by hand; found automatically where the browser can).
 - Sign-in: Auth.js 5, emailed link, and Google (switched on, 2 October 2026). No passwords.
@@ -39,12 +39,12 @@ The brief, the decisions and the reasoning are in the reviewed plan, [`docs/revi
 | Editing and deleting your own post, notifications, search | Done. An edited post shows its earlier wordings; search covers posts, people, places and topics. |
 | Setting up after joining | Done. Five steps: username and Terms, your place (typed, or from the device's position rounded to about a kilometre), how Prosophic works, staying safe, what to follow. Skippable after the first; picked up again if left part-way. Browser-tested. |
 | A back arrow on every page but Home | Done. Never takes anyone off the site. |
-| The app, stage 1 (`APP.md`) | Done: installable (manifest, icons, shortcuts, share to Prosophic), an offline page, "Get the app", and an app's own layout when it is opened as the installed app (tabs, top bar with a back arrow, a "You" screen) in place of the website's links and footer. Checked in a desktop browser; a real phone needs the site online. Stages 2 to 4 (notifications, Google Play, App Store) not started. |
+| The app, stage 1 (`APP.md`) | Done: installable (manifest, icons, shortcuts, share to Prosophic), an offline page, "Get the app", an app's own layout when it is opened as the installed app (tabs, top bar with a back arrow, a "You" screen) in place of the website's links and footer, and an animated introduction the first time it is opened. Checked in a desktop browser; a real phone needs the site online. Stages 2 to 4 (notifications, Google Play, App Store) not started. |
 | Sign-in page | Done. Two columns like the well-known sites, form on the right, real content on the left, policies at the bottom. |
 | Real information only | The made-up demo data is out of the development database and is now a developer and test tool only (`db:seed` / `db:unseed`). |
 | News page (carried over from the Python site) | Done. Three columns by outlet lean, AI reliability with reasons, search, filters, two windows, headlines on Home, "discuss this story". Run against the live feeds, GNews and Groq. |
 
-Tests: 278 unit and integration tests in 23 files, and 19 browser tests in 7 files, all passing on 3 October 2026.
+Tests: 281 unit and integration tests in 24 files, and 20 browser tests in 7 files, all passing on 3 October 2026.
 On this machine the full unit run can time out a test or two when memory is short (they pass when run again), and the
 browser tests are slow: the whole set takes about 12 minutes. The last full browser run found a real fault (a sign-in
 that failed when the browser still held the cookie of a session already ended), since fixed.

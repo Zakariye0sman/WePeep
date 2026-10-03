@@ -9,9 +9,13 @@ import { signInAsNewPerson } from "./helpers";
 /**
  * From here on, pages in this browser are told they were opened from a phone's home screen. That is how an iPhone
  * says it; the page answers to it exactly as it answers to an installed window elsewhere (lib/app.ts: APP_BOOT), which
- * a test browser cannot be put into.
+ * a test browser cannot be put into. `firstTime`: nothing says the introduction has been seen, so it is shown.
  */
-const openedAsTheApp = (context: BrowserContext) => context.addInitScript(() => Object.defineProperty(Navigator.prototype, "standalone", { get: () => true }));
+const openedAsTheApp = (context: BrowserContext, { firstTime = false } = {}) =>
+  context.addInitScript((seen) => {
+    Object.defineProperty(Navigator.prototype, "standalone", { get: () => true });
+    if (seen) localStorage.setItem("prosophic.intro", "seen");
+  }, !firstTime);
 
 test("the site can be installed as an app, and says so plainly when there is no connection", async ({ page, context }) => {
   await page.goto("/");
@@ -65,6 +69,7 @@ test("opened as the installed app it has an app's tabs and top bar, and none of 
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
   await expect(page.getByRole("contentinfo")).toBeVisible();
   await expect(tabs).toBeHidden();
+  await expect(page.getByRole("dialog", { name: "Welcome to Prosophic" })).toBeHidden();   // the app's introduction is the app's
 
   // the same page, as the installed app
   await openedAsTheApp(context);
@@ -123,4 +128,60 @@ test("signed in, the app's top bar leads to messages, notifications and You, whe
   await expect(page.getByRole("main").getByRole("link", { name: "Messages" })).toBeVisible();
   await page.getByRole("main").getByRole("button", { name: "Sign out" }).click();
   await expect(bar.getByRole("link", { name: "Sign in" })).toBeVisible();
+});
+
+test("the first time the installed app is opened it introduces itself, with movement, and not again", async ({ page, context }, testInfo) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  await openedAsTheApp(context, { firstTime: true });
+  await page.goto("/");
+
+  const intro = page.getByRole("dialog", { name: "Welcome to Prosophic" });
+  const screen = (title: string) => intro.getByRole("heading", { name: title });
+  await expect(screen("Welcome to Prosophic")).toBeVisible();
+  // the logo comes up like a shoot (the movement is switched off only for a device that asks for less of it)
+  expect(await intro.locator("img").first().evaluate((picture) => getComputedStyle(picture).animationName)).toBe("intro-sprout");
+  await page.waitForTimeout(1400);
+  await page.screenshot({ path: testInfo.outputPath("intro-1-welcome.png") });
+
+  await intro.getByRole("button", { name: "Next" }).click();
+  await expect(screen("Report what happens where you live")).toBeVisible();
+  await page.waitForTimeout(1100);
+  await page.screenshot({ path: testInfo.outputPath("intro-2-report.png") });
+
+  await intro.getByRole("button", { name: "Next" }).click();
+  await expect(screen("Every claim shows its evidence")).toBeVisible();
+  await expect(intro.getByText("Corroborated", { exact: true })).toBeVisible();   // the site's own badges, arriving one by one
+  await page.waitForTimeout(2000);
+  await page.screenshot({ path: testInfo.outputPath("intro-3-claims.png") });
+
+  // by the keyboard, back again, and straight to a screen by its dot
+  await page.keyboard.press("ArrowRight");
+  await expect(screen("Reach is earned by evidence")).toBeVisible();
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: testInfo.outputPath("intro-4-ranking.png") });
+  await intro.getByRole("button", { name: "Back" }).click();
+  await expect(screen("Every claim shows its evidence")).toBeVisible();
+  await intro.getByRole("button", { name: "Go to screen 5" }).click();
+  await expect(screen("You're ready")).toBeVisible();
+  await page.waitForTimeout(1400);
+  await page.screenshot({ path: testInfo.outputPath("intro-5-ready.png") });
+
+  // done: the app is under it, and it is remembered
+  await intro.getByRole("button", { name: "Look around first" }).click();
+  await expect(intro).toBeHidden();
+  await expect(page.getByRole("navigation", { name: "App" })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("prosophic.intro"))).toBe("seen");
+  await page.reload();
+  await expect(page.getByRole("navigation", { name: "App" })).toBeVisible();
+  await expect(intro).toBeHidden();
+
+  // ...and can be seen again from the You screen
+  await page.goto("/you");
+  await page.getByRole("button", { name: "See the introduction again" }).click();
+  await expect(screen("Welcome to Prosophic")).toBeVisible();
+  await intro.getByRole("button", { name: "Skip" }).click();
+  await expect(intro).toBeHidden();
+
+  expect(errors).toEqual([]);
 });

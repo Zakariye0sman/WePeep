@@ -176,7 +176,8 @@ Prosophic can be installed on a phone or a computer as an app: it is this site w
 
 - Opened as the installed app it has an app's layout (tabs, a top bar with the screen's name and a back arrow, a "You" screen at `/you`) in place of the website's links and footer: `APP_BOOT` in `src/lib/app.ts` marks the page before it is drawn, and the `app:` classes do the rest (`src/components/app-shell.tsx`).
 - `src/app/manifest.ts` (name, icons, shortcuts, "share to Prosophic"), `public/sw.js` and `public/offline.html` (the "You're offline" page: the service worker keeps that page on the device and nothing else), `/app` ("Get the app", with an Install button), `/.well-known/assetlinks.json` (for an Android app, later).
-- Icons are made from the logo by `npx tsx scripts/make-icons.ts`.
+- The first time the installed app is opened it shows a short animated introduction (`src/components/app-intro.tsx`); "See the introduction again" on the You screen replays it, in a browser tab too.
+- The logo is the owner's artwork, `assets/logo-source.png`. Every picture of it (the pages' logo, the browser-tab icon, the home-screen icons) is made from that one file by `npx tsx scripts/make-icons.ts`.
 - A phone will only offer to install it from an `https://` address, so this starts working for real once the site is online.
 
 ## The sign-in page

@@ -14,7 +14,7 @@ import { auth, googleIsConfigured, signIn } from "@/auth";
 import { GoogleLogo } from "@/components/google-logo";
 import { NewsPicture } from "@/components/news/news-picture";
 import { NewsScore } from "@/components/news/news-score";
-import { Logo } from "@/components/site-header";
+import { Logo } from "@/components/logo";
 import { db } from "@/lib/db";
 import { excerpt, POST_TYPE_LABEL } from "@/lib/format";
 import { newsService } from "@/lib/news";

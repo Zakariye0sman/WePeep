@@ -18,8 +18,15 @@ export const SHARE_PARAMS = { title: "title", text: "text", url: "link" } as con
 // drawn (APP_BOOT puts data-app on <html>), and everything else is CSS: the `app:` variant in globals.css. The same
 // HTML is sent either way, so nothing flashes and nothing has to be worked out twice.
 
-/** Run before the page is drawn (app/layout.tsx): marks the page when it is running as the installed app. */
-export const APP_BOOT = `(function(){try{var a=navigator.standalone===true,m=["standalone","fullscreen","minimal-ui","window-controls-overlay"];for(var i=0;i<m.length&&!a;i++)a=window.matchMedia("(display-mode: "+m[i]+")").matches;if(a)document.documentElement.dataset.app="1"}catch(e){}})();`;
+/** What the app remembers on a device once its introduction has been seen (components/app-intro.tsx). */
+export const INTRO_KEY = "prosophic.intro";
+
+/**
+ * Run before the page is drawn (app/layout.tsx). It marks the page when it is running as the installed app
+ * (data-app), and, the first time the app is opened on a device, that the introduction is to be shown (data-intro):
+ * the introduction then covers the screen from the first moment, with no glimpse of the page under it.
+ */
+export const APP_BOOT = `(function(){try{var d=document.documentElement,a=navigator.standalone===true,m=["standalone","fullscreen","minimal-ui","window-controls-overlay"];for(var i=0;i<m.length&&!a;i++)a=window.matchMedia("(display-mode: "+m[i]+")").matches;if(a){d.dataset.app="1";var s=null;try{s=localStorage.getItem(${JSON.stringify(INTRO_KEY)})}catch(e){}if(s!=="seen")d.dataset.intro="1"}}catch(e){}})();`;
 
 /** The app's tabs, in order. The one in the middle is the thing to do, not a place: report something. */
 export const APP_TABS = [

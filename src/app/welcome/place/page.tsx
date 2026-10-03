@@ -16,7 +16,7 @@ export default async function WelcomePlacePage({ searchParams }: PageProps<"/wel
   const [places, me] = await Promise.all([knownPlaceNames(), db.user.findUnique({ where: { id: userId }, select: { homeLocation: { select: { name: true } } } })]);
 
   return (
-    <section className="max-w-md" aria-labelledby="place-title">
+    <section className="rise-in max-w-md" aria-labelledby="place-title">
       <StepHeader step="place" />
       <h1 id="place-title" className="headline text-3xl">Where are you?</h1>
       <p className="mt-2 text-ink-soft">

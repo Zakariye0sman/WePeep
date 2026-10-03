@@ -2,7 +2,7 @@
 import Link from "next/link";
 
 import { skipRestAction } from "@/app/welcome/actions";
-import { Logo } from "@/components/site-header";
+import { Logo } from "@/components/logo";
 import { ONBOARDING_STEPS, afterStep, type OnboardingStep } from "@/lib/onboarding";
 
 export function StepHeader({ step }: { step: OnboardingStep }) {
@@ -15,7 +15,9 @@ export function StepHeader({ step }: { step: OnboardingStep }) {
       </p>
       <div className="mt-2 grid gap-1" style={{ gridTemplateColumns: `repeat(${ONBOARDING_STEPS.length}, minmax(0, 1fr))` }} aria-hidden="true">
         {ONBOARDING_STEPS.map((item, at) => (
-          <span key={item.key} className={`h-1.5 rounded-full ${at <= index ? "bg-brand" : "bg-rule"}`} />
+          <span key={item.key} className="h-1.5 overflow-hidden rounded-full bg-rule">
+            {at <= index ? <span className={`block h-full rounded-full bg-brand ${at === index ? "step-fill" : ""}`} /> : null}
+          </span>
         ))}
       </div>
     </div>

@@ -77,7 +77,8 @@ test("the sign-in page has the form, a way to create an account, and the policie
   await expect(page.getByRole("region", { name: "About Prosophic" }).getByText(/Reach is earned\s*by evidence\./)).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);   // no bar above the form
   await expect(page.getByRole("navigation", { name: "Legal" }).getByRole("link")).toHaveText(["Terms of Service", "Privacy Policy", "Cookie Policy", "Contact"]);
-  await expect(page.locator("main img")).toHaveCount(0);                          // no picture that is not a real one
+  // no picture that is not a real one: with nothing posted yet, the only picture is the site's own logo
+  await expect(page.locator('main img:not([src^="/logo"])')).toHaveCount(0);
 
   await page.getByRole("link", { name: "Create new account" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Create your Prosophic account" })).toBeVisible();

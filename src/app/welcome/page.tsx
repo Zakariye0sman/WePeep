@@ -53,7 +53,7 @@ export default async function WelcomePage({ searchParams }: PageProps<"/welcome"
   }
 
   return (
-    <section className="max-w-md" aria-labelledby="welcome-title">
+    <section className="rise-in max-w-md" aria-labelledby="welcome-title">
       <StepHeader step="name" />
       <h1 id="welcome-title" className="headline text-3xl">Choose a username</h1>
       <p className="mt-2 text-ink-soft">

@@ -47,10 +47,33 @@ How it is done:
 Not done yet: an iPhone shows a plain screen while the app starts (it wants a start-up picture for each screen size),
 and on the main screens the screen's name is shown twice, in the bar and as the page's heading.
 
+### It introduces itself the first time it is opened
+
+The first time the installed app is opened on a device, it shows an introduction before anything else: five short
+screens, each with a small moving picture.
+
+| Screen | The picture |
+|---|---|
+| Welcome to Prosophic | The logo comes up out of the ground like the shoot it is, then sways |
+| Report what happens where you live | A pin lands on a place, and rings spread from it |
+| Every claim shows its evidence | A marked sentence, and the site's own badges arriving one by one |
+| Reach is earned by evidence | Three posts as bars: the better evidenced, the taller |
+| You're ready | The logo again, with "Create an account or sign in" and "Look around first" |
+
+- It can be swiped, tapped through (Next, Back, the dots), driven from a keyboard (arrow keys, Escape) or skipped.
+- It is shown once per device (`INTRO_KEY` in the browser's storage) and can be replayed from the You screen: "See the
+  introduction again". That works in a browser tab too, which is the easy way to look at it without installing.
+- The script that runs before the page is drawn (`APP_BOOT`) puts `data-intro` on `<html>` on that first opening, so
+  the introduction covers the screen from the first moment, with no glimpse of the page under it.
+- The pictures move by CSS alone (`globals.css`, under "Movement"); nothing is downloaded for it but the logo. A device
+  set to reduce motion gets the same screens, still.
+- It is `src/components/app-intro.tsx`. The steps of setting up an account (after signing up) move in the same manner:
+  each step rises into place, and the line at the top fills as far as the step you are on.
+
 ### The rest
 
 - **The manifest** (`src/app/manifest.ts`, served at `/manifest.webmanifest`): the name, the icons, the cream background while it opens, that it opens in its own window, four shortcuts (Report, News, Local, Messages), and the share target.
-- **Icons** (`public/icons/`, `src/app/icon.svg`, `src/app/apple-icon.png`), all made from the logo by `scripts/make-icons.ts`. Run it again if the logo or the brand colour changes: `npx tsx scripts/make-icons.ts`.
+- **The logo and the icons**: the owner's artwork is `assets/logo-source.png` (a green P that grows like a shoot, on cream). `scripts/make-icons.ts` cuts the logo out of its background and makes every picture of it: `public/logo.png` and `public/logo-512.png` for the pages, `src/app/icon.png` for the browser tab, `src/app/apple-icon.png` for an iPhone's home screen, `public/icons/` for the manifest, and the copy inside the offline page. To change the logo, replace that one file and run `npx tsx scripts/make-icons.ts`.
 - **Share to Prosophic** (Android): "Share" in a browser or a news app offers Prosophic, and the link opens in a new post about that story (`sharedStory` in `src/lib/app.ts`, read by `/new`). It is the same path the News page's "Discuss this story" uses.
 - **The offline page** (`public/offline.html`, shown by `public/sw.js`): with no connection, the app shows "You're offline" and carries on when the connection returns.
 - **Get the app** (`/app`, linked from the footer): an Install button where the browser offers one, and steps for Android, iPhone and computers.
@@ -77,6 +100,7 @@ Google Play accepts an installed web app packaged as a "Trusted Web Activity". T
 ## Checking it
 
 - `tests/app.test.ts`: the manifest's icons exist at the sizes it says, a shared link becomes the story of a new post, the offline page needs no other file, the service worker keeps only that page; the scripts that run before the page is drawn work and come from files the server can read; which tab is lit, where the back arrow shows, and what the top bar is called.
+- `e2e/app.spec.ts` also walks through the introduction: shown on the first opening and moving, each screen reached by button, keyboard and dot, gone and remembered afterwards, and shown again from the You screen.
 - `e2e/app.spec.ts`: in a real browser, every page links the manifest, the service worker starts, and going offline shows the offline page; opened as the installed app the tabs and the app's top bar are there and the website's links and footer are not, signed in and signed out; a chosen dark look survives a reload.
 - A test browser cannot be put into a real installed window, so those tests tell the page what an iPhone would (`navigator.standalone`). The page answers to both the same way.
 - By hand, once the site is online: open it on a phone and install it from `/app`.

@@ -3,26 +3,17 @@
 // Opened as the installed app (lib/app.ts) it is an app's top bar instead: the logo or a back arrow, the screen's
 // name, and search, notifications, messages and "You". The places are the tabs (components/app-shell.tsx), and the
 // report button is the round one among them. Which it is, is decided by CSS (the `app:` classes), not here.
+//
+// This file must export nothing but the bar. It holds a server action (signing out), and passing another file's
+// export through it (the logo, once) made the bundler leave that action out of its list: "Sign out" then failed with
+// "Failed to find Server Action". Pages take the logo from components/logo.tsx.
 import Link from "next/link";
 
 import { signOut } from "@/auth";
 import { AppBarLead, AppBarTitle } from "@/components/app-shell";
+import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { Viewer } from "@/lib/session";
-
-export function Logo({ className = "h-8 w-8" }: { className?: string }) {
-  // The mark: a heavy P with a slanted foot (the same shape as the old site's, so the brand carries over).
-  return (
-    <svg viewBox="-1 -2 108 108" className={className} aria-hidden="true">
-      <rect x="-1" y="-2" width="108" height="108" rx="24" fill="var(--brand)" />
-      <path
-        fill="var(--on-brand)"
-        fillRule="evenodd"
-        d="M22 14 H58 C73 14 84 26 84 41 C84 56 73 68 58 68 H44 V80 L22 90 Z M44 32 V50 H57 C62 50 66 46 66 41 C66 36 62 32 57 32 Z"
-      />
-    </svg>
-  );
-}
 
 const PLACES = [
   { href: "/", label: "Reports" },
@@ -46,7 +37,7 @@ export function SiteHeader({ viewer, unread = 0, notices = 0 }: { viewer: Viewer
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 px-4 py-2 app:gap-x-1">
         <AppBarLead>
           <Link href="/" aria-label="Prosophic, home" className="flex shrink-0 items-center app:mr-2">
-            <Logo />
+            <Logo className="h-9 w-9" />
           </Link>
         </AppBarLead>
         <AppBarTitle />

@@ -28,7 +28,7 @@ export default async function WelcomeSafetyPage({ searchParams }: PageProps<"/we
   const me = await db.user.findUnique({ where: { id: userId }, select: { messagesFrom: true } });
 
   return (
-    <section className="max-w-xl" aria-labelledby="safety-title">
+    <section className="rise-in max-w-xl" aria-labelledby="safety-title">
       <StepHeader step="safety" />
       <h1 id="safety-title" className="headline text-3xl">Staying safe</h1>
       <p className="mt-2 text-ink-soft">People report here on things that matter where they live. Some of that can be risky, so the site does what it can, and the rest is in your hands.</p>

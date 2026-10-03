@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { settingUp } from "@/app/welcome/guard";
-import { Logo } from "@/components/site-header";
+import { Logo } from "@/components/logo";
 import { db } from "@/lib/db";
 import { MESSAGES_FROM_LABEL } from "@/lib/messages";
 import { finishOnboarding } from "@/lib/onboarding";
@@ -20,8 +20,10 @@ export default async function WelcomeDonePage({ searchParams }: PageProps<"/welc
   const follows = me?._count.following ?? 0;
 
   return (
-    <section className="max-w-xl" aria-labelledby="done-title">
-      <Link href="/" aria-label="Prosophic, home" className="mb-6 inline-block"><Logo className="h-12 w-12" /></Link>
+    <section className="rise-in max-w-xl" aria-labelledby="done-title">
+      <Link href="/" aria-label="Prosophic, home" className="mb-6 inline-block">
+        <span className="intro-sway block"><Logo large className="intro-sprout h-24 w-24" /></span>
+      </Link>
       <p className="kicker">Setup complete</p>
       <h1 id="done-title" className="headline text-3xl">You&apos;re all set, {displayName || `@${username}`}.</h1>
 

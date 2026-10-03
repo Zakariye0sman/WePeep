@@ -36,14 +36,14 @@ const POINTS = [
 export default async function WelcomeHowPage({ searchParams }: PageProps<"/welcome/how">) {
   const { next } = await settingUp((await searchParams).next);
   return (
-    <section className="max-w-xl" aria-labelledby="how-title">
+    <section className="rise-in max-w-xl" aria-labelledby="how-title">
       <StepHeader step="how" />
       <h1 id="how-title" className="headline text-3xl">How Prosophic works</h1>
       <p className="mt-2 text-ink-soft">Prosophic is for reporting what happens and arguing about it with evidence. Five things make it different.</p>
 
       <ol className="mt-6 space-y-5">
         {POINTS.map((point, index) => (
-          <li key={point.title} className="flex gap-4">
+          <li key={point.title} className="rise-in flex gap-4" style={{ animationDelay: `${0.12 + index * 0.09}s` }}>
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand font-semibold text-on-brand" aria-hidden="true">{index + 1}</span>
             <div>
               <h2 className="font-semibold">{point.title}</h2>

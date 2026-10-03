@@ -10,8 +10,8 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 import manifest from "@/app/manifest";
-import { APP_BOOT, APP_TABS, SHARE_PARAMS, appTabFor, appTitle, assetLinks, isAppRoot, sharedStory } from "@/lib/app";
-import { THEME_BOOT } from "@/lib/site";
+import { APP_BOOT, APP_TABS, INTRO_KEY, SHARE_PARAMS, appTabFor, appTitle, assetLinks, isAppRoot, sharedStory } from "@/lib/app";
+import { THEME_BOOT, THEME_KEY } from "@/lib/site";
 
 const env = (values: Record<string, string>) => values as unknown as NodeJS.ProcessEnv;
 
@@ -28,6 +28,18 @@ describe("the manifest", () => {
       expect(`${width}x${height}`, icon.src).toBe(icon.sizes);
       expect(format, icon.src).toBe("png");
     }
+  });
+
+  it("comes with the logo cut out for the pages (see-through around it) and solid for a phone's home screen", async () => {
+    const at = (...parts: string[]) => path.join(process.cwd(), ...parts);
+    const [small, large, tab, home] = await Promise.all([at("public", "logo.png"), at("public", "logo-512.png"), at("src", "app", "icon.png"), at("src", "app", "apple-icon.png")].map((file) => sharp(file).metadata()));
+    expect([small.width, small.hasAlpha, large.width, large.hasAlpha, tab.hasAlpha]).toEqual([192, true, 512, true, true]);
+    expect([home.width, home.height, home.hasAlpha]).toEqual([180, 180, false]);
+    // the corner of the cut-out logo really is see-through, and its stem really is not
+    const { data, info } = await sharp(at("public", "logo-512.png")).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const alpha = (x: number, y: number) => data[(y * info.width + x) * 4 + 3];
+    expect(alpha(2, 2)).toBe(0);
+    expect(alpha(Math.round(info.width / 2), info.height - 40)).toBe(255);
   });
 
   it("has shortcuts to pages of this site, and takes a shared link into a new post", () => {
@@ -60,7 +72,11 @@ describe("the offline page", () => {
   it("needs no other file to be shown: nothing it displays is fetched from anywhere", async () => {
     const page = await readFile(path.join(process.cwd(), "public", "offline.html"), "utf8");
     expect(page).toContain("You're offline");
-    expect(page).not.toMatch(/<link\b|<img\b|<script[^>]*\bsrc=|url\(|@import|https?:\/\//i);
+    expect(page).not.toMatch(/<link\b|<script[^>]*\bsrc=|url\(|@import|https?:\/\//i);
+    // its one picture, the logo, is inside the file itself
+    const pictures = [...page.matchAll(/<img\b[^>]*\bsrc="([^"]{0,30})/g)].map((found) => found[1]);
+    expect(pictures).toHaveLength(1);
+    expect(pictures[0].startsWith("data:image/png;base64,")).toBe(true);
   });
 
   it("is the only thing the service worker keeps", async () => {
@@ -87,11 +103,11 @@ describe("the link between this site and an Android app", () => {
 
 describe("the scripts that run before the page is drawn", () => {
   /** Runs one as the browser would, with stand-ins for what it reads; gives back what it set on <html>. */
-  function run(script: string, has: { stored?: string | null; standalone?: boolean; displayMode?: string } = {}): Record<string, string> {
+  function run(script: string, has: { stored?: Record<string, string>; standalone?: boolean; displayMode?: string } = {}): Record<string, string> {
     const dataset: Record<string, string> = {};
     const fakes = {
       document: { documentElement: { dataset } },
-      localStorage: { getItem: () => has.stored ?? null },
+      localStorage: { getItem: (key: string) => has.stored?.[key] ?? null },
       navigator: { standalone: has.standalone },
       window: { matchMedia: (query: string) => ({ matches: query === `(display-mode: ${has.displayMode})` }) },
     };
@@ -100,19 +116,28 @@ describe("the scripts that run before the page is drawn", () => {
   }
 
   it("mark the page as the installed app when it is one, however the device says so, and never in a browser tab", () => {
+    const seen = { stored: { [INTRO_KEY]: "seen" } };
+    expect(run(APP_BOOT, seen)).toEqual({});
+    expect(run(APP_BOOT, { ...seen, displayMode: "browser" })).toEqual({});
+    expect(run(APP_BOOT, { ...seen, displayMode: "standalone" })).toEqual({ app: "1" });
+    expect(run(APP_BOOT, { ...seen, displayMode: "window-controls-overlay" })).toEqual({ app: "1" });
+    expect(run(APP_BOOT, { ...seen, standalone: true })).toEqual({ app: "1" });   // an iPhone's home screen
+  });
+
+  it("call for the introduction the first time the app is opened on a device, and never in a browser tab", () => {
+    expect(run(APP_BOOT, { standalone: true })).toEqual({ app: "1", intro: "1" });
+    expect(run(APP_BOOT, { displayMode: "standalone" })).toEqual({ app: "1", intro: "1" });
+    expect(run(APP_BOOT, { displayMode: "standalone", stored: { [INTRO_KEY]: "seen" } })).toEqual({ app: "1" });
     expect(run(APP_BOOT)).toEqual({});
     expect(run(APP_BOOT, { displayMode: "browser" })).toEqual({});
-    expect(run(APP_BOOT, { displayMode: "standalone" })).toEqual({ app: "1" });
-    expect(run(APP_BOOT, { displayMode: "window-controls-overlay" })).toEqual({ app: "1" });
-    expect(run(APP_BOOT, { standalone: true })).toEqual({ app: "1" });   // an iPhone's home screen
   });
 
   it("apply the look someone chose, and nothing else", () => {
-    expect(run(THEME_BOOT, { stored: "dark" })).toEqual({ theme: "dark" });
-    expect(run(THEME_BOOT, { stored: "light" })).toEqual({ theme: "light" });
-    expect(run(THEME_BOOT, { stored: "purple" })).toEqual({});
+    expect(run(THEME_BOOT, { stored: { [THEME_KEY]: "dark" } })).toEqual({ theme: "dark" });
+    expect(run(THEME_BOOT, { stored: { [THEME_KEY]: "light" } })).toEqual({ theme: "light" });
+    expect(run(THEME_BOOT, { stored: { [THEME_KEY]: "purple" } })).toEqual({});
     expect(run(THEME_BOOT)).toEqual({});
-    expect(run(THEME_BOOT + APP_BOOT, { stored: "dark", standalone: true })).toEqual({ theme: "dark", app: "1" });   // as the page runs them
+    expect(run(THEME_BOOT + APP_BOOT, { stored: { [THEME_KEY]: "dark", [INTRO_KEY]: "seen" }, standalone: true })).toEqual({ theme: "dark", app: "1" });   // as the page runs them
   });
 
   it("come from files the server can read: one exported from a browser-only file reaches the page as broken code", async () => {
