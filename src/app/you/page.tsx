@@ -7,6 +7,7 @@ import Link from "next/link";
 import { signOut } from "@/auth";
 import { ReplayIntro } from "@/components/app-intro";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { newFeedbackCount } from "@/lib/feedback";
 import { unreadCount } from "@/lib/messages";
 import { unreadNotificationCount } from "@/lib/notifications";
 import { getViewer } from "@/lib/session";
@@ -50,7 +51,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 
 export default async function YouPage() {
   const viewer = await getViewer();
-  const [unread, notices] = viewer ? await Promise.all([unreadCount(viewer.id), unreadNotificationCount(viewer.id)]) : [0, 0];
+  const [unread, notices, feedback] = viewer ? await Promise.all([unreadCount(viewer.id), unreadNotificationCount(viewer.id), newFeedbackCount(viewer)]) : [0, 0, 0];
 
   return (
     <div className="mx-auto max-w-xl">
@@ -82,6 +83,7 @@ export default async function YouPage() {
           <Row href="/search">Search</Row>
           <Row href="/outbox">Saved on this device</Row>
           {viewer.role === "MODERATOR" || viewer.role === "ADMIN" ? <Row href="/moderation">Moderation</Row> : null}
+          {viewer.role === "ADMIN" ? <Row href="/feedback/inbox" count={feedback}>Feedback inbox</Row> : null}
         </Group>
       ) : null}
 
@@ -96,6 +98,7 @@ export default async function YouPage() {
         <Row href="/how-it-works">How it works</Row>
         <Row href="/rules">Rules</Row>
         <Row href="/flags">Public record</Row>
+        <Row href="/feedback">Give feedback</Row>
         <li>
           <ReplayIntro className={`${ROW} w-full text-left`} />
         </li>

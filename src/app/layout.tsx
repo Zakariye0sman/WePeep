@@ -75,6 +75,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/rules" className="hover:text-ink">Rules</Link>
               <Link href="/flags" className="hover:text-ink">Public record</Link>
               <Link href="/app" className="hover:text-ink">Get the app</Link>
+              <Link href="/feedback" className="hover:text-ink">Feedback</Link>
             </nav>
             <nav aria-label="Legal" className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
               <Link href="/terms" className="hover:text-ink">Terms of Service</Link>

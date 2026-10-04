@@ -68,6 +68,7 @@ model User {
   messagesSent    Message[]
   notifications   Notification[]    @relation("NotificationFor")
   notificationsCaused Notification[] @relation("NotificationBy")
+  feedback        Feedback[]
   blocking        Block[]           @relation("Blocker")
   blockedBy       Block[]           @relation("Blocked")
 }
@@ -790,4 +791,43 @@ model Notification {
 
   @@index([userId, createdAt])
   @@index([userId, readAt])
+}
+
+// ============================================================ feedback
+
+enum FeedbackKind {
+  PROBLEM
+  IDEA
+  PRAISE
+  OTHER
+}
+
+enum FeedbackStatus {
+  NEW
+  DONE
+}
+
+/// Something a person tells the people who run Prosophic: what is broken, what is missing, what they would change.
+/// Private: it is never shown on the site, and only an administrator reads it (lib/feedback.ts). It goes with its
+/// writer's account when that is deleted, and is not kept for ever (lib/housekeeping.ts).
+model Feedback {
+  id        String         @id @default(cuid())
+  /// Who wrote it, when they were signed in.
+  userId    String?
+  kind      FeedbackKind
+  message   String
+  /// The page they were on when they chose to write, if they came from one.
+  page      String?
+  /// Written in the installed app, not on the website.
+  fromApp   Boolean        @default(false)
+  /// An address to answer at, if someone who was not signed in gave one.
+  replyTo   String?
+  status    FeedbackStatus @default(NEW)
+  createdAt DateTime       @default(now())
+  handledAt DateTime?
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
 }

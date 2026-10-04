@@ -21,7 +21,7 @@ npm run db:migrate          # creates the SQLite database (dev.db)
 npm run dev                 # http://localhost:3000
 ```
 
-**Signing in during development.** With no mail server configured, the sign-in link is shown on the "Check your email" page (and written to `.dev-mail/`) instead of being sent. Any address works; a new address makes a new account. To make an account a moderator, set its `role` to `MODERATOR` in the database.
+**Signing in during development.** With no mail server configured, the sign-in link is shown on the "Check your email" page (and written to `.dev-mail/`) instead of being sent. Any address works; a new address makes a new account. To make an account a moderator or an administrator: `npm run account:role -- <username or email> MODERATOR` (or `ADMIN`).
 
 **Real information only.** The site shows what real people posted and what real newsrooms published, and nothing else: no sample posts, no placeholder pictures. It starts empty. There is made-up data for developers and tests (`npm run db:seed`, taken out again with `npm run db:unseed`): invented towns, people and outlets, every address ending in `.example`. It refuses to load in production and must never be loaded into a database people visit.
 
@@ -200,6 +200,16 @@ Code in `src/lib/messages.ts`; pages under `/messages`.
 - Brakes: 120 messages an hour, 30 new conversations a day, 2,000 characters a message.
 - The bar shows how many messages are waiting. An open conversation asks the server for new messages every few seconds.
 
+## Feedback
+
+Anyone, signed in or not, can tell the people who run Prosophic what is broken, missing or wanted: `/feedback`, linked from the foot of every page, the account menu and the You screen in the app (`src/lib/feedback.ts`).
+
+- **Private.** Feedback is never shown on the site. Only an administrator reads it, at `/feedback/inbox` (to anyone else that page does not exist): new feedback, feedback dealt with, and a Delete button. Moderators do not see it. It is not how a post is reported: that is Report on the post, which is public.
+- **What is kept**: the words, the kind (a problem, an idea, something liked, something else), the page the person came from (the path only), whether it was written in the app or on the website, and who wrote it if they were signed in. A visitor may leave an email address to be answered at. No IP address, nothing about the device.
+- **Brakes**: 10 a day from one account; 60 an hour from all visitors together; a field no person sees, which drops what a program sends.
+- **Not kept for ever**: deleted 90 days after it is marked as dealt with, and after 365 days whatever its state (the hourly tidy-up). Deleting an account deletes the feedback it sent.
+- **Becoming an administrator**: there is no page for it, on purpose. From the server: `npm run account:role -- <username or email> ADMIN` (or `MODERATOR`, or `USER` to take it away).
+
 ## Settings
 
 `/settings` is the one place for everything a person can change about their own account: display name, a line about
@@ -234,7 +244,7 @@ Laid out the way people know from other sites: on a wide screen the logo, a line
 
 ## Moderation
 
-Four reasons a post can be removed, and no others: illegal content, doxxing, a credible threat, spam. The removal reason is an enum with those four values, so the software cannot record a removal for a viewpoint. A removed post leaves a notice naming the rule. Moderators (role `MODERATOR` or `ADMIN`, set in the database) work from `/moderation`; every decision needs a written reason, which is published on `/flags`. The rules are on `/rules`.
+Four reasons a post can be removed, and no others: illegal content, doxxing, a credible threat, spam. The removal reason is an enum with those four values, so the software cannot record a removal for a viewpoint. A removed post leaves a notice naming the rule. Moderators (role `MODERATOR` or `ADMIN`, set with `npm run account:role`) work from `/moderation`; every decision needs a written reason, which is published on `/flags`. The rules are on `/rules`.
 
 ## Background work
 

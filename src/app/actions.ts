@@ -10,6 +10,7 @@ import { signOut } from "@/auth";
 import { deleteAccount } from "@/lib/account";
 import { attachEvidence } from "@/lib/claims/attach";
 import { db } from "@/lib/db";
+import { FeedbackError, handleFeedback, sendFeedback } from "@/lib/feedback";
 import { MessageError, addToGroup, deleteMessage, leaveGroup, sendMessage, setBlocked, setMessagesFrom, startGroup } from "@/lib/messages";
 import { FlagError, raiseFlag, resolveFlag } from "@/lib/moderation";
 import { nearestPlaceName } from "@/lib/places/geocode";
@@ -130,6 +131,41 @@ export async function resolveFlagAction(_previous: ActionResult, form: FormData)
   }
   refresh();
   return { ok: "Resolved. The decision is public." };
+}
+
+/** Feedback to the people who run the site. Anyone may send it, signed in or not. */
+export async function sendFeedbackAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await getViewer();
+  try {
+    await sendFeedback(viewer?.id ?? null, {
+      kind: text(form, "kind"),
+      message: String(form.get("message") ?? ""),
+      page: text(form, "page"),
+      fromApp: text(form, "fromApp") === "1",
+      replyTo: text(form, "replyTo"),
+      trap: text(form, "website"),
+    });
+  } catch (error) {
+    if (error instanceof FeedbackError) return { error: error.message };
+    console.error("sending feedback failed", error);
+    return { error: "That could not be sent. Please try again." };
+  }
+  return { ok: "Thank you. Your feedback has been sent, and a person will read it." };
+}
+
+/** An administrator marks a piece of feedback as dealt with, puts it back, or deletes it. */
+export async function handleFeedbackAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/feedback/inbox");
+  const what = text(form, "what");
+  try {
+    await handleFeedback(viewer, text(form, "id"), what === "delete" ? "delete" : what === "reopen" ? "reopen" : "done");
+  } catch (error) {
+    if (error instanceof FeedbackError) return { error: error.message };
+    console.error("handling feedback failed", error);
+    return { error: "That could not be saved. Please try again." };
+  }
+  refresh();
+  return {};
 }
 
 /** A person's own display name and bio. */

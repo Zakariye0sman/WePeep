@@ -15,6 +15,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:unseed": "tsx prisma/seed.ts --remove",
     "account:delete": "tsx scripts/delete-account.ts",
+    "account:role": "tsx scripts/set-role.ts",
     "c2pa:cert": "tsx scripts/make-c2pa-cert.ts",
     "postinstall": "prisma generate"
   },

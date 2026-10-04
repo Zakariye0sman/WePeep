@@ -111,9 +111,17 @@ export function SiteHeader({ viewer, unread = 0, notices = 0 }: { viewer: Viewer
                   <ThemeToggle />
                   <span className="text-sm text-ink-soft">Light or dark</span>
                 </div>
+                <Link href="/feedback" className="block rounded-md px-3 py-2 hover:bg-surface">
+                  Give feedback
+                </Link>
                 {viewer.role === "MODERATOR" || viewer.role === "ADMIN" ? (
                   <Link href="/moderation" className="block rounded-md px-3 py-2 hover:bg-surface">
                     Moderation
+                  </Link>
+                ) : null}
+                {viewer.role === "ADMIN" ? (
+                  <Link href="/feedback/inbox" className="block rounded-md px-3 py-2 hover:bg-surface">
+                    Feedback inbox
                   </Link>
                 ) : null}
                 <form

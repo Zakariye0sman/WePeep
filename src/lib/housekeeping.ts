@@ -2,9 +2,11 @@
 //   - sign-in sessions that have expired;
 //   - sign-in links that have expired (a used one is deleted when it is used);
 //   - files someone uploaded but never posted or cited;
-//   - the records of background jobs that finished a while ago.
+//   - the records of background jobs that finished a while ago;
+//   - feedback that was dealt with a while ago, and any feedback after a year.
 // Run by the background worker about once an hour (lib/jobs/loop.ts).
 import { db } from "@/lib/db";
+import { forgetOldFeedback } from "@/lib/feedback";
 import { getStorage } from "@/lib/storage";
 
 /** A file uploaded but not posted, or cited as evidence, within this long is deleted. */
@@ -13,7 +15,7 @@ const FINISHED_JOBS_KEPT_DAYS = 7;
 /** A notification that has been seen is deleted after this long. */
 export const READ_NOTIFICATIONS_KEPT_DAYS = 90;
 
-export async function housekeeping(now = new Date()): Promise<{ sessions: number; links: number; uploads: number; jobs: number }> {
+export async function housekeeping(now = new Date()): Promise<{ sessions: number; links: number; uploads: number; jobs: number; feedback: number }> {
   const sessions = await db.session.deleteMany({ where: { expires: { lt: now } } });
   const links = await db.verificationToken.deleteMany({ where: { expires: { lt: now } } });
 
@@ -29,5 +31,6 @@ export async function housekeeping(now = new Date()): Promise<{ sessions: number
 
   await db.notification.deleteMany({ where: { readAt: { lt: new Date(now.getTime() - READ_NOTIFICATIONS_KEPT_DAYS * 86_400_000) } } });
   const jobs = await db.job.deleteMany({ where: { status: { in: ["DONE", "FAILED"] }, finishedAt: { lt: new Date(now.getTime() - FINISHED_JOBS_KEPT_DAYS * 86_400_000) } } });
-  return { sessions: sessions.count, links: links.count, uploads: stale.length, jobs: jobs.count };
+  const feedback = await forgetOldFeedback(now);
+  return { sessions: sessions.count, links: links.count, uploads: stale.length, jobs: jobs.count, feedback };
 }

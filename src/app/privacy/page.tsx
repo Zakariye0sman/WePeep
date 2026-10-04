@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ContactLink, Points, Policy, type PolicySection } from "@/components/policy";
+import { FEEDBACK_KEPT_DAYS, HANDLED_FEEDBACK_KEPT_DAYS } from "@/lib/feedback";
 import { UNPOSTED_UPLOAD_HOURS } from "@/lib/housekeeping";
 import { DATA_LOCATION, OPERATOR_COUNTRY, SESSION_DAYS, SIGNIN_LINK_MINUTES } from "@/lib/site";
 
@@ -87,6 +88,12 @@ const sections: PolicySection[] = [
           <li>Until then its files are on your device as you chose them. A photo whose faces you blurred is kept blurred; other files still carry their hidden details (location, device), which are removed when they reach us, as with every upload. Anyone who can open your browser on that device could open them.</li>
           <li>You can see and delete what is kept on the <Link href="/outbox" className="link">On this device</Link> page. Clearing this site&apos;s data in your browser removes it too, for good.</li>
         </Points>
+        <h3 className="pt-2 font-semibold">Feedback you send us</h3>
+        <Points>
+          <li>What you write on the <Link href="/feedback" className="link">Feedback</Link> page, the kind of feedback you chose, the page you came from, and whether you wrote it in the app or on the website.</li>
+          <li>If you are signed in, it is kept with your account, so we know who to ask if we need to know more. If you are not, it is kept with no name, and with your email address only if you gave one to be answered at.</li>
+          <li>It is not published. It is read only by the people who run Prosophic, not by moderators.</li>
+        </Points>
         <h3 className="pt-2 font-semibold">Checks on what is posted</h3>
         <Points>
           <li>Each claim gets a badge worked out from the evidence attached to it, and an analysis written by an AI model. Both are stored with the claim, along with earlier versions of the analysis.</li>
@@ -165,6 +172,7 @@ const sections: PolicySection[] = [
         <li>A sign-in link: it works once, for {SIGNIN_LINK_MINUTES} minutes, and is stored only as a one-way fingerprint. Used and expired links are deleted automatically.</li>
         <li>A file you uploaded but did not post: {UNPOSTED_UPLOAD_HOURS} hours.</li>
         <li>A notification you have seen: 90 days.</li>
+        <li>Feedback you sent: {HANDLED_FEEDBACK_KEPT_DAYS} days after it has been dealt with, and never more than {FEEDBACK_KEPT_DAYS} days. Deleting your account deletes the feedback you sent while signed in.</li>
         <li>A post you delete: its words, claims, files and links go at once. If others replied to it, an empty place saying you deleted it stays, so their replies still make sense.</li>
         <li>Analyses of a claim, including earlier versions: kept with the claim, and deleted with it.</li>
         <li>A post removed by a moderator is no longer shown, but its text is kept with the record of the decision until its author&apos;s account is deleted.</li>
