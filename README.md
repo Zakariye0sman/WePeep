@@ -39,6 +39,19 @@ npm run dev                 # http://localhost:3000
 | `npm run worker` | The background worker as its own process (see "Background work"). |
 | `npm run account:delete -- <username or email>` | For whoever runs the site: delete an account that was asked for by email. Shows what would go; add `--yes` to do it. |
 
+## Content Credentials (C2PA)
+
+C2PA is the open standard for saying where a picture or a video came from: a camera, a phone or a program signs the file it makes, and the signature breaks if the file is changed. Prosophic uses the standard's open-source library (`@contentauth/c2pa-node`), in `src/lib/media/provenance.ts`, either side of the step that strips metadata.
+
+- **Reading.** Before an upload is rewritten, its own credentials are read and checked. A short record is stored on the upload (`MediaAsset.provenance`) and shown under the picture on the post's page: whether the signature holds (`trusted`, `valid` or `invalid`), what made the file, the company that signed it, whether it says it is a capture or made with AI, and the kinds of edit it records. A file made with AI is labelled; so is one whose credentials do not hold. Most files carry none, and nothing is said about those.
+- **Nothing about a person is kept.** Credentials can hold a name, a position, a serial number, a small copy of the picture. None of it is stored, and the credentials themselves go with the rest of the file's metadata.
+- **Signing.** The published copy is signed as Prosophic's (`MediaAsset.signedBySite`): rewritten, metadata removed, faces blurred if they were, published, with the short record of the original's credentials (`com.prosophic.source`). A video waiting for its faces to be blurred is signed once they are. It adds about 4 KB to a file.
+- **Signing needs a certificate.** `npm run c2pa:cert` makes one for development in `.c2pa/` (never committed). Files signed with it check as unchanged, but a checker such as contentcredentials.org/verify will call the signer unrecognised: for the live site, buy a certificate from an authority on the C2PA trust list and set `C2PA_SIGN_CERT` and `C2PA_SIGN_KEY`. Without them files are published unsigned and everything else works.
+- **Recognised signers.** With `C2PA_TRUST_ANCHORS` (the C2PA trust list's authorities), a camera's credentials are shown as from "a signer Prosophic recognises". Without it they are shown as genuine but unchecked, and the page says so.
+- **The server fetches nothing a file points to** (no remote manifests, no certificate-status look-ups): an upload cannot make it call an address of the uploader's choosing.
+- **Never in the way of an upload.** A file that cannot be signed is published unsigned; on a server the library was not built for, uploads carry on without credentials.
+- Photos (JPEG, PNG, WebP, GIF, AVIF) and MP4 video. Not WebM or PDF, which the standard does not cover here.
+
 ## Settings
 
 All in `.env` (see `.env.example`). Never commit `.env`.
@@ -58,6 +71,9 @@ All in `.env` (see `.env.example`). Never commit `.env`.
 | `STORAGE_DRIVER` | `local` (a folder) or `s3` (any S3-compatible storage). |
 | `STORAGE_LOCAL_DIR` | The folder, for `local`. Default `./storage`. |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | For `s3`. |
+| `C2PA_SIGN_CERT`, `C2PA_SIGN_KEY` | The certificate (with its authority's after it) and its private key that published files are signed with: a file's path, or the PEM text. Empty: files are published unsigned. `npm run c2pa:cert` makes a pair for development. |
+| `C2PA_TSA_URL` | Optional. A time-stamping service, called once for each file signed, so a signature still checks after the certificate expires. |
+| `C2PA_TRUST_ANCHORS` | Optional. The authorities whose signers the site recognises (PEM: a path or the text). |
 | `WORKER_IN_APP` | `1` (default): the web server runs the background queue itself. `0`: a separate `npm run worker` does. |
 | `ANDROID_APP_PACKAGE`, `ANDROID_APP_SHA256` | Only when there is an Android app (see `APP.md`): its package name and its signing key's SHA-256 fingerprint. Empty: the site vouches for no app. |
 
@@ -142,6 +158,7 @@ A news report's score and a claim's badge are different things on purpose. A fre
 - **Face blur in a photo** happens in the browser, before upload: the reporter draws a box over each face (or lets the browser find them where it can) and only the blurred photo is sent.
 - **Face blur in a video** (`src/components/composer/video-blur.tsx`, `src/lib/media/blur-video.ts`): the reporter marks each face on a frame, with a muted preview and a slider to check the whole video. A browser cannot re-encode a whole video reliably, so the video is uploaded with the marked areas, stored as `PROCESSING` (never shown), and a `media.blur` job re-encodes every frame with ffmpeg, those areas pixelated (H.264/AAC MP4, at most 1080p, no metadata). The blurred copy then replaces the unblurred one, which is deleted. If blurring fails, the video is deleted and marked `FAILED`; it is never shown unblurred. The composer waits for it (`GET /api/media/[id]`) before it can publish. Videos up to 3 minutes.
 - **Location is a place name by default.** An exact position is stored only when the reporter chooses to share it for that post.
+- **Content Credentials keep nothing about a person** (see below): of a file's own credentials only what made it, the company that signed it and what kind of thing it says it is are kept.
 - **Pseudonyms are allowed.** The email address signs a person in and is never shown.
 
 ## Editing, deleting, notifications and search
@@ -251,6 +268,8 @@ e2e/                        browser tests
 
 ## Known limits
 
+- A photo whose faces are blurred loses its camera's Content Credentials: the blurring happens in the browser, which re-makes the picture before it is sent. Safety comes before the proof. A video keeps its record, because it is blurred on the server after its credentials were read.
+- The site's own signature is only as good as its certificate. With the development certificate it shows a file is unchanged since Prosophic published it, not that Prosophic is who signed it.
 - Face-blur boxes are drawn by hand unless the browser can detect faces. In a video, a box stays where it is drawn for the whole video: nothing follows a face that moves, so the reporter must check the video through (the preview shows exactly what will be blurred). Blurring a video re-encodes it on the server, which takes time and processing; one video at a time, up to 3 minutes.
 - The analysis reads text. It cannot view photos, video or PDFs; it says so in the Breakdown.
 - Which outlets share an owner, and which reports repeat one original, is data in `SourceGroup`. There is no screen for maintaining it yet.

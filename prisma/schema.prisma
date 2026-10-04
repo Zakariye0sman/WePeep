@@ -185,6 +185,9 @@ model Post {
   id        String   @id @default(cuid())
   type      PostType
   authorId  String
+  /// Made up by the author's device for a post sent from its outbox, so that sending it twice (the answer to the
+  /// first try was lost with the connection) publishes it once.
+  clientId  String?
   headline  String?
   body      String
   /// When it happened, as the reporter says. `createdAt` is when it was posted; both are shown.
@@ -247,6 +250,7 @@ model Post {
   @@index([authorId, createdAt])
   @@index([parentId, createdAt])
   @@index([rootId])
+  @@unique([authorId, clientId])
 }
 
 /// A source link a reporter gives with a post (as distinct from evidence attached to one of its claims).
@@ -298,6 +302,12 @@ model MediaAsset {
   metadataStripped  Boolean     @default(false)
   faceBlurRequested Boolean     @default(false)
   faceBlurApplied   Boolean     @default(false)
+  /// What the file's own Content Credentials (C2PA) said when it arrived, checked before they were removed with the
+  /// rest of its metadata: whether the signature held, who signed, what made it. Null: it carried none. Never
+  /// holds a name, a position or anything else about the person (lib/media/provenance.ts).
+  provenance        Json?
+  /// The stored copy carries Prosophic's own Content Credentials (what was done to it before it was published).
+  signedBySite      Boolean     @default(false)
   createdAt         DateTime    @default(now())
 
   uploader        User              @relation(fields: [uploaderId], references: [id], onDelete: Cascade)

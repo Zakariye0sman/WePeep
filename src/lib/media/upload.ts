@@ -1,6 +1,8 @@
 // Taking in an upload: the file is rewritten without its metadata (process.ts), stored, and recorded. Nothing is kept
 // of the file as it arrived, and its original name is not stored either (file names often carry a person's name).
 // A video with faces to blur is not shown until the blurred copy has been made and the unblurred one deleted.
+// Either side of the rewriting, the file's Content Credentials (provenance.ts): what the original's said is read and
+// recorded before they are removed, and the copy that is published is signed as Prosophic's.
 import { createHash, randomUUID } from "node:crypto";
 
 import sharp from "sharp";
@@ -9,6 +11,7 @@ import { db } from "@/lib/db";
 import { enqueue } from "@/lib/jobs/queue";
 import { BLUR_JOB, BLUR_MAX_SECONDS, blurVideo, readBlurBoxes, type BlurBox } from "@/lib/media/blur-video";
 import { MediaError, processUpload, sniff, type Processed } from "@/lib/media/process";
+import { readProvenance, signPublished, type Provenance } from "@/lib/media/provenance";
 import { getStorage } from "@/lib/storage";
 
 /** Uploads one person may make in an hour. */
@@ -48,13 +51,24 @@ export async function saveUpload(uploaderId: string, input: Buffer, options: { a
 
   const blurring = Boolean(options.blurBoxes?.length);
   if (blurring && sniff(input)?.kind !== "VIDEO") throw new MediaError("Only a video's faces are blurred after upload; a photo's are blurred on your device.");
-  const capturedAt = sniff(input)?.kind === "IMAGE" ? await capturedAtOf(input) : null;
+  const arrived = sniff(input);
+  const capturedAt = arrived?.kind === "IMAGE" ? await capturedAtOf(input) : null;
+  // (read before the file is rewritten: rewriting removes its credentials with the rest of its metadata)
+  const provenance = arrived ? await readProvenance(input, arrived.mimeType) : null;
   const processed = await processUpload(input);
   if (blurring && (processed.durationSeconds ?? 0) > BLUR_MAX_SECONDS + 1) {
     throw new MediaError(`Faces can be blurred in videos up to ${BLUR_MAX_SECONDS / 60} minutes long. Trim the video, or upload it without blurring.`);
   }
+  // A video waiting to be blurred is not what will be published: the blurred copy is signed when it is made.
+  const published = blurring
+    ? { data: processed.data, signed: false }
+    : await signPublished(processed.data, processed.mimeType, {
+        rewritten: processed.kind === "VIDEO" ? "repackaged" : "re-encoded",
+        facesBlurred: Boolean(options.faceBlurApplied),
+        original: provenance,
+      });
   const storageKey = storageKeyFor(processed.extension);
-  await getStorage().put(storageKey, processed.data, processed.mimeType);
+  await getStorage().put(storageKey, published.data, processed.mimeType);
   try {
     const row = await db.mediaAsset.create({
       data: {
@@ -63,8 +77,10 @@ export async function saveUpload(uploaderId: string, input: Buffer, options: { a
         status: blurring ? "PROCESSING" : "READY",
         storageKey,
         mimeType: processed.mimeType,
-        bytes: processed.data.length,
-        sha256: createHash("sha256").update(processed.data).digest("hex"),
+        bytes: published.data.length,
+        sha256: createHash("sha256").update(published.data).digest("hex"),
+        provenance: provenance ?? undefined,
+        signedBySite: published.signed,
         width: processed.width,
         height: processed.height,
         durationSeconds: processed.durationSeconds,
@@ -97,7 +113,7 @@ export async function saveUpload(uploaderId: string, input: Buffer, options: { a
  * can try again): it is never shown unblurred instead.
  */
 export async function blurQueuedVideo(mediaId: string, rawBoxes: unknown, blur: (input: Buffer, boxes: BlurBox[]) => Promise<Processed> = blurVideo): Promise<void> {
-  const asset = await db.mediaAsset.findUnique({ where: { id: mediaId }, select: { status: true, storageKey: true } });
+  const asset = await db.mediaAsset.findUnique({ where: { id: mediaId }, select: { status: true, storageKey: true, provenance: true } });
   if (!asset || asset.status !== "PROCESSING") return;   // deleted meanwhile, or done already
   const storage = getStorage();
   const fail = async () => {
@@ -114,8 +130,13 @@ export async function blurQueuedVideo(mediaId: string, rawBoxes: unknown, blur: 
     console.error("[media] a video could not be blurred", error instanceof Error ? error.message : error);
     return fail();
   }
+  const published = await signPublished(blurred.data, blurred.mimeType, {
+    rewritten: "re-encoded",
+    facesBlurred: true,
+    original: (asset.provenance as Provenance | null) ?? null,
+  });
   const storageKey = storageKeyFor(blurred.extension);
-  await storage.put(storageKey, blurred.data, blurred.mimeType);
+  await storage.put(storageKey, published.data, blurred.mimeType);
   try {
     const swapped = await db.mediaAsset.updateMany({
       where: { id: mediaId, status: "PROCESSING" },
@@ -123,8 +144,9 @@ export async function blurQueuedVideo(mediaId: string, rawBoxes: unknown, blur: 
         status: "READY",
         storageKey,
         mimeType: blurred.mimeType,
-        bytes: blurred.data.length,
-        sha256: createHash("sha256").update(blurred.data).digest("hex"),
+        bytes: published.data.length,
+        sha256: createHash("sha256").update(published.data).digest("hex"),
+        signedBySite: published.signed,
         width: blurred.width,
         height: blurred.height,
         durationSeconds: blurred.durationSeconds,

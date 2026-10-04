@@ -52,6 +52,9 @@ next-env.d.ts
 /playwright-report/
 !.env.example
 
+# the development certificate for signing Content Credentials (scripts/make-c2pa-cert.ts)
+/.c2pa/
+
 # end-to-end test uploads
 /.e2e-storage/
 /.next-e2e/

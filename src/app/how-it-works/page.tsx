@@ -47,6 +47,18 @@ export default function HowItWorksPage() {
             <li>Posts are tagged to a town or neighbourhood. Your exact position is stored only if you choose to share it for that post.</li>
             <li>You can report under a pseudonym. Your email is used to sign you in and is never shown.</li>
           </ul>
+          <h3 id="credentials" className="scroll-mt-20 pt-2 font-semibold">Content Credentials: where a picture came from</h3>
+          <p>
+            Some cameras, phones and editing programs sign the files they make, using an open standard called Content Credentials (C2PA). The signature says what made the file, whether it is a capture or was made with AI, and it breaks if the file is changed afterwards.
+          </p>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>When you upload a file that carries them, Prosophic checks them and shows the result with your post: what made the file, who signed it, and whether the signature holds.</li>
+            <li>A file whose credentials say it was made with AI is labelled as such. A file whose credentials do not hold is labelled too.</li>
+            <li>Most files carry none. That says nothing against them: most cameras and phones do not sign yet.</li>
+            <li>Credentials can also hold a name or a position. Prosophic keeps none of that: only what made the file, the company that signed it, and what kind of thing it says it is. The credentials themselves are removed with the rest of the file&apos;s hidden details.</li>
+            <li>The copy Prosophic publishes is signed in turn, where the site has a certificate to sign with. It records that hidden details were removed and whether faces were blurred, so anyone who downloads it can check it has not been changed since.</li>
+            <li>A photo whose faces you blur loses its camera&apos;s credentials, because the blurring happens on your device before the photo is sent. Your safety comes before the proof.</li>
+          </ul>
         </div>
       </section>
 

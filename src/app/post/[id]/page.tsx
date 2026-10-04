@@ -12,6 +12,7 @@ import { ClaimText } from "@/components/claim-text";
 import { Byline, Times } from "@/components/post-card";
 import { db } from "@/lib/db";
 import { dayOnly, excerpt, fullDate, plural, POST_TYPE_LABEL, timeAgo } from "@/lib/format";
+import { asProvenance, describeProvenance } from "@/lib/media/credentials";
 import { REMOVAL_LABEL, REMOVAL_REASONS, type RemovalReason } from "@/lib/moderation";
 import { getPost, viewerMarks, type FullPost } from "@/lib/posts/queries";
 import { getViewer } from "@/lib/session";
@@ -92,6 +93,30 @@ function Removed({ post }: { post: FullPost }) {
   );
 }
 
+const CREDENTIALS_TONE = { good: "text-brand-ink", warn: "text-ink", bad: "text-danger" } as const;
+
+/** What the file's own Content Credentials said when it arrived, and whether the copy shown carries Prosophic's. */
+function Credentials({ file }: { file: FullPost["media"][number] }) {
+  const read = asProvenance(file.provenance);
+  const said = read ? describeProvenance(read) : null;
+  if (!said && !file.signedBySite) return null;
+  return (
+    <div className="mt-2 border-l-2 border-rule-strong pl-3 text-sm" data-credentials={read?.state ?? "none"}>
+      {said ? (
+        <p>
+          <strong className={`font-semibold ${CREDENTIALS_TONE[said.tone]}`}>{said.headline}.</strong> <span className="text-ink-soft">{said.detail}</span>
+        </p>
+      ) : null}
+      {file.signedBySite ? (
+        <p className="text-ink-soft">
+          This copy is signed by Prosophic, so anyone who has it can check that it has not been changed since it was published here.{" "}
+          <Link href="/how-it-works#credentials" className="link">What Content Credentials are</Link>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function Media({ post }: { post: FullPost }) {
   if (post.media.length === 0) return null;
   return (
@@ -112,6 +137,7 @@ function Media({ post }: { post: FullPost }) {
             {file.faceBlurApplied ? "Faces were blurred by the reporter. " : ""}
             Location and device details were removed from this file before it was published.
           </figcaption>
+          <Credentials file={file} />
         </figure>
       ))}
     </div>

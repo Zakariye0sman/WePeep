@@ -157,7 +157,7 @@ const postInclude = {
   author: { select: { id: true, username: true, displayName: true } },
   location: { select: { id: true, slug: true, name: true } },
   topic: { select: { id: true, slug: true, name: true } },
-  media: { where: { status: "READY" }, orderBy: { createdAt: "asc" }, select: { id: true, kind: true, mimeType: true, altText: true, width: true, height: true, capturedAt: true, faceBlurApplied: true } },
+  media: { where: { status: "READY" }, orderBy: { createdAt: "asc" }, select: { id: true, kind: true, mimeType: true, altText: true, width: true, height: true, capturedAt: true, faceBlurApplied: true, provenance: true, signedBySite: true } },
   links: { select: { id: true, url: true, title: true, source: { select: { name: true } } } },
   claims: { orderBy: { position: "asc" }, include: claimInclude },
   challengesClaim: { select: { id: true, text: true, postId: true } },

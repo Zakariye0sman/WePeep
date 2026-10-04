@@ -70,6 +70,10 @@ const sections: PolicySection[] = [
           <li>Photos, video and PDF documents. Before a file is stored it is rewritten so that the details hidden inside it are removed: where it was taken (GPS), with which device, and any name embedded in it.</li>
           <li>The file as you sent it, and its original file name, are not kept.</li>
           <li>One thing is read from a photo before that: the time it says it was taken, because a report states when its footage was taken. It is shown with the post.</li>
+          <li>
+            If the file carries Content Credentials (a signature some cameras, phones and programs add, saying what made the file), they are checked before that too. We keep, and show with the post: whether the signature holds, the device or program that made the file, the company that signed it, whether it says it is a capture or made with AI, and the kinds of edit it records. We do not keep any name, position, serial number or picture those credentials hold. While checking them, our server contacts no one.
+          </li>
+          <li>The copy we publish may be signed with Prosophic&apos;s own Content Credentials. They say what we did to the file (removed its hidden details, and blurred faces if you asked) and repeat the short record above. They name Prosophic, not you.</li>
           <li>If you blur faces in a photo, that happens in your browser. The unblurred photo never reaches us.</li>
           <li>
             If you blur faces in a video, the video reaches us unblurred, with the areas you marked, because a browser cannot re-make a whole video reliably. Our server makes the blurred copy, usually within a few minutes, and deletes the unblurred one as soon as the blurred one is stored. The unblurred video is never shown to anyone, and if it cannot be blurred it is deleted.

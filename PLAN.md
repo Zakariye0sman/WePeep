@@ -27,6 +27,7 @@ The brief, the decisions and the reasoning are in the reviewed plan, [`docs/revi
 | Core logic: source independence, claim badges, ranking | Done and unit-tested. |
 | 1. Sign-in, username | Done. Emailed link, and Google (keys set; Google accepts them and both return addresses). Browser-tested. |
 | 2. Posts and uploads | Done. Composer, uploads with metadata stripping, face blur in photos (in the browser) and in videos (on the server). |
+| Content Credentials (C2PA) | Done. A file's own credentials are checked and shown with the post (what made it, who signed, capture or AI, whether the signature holds), keeping nothing about a person; the published copy is signed as Prosophic's. Signing uses a development certificate here: the live site needs one from an authority on the C2PA trust list. |
 | 3. Claims and evidence | Done. Sentences marked as claims, evidence for and against, badges on the sentence. Browser-tested. |
 | 4. Ranking in the feeds | Done. Breaking, Local, Most corroborated, Debate, Following. |
 | 5. Fact-check pipeline | Done. Run end to end with Groq; Anthropic is supported but has not been run (no key yet). |

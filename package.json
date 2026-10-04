@@ -15,11 +15,13 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:unseed": "tsx prisma/seed.ts --remove",
     "account:delete": "tsx scripts/delete-account.ts",
+    "c2pa:cert": "tsx scripts/make-c2pa-cert.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
     "@aws-sdk/client-s3": "^3.1145.0",
+    "@contentauth/c2pa-node": "^0.9.9",
     "@prisma/adapter-better-sqlite3": "^7.10.0",
     "@prisma/client": "^7.10.0",
     "dotenv": "^18.0.5",
@@ -36,6 +38,7 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "@peculiar/x509": "^2.1.0",
     "@playwright/test": "^1.63.0",
     "@tailwindcss/postcss": "^4",
     "@types/better-sqlite3": "^9.6.0",
@@ -46,6 +49,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.3.8",
+    "reflect-metadata": "^0.2.2",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5",
