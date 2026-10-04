@@ -212,9 +212,6 @@ export function NewsView({ initial, renderedAt, read, show }: { initial: NewsPag
       <header className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div className="max-w-2xl">
           <h1 className="headline text-4xl">News</h1>
-          <p className="mt-2 text-ink-soft">
-            Headlines side by side, grouped by the general lean of the outlet that published them, not by the article. Unbiased means the outlet is rated as not leaning to either side. Each one shows its Reliability, from 0% to 100%, scored by Prosophic&apos;s AI. Open a headline to read its summary; open its score to see the reasons for it.
-          </p>
         </div>
         <div className="w-full shrink-0 md:w-72">
           <div role="search">

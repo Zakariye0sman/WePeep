@@ -24,12 +24,16 @@ export const SHARE_PARAMS = { title: "title", text: "text", url: "link" } as con
 /** What the app remembers on a device once its introduction has been seen (components/app-intro.tsx). */
 export const INTRO_KEY = "prosophic.intro";
 
+/** What the website remembers on a device once "Get the app" has been put away there (components/app-banner.tsx). */
+export const APP_BANNER_KEY = "prosophic.app-banner";
+
 /**
  * Run before the page is drawn (app/layout.tsx). It marks the page when it is running as the installed app
  * (data-app), and, the first time the app is opened on a device, that the introduction is to be shown (data-intro):
- * the introduction then covers the screen from the first moment, with no glimpse of the page under it.
+ * the introduction then covers the screen from the first moment, with no glimpse of the page under it. In a browser,
+ * it also leaves out the line that leads to the app where that has been put away (data-app-banner="off").
  */
-export const APP_BOOT = `(function(){try{var d=document.documentElement,a=navigator.standalone===true,m=["standalone","fullscreen","minimal-ui","window-controls-overlay"];for(var i=0;i<m.length&&!a;i++)a=window.matchMedia("(display-mode: "+m[i]+")").matches;if(a){d.dataset.app="1";var s=null;try{s=localStorage.getItem(${JSON.stringify(INTRO_KEY)})}catch(e){}if(s!=="seen")d.dataset.intro="1"}}catch(e){}})();`;
+export const APP_BOOT = `(function(){try{var d=document.documentElement;try{if(localStorage.getItem(${JSON.stringify(APP_BANNER_KEY)}))d.dataset.appBanner="off"}catch(e){}var a=navigator.standalone===true,m=["standalone","fullscreen","minimal-ui","window-controls-overlay"];for(var i=0;i<m.length&&!a;i++)a=window.matchMedia("(display-mode: "+m[i]+")").matches;if(a){d.dataset.app="1";var s=null;try{s=localStorage.getItem(${JSON.stringify(INTRO_KEY)})}catch(e){}if(s!=="seen")d.dataset.intro="1"}}catch(e){}})();`;
 
 /** The app's tabs, in order. The one in the middle is the thing to do, not a place: report something. */
 export const APP_TABS = [
@@ -78,6 +82,22 @@ export function appTitle(path: string, pageTitle = ""): string {
   if (own !== undefined) return own;
   const title = pageTitle.replace(/\s+-\s+Prosophic$/, "").trim();
   return title === APP_NAME ? "" : title;
+}
+
+/**
+ * The address to open on a phone to get the app, for a computer to show as a code to scan: this site's "Get the app"
+ * page. Null where a phone could not use it: an address only this computer can reach, or one that is not https (a
+ * phone installs an app only from an https address).
+ */
+export function phoneAddress(origin: string | null | undefined): string | null {
+  try {
+    const url = new URL(origin ?? "");
+    const host = url.hostname;
+    if (url.protocol !== "https:" || host === "localhost" || host === "[::1]" || /^127\./.test(host) || host.endsWith(".local")) return null;
+    return `${url.origin}/app`;
+  } catch {
+    return null;
+  }
 }
 
 export function isWebAddress(value: string): boolean {

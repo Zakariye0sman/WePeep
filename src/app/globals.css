@@ -131,6 +131,9 @@ body {
 :root[data-app] { -webkit-tap-highlight-color: transparent; }
 :root[data-app] #cookie-notice { bottom: calc(4rem + env(safe-area-inset-bottom)); }
 
+/* "Get the app" across the top of the website: put away on this device (lib/app.ts: APP_BOOT). */
+html[data-app-banner="off"] [data-get-app] { display: none; }
+
 /* One visible focus ring everywhere, for keyboard users. */
 :focus-visible {
   outline: 2px solid var(--focus);

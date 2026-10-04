@@ -19,8 +19,27 @@ const openedAsTheApp = (context: BrowserContext, { firstTime = false } = {}) =>
 
 test("the site can be installed as an app, and says so plainly when there is no connection", async ({ page, context }) => {
   await page.goto("/");
+  // the website leads to the app: a line across the top says so, and it can be put away for good on a device
+  const lead = page.getByRole("complementary", { name: "Get the app" });
+  await expect(lead).toContainText("Prosophic is made for your phone.");
+  await lead.getByRole("button", { name: "Not now" }).click();
+  await expect(lead).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+  await expect(lead).toBeHidden();
+  await page.evaluate(() => localStorage.removeItem("prosophic.app-banner"));
+  await page.reload();
+  await lead.getByRole("link", { name: "Get the app" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Get the Prosophic app" })).toBeVisible();
+  await expect(lead).toHaveCount(0);   // (not on the page it leads to)
+
+  // ...and so does the foot of every page
+  await page.goto("/");
   await page.getByRole("contentinfo").getByRole("link", { name: "Get the app" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Get the Prosophic app" })).toBeVisible();
+  // the icon a browser tab shows, by the name browsers ask for
+  const favicon = await page.request.get("/favicon.ico");
+  expect([favicon.status(), (await favicon.body()).subarray(0, 4).toString("hex")]).toEqual([200, "00000100"]);
 
   // what a phone reads before it offers to install: the manifest, and icons that are really there
   // (after moving between pages the same link can be in the page twice for a moment: the first is the one read)
@@ -68,12 +87,14 @@ test("opened as the installed app it has an app's tabs and top bar, and none of 
   await page.goto("/");
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
   await expect(page.getByRole("contentinfo")).toBeVisible();
+  await expect(page.locator("[data-get-app]")).toBeVisible();
   await expect(tabs).toBeHidden();
   await expect(page.getByRole("dialog", { name: "Welcome to Prosophic" })).toBeHidden();   // the app's introduction is the app's
 
   // the same page, as the installed app
   await openedAsTheApp(context);
   await page.goto("/");
+  await expect(page.locator("[data-get-app]")).toBeHidden();   // (the app does not lead to itself)
   await expect(tabs).toBeVisible();
   await expect(tabs.getByRole("link")).toHaveText(["Home", "News", "Report", "Debate", "Local"]);
   await expect(tabs.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");

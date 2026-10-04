@@ -72,7 +72,8 @@ function device(): "phone" | "other" {
 }
 const never = () => () => undefined;
 
-export function InstallButton() {
+/** `onAComputer`: what a computer shows under the line saying the app is for phones (a code to scan, when there is one). */
+export function InstallButton({ onAComputer }: { onAComputer?: React.ReactNode }) {
   const canInstall = useSyncExternalStore(subscribe, () => offer !== null, () => false);
   const asApp = useSyncExternalStore(never, runningAsApp, () => false);
   const on = useSyncExternalStore<"phone" | "other" | "unknown">(never, device, () => "unknown");
@@ -80,7 +81,14 @@ export function InstallButton() {
 
   if (asApp) return <p role="status" className="card p-4">You are using the Prosophic app.</p>;
   if (on === "unknown") return null;   // (until the page knows what it is running on)
-  if (on === "other") return <p className="card p-4">The Prosophic app is made for phones for now. Open this page on your phone to install it.</p>;
+  if (on === "other") {
+    return (
+      <div className="card p-4">
+        <p>The Prosophic app is made for phones. Open this page on your phone to install it.</p>
+        {onAComputer}
+      </div>
+    );
+  }
   if (outcome === "accepted") return <p role="status" className="card p-4">Installed. Look for the Prosophic icon on your home screen or in your apps.</p>;
   if (!canInstall) {
     return <p className="card p-4 text-ink-soft">Your browser has not offered to install it here. Follow the steps for your device below.</p>;

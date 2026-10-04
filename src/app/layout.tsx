@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 
+import { AppBanner } from "@/components/app-banner";
 import { RegisterApp } from "@/components/app-install";
 import { AppIntro } from "@/components/app-intro";
 import { AppTabs } from "@/components/app-shell";
@@ -47,6 +48,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       {/* (suppressHydrationWarning: browser extensions, Grammarly for one, add attributes of their own to <body>
           before the page starts; they are not a fault in the page and must not be reported as one) */}
       <body className="bg-paper text-ink antialiased" suppressHydrationWarning>
+        {/* The website leads to the app: a line saying so, on every page but the one it leads to and the steps of
+            setting up an account. Not shown in the app itself. */}
+        <ExceptOn prefixes={["/app", "/welcome"]}>
+          <AppBanner />
+        </ExceptOn>
         {/* (the sign-in pages have the logo and the form, and no bar above them) */}
         <ExceptOn prefixes={["/signin", "/welcome"]}>
           <SiteHeader viewer={viewer} unread={unread} notices={notices} />

@@ -14,6 +14,15 @@ layout of it, and none is to be built until that changes.
   the app's window takes a phone's shape (once, when it opens), so what is seen is the phone's layout. That is also how
   the owner looks at the app before the site is online.
 
+## The website leads to the app
+
+The owner's decision (4 October 2026): Prosophic is made for the phone, and the website is the way to it.
+
+- **A line across the top of every page of the website**: "Prosophic is made for your phone", with one button, "Get the app" (`src/components/app-banner.tsx`). It is not shown in the installed app, on the "Get the app" page itself, or during the steps of setting up an account. "Not now" puts it away on that device for good.
+- **"Get the app" in the bar** on a wide screen, and at the foot of every page.
+- **On a computer**, "Get the app" shows a code to scan with the phone's camera, which opens the page on the phone (`phoneAddress` in `src/lib/app.ts`). It appears only once the site has a real `https://` address: a phone cannot open this computer's own address, and installs only from `https://`. Until then the page says so.
+- The website still does everything it did. Nothing was taken away from it to push people to the app.
+
 ## The approach
 
 Prosophic's app is the website itself, installed. A phone or a computer can install a website that says how (an "installable web app"): it gets its own icon, opens full screen in its own window, and keeps the person signed in. Nothing is rewritten, so the app and the site can never drift apart, and every fix reaches both at once.
@@ -86,7 +95,7 @@ screens, each with a small moving picture.
 ### The rest
 
 - **The manifest** (`src/app/manifest.ts`, served at `/manifest.webmanifest`): the name, the icons, the cream background while it opens, that it opens in its own window, four shortcuts (Report, News, Local, Messages), and the share target.
-- **The logo and the icons**: the owner's artwork is `assets/logo-source.png` (a green P that grows like a shoot, on cream). `scripts/make-icons.ts` cuts the logo out of its background and makes every picture of it: `public/logo.png` and `public/logo-512.png` for the pages, `src/app/icon.png` for the browser tab, `src/app/apple-icon.png` for an iPhone's home screen, `public/icons/` for the manifest, and the copy inside the offline page. To change the logo, replace that one file and run `npx tsx scripts/make-icons.ts`.
+- **The logo and the icons**: the owner's artwork is `assets/logo-source.png` (a green P that grows like a shoot, on cream). `scripts/make-icons.ts` cuts the logo out of its background and makes every picture of it, in two forms. The **icon** is the logo inside a white rounded square (the owner's decision, 4 October 2026), wherever a device shows the site or the app as a tile: `src/app/favicon.ico` and `src/app/icon.png` for the browser tab, `src/app/apple-icon.png` for an iPhone's home screen, `public/icons/` for the app itself. The **logo** on the pages is the mark alone: `public/logo.png`, `public/logo-512.png`, and the copy inside the offline page. To change the logo, replace that one file and run `npx tsx scripts/make-icons.ts`.
 - **Share to Prosophic** (Android): "Share" in a browser or a news app offers Prosophic, and the link opens in a new post about that story (`sharedStory` in `src/lib/app.ts`, read by `/new`). It is the same path the News page's "Discuss this story" uses.
 - **The offline page** (`public/offline.html`, shown by `public/sw.js`): with no connection, the app shows "You're offline", offers a form to write a report, and carries on when the connection returns.
 - **Get the app** (`/app`, linked from the footer): on a phone, an Install button where the browser offers one, and steps for Android and iPhone; on anything else, a line saying the app is made for phones.

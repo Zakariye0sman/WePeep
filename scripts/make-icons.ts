@@ -3,6 +3,11 @@
 // icons, the app manifest's icons, and the one inside the offline page. Run again if the artwork changes:
 //   npx tsx scripts/make-icons.ts
 //
+// Two forms of it (the owner's decision, 4 October 2026):
+//   - the ICON, wherever a device shows the app or the site as a tile (a browser tab, a bookmark, a phone's home
+//     screen, the app's own icon): the logo inside a white rounded square;
+//   - the LOGO on the pages themselves: the mark alone, with nothing behind it.
+//
 // The artwork arrives on a cream square. The logo is cut out of it first, so that it sits on any page (cream or
 // dark) with nothing behind it: the cream goes, including the two openings inside the letter, and the shape keeps
 // its soft edge. This works for artwork in one flat colour on a plain background, which the logo is.
@@ -11,8 +16,10 @@ import path from "node:path";
 
 import sharp from "sharp";
 
-/** The app's paper (lib/app.ts: APP_BACKGROUND). Icons that need something behind the logo get this. */
-const PAPER = { r: 0xf7, g: 0xf2, b: 0xe7 };
+/** What an icon's square is made of: white. */
+const PLATE = { r: 0xff, g: 0xff, b: 0xff };
+/** How round the square's corners are, as a share of its width. */
+const ROUNDING = 0.22;
 
 /** The logo alone, on nothing: a square picture `size` pixels across, the mark filling `fill` of it. */
 async function cutOut(source: string): Promise<{ data: Buffer; side: number }> {
@@ -75,8 +82,12 @@ async function cutOut(source: string): Promise<{ data: Buffer; side: number }> {
   return { data: square, side };
 }
 
-/** A square icon `size` across with the logo in the middle at `fill` of its width, on paper or on nothing. */
-async function icon(logo: Buffer, size: number, fill: number, plate: "none" | "paper" | "rounded"): Promise<Buffer> {
+/**
+ * A square picture `size` across with the logo in the middle at `fill` of its width. `plate`: "none", the mark alone;
+ * "rounded", on a white rounded square (clear outside its corners); "square", on white to the edges, for a device
+ * that cuts the shape itself (an iPhone rounds its icons; Android cuts a circle or a squircle out of a "maskable" one).
+ */
+async function icon(logo: Buffer, size: number, fill: number, plate: "none" | "square" | "rounded"): Promise<Buffer> {
   const inner = Math.round(size * fill);
   const mark = await sharp(logo).resize(inner, inner, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
   const offset = Math.round((size - inner) / 2);
@@ -88,11 +99,11 @@ async function icon(logo: Buffer, size: number, fill: number, plate: "none" | "p
       .png({ palette: true, quality: 95, effort: 10 })
       .toBuffer();
   }
-  const radius = plate === "rounded" ? Math.round(size * 0.22) : 0;
-  const paper = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><rect width="${size}" height="${size}" rx="${radius}" fill="rgb(${PAPER.r},${PAPER.g},${PAPER.b})"/></svg>`);
-  const made = sharp(paper).composite([{ input: mark, left: offset, top: offset }]);
+  const radius = plate === "rounded" ? size * ROUNDING : 0;
+  const tile = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><rect width="${size}" height="${size}" rx="${radius}" fill="rgb(${PLATE.r},${PLATE.g},${PLATE.b})"/></svg>`);
+  const made = sharp(tile).composite([{ input: mark, left: offset, top: offset }]);
   // (a phone's home screen shows no see-through: that icon has no fourth channel at all)
-  return plate === "paper" ? made.flatten({ background: PAPER }).removeAlpha().png().toBuffer() : made.png().toBuffer();
+  return plate === "square" ? made.flatten({ background: PLATE }).removeAlpha().png().toBuffer() : made.png().toBuffer();
 }
 
 /**
@@ -164,19 +175,19 @@ async function main() {
   // the logo on the pages (the bar at the top, the sign-in page), and a larger one for where it is shown big
   await writeFile(path.join(root, "public", "logo.png"), await icon(logo, 192, 1, "none"));
   await writeFile(path.join(root, "public", "logo-512.png"), await icon(logo, 512, 1, "none"));
-  // the browser tab (the old drawn icon goes)
-  await writeFile(path.join(root, "src", "app", "icon.png"), await icon(logo, 96, 0.96, "none"));
+  // the browser tab: the icon, the logo inside a white rounded square (the old drawn icon goes)
+  await writeFile(path.join(root, "src", "app", "icon.png"), await icon(logo, 96, 0.72, "rounded"));
   await rm(path.join(root, "src", "app", "icon.svg"), { force: true });
-  // (the smaller the picture, the bolder the lines: see bolder())
-  const tabSizes = [{ size: 16, by: 0.014 }, { size: 32, by: 0 }, { size: 48, by: 0 }];
-  await writeFile(path.join(root, "src", "app", "favicon.ico"), ico(await Promise.all(tabSizes.map(async ({ size, by }) => ({ size, png: await icon(await bolder(logo, by), size, 1, "none") })))));
+  // (the smaller the picture, the more of the square the logo takes and the bolder its lines: see bolder())
+  const tabSizes = [{ size: 16, fill: 0.82, by: 0.02 }, { size: 32, fill: 0.76, by: 0.008 }, { size: 48, fill: 0.72, by: 0 }];
+  await writeFile(path.join(root, "src", "app", "favicon.ico"), ico(await Promise.all(tabSizes.map(async ({ size, fill, by }) => ({ size, png: await icon(await bolder(logo, by), size, fill, "rounded") })))));
   // an iPhone's home screen (it rounds the corners itself, and shows no see-through)
-  await writeFile(path.join(root, "src", "app", "apple-icon.png"), await icon(logo, 180, 0.7, "paper"));
-  // the manifest's icons: on a rounded square of paper, and "maskable" (Android cuts a circle or a squircle out of it,
-  // so the paper fills the square and the mark sits inside the middle four fifths)
+  await writeFile(path.join(root, "src", "app", "apple-icon.png"), await icon(logo, 180, 0.7, "square"));
+  // the app's icons (the manifest's): the white rounded square, and "maskable" (Android cuts a circle or a squircle
+  // out of it, so the white fills the square and the mark sits inside the middle four fifths)
   await writeFile(path.join(root, "public", "icons", "icon-192.png"), await icon(logo, 192, 0.72, "rounded"));
   await writeFile(path.join(root, "public", "icons", "icon-512.png"), await icon(logo, 512, 0.72, "rounded"));
-  await writeFile(path.join(root, "public", "icons", "maskable-512.png"), await icon(logo, 512, 0.56, "paper"));
+  await writeFile(path.join(root, "public", "icons", "maskable-512.png"), await icon(logo, 512, 0.56, "square"));
 
   // the offline page carries its own copy, inside itself, because it can fetch nothing
   const offline = path.join(root, "public", "offline.html");

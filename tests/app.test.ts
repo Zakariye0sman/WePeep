@@ -10,7 +10,7 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 import manifest from "@/app/manifest";
-import { APP_BOOT, APP_TABS, INTRO_KEY, SHARE_PARAMS, appTabFor, appTitle, assetLinks, isAppRoot, sharedStory } from "@/lib/app";
+import { APP_BANNER_KEY, APP_BOOT, APP_TABS, INTRO_KEY, SHARE_PARAMS, appTabFor, appTitle, assetLinks, isAppRoot, phoneAddress, sharedStory } from "@/lib/app";
 import { THEME_BOOT, THEME_KEY } from "@/lib/site";
 
 const env = (values: Record<string, string>) => values as unknown as NodeJS.ProcessEnv;
@@ -76,23 +76,45 @@ describe("the manifest", () => {
     }
   });
 
-  it("has a favicon made from the logo, at the sizes a browser tab and a bookmark use", async () => {
+  it("has, as the icon of the site and of the app, the logo inside a white rounded square", async () => {
+    // what a picture is at a few points: clear at its very corner, white just inside, the logo's green in the middle
+    const read = async (picture: Buffer | string) => {
+      const { data: pixels, info } = await sharp(picture).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      const at = (x: number, y: number) => {
+        const from = (Math.round(y) * info.width + Math.round(x)) * 4;
+        return { red: pixels[from], green: pixels[from + 1], blue: pixels[from + 2], solid: pixels[from + 3] };
+      };
+      let greens = 0;
+      for (let from = 0; from < pixels.length; from += 4) if (pixels[from + 3] === 255 && pixels[from + 1] > 100 && pixels[from] < 90 && pixels[from + 2] < 130) greens += 1;
+      return { size: info.width, corner: at(0, 0), edge: at(info.width / 2, Math.max(1, info.width * 0.04)), greens: greens / (info.width * info.height) };
+    };
+    const white = (pixel: { red: number; green: number; blue: number; solid: number }) => pixel.solid === 255 && pixel.red > 245 && pixel.green > 245 && pixel.blue > 245;
+
+    // the browser tab: favicon.ico at the sizes a tab and a bookmark use, and the larger icon.png
     const favicon = await readFile(path.join(process.cwd(), "src", "app", "favicon.ico"));
     expect([favicon.readUInt16LE(0), favicon.readUInt16LE(2), favicon.readUInt16LE(4)]).toEqual([0, 1, 3]);
-    const pictures = [0, 1, 2].map((index) => {
+    const inside = [0, 1, 2].map((index) => {
       const entry = 6 + 16 * index;
       return { size: favicon.readUInt8(entry), bytes: favicon.subarray(favicon.readUInt32LE(entry + 12), favicon.readUInt32LE(entry + 12) + favicon.readUInt32LE(entry + 8)) };
     });
-    expect(pictures.map((picture) => picture.size)).toEqual([16, 32, 48]);
-    for (const picture of pictures) {
-      const { data: pixels, info } = await sharp(picture.bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-      expect([info.width, info.height]).toEqual([picture.size, picture.size]);
-      // the logo's green, see-through around it
-      expect(pixels[3], `${picture.size}: its corner`).toBe(0);
-      const solid = [...Array(info.width * info.height).keys()].filter((at) => pixels[at * 4 + 3] === 255);
-      expect(solid.length, `${picture.size}: the mark`).toBeGreaterThan(picture.size * 2);
-      const [red, green, blue] = [pixels[solid[0] * 4], pixels[solid[0] * 4 + 1], pixels[solid[0] * 4 + 2]];
-      expect(green > 100 && red < 40 && blue < 110, `${picture.size}: rgb(${red},${green},${blue})`).toBe(true);
+    expect(inside.map((picture) => picture.size)).toEqual([16, 32, 48]);
+    const rounded: [string, Buffer | string][] = [
+      ...inside.map((picture): [string, Buffer] => [`favicon ${picture.size}`, Buffer.from(picture.bytes)]),
+      ["icon.png", path.join(process.cwd(), "src", "app", "icon.png")],
+      ["icon-192", path.join(process.cwd(), "public", "icons", "icon-192.png")],
+      ["icon-512", path.join(process.cwd(), "public", "icons", "icon-512.png")],
+    ];
+    for (const [name, picture] of rounded) {
+      const seen = await read(picture);
+      expect(seen.corner.solid, `${name}: clear outside its rounded corner`).toBeLessThan(40);
+      expect(white(seen.edge), `${name}: white inside`).toBe(true);
+      expect(seen.greens, `${name}: the logo is there`).toBeGreaterThan(0.06);
+    }
+    // where the device cuts the shape itself (an iPhone, Android's "maskable"), white to the edges
+    for (const file of [path.join("src", "app", "apple-icon.png"), path.join("public", "icons", "maskable-512.png")]) {
+      const seen = await read(path.join(process.cwd(), file));
+      expect(white(seen.corner), `${file}: white to its corner`).toBe(true);
+      expect(seen.greens, `${file}: the logo is there`).toBeGreaterThan(0.04);
     }
   });
 
@@ -142,6 +164,26 @@ describe("the offline page", () => {
   });
 });
 
+describe("the website leads to the app", () => {
+  it("says so on every page of the website, and not in the app or on the page it leads to", async () => {
+    const layout = await readFile(path.join(process.cwd(), "src", "app", "layout.tsx"), "utf8");
+    expect(layout).toMatch(/<ExceptOn prefixes=\{\["\/app", "\/welcome"\]\}>\s*<AppBanner \/>/);
+    const banner = await readFile(path.join(process.cwd(), "src", "components", "app-banner.tsx"), "utf8");
+    expect(banner).toContain('href="/app"');
+    expect(banner).toMatch(/data-get-app className="[^"]*app:hidden/);   // (not in the installed app)
+    const css = await readFile(path.join(process.cwd(), "src", "app", "globals.css"), "utf8");
+    expect(css).toContain('html[data-app-banner="off"] [data-get-app] { display: none; }');
+  });
+
+  it("gives a computer a code to scan only for an address a phone can open and install from", () => {
+    expect(phoneAddress("https://prosophic.com")).toBe("https://prosophic.com/app");
+    expect(phoneAddress("https://www.prosophic.com/some/page?x=1")).toBe("https://www.prosophic.com/app");
+    for (const unusable of ["http://localhost:3000", "https://localhost", "http://prosophic.com", "https://127.0.0.1:3000", "https://my-pc.local", "not an address", "", null, undefined]) {
+      expect(phoneAddress(unusable), String(unusable)).toBeNull();
+    }
+  });
+});
+
 describe("the link between this site and an Android app", () => {
   it("says nothing until there is an app, or when its details are not real ones", () => {
     const fingerprint = Array.from({ length: 32 }, (_, index) => index.toString(16).padStart(2, "0")).join(":");
@@ -184,6 +226,12 @@ describe("the scripts that run before the page is drawn", () => {
     expect(run(APP_BOOT, { displayMode: "standalone", stored: { [INTRO_KEY]: "seen" } })).toEqual({ app: "1" });
     expect(run(APP_BOOT)).toEqual({});
     expect(run(APP_BOOT, { displayMode: "browser" })).toEqual({});
+  });
+
+  it("leave out the line that leads to the app where it has been put away, and only there", () => {
+    expect(run(APP_BOOT, { stored: { [APP_BANNER_KEY]: "2026-10-04" } })).toEqual({ appBanner: "off" });
+    expect(run(APP_BOOT, { stored: { [APP_BANNER_KEY]: "2026-10-04", [INTRO_KEY]: "seen" }, standalone: true })).toEqual({ appBanner: "off", app: "1" });
+    expect(run(APP_BOOT)).toEqual({});
   });
 
   it("apply the look someone chose, and nothing else", () => {

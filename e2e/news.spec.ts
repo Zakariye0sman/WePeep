@@ -9,6 +9,7 @@ test("the News page has its three columns, its search and filters, and says so w
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/news");
   await expect(page.getByRole("heading", { level: 1, name: "News" })).toBeVisible();
+  await expect(page.getByText("Headlines side by side")).toHaveCount(0);   // (the paragraph that stood under the title is gone)
   await expect(page.getByRole("searchbox", { name: "Search the news" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2 }).filter({ hasText: /^(Left|Unbiased|Right)/ })).toHaveText([/Left/, /Unbiased/, /Right/]);
   await expect(page.getByRole("tab")).toHaveText(["Top stories", "U.S.", "World", "Business", "Technology", "Science", "Health"]);
