@@ -1,13 +1,15 @@
-// Sign-in (Auth.js): a link emailed to the person, or Google when it is configured. There are no passwords.
+// Sign-in (Auth.js): a link emailed to the person, or Google or Apple when they are configured. There are no passwords.
 //
 // An account is an email address (how someone signs in; never shown) and, chosen right after the first sign-in, a
 // username (the public handle; a pseudonym is fine). Sessions are rows in the database, so signing out really ends one.
 import NextAuth, { type DefaultSession } from "next-auth";
 import type { Provider } from "next-auth/providers";
+import Apple from "next-auth/providers/apple";
 import Google from "next-auth/providers/google";
 import Nodemailer from "next-auth/providers/nodemailer";
 import { createTransport } from "nodemailer";
 
+import { appleIsConfigured as appleSettingsAreThere, currentAppleSecret } from "@/lib/apple";
 import { authAdapter } from "@/lib/auth-adapter";
 import { mailIsConfigured, writeDevMail } from "@/lib/dev-mail";
 import { SESSION_DAYS, SIGNIN_LINK_MINUTES } from "@/lib/site";
@@ -31,6 +33,9 @@ const server = {
 };
 
 export const googleIsConfigured = Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
+export const appleIsConfigured = appleSettingsAreThere();
+/** Whether the site is reached over https (the live site), where cookies can be marked for it. */
+const overHttps = (process.env.AUTH_URL ?? "").startsWith("https://");
 
 const providers: Provider[] = [
   Nodemailer({
@@ -56,6 +61,23 @@ const providers: Provider[] = [
 // Someone who joined with an email link and later chooses Google with the same address reaches the same account:
 // Google has checked that the address is theirs, just as the emailed link does.
 if (googleIsConfigured) providers.push(Google({ allowDangerousEmailAccountLinking: true }));
+// Apple, the same way: it too has checked that the address is the person's. Only the email address is asked for, not
+// the name (an account here is a username, and a pseudonym is fine), and none of what Apple sends is shown.
+if (appleIsConfigured) {
+  providers.push(
+    Apple({
+      clientId: process.env.AUTH_APPLE_ID,
+      // (Apple's "secret" is a token the site signs itself, good for some months: read afresh each time, so that a
+      // site left running for a year is never caught with an old one. See lib/apple.ts.)
+      get clientSecret() {
+        return currentAppleSecret();
+      },
+      authorization: { params: { scope: "email", response_mode: "form_post" } },
+      profile: (profile) => ({ id: profile.sub, name: null, email: profile.email, image: null }),
+      allowDangerousEmailAccountLinking: true,
+    }),
+  );
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: authAdapter(),
@@ -63,6 +85,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
   providers,
   pages: { signIn: "/signin", verifyRequest: "/signin/check-email", error: "/signin" },
+  // Apple sends its answer back as a form posted from apple.com, and a browser leaves a site's ordinary cookies out
+  // of a request that another site started that way. The three short-lived cookies that tie the answer to the
+  // sign-in it belongs to (and say where to go afterwards) are therefore marked to be sent with it. Only where
+  // Apple is offered, and only over https, which such a mark needs. The session cookie itself is never marked so.
+  cookies:
+    appleIsConfigured && overHttps
+      ? {
+          state: { options: { sameSite: "none", secure: true } },
+          nonce: { options: { sameSite: "none", secure: true } },
+          callbackUrl: { options: { sameSite: "none", secure: true } },
+        }
+      : undefined,
   callbacks: {
     session({ session, user }) {
       const row = user as typeof user & { username?: string | null; displayName?: string | null; role?: "USER" | "MODERATOR" | "ADMIN" };

@@ -58,7 +58,7 @@ const sections: PolicySection[] = [
             [<Name key="n">authjs.callback-url</Name>, "Remembers which page to bring you back to after you sign in.", "Until you close the browser"],
             [
               <span key="n"><Name>authjs.state</Name>, <Name>authjs.pkce.code_verifier</Name>, <Name>authjs.nonce</Name></span>,
-              "Only if you sign in with Google: they make sure the answer from Google belongs to the sign-in you started.",
+              "Only if you sign in with Google or Apple: they make sure the answer that comes back belongs to the sign-in you started.",
               "15 minutes",
             ],
           ]}

@@ -46,6 +46,7 @@ const sections: PolicySection[] = [
           <li>Which version of the Terms and this policy you agreed to, and when.</li>
           <li>Your sign-in sessions, and whether you are a moderator.</li>
           <li>If you sign in with Google: the account identifier, name, email address and picture Google sends us. We use the email address; the name and picture are not displayed.</li>
+          <li>If you sign in with Apple: the account identifier and the email address Apple sends us. We do not ask Apple for your name. If you choose Apple&apos;s &ldquo;Hide My Email&rdquo;, the address we get is the private one Apple makes for you, and that is all we know.</li>
         </Points>
         <h3 className="pt-2 font-semibold">What you post</h3>
         <Points>
@@ -153,6 +154,7 @@ const sections: PolicySection[] = [
           <li><strong>Our AI provider</strong> (Groq today; Anthropic if we switch to it) writes the fact-check. It receives the text of a claim, the post it is in, and the text of the evidence attached to it, including any post cited as evidence. It does not receive your email address or your account. Everything it receives is already public on the site.</li>
           <li><strong>An email delivery service</strong> receives your email address and the message, to deliver a sign-in link.</li>
           <li><strong>Google</strong>, if you choose to sign in with Google.</li>
+          <li><strong>Apple</strong>, if you choose to sign in with Apple.</li>
           <li><strong>Our hosting and file-storage providers</strong> run the servers and hold the data and the uploaded files.</li>
         </Points>
         <p>
@@ -221,7 +223,7 @@ const sections: PolicySection[] = [
     body: (
       <>
         <Points>
-          <li>There are no passwords to leak: you sign in with a link sent to your email, or with Google.</li>
+          <li>There are no passwords to leak: you sign in with a link sent to your email, or with Google or Apple.</li>
           <li>The sign-in cookie cannot be read by scripts, and on the live site it is only sent over HTTPS.</li>
           <li>Uploaded files are served in a way that stops a document from running scripts on the site.</li>
         </Points>

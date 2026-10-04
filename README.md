@@ -76,6 +76,7 @@ All in `.env` (see `.env.example`). Never commit `.env`.
 | `AUTH_URL` | The address people reach the site at. |
 | `EMAIL_SERVER_HOST`, `EMAIL_SERVER_PORT`, `EMAIL_SERVER_USER`, `EMAIL_SERVER_PASSWORD`, `EMAIL_FROM` | The SMTP server that sends sign-in links. Required in production: without it, sign-in fails there rather than showing links on the page. |
 | `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | Google sign-in is offered only when both are set. |
+| `AUTH_APPLE_ID`, `AUTH_APPLE_TEAM_ID`, `AUTH_APPLE_KEY_ID`, `AUTH_APPLE_KEY` | Sign in with Apple is offered only when all four are set: the Services ID, the developer team's ID, the key's ID, and the key (the `.p8` file's path, or its text). See "Sign in with Apple". |
 | `FACTCHECK_PROVIDER` | `groq` (the one Prosophic uses), `anthropic` or `none`. Empty: Groq if `GROQ_API_KEY` is set, otherwise Anthropic if `ANTHROPIC_API_KEY` is set, otherwise none. |
 | `FACTCHECK_MODEL` | The model's name at that service. Empty: `claude-opus-5-5` for Anthropic, `openai/gpt-oss-120b` for Groq. |
 | `ANTHROPIC_API_KEY`, `GROQ_API_KEY` | The key for the chosen service. |
@@ -253,6 +254,21 @@ Fact-checks run from a queue in the database (`Job` table, `src/lib/jobs/`). The
 ## Uploads
 
 `src/lib/storage/` is one small interface with two implementations: a local folder and S3-compatible storage. Files are served through `/media/[id]`, which checks that the file belongs to a published post (or to the person asking), supports range requests for video, and sends headers that stop an uploaded document from running scripts.
+
+## Sign in with Apple
+
+"Continue with Apple" is built and appears on the sign-in page once the site has been given what Apple needs (`src/lib/apple.ts`, `src/auth.ts`). Until then it is not shown: the page offers only what works.
+
+- **What it takes** (the owner's, at developer.apple.com; an Apple Developer account is US$99 a year):
+  1. An **App ID** with "Sign in with Apple" switched on (Identifiers, App IDs).
+  2. A **Services ID**, for example `com.prosophic.signin`, with "Sign in with Apple" configured: domain `prosophic.com`, return address `https://prosophic.com/api/auth/callback/apple`. This is `AUTH_APPLE_ID`.
+  3. A **key** with "Sign in with Apple" switched on (Keys). Apple lets it be downloaded once, as a `.p8` file: keep it somewhere safe and outside this folder. Its ID is `AUTH_APPLE_KEY_ID`; the file's path (or its text) is `AUTH_APPLE_KEY`.
+  4. The **Team ID** (Membership details): `AUTH_APPLE_TEAM_ID`.
+  Put the four in `.env.production.local`, then `npm run live:build` and `npm run live:restart`.
+- **No secret to renew.** Apple gives a site no fixed secret: the site signs a short-lived token with that key. It is made here when needed and made again every month, so nothing runs out.
+- **Only the email address is asked for**, not the person's name. With Apple's "Hide My Email" the site gets the private address Apple makes, and nothing else. Someone who already has an account under the same address (from an emailed link or Google) reaches that same account.
+- **It works only over https, at an address registered with Apple**: it cannot be tried on `localhost`. What the site asks Apple for has been checked (the right address, `scope=email`, the answer posted back); a whole sign-in through Apple has not been run, because there are no Apple credentials yet.
+- Apple posts its answer back from apple.com, so the three short-lived cookies that tie the answer to the sign-in are marked to be sent with it (`sameSite: none`). The session cookie is not.
 
 ## Putting it online
 

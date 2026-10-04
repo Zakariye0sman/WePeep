@@ -10,7 +10,8 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 
-import { auth, googleIsConfigured, signIn } from "@/auth";
+import { appleIsConfigured, auth, googleIsConfigured, signIn } from "@/auth";
+import { AppleLogo } from "@/components/apple-logo";
 import { GoogleLogo } from "@/components/google-logo";
 import { NewsPicture } from "@/components/news/news-picture";
 import { NewsScore } from "@/components/news/news-score";
@@ -83,6 +84,11 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
   }
 
   const emailWorks = emailSignInWorks();
+  async function withApple(formData: FormData) {
+    "use server";
+    await signIn("apple", { redirectTo: viaWelcome(safeReturnPath(String(formData.get("returnTo") ?? "/"))) });
+  }
+
   const other = `/signin?${creating ? "" : "new=1&"}callbackUrl=${encodeURIComponent(returnTo)}`;
 
   return (
@@ -117,8 +123,8 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
           ) : (
             // (a live site with no mail server yet: a link cannot be sent, so it is not offered)
             <p className="hint mt-4">
-              {googleIsConfigured
-                ? `${creating ? "Create your account" : "Sign in"} with your Google account. There is no password to choose here. Signing in by an emailed link is not available yet.`
+              {googleIsConfigured || appleIsConfigured
+                ? `${creating ? "Create your account" : "Sign in"} with your ${googleIsConfigured && appleIsConfigured ? "Google or Apple" : googleIsConfigured ? "Google" : "Apple"} account. There is no password to choose here. Signing in by an emailed link is not available yet.`
                 : "Signing in is not available just now. Please come back soon."}
             </p>
           )}
@@ -128,6 +134,15 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
               <button type="submit" className="button google-button min-h-12 w-full gap-3 rounded-full">
                 <GoogleLogo className="h-5 w-5 shrink-0" />
                 Continue with Google
+              </button>
+            </form>
+          ) : null}
+          {appleIsConfigured ? (
+            <form action={withApple} className="mt-3">
+              <input type="hidden" name="returnTo" value={returnTo} />
+              <button type="submit" className="button apple-button min-h-12 w-full gap-3 rounded-full">
+                <AppleLogo className="h-5 w-5 shrink-0" />
+                Continue with Apple
               </button>
             </form>
           ) : null}

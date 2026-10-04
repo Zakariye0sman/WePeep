@@ -36,7 +36,7 @@ const sections: PolicySection[] = [
     title: "Who can use Prosophic",
     body: (
       <Points>
-        <li>Prosophic is open to anyone. You sign in with an email address, confirmed by a link we send to it, or with Google where that is offered. There is no password.</li>
+        <li>Prosophic is open to anyone. You sign in with an email address, confirmed by a link we send to it, or with Google or Apple where they are offered. There is no password.</li>
         <li>You choose a username. It may be a pseudonym: nothing requires your real name. Do not pretend to be another real person or organisation.</li>
         <li>One account per person. You are responsible for what is done with your account, so keep your email account secure.</li>
         <li>Prosophic is not directed at children under 13, and they may not create an account.</li>

@@ -203,6 +203,11 @@ html[data-app-banner="off"] [data-get-app] { display: none; }
   .google-button:hover { background: #f8f9fa; border-color: #747775; }
   :root[data-theme="dark"] .google-button { background: #131314; border-color: #8e918f; color: #e3e3e3; }
   :root[data-theme="dark"] .google-button:hover { background: #1f1f20; }
+  /* "Continue with Apple", as Apple's guidelines show it: black with white, and the other way round on a dark page */
+  .apple-button { background: #000000; border-color: #000000; color: #ffffff; }
+  .apple-button:hover { background: #1c1c1e; border-color: #1c1c1e; }
+  :root[data-theme="dark"] .apple-button { background: #ffffff; border-color: #ffffff; color: #000000; }
+  :root[data-theme="dark"] .apple-button:hover { background: #ececec; border-color: #ececec; }
   .button:disabled { opacity: 0.55; cursor: not-allowed; }
   .button-primary {
     border-color: var(--brand);

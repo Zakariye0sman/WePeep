@@ -3,6 +3,7 @@
 // it looks like an app (tabs, a top bar with the screen's name and a back arrow, a "You" screen), and in a browser tab
 // like the website it is.
 import { expect, test, type BrowserContext } from "@playwright/test";
+import sharp from "sharp";
 
 import { signInAsNewPerson } from "./helpers";
 
@@ -166,4 +167,41 @@ test("signed in, the app's top bar leads to messages, notifications and You, whe
   await expect(page.locator("#app-bar-title")).toHaveText("You");
   await page.getByRole("main").getByRole("button", { name: "Sign out" }).click();
   await expect(bar.getByRole("link", { name: "Sign in" })).toBeVisible();
+});
+
+test("what is posted in the app is on the website: they are the same site, with the same posts and files", async ({ page, context, browser }) => {
+  test.setTimeout(300_000);   // (signing in, setting up, an upload, publishing, and a second browser: long on a small machine)
+  // in the installed app, someone publishes a report with a photo
+  await signInAsNewPerson(page, "appposter");
+  await openedAsTheApp(context);
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Report" }).click();
+  await page.getByLabel("Headline").fill("Bus shelter down on Mill Street");
+  await page.getByLabel("What happened?").fill("The bus shelter on Mill Street was knocked over last night.");
+  await page.getByLabel(/Where\?/).fill("Mill Street");
+  const photo = await sharp({ create: { width: 120, height: 80, channels: 3, background: "#3a6a9a" } }).png().toBuffer();
+  await page.locator('input[type="file"]').setInputFiles({ name: "shelter.png", mimeType: "image/png", buffer: photo });
+  await page.getByRole("button", { name: "Upload without blurring" }).click();
+  await expect(page.getByText("shelter.png")).toBeVisible();
+  await page.getByRole("button", { name: "Next: mark claims" }).click();
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Bus shelter down on Mill Street" })).toBeVisible();
+  const post = new URL(page.url()).pathname;
+
+  // someone else, in an ordinary browser on the website, not signed in: the same report, and its photo
+  const elsewhere = await browser.newContext({ baseURL: new URL(page.url()).origin, viewport: { width: 1280, height: 800 } });
+  const visitor = await elsewhere.newPage();
+  await visitor.goto("/");
+  await expect(visitor.getByRole("navigation", { name: "Main" })).toBeVisible();          // the website, not the app
+  await expect(visitor.getByRole("navigation", { name: "App" })).toBeHidden();
+  await visitor.getByRole("link", { name: "Bus shelter down on Mill Street" }).first().click();
+  await expect(visitor).toHaveURL(new RegExp(`${post}$`));
+  await expect(visitor.getByRole("heading", { level: 1, name: "Bus shelter down on Mill Street" })).toBeVisible();
+  const picture = visitor.locator('main img:not([src^="/logo"])');
+  await expect(picture).toHaveCount(1);
+  expect((await visitor.request.get(new URL((await picture.getAttribute("src"))!, visitor.url()).href)).status()).toBe(200);
+  // and where it happened, on the website's Local page
+  await visitor.goto("/local");
+  await expect(visitor.getByRole("link", { name: /Mill Street/ }).first()).toBeVisible();
+  await elsewhere.close();
 });

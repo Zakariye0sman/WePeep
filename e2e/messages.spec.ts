@@ -74,6 +74,9 @@ test("the sign-in page has the form, a way to create an account, and the policie
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/signin");
   await expect(page.getByRole("heading", { level: 1, name: "Sign in to Prosophic" })).toBeVisible();
+  // the ways in: a link by email, and Google and Apple where the site has been set up for them
+  await expect(page.getByRole("button", { name: "Email me a sign-in link" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue with Apple" })).toBeVisible();
   await expect(page.getByRole("region", { name: "About Prosophic" }).getByText(/Reach is earned\s*by evidence\./)).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);   // no bar above the form
   await expect(page.getByRole("navigation", { name: "Legal" }).getByRole("link")).toHaveText(["Terms of Service", "Privacy Policy", "Cookie Policy", "Contact"]);

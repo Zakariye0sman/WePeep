@@ -152,7 +152,8 @@ it turns away apps that are only that.
 4. **What has to be built first, or Apple will refuse it:**
    - *More than a website* (their rule 4.2). Notifications on the phone (stage 2) are the usual answer, with the
      camera for reports and sharing into the app.
-   - *Sign in with Apple* (their rule 4.8), because Google sign-in is offered: an app that offers another company's
+   - *Sign in with Apple* (their rule 4.8): **built**, and switched on by four settings once there is an Apple
+     Developer account (README, "Sign in with Apple"). It is needed because Google sign-in is offered: an app that offers another company's
      sign-in must also offer one that keeps the email address private. The alternative is to leave Google out of the
      iPhone app.
    - *Google sign-in itself* does not work inside such an app as it stands: Google refuses to sign people in from a

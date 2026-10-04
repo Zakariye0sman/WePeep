@@ -26,6 +26,7 @@ The brief, the decisions and the reasoning are in the reviewed plan, [`docs/revi
 | Project, data model, database | Done. Prisma 7.10.0, SQLite, first migration applied. |
 | Core logic: source independence, claim badges, ranking | Done and unit-tested. |
 | 1. Sign-in, username | Done. Emailed link, and Google (keys set; Google accepts them and both return addresses). Browser-tested. |
+| Sign in with Apple | Built, not switched on: it appears on the sign-in page once the four Apple settings are given (README, "Sign in with Apple"), which needs an Apple Developer account (US$99 a year). What the site asks Apple for is checked; a whole sign-in through Apple has not been run. |
 | 2. Posts and uploads | Done. Composer, uploads with metadata stripping, face blur in photos (in the browser) and in videos (on the server). |
 | Feedback | Done. Anyone can send it from `/feedback` (website and app); it is private, read only by an administrator at `/feedback/inbox`, braked against floods, and deleted on a schedule. Browser-tested. |
 | Reporting with no connection | Done. A report published with no connection is kept on the device with its files and published, once, when the connection returns; the "You're offline" page has a form to write one, which is finished in the editor (face blur, claims) once online. `/outbox` shows what is waiting. Browser-tested with the network switched off; not yet on a real phone. Sent only while Prosophic is open. |
@@ -48,7 +49,7 @@ The brief, the decisions and the reasoning are in the reviewed plan, [`docs/revi
 | Real information only | The made-up demo data is out of the development database and is now a developer and test tool only (`db:seed` / `db:unseed`). |
 | News page (carried over from the Python site) | Done. Three columns by outlet lean, AI reliability with reasons, search, filters, two windows, headlines on Home, "discuss this story". Run against the live feeds, GNews and Groq. |
 
-Tests: 334 unit and integration tests in 28 files, and 23 browser tests in 9 files, all passing on 4 October 2026.
+Tests: 340 unit and integration tests in 29 files, and 24 browser tests in 9 files, all passing on 4 October 2026.
 On this machine the full unit run can time out a test or two when memory is short (they pass when run again), and the
 browser tests are slow: the whole set takes about 12 minutes. The last full browser run found a real fault (a sign-in
 that failed when the browser still held the cookie of a session already ended), since fixed.
