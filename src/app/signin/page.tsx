@@ -85,9 +85,10 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
 
   return (
     <div className="grid gap-10 lg:min-h-[calc(100dvh-14rem)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-0">
-      {/* ---- the form (first on a phone, on the right on a wide screen) */}
-      <section aria-labelledby="signin-title" className="flex items-center lg:order-2 lg:border-l lg:border-rule lg:pl-14">
-        <div className="w-full max-w-md">
+      {/* ---- the form (first on a phone, on the right on a wide screen). On a wide screen it starts just below the
+          level of the logo across from it, not half-way down the page, and stays in view as the other side scrolls. */}
+      <section aria-labelledby="signin-title" className="flex items-center lg:order-2 lg:items-start lg:border-l lg:border-rule lg:pl-14">
+        <div className="w-full max-w-md lg:sticky lg:top-6 lg:mt-[5.5rem]">
           <Link href="/" aria-label="Prosophic, home" className="mb-6 inline-block lg:hidden">
             <Logo className="h-12 w-12" />
           </Link>
