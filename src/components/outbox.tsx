@@ -1,0 +1,206 @@
+"use client";
+
+// The outbox on screen (lib/outbox): reports written with no connection, kept on this device until they are sent.
+//   - OutboxRunner, in every page: sends what is waiting, and says in a line under the top bar what is on the device.
+//   - OutboxList, on /outbox: each item, with what can be done about it.
+//   - OutboxReceipt, in the editor: what is shown once a report has been kept on the device instead of published.
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+
+import { countsFor, editHref, mine, noticeFor, OUTBOX_OWNER_KEY, titleOf, type OutboxItem } from "@/lib/outbox/logic";
+import { runOutbox } from "@/lib/outbox/send";
+import { allItems, getItem, kickOutbox, onOutboxChange, OUTBOX_KICK, putItem, removeItem } from "@/lib/outbox/store";
+
+/** What is on the device, kept up to date. Null until it has been read. */
+export function useOutbox(): OutboxItem[] | null {
+  const [items, setItems] = useState<OutboxItem[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    const read = () =>
+      allItems().then(
+        (found) => live && setItems(found),
+        () => live && setItems([]),   // (storage that cannot be opened holds nothing that can be shown)
+      );
+    void read();
+    const stop = onOutboxChange(read);
+    return () => {
+      live = false;
+      stop();
+    };
+  }, []);
+  return items;
+}
+
+const watchConnection = (listener: () => void) => {
+  window.addEventListener("online", listener);
+  window.addEventListener("offline", listener);
+  return () => {
+    window.removeEventListener("online", listener);
+    window.removeEventListener("offline", listener);
+  };
+};
+/** Whether the device says it has a connection. (When it says no, there is none; when it says yes, there may be.) */
+export const useOnline = (): boolean => useSyncExternalStore(watchConnection, () => navigator.onLine !== false, () => true);
+
+/**
+ * In the editor, in place of the form, once a report has been kept on this device: what will happen to it, and what
+ * has. `sendingNow`: there was a connection when it was kept (only a file had failed to go), so it is being sent at
+ * once, and the page goes to the post when it is published.
+ */
+export function OutboxReceipt({ id, sendingNow }: { id: string; sendingNow: boolean }) {
+  const items = useOutbox();
+  const online = useOnline();
+  const router = useRouter();
+  const item = items?.find((candidate) => candidate.id === id) ?? null;
+  const published = item?.state === "sent" ? item.postUrl : null;
+  useEffect(() => {
+    if (sendingNow && published) router.push(published);
+  }, [sendingNow, published, router]);
+
+  return (
+    <div className="mt-4 max-w-2xl rounded-lg border border-rule-strong bg-raised p-4" role="status" data-outbox-receipt={item?.state ?? "waiting"}>
+      {published ? (
+        <>
+          <h2 className="font-serif text-2xl">Published</h2>
+          <p className="mt-2">Your report has been published, and is no longer kept on this device.</p>
+          <Link href={published} className="button button-primary mt-3">See it</Link>
+        </>
+      ) : item?.state === "needs-you" ? (
+        <>
+          <h2 className="font-serif text-2xl">Not published yet</h2>
+          <p className="mt-2 text-danger">{item.problem}</p>
+          <p className="mt-2">It is still saved on this device.</p>
+          <Link href="/outbox" className="button mt-3">See what is on this device</Link>
+        </>
+      ) : items !== null && !item ? (
+        <p>This report is no longer on this device.</p>
+      ) : (
+        <>
+          <h2 className="font-serif text-2xl">{online && sendingNow ? "Publishing…" : "Saved on this device"}</h2>
+          <p className="mt-2">
+            {online
+              ? "Your report is saved on this device and is being sent now."
+              : "There is no connection, so your report is saved on this device with its files. It will be published by itself as soon as Prosophic is open and there is a connection."}
+          </p>
+          {online ? null : <p className="mt-2 text-sm text-ink-soft">You can leave this page open, or close Prosophic: it is sent the next time you open it with a connection. Nothing sends it while Prosophic is closed.</p>}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** How often waiting posts are tried while a page is open (as well as at once when the connection returns). */
+const EVERY_MS = 20_000;
+
+export function OutboxRunner({ viewerId }: { viewerId: string | null }) {
+  const items = useOutbox();
+
+  // The "You're offline" page cannot ask the site who is signed in: it reads it from here, so that what is written
+  // there is kept under that person's name. Signing out removes it.
+  useEffect(() => {
+    try {
+      if (viewerId) localStorage.setItem(OUTBOX_OWNER_KEY, viewerId);
+      else localStorage.removeItem(OUTBOX_OWNER_KEY);
+    } catch {
+      /* storage turned off: what is written offline is kept with no name on it */
+    }
+  }, [viewerId]);
+
+  useEffect(() => {
+    if (!viewerId) return;
+    const run = () => void runOutbox(viewerId);
+    const whenSeen = () => document.visibilityState === "visible" && run();
+    run();
+    window.addEventListener("online", run);
+    window.addEventListener(OUTBOX_KICK, run);
+    document.addEventListener("visibilitychange", whenSeen);
+    const timer = setInterval(run, EVERY_MS);
+    return () => {
+      window.removeEventListener("online", run);
+      window.removeEventListener(OUTBOX_KICK, run);
+      document.removeEventListener("visibilitychange", whenSeen);
+      clearInterval(timer);
+    };
+  }, [viewerId]);
+
+  const notice = items ? noticeFor(countsFor(items, viewerId), viewerId !== null) : null;
+  if (!notice) return null;
+  return (
+    <p role="status" data-outbox-notice className="border-b border-rule-strong bg-raised px-4 py-2 text-center text-sm">
+      {notice}{" "}
+      <Link href="/outbox" className="link font-semibold">See what is on this device</Link>
+    </p>
+  );
+}
+
+const WHEN = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const files = (count: number) => (count === 0 ? "no files" : count === 1 ? "1 file" : `${count} files`);
+
+function Row({ item, signedIn }: { item: OutboxItem; signedIn: boolean }) {
+  const [asking, setAsking] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const tryNow = useCallback(async () => {
+    setProblem(null);
+    const current = await getItem(item.id);
+    if (!current) return;
+    await putItem({ ...current, state: "waiting", problem: null, attempts: 0, nextTryAt: 0 });
+    if (navigator.onLine === false) setProblem("There is no connection just now. It will be sent when there is.");
+    kickOutbox();
+  }, [item.id]);
+
+  const status =
+    item.state === "sent" ? "Published."
+    : item.kind === "draft" ? "Written offline. Open it to check it over, blur any faces, mark its claims and publish it."
+    : item.state === "needs-you" ? `Not published. ${item.problem ?? "The site would not take it."}`
+    : !signedIn ? "Waiting. Sign in to publish it."
+    : item.files.some((file) => file.uploadedId && !file.ready) ? "The site is blurring the faces in its video. It is published as soon as that is done."
+    : "Waiting for a connection. It is published by itself as soon as there is one.";
+
+  return (
+    <li className="rounded-lg border border-rule bg-surface p-4" data-outbox-item={item.state === "sent" ? "sent" : item.kind === "draft" ? "draft" : item.state}>
+      <h2 className="font-serif text-xl">{titleOf(item)}</h2>
+      <p className="mt-1 text-sm text-ink-soft">
+        {item.state === "sent" ? `Published ${WHEN.format(item.sentAt ?? item.createdAt)}` : `Written ${WHEN.format(item.createdAt)}, ${files(item.files.length)}`}
+      </p>
+      <p className={`mt-2 text-sm ${item.state === "needs-you" ? "text-danger" : ""}`}>{status}</p>
+      {problem ? <p role="status" className="mt-2 text-sm">{problem}</p> : null}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {item.state === "sent" && item.postUrl ? <Link href={item.postUrl} className="button button-small">See it</Link> : null}
+        {item.state !== "sent" && item.kind === "draft" && signedIn ? <Link href={editHref(item)} className="button button-small button-primary">Finish and publish</Link> : null}
+        {item.kind === "post" && item.state !== "sent" && signedIn ? (
+          <>
+            <button type="button" className="button button-small" onClick={() => void tryNow()}>{item.state === "needs-you" ? "Try again" : "Send now"}</button>
+            <Link href={editHref(item)} className="button button-small">Open in the editor</Link>
+          </>
+        ) : null}
+        {item.state === "sent" ? (
+          <button type="button" className="button button-small" onClick={() => void removeItem(item.id)}>Clear this line</button>
+        ) : asking ? (
+          <>
+            <span className="text-sm">Delete it from this device? It has not been published, and it cannot be brought back.</span>
+            <button type="button" className="button button-small" onClick={() => void removeItem(item.id)}>Yes, delete it</button>
+            <button type="button" className="button button-small" onClick={() => setAsking(false)}>Keep it</button>
+          </>
+        ) : (
+          <button type="button" className="button button-small" onClick={() => setAsking(true)}>Delete</button>
+        )}
+      </div>
+    </li>
+  );
+}
+
+export function OutboxList({ viewerId }: { viewerId: string | null }) {
+  const items = useOutbox();
+  if (items === null) return <p className="mt-4 text-ink-soft">Looking on this device…</p>;
+  const own = items.filter((item) => mine(item, viewerId));
+  if (own.length === 0) return <p className="mt-4" data-outbox-empty>Nothing is waiting on this device.</p>;
+  return (
+    <ul className="mt-4 space-y-3">
+      {[...own].reverse().map((item) => (
+        <Row key={item.id} item={item} signedIn={viewerId !== null} />
+      ))}
+    </ul>
+  );
+}

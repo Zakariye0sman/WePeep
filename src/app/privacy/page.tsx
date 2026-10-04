@@ -80,6 +80,13 @@ const sections: PolicySection[] = [
           </li>
           <li>A file you uploaded but never posted is deleted after {UNPOSTED_UPLOAD_HOURS} hours.</li>
         </Points>
+        <h3 className="pt-2 font-semibold">Reports written with no connection</h3>
+        <Points>
+          <li>If you publish a report, or write one on the &ldquo;You&apos;re offline&rdquo; page, while there is no connection, it is kept on your own device with the files you chose. We do not have it, and cannot see it, until it is sent.</li>
+          <li>It is sent when Prosophic is next open with a connection and you are signed in. Once it is published it is removed from the device; a line saying it was published stays for a few days.</li>
+          <li>Until then its files are on your device as you chose them. A photo whose faces you blurred is kept blurred; other files still carry their hidden details (location, device), which are removed when they reach us, as with every upload. Anyone who can open your browser on that device could open them.</li>
+          <li>You can see and delete what is kept on the <Link href="/outbox" className="link">On this device</Link> page. Clearing this site&apos;s data in your browser removes it too, for good.</li>
+        </Points>
         <h3 className="pt-2 font-semibold">Checks on what is posted</h3>
         <Points>
           <li>Each claim gets a badge worked out from the evidence attached to it, and an analysis written by an AI model. Both are stored with the claim, along with earlier versions of the analysis.</li>

@@ -52,6 +52,19 @@ C2PA is the open standard for saying where a picture or a video came from: a cam
 - **Never in the way of an upload.** A file that cannot be signed is published unsigned; on a server the library was not built for, uploads carry on without credentials.
 - Photos (JPEG, PNG, WebP, GIF, AVIF) and MP4 video. Not WebM or PDF, which the standard does not cover here.
 
+## Reporting with no connection (the outbox)
+
+A reporter in the field often has no signal. What they write must not be lost, and must be published once.
+
+- **In the editor** (`src/components/composer/composer.tsx`): a file that cannot be sent for want of a connection is kept on the device, and so is the post when it is published. The page says "Saved on this device", and it is published by itself when the connection returns.
+- **On the "You're offline" page** (`public/offline.html`): opened with no connection, the app offers a short form (headline, what happened, where, files). What is written is saved on the device as a draft. It is **never sent by itself**: back online, the reporter opens it in the editor (`/new?draft=<id>`), where each file is offered the face-blur step and claims can be marked, and publishes it there.
+- **The outbox** (`src/lib/outbox/`): IndexedDB, the browser's own database, which holds files and survives the app being closed. `logic.ts` is what an item is and when to try again (tested), `store.ts` the storage, `send.ts` the sending. `OutboxRunner` (`src/components/outbox.tsx`, in every page) sends what is waiting when a page opens, when the connection returns and every 20 seconds, waiting longer after each failure (30 seconds up to 15 minutes), and shows a line under the top bar saying what is on the device. `/outbox` ("On this device") lists it: send now, open in the editor, delete.
+- **Published once.** Every post carries an identifier made on the device (`Post.clientId`, unique per author). `POST /api/posts` gives back the post already published when the same identifier arrives again, so a device that never heard the first answer does not publish a second post. An uploaded file's id is saved on the device the moment the site answers, so a retry does not send the file again.
+- **Only the writer sends it.** An item is kept under the id of the person signed in; another account on the same device neither sees nor sends it.
+- **A video with faces to blur** is uploaded with its marked areas like any other, and the post waits until the site has made the blurred copy.
+- **What it costs in privacy, said plainly** (Privacy Policy, Cookie Policy, How it works): until it is sent, a report and its files are on the reporter's own device, the files as they were chosen. A photo blurred in the editor is kept blurred; metadata is removed when the file reaches the site, as always. Once published, the files are removed from the device.
+- **Limits.** It is sent only while Prosophic is open: nothing sends it in the background. The editor itself cannot be opened with no connection (only the short form on the offline page can), and what is being typed in the editor is not saved until Publish is pressed. A browser can clear a site's storage when a device runs very short of room; the app asks it not to.
+
 ## Settings
 
 All in `.env` (see `.env.example`). Never commit `.env`.
@@ -200,7 +213,7 @@ on it changes something real.
 Prosophic can be installed on a phone as an app: it is this site with its own icon and its own screen, not a second codebase. It is made for phones only, for now (the owner's decision): there is no laptop or tablet layout of it. The plan, what is built and what the app stores need are in [`APP.md`](APP.md).
 
 - Opened as the installed app it has an app's layout (tabs, a top bar with the screen's name and a back arrow, a "You" screen at `/you`) in place of the website's links and footer: `APP_BOOT` in `src/lib/app.ts` marks the page before it is drawn, and the `app:` classes do the rest (`src/components/app-shell.tsx`).
-- `src/app/manifest.ts` (name, icons, shortcuts, "share to Prosophic"), `public/sw.js` and `public/offline.html` (the "You're offline" page: the service worker keeps that page on the device and nothing else), `/app` ("Get the app", with an Install button), `/.well-known/assetlinks.json` (for an Android app, later).
+- `src/app/manifest.ts` (name, icons, shortcuts, "share to Prosophic"), `public/sw.js` and `public/offline.html` (the "You're offline" page, where a report can still be written: the service worker keeps that page on the device and nothing else), `/app` ("Get the app", with an Install button), `/.well-known/assetlinks.json` (for an Android app, later).
 - The first time the installed app is opened it shows a short animated introduction (`src/components/app-intro.tsx`); "See the introduction again" on the You screen replays it, in a browser tab too.
 - The logo is the owner's artwork, `assets/logo-source.png`. Every picture of it (the pages' logo, the browser-tab icon, the home-screen icons) is made from that one file by `npx tsx scripts/make-icons.ts`.
 - A phone will only offer to install it from an `https://` address, so this starts working for real once the site is online.
@@ -256,7 +269,8 @@ src/lib/claims/             badge rules; refreshing badges and scores
 src/lib/ranking.ts          the ranking formula
 src/lib/factcheck/          the fact-check pipeline
 src/lib/news/               the News page: sources, outlet lean, story matching, AI scoring
-src/lib/media/              upload processing
+src/lib/media/              upload processing, face blur in video, Content Credentials
+src/lib/outbox/             reports written with no connection: kept on the device, sent once
 src/lib/posts/              creating posts; the feed and post queries
 src/lib/moderation.ts       flags and removals
 src/lib/messages.ts         private messages: who may write to whom, sharing, blocking
@@ -276,7 +290,7 @@ e2e/                        browser tests
 - A post's score is the average of its marked claims, so leaving a weak sentence unmarked avoids its penalty. The analysis does not yet look for unmarked claims.
 - Uploads are processed in memory during the request. Large videos need a machine with memory to match.
 - Not yet exercised against the real thing: the S3 storage driver, sending mail, the Anthropic provider (Groq has been run end to end), and Postgres. Google sign-in has been checked as far as Google's own account page (the keys and both return addresses are accepted); no test signs in with a Google account.
-- The app (see `APP.md`) has been checked in a desktop browser: the manifest, the icons, the service worker and the offline page. Installing it on a phone needs the site online over `https://`; that, and the Install button itself, have not been tried on a real phone. It has no notifications yet and does not work offline beyond the "You're offline" page.
+- The app (see `APP.md`) has been checked in a desktop browser: the manifest, the icons, the service worker and the offline page. Installing it on a phone needs the site online over `https://`; that, and the Install button itself, have not been tried on a real phone. It has no notifications yet. With no connection it can write and keep a report (the outbox), and shows nothing else: no feeds, no posts, no messages are kept on a device.
 - The map's pictures come from OpenStreetMap's public tile server, through this site. That is fine for a small site; with real traffic, OpenStreetMap's rules ask for a tile provider of your own (several are paid, some free at low volume) or self-hosted tiles: change the address in `src/lib/places/tiles.ts`.
 - Messages are not end-to-end encrypted. Only photos can be sent in a message (not video or documents).
 - New messages arrive by the page asking again every few seconds, not instantly.

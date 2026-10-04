@@ -57,6 +57,7 @@ export default async function NewPostPage({ searchParams }: PageProps<"/new">) {
         topics={topics.map((topic) => topic.name)}
         homePlace={me?.homeLocation?.name ?? null}
         about={about}
+        viewerId={viewer.id}
       />
     </div>
   );

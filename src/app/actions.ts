@@ -14,7 +14,7 @@ import { MessageError, addToGroup, deleteMessage, leaveGroup, sendMessage, setBl
 import { FlagError, raiseFlag, resolveFlag } from "@/lib/moderation";
 import { nearestPlaceName } from "@/lib/places/geocode";
 import { setHomePlace } from "@/lib/places/home";
-import { createPost, PostError } from "@/lib/posts/create";
+import { PostError } from "@/lib/posts/create";
 import { deletePost, editPost } from "@/lib/posts/manage";
 import { getViewer, safeReturnPath, type Viewer } from "@/lib/session";
 import { ownPostId } from "@/lib/text";
@@ -29,21 +29,6 @@ async function viewerOrSignIn(returnTo: string): Promise<Viewer> {
   const viewer = await getViewer();
   if (!viewer) redirect(`/signin?callbackUrl=${encodeURIComponent(safeReturnPath(returnTo))}`);
   return viewer;
-}
-
-/** Publishes a post, or a reply. On success the browser goes to it; otherwise what was wrong is returned. */
-export async function publishPost(payload: unknown): Promise<ActionResult> {
-  const viewer = await getViewer();
-  if (!viewer) return { error: "Your sign-in has ended. Sign in again (what you wrote is kept on this page)." };
-  let created: { id: string; rootId: string };
-  try {
-    created = await createPost(viewer.id, payload);
-  } catch (error) {
-    if (error instanceof PostError) return { error: error.message, field: error.field };
-    console.error("publishing failed", error);
-    return { error: "That could not be published. Please try again." };
-  }
-  redirect(created.rootId === created.id ? `/post/${created.id}` : `/post/${created.rootId}#post-${created.id}`);
 }
 
 /** Attaches evidence for or against a claim. */

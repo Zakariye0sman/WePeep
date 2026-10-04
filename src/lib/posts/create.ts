@@ -2,7 +2,7 @@
 //
 // Everything is written in one transaction, so a post is never half there. Afterwards each claim gets its badge, the
 // post gets its visibility, and a fact-check is queued for every claim whose evidence changed.
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import { claimChanged } from "@/lib/claims/changed";
 import { refreshPostScore } from "@/lib/claims/refresh";
 import { db } from "@/lib/db";
@@ -56,7 +56,21 @@ async function topicFor(tx: Tx, name: string): Promise<string> {
   return topic.id;
 }
 
-export async function createPost(authorId: string, raw: unknown): Promise<{ id: string; rootId: string }> {
+/**
+ * `clientId`: an identifier the person's device made for this post (lib/outbox). A device with a poor connection can
+ * send a post, never hear that it arrived, and send it again: the second time, the post already published is given
+ * back and nothing new is made.
+ */
+export async function createPost(authorId: string, raw: unknown, options: { clientId?: string } = {}): Promise<{ id: string; rootId: string }> {
+  const clientId = options.clientId ?? null;
+  const alreadyPublished = async () => {
+    const post = clientId ? await db.post.findUnique({ where: { authorId_clientId: { authorId, clientId } }, select: { id: true, rootId: true } }) : null;
+    return post ? { id: post.id, rootId: post.rootId ?? post.id } : null;
+  };
+  // (asked first: its files now belong to that post, so checking them again would wrongly refuse it)
+  const before = await alreadyPublished();
+  if (before) return before;
+
   const parsed = postInput.safeParse(raw);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
@@ -66,7 +80,8 @@ export async function createPost(authorId: string, raw: unknown): Promise<{ id: 
   const lastHour = await db.post.count({ where: { authorId, createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } } });
   if (lastHour >= POSTS_PER_HOUR) throw new PostError("You have posted a lot in the last hour. Please try again a little later.");
 
-  const created = await db.$transaction(async (tx) => {
+  const created = await db
+    .$transaction(async (tx) => {
     let rootId: string | null = null;
     let challengedClaimId: string | null = null;
     let parentAuthorId: string | null = null;
@@ -94,6 +109,7 @@ export async function createPost(authorId: string, raw: unknown): Promise<{ id: 
       data: {
         type: input.type,
         authorId,
+        clientId,
         headline: input.headline ?? null,
         body: input.body,
         eventAt: input.eventAt ?? null,
@@ -138,7 +154,16 @@ export async function createPost(authorId: string, raw: unknown): Promise<{ id: 
       }
     }
     return { id: post.id, rootId: rootId ?? post.id, claimIds, challengedClaimId, parentAuthorId, challenged };
-  });
+    })
+    .catch(async (error: unknown) => {
+      // the same post sent twice at the same moment: the second finds the first's identifier taken
+      if (clientId && error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        const first = await alreadyPublished();
+        if (first) return { ...first, claimIds: [] as string[], challengedClaimId: null, parentAuthorId: null, challenged: null, again: true };
+      }
+      throw error;
+    });
+  if ("again" in created) return { id: created.id, rootId: created.rootId };
 
   // The person whose claim is challenged is told so; the person replied to is told of the reply (once, not twice).
   if (created.challenged && created.challengedClaimId) {

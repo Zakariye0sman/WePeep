@@ -5,6 +5,20 @@ export type Uploaded = { id: string; kind: "IMAGE" | "VIDEO" | "DOCUMENT"; statu
 /** The areas of a video to blur, as fractions of the picture. */
 export type BlurArea = { x: number; y: number; width: number; height: number };
 
+/**
+ * Why an upload did not happen. "network": the site was not reached at all (no connection), so the file can be kept
+ * and sent later. "signed-out": the sign-in has ended. "refused": the site will not take this file, and says why.
+ * "server": the site failed; trying again later may work.
+ */
+export class UploadError extends Error {
+  constructor(
+    message: string,
+    public readonly kind: "network" | "signed-out" | "refused" | "server",
+  ) {
+    super(message);
+  }
+}
+
 export async function uploadFile(file: Blob, options: { altText?: string; faceBlurApplied?: boolean; blurAreas?: BlurArea[]; name?: string } = {}): Promise<Uploaded> {
   const form = new FormData();
   form.set("file", file, options.name ?? "upload");
@@ -15,10 +29,13 @@ export async function uploadFile(file: Blob, options: { altText?: string; faceBl
   try {
     response = await fetch("/api/media", { method: "POST", body: form });
   } catch {
-    throw new Error("The upload did not go through. Check your connection and try again.");
+    throw new UploadError("The upload did not go through. Check your connection and try again.", "network");
   }
   const data = (await response.json().catch(() => null)) as (Uploaded & { error?: string }) | null;
-  if (!response.ok || !data || data.error) throw new Error(data?.error ?? "The upload could not be saved. Please try again.");
+  if (!response.ok || !data || data.error) {
+    const kind = response.status === 401 ? "signed-out" : response.status >= 400 && response.status < 500 && data?.error ? "refused" : "server";
+    throw new UploadError(data?.error ?? "The upload could not be saved. Please try again.", kind);
+  }
   return data;
 }
 

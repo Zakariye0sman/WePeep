@@ -47,6 +47,15 @@ export default function HowItWorksPage() {
             <li>Posts are tagged to a town or neighbourhood. Your exact position is stored only if you choose to share it for that post.</li>
             <li>You can report under a pseudonym. Your email is used to sign you in and is never shown.</li>
           </ul>
+          <h3 id="offline" className="scroll-mt-20 pt-2 font-semibold">Reporting with no connection</h3>
+          <p>A report does not have to wait for a signal.</p>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>If the connection goes while you are writing, carry on. A file that cannot be sent is kept on your device, and when you publish, the report is kept there too. It is published by itself as soon as Prosophic is open with a connection.</li>
+            <li>If you open Prosophic with no connection, the &ldquo;You&apos;re offline&rdquo; page lets you write a report and choose its files. It is saved on your device. When you are back online you open it, blur any faces, mark its claims and publish it. It is never published without you: faces can only be blurred in the editor.</li>
+            <li>A report is published once, however many times your device has to try.</li>
+            <li>Until it is published a report is only on your device. You can see what is waiting, send it or delete it on the <Link href="/outbox" className="link">On this device</Link> page.</li>
+            <li>It is sent while Prosophic is open. Nothing sends it while the app is closed.</li>
+          </ul>
           <h3 id="credentials" className="scroll-mt-20 pt-2 font-semibold">Content Credentials: where a picture came from</h3>
           <p>
             Some cameras, phones and editing programs sign the files they make, using an open standard called Content Credentials (C2PA). The signature says what made the file, whether it is a capture or was made with AI, and it breaks if the file is changed afterwards.

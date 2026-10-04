@@ -25,6 +25,7 @@ The other route, a separate app written for phones (React Native or similar), wo
 | Stage | What | Status |
 |---|---|---|
 | 1 | **Installable app that looks like one.** Icon, own window, an app's tabs and top bar, shortcuts, "share to Prosophic", an offline page, a "Get the app" page. | **Built.** Works once the site is online at an `https://` address (and on `localhost` for testing). |
+| 1b | **Reporting with no connection.** A report written offline is kept on the phone and published when the connection returns; the "You're offline" page has a form to write one. | **Built** (see "Reporting with no connection" below). Checked in a desktop browser with its network switched off; not yet on a real phone. |
 | 2 | **Notifications on the phone** (a reply, a challenge to your claim, a new message) even when the app is closed. | Not started. It can be built before the site is online, but trying it on a phone cannot. On an iPhone it works only for people who have added the app to their home screen. |
 | 3 | **Google Play (Android).** The installed app, packaged for the store. | Not started. Needs the site online, a Google Play developer account (a one-off US$25), and a signing key. This site's side is ready (see "Android" below). |
 | 4 | **App Store (iPhone).** A thin app around the site. | Not started. Needs an Apple developer account (US$99 a year) and a Mac, or a cloud build service, to build it. Apple can refuse apps that are only a website, so this comes after stage 2: notifications are what make it more than one. |
@@ -87,7 +88,7 @@ screens, each with a small moving picture.
 - **The manifest** (`src/app/manifest.ts`, served at `/manifest.webmanifest`): the name, the icons, the cream background while it opens, that it opens in its own window, four shortcuts (Report, News, Local, Messages), and the share target.
 - **The logo and the icons**: the owner's artwork is `assets/logo-source.png` (a green P that grows like a shoot, on cream). `scripts/make-icons.ts` cuts the logo out of its background and makes every picture of it: `public/logo.png` and `public/logo-512.png` for the pages, `src/app/icon.png` for the browser tab, `src/app/apple-icon.png` for an iPhone's home screen, `public/icons/` for the manifest, and the copy inside the offline page. To change the logo, replace that one file and run `npx tsx scripts/make-icons.ts`.
 - **Share to Prosophic** (Android): "Share" in a browser or a news app offers Prosophic, and the link opens in a new post about that story (`sharedStory` in `src/lib/app.ts`, read by `/new`). It is the same path the News page's "Discuss this story" uses.
-- **The offline page** (`public/offline.html`, shown by `public/sw.js`): with no connection, the app shows "You're offline" and carries on when the connection returns.
+- **The offline page** (`public/offline.html`, shown by `public/sw.js`): with no connection, the app shows "You're offline", offers a form to write a report, and carries on when the connection returns.
 - **Get the app** (`/app`, linked from the footer): on a phone, an Install button where the browser offers one, and steps for Android and iPhone; on anything else, a line saying the app is made for phones.
 - **Fitting a phone's screen**: the page reaches the screen's edges and keeps clear of a notch and the bar at the bottom (`viewportFit` in `src/app/layout.tsx`, the `env(safe-area-inset-*)` padding in `globals.css`). The back arrow at the top of each page stands in for the browser's back button, which an installed app does not have.
 
@@ -95,7 +96,21 @@ screens, each with a small moving picture.
 
 A service worker is a small program the browser keeps for a site. Prosophic's does one thing: it shows the offline page when a page cannot be fetched.
 
-It stores **nothing else**: no pages, no messages, no pictures. What people read here can be private (messages) or taken down later (posts), so none of it is kept on a device by this program. The cost is that the app does not work offline beyond that one page. That is deliberate. If offline reading is wanted later, it must be limited to public pages, and must forget a post that has been removed.
+It stores **nothing else**: no pages, no messages, no pictures. What people read here can be private (messages) or taken down later (posts), so none of it is kept on a device by this program. The cost is that nothing can be read offline. That is deliberate. If offline reading is wanted later, it must be limited to public pages, and must forget a post that has been removed.
+
+### Reporting with no connection
+
+Reading needs a connection; reporting does not. A reporter's own unsent work is the one thing kept on the device, by the pages themselves (the outbox, `src/lib/outbox/`), not by the service worker:
+
+| Where the reporter is | What happens with no connection |
+|---|---|
+| In the editor (`/new`), already open | A file that cannot be sent is kept on the phone. On Publish the report is kept too, and the screen says "Saved on this device". It is published by itself when the connection returns. |
+| Opening the app with no connection | The "You're offline" screen has a short form: headline, what happened, where, files. It is saved on the phone as a draft. Back online, a line at the top says it is waiting; the reporter opens it in the editor, blurs any faces, marks its claims and publishes. A draft is never published by itself. |
+
+- **Published once**, however many times the phone has to try: each report carries an identifier made on the phone, and the site gives back the report already published when it sees the identifier again.
+- **"On this device"** (`/outbox`, and on the You screen): what is waiting, with Send now, Open in the editor and Delete.
+- **Only while the app is open.** It is sent when the app is opened, when the connection returns, and every 20 seconds in between. Nothing sends it while the app is closed: sending in the background is offered only by some Android browsers and by no iPhone, and would have to live in the service worker. It can be added for Android later.
+- Until it is sent, a report and its files are on the phone and nowhere else. Deleting the app, or clearing its data, deletes them.
 
 ## Getting into the stores
 
@@ -158,5 +173,6 @@ Until then, iPhone users add the app from Safari: Share, then Add to Home Screen
 - `tests/app.test.ts`: the manifest's icons exist at the sizes it says, a shared link becomes the story of a new post, the offline page needs no other file, the service worker keeps only that page; the scripts that run before the page is drawn work and come from files the server can read; which tab is lit, where the back arrow shows, and what the top bar is called.
 - `e2e/app.spec.ts` also walks through the introduction: shown on the first opening and moving, each screen reached by button, keyboard and dot, gone and remembered afterwards, and shown again from the You screen.
 - `e2e/app.spec.ts`: in a real browser, every page links the manifest, the service worker starts, and going offline shows the offline page; opened as the installed app the tabs and the app's top bar are there and the website's links and footer are not, signed in and signed out; a chosen dark look survives a reload.
+- `tests/outbox.test.ts` and `e2e/outbox.spec.ts`: a post sent twice is published once; only its writer's session sends it; a draft from the offline page is never sent by itself. In a real browser with its network switched off: a report published from the editor is kept with its photo and published when the network returns, and one written on the offline page waits, survives the connection flickering back, and is finished in the editor.
 - A test browser cannot be put into a real installed window, so those tests tell the page what an iPhone would (`navigator.standalone`). The page answers to both the same way.
 - By hand, once the site is online: open it on a phone and install it from `/app`.

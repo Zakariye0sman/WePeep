@@ -80,6 +80,7 @@ export default async function YouPage() {
           <Row href="/messages" count={unread}>Messages</Row>
           <Row href="/notifications" count={notices}>Notifications</Row>
           <Row href="/search">Search</Row>
+          <Row href="/outbox">Saved on this device</Row>
           {viewer.role === "MODERATOR" || viewer.role === "ADMIN" ? <Row href="/moderation">Moderation</Row> : null}
         </Group>
       ) : null}

@@ -7,6 +7,7 @@ import { AppTabs } from "@/components/app-shell";
 import { BackButton } from "@/components/back-button";
 import { CookieNotice } from "@/components/cookie-notice";
 import { ExceptOn } from "@/components/except-on";
+import { OutboxRunner } from "@/components/outbox";
 import { SiteHeader } from "@/components/site-header";
 import { APP_BACKGROUND, APP_BOOT, APP_NAME } from "@/lib/app";
 import { unreadCount } from "@/lib/messages";
@@ -50,6 +51,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <ExceptOn prefixes={["/signin", "/welcome"]}>
           <SiteHeader viewer={viewer} unread={unread} notices={notices} />
         </ExceptOn>
+        {/* Reports written with no connection: sent from here when there is one, and a line saying what is waiting. */}
+        <OutboxRunner viewerId={viewer?.id ?? null} />
         {/* (in the app, room at the foot of every screen for the tabs) */}
         <main id="main" className="mx-auto max-w-6xl px-4 pb-24 pt-5 app:pb-32">
           <BackButton />

@@ -3,6 +3,8 @@
 import type { Metadata } from "next";
 
 import { ContactLink, Points, Policy, type PolicySection } from "@/components/policy";
+import { INTRO_KEY } from "@/lib/app";
+import { OUTBOX_DB, OUTBOX_OWNER_KEY } from "@/lib/outbox/logic";
 import { COOKIE_NOTICE_KEY, SESSION_DAYS, THEME_KEY } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Cookie Policy", description: "Every cookie Prosophic sets and everything it keeps in your browser." };
@@ -70,14 +72,19 @@ const sections: PolicySection[] = [
     title: "What is kept in your browser",
     body: (
       <>
-        <p>Two choices you make are remembered in your browser&apos;s own storage, so they are still there next time. They stay on your device and are never sent to us.</p>
+        <p>A few things are remembered in your browser&apos;s own storage, so they are still there next time. They stay on your device and are never sent to us.</p>
         <Table
           head={["Name", "What it remembers"]}
           rows={[
             [<Name key="n">{THEME_KEY}</Name>, "Whether you chose the dark look or the cream one, with the button at the top of the page."],
             [<Name key="n">{COOKIE_NOTICE_KEY}</Name>, "That you have read the notice about cookies, so it is not shown again."],
+            [<Name key="n">{INTRO_KEY}</Name>, "In the installed app: that you have seen its introduction, so it is not shown again."],
+            [<Name key="n">{OUTBOX_OWNER_KEY}</Name>, "While you are signed in: which account is signed in on this device, so that a report you write with no connection is kept under your name. Removed when you sign out."],
           ]}
         />
+        <p>
+          <strong>Reports you write with no connection</strong> are kept on your device too (in the browser&apos;s database, under <Name>{OUTBOX_DB}</Name>), with the files you chose, until they are published or you delete them. Nothing is kept there unless you write a report while offline. You can see and delete what is there on the <a href="/outbox" className="link">On this device</a> page.
+        </p>
         <p>
           One page is also kept: the &ldquo;You&apos;re offline&rdquo; page, so that it can be shown when there is no connection. A small program your browser keeps for this site (a service worker) does that and nothing else. It stores no posts, no messages and no pictures, and nothing about you.
         </p>

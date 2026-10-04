@@ -6,18 +6,66 @@
 //   3. Publish.
 // A sentence that is not marked is just text. A marked sentence gets a badge, and the evidence attached to it is what
 // carries the post into the wide feeds.
+//
+// With no connection (lib/outbox): a file that cannot be sent is kept on the device, and so is the post when it is
+// published; both are sent as soon as there is a connection. A report written on the "You're offline" page, or one
+// the site would not take, is opened here again by /new?draft=<its id>.
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
-import { publishPost } from "@/app/actions";
 import { EvidenceRows, newRow, rowAsInput, type EvidenceRow } from "@/components/composer/evidence-rows";
 import { FaceBlur } from "@/components/composer/face-blur";
-import { ACCEPTED_FILES, uploadFile, uploadStatus, type BlurArea, type Uploaded } from "@/components/composer/upload";
+import { ACCEPTED_FILES, UploadError, uploadFile, uploadStatus, type BlurArea, type Uploaded } from "@/components/composer/upload";
 import { VideoBlur } from "@/components/composer/video-blur";
+import { OutboxReceipt } from "@/components/outbox";
+import type { EvidenceType } from "@/lib/claims/status";
 import { POST_TYPE_LABEL } from "@/lib/format";
+import { mine, newClientId, type OutboxFile } from "@/lib/outbox/logic";
+import { submitPost } from "@/lib/outbox/send";
+import { askToKeep, getItem, kickOutbox, putItem, removeItem } from "@/lib/outbox/store";
 import { LIMITS, POST_TYPES, type PostType } from "@/lib/posts/input";
 import { splitSentences } from "@/lib/text";
 
 type Attached = Uploaded & { name: string; blurred: boolean };
+
+/** A post as it is sent, and as it is kept on the device when it cannot be. */
+type StoredEvidence = { type: EvidenceType; url?: string; mediaId?: string; linkedPostId?: string; title?: string; note?: string };
+type StoredPost = {
+  type: PostType;
+  headline?: string;
+  body: string;
+  eventAt?: string;
+  place?: string;
+  precise?: { latitude: number; longitude: number };
+  topic?: string;
+  parentId?: string;
+  challenge?: { claimId: string; explanation: string; evidence: StoredEvidence[] };
+  mediaIds: string[];
+  links: { url: string; title: string }[];
+  claims: { start: number; end: number; evidence: StoredEvidence[] }[];
+};
+
+/** Which face-blur step a file is offered, if any. */
+const blurKind = (file: File): "photo" | "video" | "other" =>
+  file.type.startsWith("image/") && file.type !== "image/gif" ? "photo" : file.type.startsWith("video/") || /\.(mp4|m4v|mov|webm)$/i.test(file.name) ? "video" : "other";
+
+/** A time as the "when did it happen" field holds it: the device's own time, to the minute. */
+function asLocalInput(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const two = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}T${two(date.getHours())}:${two(date.getMinutes())}`;
+}
+
+/** Evidence as it was stored, back as a row of the form. */
+const asRow = (evidence: StoredEvidence, origin: string): EvidenceRow =>
+  newRow({
+    type: evidence.type,
+    url: evidence.url ?? (evidence.linkedPostId ? `${origin}/post/${evidence.linkedPostId}` : ""),
+    title: evidence.title ?? "",
+    note: evidence.note ?? "",
+    media: evidence.mediaId ? { id: evidence.mediaId, name: "A file already uploaded" } : null,
+  });
 
 export type ComposerProps = {
   initialType: PostType;
@@ -30,6 +78,8 @@ export type ComposerProps = {
   homePlace: string | null;
   /** A news article the post is about ("Discuss this story" on the News page): offered as evidence for each claim. */
   about: { url: string; title: string } | null;
+  /** Who is writing: what they keep on this device is kept under their name, and sent only by them. */
+  viewerId: string;
 };
 
 const TYPE_HELP: Record<PostType, string> = {
@@ -39,7 +89,8 @@ const TYPE_HELP: Record<PostType, string> = {
   DEBATE: "An argument on a topic. It rises by the evidence behind its claims.",
 };
 
-export function Composer({ initialType, replyTo, challenge, places, topics, homePlace, about: aboutStory }: ComposerProps) {
+export function Composer({ initialType, replyTo, challenge, places, topics, homePlace, about: aboutStory, viewerId }: ComposerProps) {
+  const router = useRouter();
   const isReply = Boolean(replyTo);
   const [type, setType] = useState<PostType>(isReply ? "DEBATE" : initialType);
   const [headline, setHeadline] = useState("");
@@ -63,6 +114,64 @@ export function Composer({ initialType, replyTo, challenge, places, topics, home
   const [result, setResult] = useState<{ error?: string; field?: string }>({});
   const [publishing, startPublishing] = useTransition();
   const picker = useRef<HTMLInputElement>(null);
+  /** Files that could not be sent for want of a connection: kept here, and with the post when it is published. */
+  const [held, setHeld] = useState<OutboxFile[]>([]);
+  /** Files of a report written offline, each still to be offered the face-blur step. */
+  const [incoming, setIncoming] = useState<File[]>([]);
+  /** The report on this device being finished here, if this is one. */
+  const [draftId, setDraftId] = useState<string | null>(null);
+  /** Once the post has been kept on the device instead of published: its id, and whether there was a connection. */
+  const [queued, setQueued] = useState<{ id: string; online: boolean } | null>(null);
+  /** This post's identifier, made here: sent twice, it is published once. */
+  const clientId = useRef("");
+
+  // A report from this device (/new?draft=<id>): written on the offline page, or one the site would not take.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("draft");
+    if (!id) return;
+    let live = true;
+    getItem(id)
+      .then((item) => {
+        if (!live || !item || item.state === "sent" || !mine(item, viewerId)) return;
+        setDraftId(item.id);
+        if (item.kind === "draft" && item.draft) {
+          setHeadline(item.draft.headline);
+          setBody(item.draft.body);
+          if (item.draft.place) setPlace(item.draft.place);
+          // (written where there is no face-blur step: each file is offered it now)
+          setIncoming(item.files.map((file) => new File([file.blob], file.name, { type: file.blob.type })));
+          return;
+        }
+        const post = item.post as unknown as StoredPost | null;
+        if (!post) return;
+        setType(post.type);
+        setHeadline(post.headline ?? "");
+        setBody(post.body);
+        setPlace(post.place ?? "");
+        setTopic(post.topic ?? "");
+        setEventAt(post.eventAt ? asLocalInput(post.eventAt) : "");
+        setExact(post.precise ?? null);
+        setAbout(post.links[0] ?? null);
+        const sentencesThen = splitSentences(post.body.trim());
+        const claims: Record<string, EvidenceRow[]> = {};
+        for (const claim of post.claims) {
+          const sentence = sentencesThen.find((candidate) => candidate.start === claim.start);
+          if (sentence) claims[sentence.text] = claim.evidence.map((evidence) => asRow(evidence, window.location.origin));
+        }
+        setMarked(claims);
+        if (post.challenge) {
+          setExplanation(post.challenge.explanation);
+          setCounter(post.challenge.evidence.map((evidence) => asRow(evidence, window.location.origin)));
+        }
+        setMedia(post.mediaIds.map((mediaId) => ({ id: mediaId, kind: "IMAGE", status: "READY", mimeType: "", url: `/media/${mediaId}`, name: "A file already uploaded", blurred: false })));
+        // (its files are as the reporter left them, blurred or not: they go with the post when it is published)
+        setHeld(item.files.map(({ key, blob, name, blurred, blurAreas }) => ({ key, blob, name, blurred, blurAreas })));
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [viewerId]);
 
   const text = body.trim();
   const sentences = useMemo(() => splitSentences(text), [text]);
@@ -78,17 +187,26 @@ export function Composer({ initialType, replyTo, challenge, places, topics, home
   }
 
   async function send(file: Blob, name: string, blurred: boolean, blurAreas?: BlurArea[]) {
-    setUploading(true);
+    // no connection: the file stays on this device, and is sent with the post when there is one
+    const hold = () => setHeld((current) => [...current, { key: newClientId(), blob: file, name, blurred, blurAreas }]);
     setUploadProblem(null);
+    if (navigator.onLine === false) return hold();
+    setUploading(true);
     try {
       const saved = await uploadFile(file, { name, faceBlurApplied: blurred && !blurAreas, blurAreas });
       setMedia((current) => [...current, { ...saved, name, blurred }]);
     } catch (error) {
-      setUploadProblem((error as Error).message);
+      if (error instanceof UploadError && error.kind === "network") hold();
+      else setUploadProblem((error as Error).message);
     } finally {
       setUploading(false);
     }
   }
+
+  // The file at the face-blur step: one just picked, or the next of a report written offline.
+  const fromDraft = !pending && incoming.length > 0;
+  const reviewing = pending ?? (fromDraft ? { file: incoming[0], kind: blurKind(incoming[0]) } : null);
+  const doneReviewing = () => (fromDraft ? setIncoming((current) => current.slice(1)) : setPending(null));
 
   // a video whose faces the site is blurring: asked after every few seconds until it is ready (or could not be done)
   const blurring = media.filter((file) => file.status === "PROCESSING").map((file) => file.id).join(" ");
@@ -131,7 +249,7 @@ export function Composer({ initialType, replyTo, challenge, places, topics, home
       .filter((sentence) => sentence.text in marked && !seen.has(sentence.text) && seen.add(sentence.text))
       .map((sentence) => ({ start: sentence.start, end: sentence.end, evidence: rows(marked[sentence.text]) }));
     const happened = eventAt ? new Date(eventAt) : null;
-    const payload = {
+    const payload: StoredPost = {
       type,
       headline: headline.trim() || undefined,
       body: text,
@@ -145,19 +263,46 @@ export function Composer({ initialType, replyTo, challenge, places, topics, home
       links: about && !isReply ? [{ url: about.url, title: about.title }] : [],
       claims,
     };
+    const id = draftId ?? (clientId.current ||= newClientId());
     startPublishing(async () => {
-      const outcome = await publishPost(payload);
-      if (outcome?.error) {
-        setResult(outcome);
-        if (outcome.field && outcome.field !== "claims" && outcome.field !== "challenge") setStep("write");
+      if (held.length === 0) {
+        const outcome = await submitPost(id, payload);
+        if (outcome.kind === "published") {
+          if (draftId) await removeItem(draftId).catch(() => undefined);   // (published: no longer kept on this device)
+          router.push(outcome.url);
+          return;
+        }
+        if (outcome.kind === "refused") {
+          setResult({ error: outcome.error, field: outcome.field });
+          if (outcome.field && outcome.field !== "claims" && outcome.field !== "challenge") setStep("write");
+          return;
+        }
+        if (outcome.kind === "signed-out") return setResult({ error: "Your sign-in has ended. Sign in again in another tab, then publish (what you wrote is kept on this page)." });
+        if (outcome.kind === "failed") return setResult({ error: "That could not be published. Please try again." });
+      }
+      // No connection (or files kept for want of one): the post is kept on this device, and sent when there is one.
+      try {
+        askToKeep();
+        await putItem({ id, owner: viewerId, kind: "post", createdAt: Date.now(), post: payload, draft: null, files: held, state: "waiting", problem: null, attempts: 0, nextTryAt: 0, postUrl: null, title: null, sentAt: null });
+        setQueued({ id, online: navigator.onLine !== false });
+        kickOutbox();
+      } catch {
+        setResult({ error: "There is no connection, and the report could not be saved on this device (it may have no room left). Keep this page open and publish when you are back online." });
       }
     });
   }
 
-  const canContinue = text.length > 0 && !uploading && !pending && !blurring && (!challenge || explanation.trim().length > 0);
+  const canContinue = text.length > 0 && !uploading && !reviewing && !blurring && (!challenge || explanation.trim().length > 0);
+
+  if (queued) return <OutboxReceipt id={queued.id} sendingNow={queued.online} />;
 
   return (
     <div className="max-w-2xl">
+      {draftId ? (
+        <p className="mb-3 rounded-lg border border-rule-strong bg-raised p-3 text-sm" role="status">
+          This report was saved on this device. Check it over, then publish it: once it is published it is no longer kept here.
+        </p>
+      ) : null}
       {replyTo ? (
         <p className="rounded-lg border border-rule bg-surface p-3 text-sm">
           Replying to: <strong>{replyTo.summary}</strong>
@@ -220,7 +365,7 @@ export function Composer({ initialType, replyTo, challenge, places, topics, home
 
           <fieldset>
             <legend className="label">Photos, video, documents{type === "FOOTAGE" && !isReply ? "" : " (optional)"}</legend>
-            {media.length ? (
+            {media.length || held.length ? (
               <ul className="mb-2 space-y-1 text-sm">
                 {media.map((file) => (
                   <li key={file.id} className="flex items-center justify-between gap-2 rounded border border-rule bg-raised px-3 py-2">
@@ -231,45 +376,62 @@ export function Composer({ initialType, replyTo, challenge, places, topics, home
                     <button type="button" className="link shrink-0 text-sm" onClick={() => setMedia((current) => current.filter((other) => other.id !== file.id))}>Remove</button>
                   </li>
                 ))}
+                {held.map((file) => (
+                  <li key={file.key} data-held-file className="flex items-center justify-between gap-2 rounded border border-rule bg-raised px-3 py-2">
+                    <span className="min-w-0 truncate">
+                      {file.name} (kept on this device{file.blurred ? ", faces blurred" : ""}: it is sent with the report)
+                    </span>
+                    <button type="button" className="link shrink-0 text-sm" onClick={() => setHeld((current) => current.filter((other) => other.key !== file.key))}>Remove</button>
+                  </li>
+                ))}
               </ul>
             ) : null}
-            {pending ? (
+            {reviewing ? (
               <div className="space-y-2">
-                {pending.kind === "photo" ? (
+                {fromDraft ? (
+                  <p className="text-sm font-semibold">
+                    From the report you wrote offline: {reviewing.file.name}
+                    {incoming.length > 1 ? ` (${incoming.length - 1} more after this)` : ""}
+                  </p>
+                ) : null}
+                {reviewing.kind === "photo" ? (
                   <FaceBlur
-                    file={pending.file}
+                    file={reviewing.file}
                     onDone={(blurred) => {
-                      const name = pending.file.name;
-                      setPending(null);
+                      const name = reviewing.file.name;
+                      doneReviewing();
                       void send(blurred, name, true);
                     }}
-                    onCancel={() => setPending(null)}
+                    onCancel={doneReviewing}
                   />
-                ) : (
+                ) : reviewing.kind === "video" ? (
                   <VideoBlur
-                    file={pending.file}
+                    file={reviewing.file}
                     onDone={(areas) => {
-                      const { file } = pending;
-                      setPending(null);
+                      const { file } = reviewing;
+                      doneReviewing();
                       void send(file, file.name, true, areas);
                     }}
-                    onCancel={() => setPending(null)}
+                    onCancel={doneReviewing}
                   />
-                )}
-                <button
-                  type="button"
-                  className="button button-small"
-                  onClick={() => {
-                    const { file } = pending;
-                    setPending(null);
-                    void send(file, file.name, false);
-                  }}
-                >
-                  Upload without blurring
-                </button>
+                ) : null}
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className="button button-small"
+                    onClick={() => {
+                      const { file } = reviewing;
+                      doneReviewing();
+                      void send(file, file.name, false);
+                    }}
+                  >
+                    {reviewing.kind === "other" ? "Add this file" : "Upload without blurring"}
+                  </button>
+                  {reviewing.kind === "other" ? <button type="button" className="button button-small" onClick={doneReviewing}>Leave it out</button> : null}
+                </div>
               </div>
             ) : (
-              <button type="button" className="button" onClick={() => picker.current?.click()} disabled={uploading || media.length >= LIMITS.media}>
+              <button type="button" className="button" onClick={() => picker.current?.click()} disabled={uploading || media.length + held.length >= LIMITS.media}>
                 {uploading ? "Uploading…" : "Add a photo, video or PDF"}
               </button>
             )}
@@ -286,9 +448,9 @@ export function Composer({ initialType, replyTo, challenge, places, topics, home
                 if (!file) return;
                 setUploadProblem(null);
                 // a photo or a video is offered the face-blur step first; a document is uploaded at once
-                if (file.type.startsWith("image/") && file.type !== "image/gif") setPending({ file, kind: "photo" });
-                else if (file.type.startsWith("video/") || /\.(mp4|m4v|mov|webm)$/i.test(file.name)) setPending({ file, kind: "video" });
-                else void send(file, file.name, false);
+                const kind = blurKind(file);
+                if (kind === "other") void send(file, file.name, false);
+                else setPending({ file, kind });
               }}
             />
             {uploadProblem ? <p role="alert" className="error mt-2">{uploadProblem}</p> : null}
