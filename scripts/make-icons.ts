@@ -1,11 +1,11 @@
 // Makes every picture of the logo from one source, `assets/logo-source.png` (the owner's own artwork: a green P that
-// grows like a shoot, outlined in black, on cream): the logo on the pages, the browser-tab icon, a phone's home-screen
+// grows like a shoot, in one flat green, on cream): the logo on the pages, the browser-tab icon, a phone's home-screen
 // icons, the app manifest's icons, and the one inside the offline page. Run again if the artwork changes:
 //   npx tsx scripts/make-icons.ts
 //
 // The artwork arrives on a cream square. The logo is cut out of it first, so that it sits on any page (cream or
-// dark) with nothing behind it: the cream goes, including the two openings inside the letter; the black outline keeps
-// its soft edge; the greens are kept as they are.
+// dark) with nothing behind it: the cream goes, including the two openings inside the letter, and the shape keeps
+// its soft edge. This works for artwork in one flat colour on a plain background, which the logo is.
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -20,22 +20,40 @@ async function cutOut(source: string): Promise<{ data: Buffer; side: number }> {
   const { width, height } = info;
   // the artwork's own background: what its corners are
   const corner = [0, 1, 2].map((channel) => Math.round((data[channel] + data[(width - 1) * 3 + channel] + data[(height - 1) * width * 3 + channel] + data[(height * width - 1) * 3 + channel]) / 4));
+  // The logo's own colour: the artwork is one flat green on cream, so it is what the pixels furthest from the
+  // background have in common.
+  const far = (at: number) => Math.hypot(data[at] - corner[0], data[at + 1] - corner[1], data[at + 2] - corner[2]);
+  let furthest = 0;
+  for (let at = 0; at < data.length; at += 3) furthest = Math.max(furthest, far(at));
+  const sum = [0, 0, 0];
+  let counted = 0;
+  for (let at = 0; at < data.length; at += 3) {
+    if (far(at) > furthest * 0.9) {
+      sum[0] += data[at];
+      sum[1] += data[at + 1];
+      sum[2] += data[at + 2];
+      counted += 1;
+    }
+  }
+  const ink = sum.map((total) => Math.round(total / counted));
+  const span = [ink[0] - corner[0], ink[1] - corner[1], ink[2] - corner[2]];
+  const length = span[0] ** 2 + span[1] ** 2 + span[2] ** 2;
+
+  // Every pixel is the logo's green seen through some amount of cream (the soft edge of a shape is a blend of the
+  // two). How far along the way from cream to green it is, is how solid it is; its colour is the green itself. So
+  // no pale fringe is left around the shape when it sits on a dark page.
   const out = Buffer.alloc(width * height * 4);
   let left = width, right = 0, top = height, bottom = 0;
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const at = (y * width + x) * 3;
-      const [r, g, b] = [data[at], data[at + 1], data[at + 2]];
-      // How green it is. The cream and the outline are not (green is about level with red); every green in the mark
-      // is, by a wide margin. In between (a handful of soft pixels) it is a share of each.
-      const green = Math.min(1, Math.max(0, (g - r - 4) / 12));
-      // Not green: black outline seen through some amount of cream. What is not cream is how solid it is.
-      const cream = Math.min(1, r / corner[0], g / corner[1], b / corner[2]);
-      const alpha = green + (1 - green) * (1 - cream);
+      const along = ((data[at] - corner[0]) * span[0] + (data[at + 1] - corner[1]) * span[1] + (data[at + 2] - corner[2]) * span[2]) / length;
+      // (a little slack at each end, so the paper's grain is fully clear and the green fully solid)
+      const alpha = Math.min(1, Math.max(0, (along - 0.04) / 0.92));
       const to = (y * width + x) * 4;
-      out[to] = Math.round(r * green);
-      out[to + 1] = Math.round(g * green);
-      out[to + 2] = Math.round(b * green);
+      out[to] = ink[0];
+      out[to + 1] = ink[1];
+      out[to + 2] = ink[2];
       out[to + 3] = Math.round(alpha * 255);
       if (alpha > 0.5) {
         if (x < left) left = x;
@@ -43,16 +61,6 @@ async function cutOut(source: string): Promise<{ data: Buffer; side: number }> {
         if (y < top) top = y;
         if (y > bottom) bottom = y;
       }
-    }
-  }
-  // (the colours above were dimmed by how green they are: undo that where the pixel is partly see-through, so the
-  // picture is stored the ordinary way, colour and solidity apart)
-  for (let i = 0; i < out.length; i += 4) {
-    const alpha = out[i + 3] / 255;
-    if (alpha > 0 && alpha < 1) {
-      out[i] = Math.min(255, Math.round(out[i] / alpha));
-      out[i + 1] = Math.min(255, Math.round(out[i + 1] / alpha));
-      out[i + 2] = Math.min(255, Math.round(out[i + 2] / alpha));
     }
   }
   // the mark alone, in the middle of a square

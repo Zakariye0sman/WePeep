@@ -4,7 +4,7 @@
 // On purpose it keeps NOTHING else on the device: no pages, no messages, no pictures, no answers from the site. What
 // people read here can be private (messages) or taken down later (posts), so none of it is stored by this program.
 // Every request goes to the site exactly as it would without it.
-const CACHE = "prosophic-offline-v3";   // (a new number when offline.html changes, so devices fetch the new one)
+const CACHE = "prosophic-offline-v4";   // (a new number when offline.html changes, so devices fetch the new one)
 const OFFLINE_PAGE = "/offline.html";
 
 self.addEventListener("install", (event) => {
