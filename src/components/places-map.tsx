@@ -23,7 +23,7 @@ export function PlacesMap({ places, points = [], className = "h-80", label }: { 
       if (gone || !box.current) return;
       map = L.map(box.current, { scrollWheelZoom: false, worldCopyJump: true });
       L.tileLayer("/map/tiles/{z}/{x}/{y}.png", { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors' }).addTo(map);
-      const brand = getComputedStyle(document.documentElement).getPropertyValue("--brand").trim() || "#0e6b4a";
+      const brand = getComputedStyle(document.documentElement).getPropertyValue("--brand").trim() || "#038245";
       const bounds: [number, number][] = [];
       for (const place of places) {
         const radius = Math.min(28, 7 + Math.sqrt(place.posts) * 4);

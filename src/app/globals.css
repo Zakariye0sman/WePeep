@@ -42,11 +42,13 @@
   --ink-soft: #57503f;
   --rule: #d6ccb6;
   --rule-strong: #a99f88;
-  --brand: #0e6b4a;
-  --brand-strong: #0a5239;
-  --brand-ink: #0e6b4a;
+  /* The green is the logo's own (assets/logo-source.png: #038245; a test keeps the two in step). Buttons and marks
+     use it exactly. Green TEXT on cream is one step deeper, the least that keeps small text at 4.5:1 on every surface. */
+  --brand: #038245;
+  --brand-strong: #036d3a;
+  --brand-ink: #03773f;
   --on-brand: #ffffff;
-  --focus: #0e6b4a;
+  --focus: #038245;
   --danger: #9b1c1c;
 
   /* the five badges: text on its own tint, each at least 4.5:1 */
@@ -72,11 +74,12 @@
   --ink-soft: #b9af9c;
   --rule: #3a352b;
   --rule-strong: #6b6351;
-  --brand: #1a7a55;
-  --brand-strong: #239066;
-  --brand-ink: #62cfa0;
+  /* (the same green behind white text; green text on a dark page is the logo's hue, lightened to be read) */
+  --brand: #038245;
+  --brand-strong: #04904c;
+  --brand-ink: #5cd69b;
   --on-brand: #ffffff;
-  --focus: #62cfa0;
+  --focus: #5cd69b;
   --danger: #ff9d94;
   --unsupported-ink: #d9d0bd;
   --unsupported-bg: #37322a;

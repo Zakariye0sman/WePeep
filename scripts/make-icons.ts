@@ -95,6 +95,67 @@ async function icon(logo: Buffer, size: number, fill: number, plate: "none" | "p
   return plate === "paper" ? made.flatten({ background: PAPER }).removeAlpha().png().toBuffer() : made.png().toBuffer();
 }
 
+/**
+ * The logo with its lines thickened by `by` (a fraction of its width), for the smallest icons. At a browser tab's
+ * 16 pixels the logo's lines are barely a pixel and a half wide and fade into the tab; drawn a little bolder, as
+ * type is at small sizes, it stays the same shape and can be seen.
+ */
+async function bolder(logo: Buffer, by: number): Promise<Buffer> {
+  if (by <= 0) return logo;
+  const side = 512;
+  const grow = Math.max(1, Math.round(side * by));
+  const clear = { r: 0, g: 0, b: 0, alpha: 0 };
+  const { data } = await sharp(logo)
+    .resize(side - 2 * grow, side - 2 * grow, { fit: "contain", background: clear })
+    .extend({ top: grow, bottom: grow, left: grow, right: grow, background: clear })   // (room for the lines to grow into)
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  let solid = 0;
+  while (solid < side * side && data[solid * 4 + 3] !== 255) solid += 1;
+  const ink = [data[solid * 4], data[solid * 4 + 1], data[solid * 4 + 2]];
+  // The shape alone (how solid each pixel is), softened by as much as the lines are to grow, then made sharp again
+  // further out than its edge was: a softened edge falls to about a sixth of solid at that distance.
+  const shape = Buffer.alloc(side * side);
+  for (let at = 0; at < side * side; at += 1) shape[at] = data[at * 4 + 3];
+  const grown = await sharp(shape, { raw: { width: side, height: side, channels: 1 } })
+    .blur(grow)
+    .linear(4, -4 * 0.16 * 255)
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const out = Buffer.alloc(side * side * 4);
+  for (let at = 0; at < side * side; at += 1) {
+    out[at * 4] = ink[0];
+    out[at * 4 + 1] = ink[1];
+    out[at * 4 + 2] = ink[2];
+    out[at * 4 + 3] = grown.data[at * grown.info.channels];
+  }
+  return sharp(out, { raw: { width: side, height: side, channels: 4 } }).png().toBuffer();
+}
+
+/**
+ * A favicon.ico: the file a browser asks for by name when a page names no icon, and the one it keeps longest. It
+ * holds the icon at the sizes a tab, a bookmark and a shortcut use, each as a PNG.
+ */
+function ico(pictures: { size: number; png: Buffer }[]): Buffer {
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(1, 2);   // an icon
+  header.writeUInt16LE(pictures.length, 4);
+  let offset = 6 + 16 * pictures.length;
+  const entries = pictures.map(({ size, png }) => {
+    const entry = Buffer.alloc(16);
+    entry.writeUInt8(size, 0);
+    entry.writeUInt8(size, 1);
+    entry.writeUInt16LE(1, 4);    // colour planes
+    entry.writeUInt16LE(32, 6);   // bits a pixel
+    entry.writeUInt32LE(png.length, 8);
+    entry.writeUInt32LE(offset, 12);
+    offset += png.length;
+    return entry;
+  });
+  return Buffer.concat([header, ...entries, ...pictures.map((picture) => picture.png)]);
+}
+
 async function main() {
   const root = process.cwd();
   const { data: logo } = await cutOut(path.join(root, "assets", "logo-source.png"));
@@ -106,6 +167,9 @@ async function main() {
   // the browser tab (the old drawn icon goes)
   await writeFile(path.join(root, "src", "app", "icon.png"), await icon(logo, 96, 0.96, "none"));
   await rm(path.join(root, "src", "app", "icon.svg"), { force: true });
+  // (the smaller the picture, the bolder the lines: see bolder())
+  const tabSizes = [{ size: 16, by: 0.014 }, { size: 32, by: 0 }, { size: 48, by: 0 }];
+  await writeFile(path.join(root, "src", "app", "favicon.ico"), ico(await Promise.all(tabSizes.map(async ({ size, by }) => ({ size, png: await icon(await bolder(logo, by), size, 1, "none") })))));
   // an iPhone's home screen (it rounds the corners itself, and shows no see-through)
   await writeFile(path.join(root, "src", "app", "apple-icon.png"), await icon(logo, 180, 0.7, "paper"));
   // the manifest's icons: on a rounded square of paper, and "maskable" (Android cuts a circle or a squircle out of it,

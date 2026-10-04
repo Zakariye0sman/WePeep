@@ -7,7 +7,7 @@
 //
 // (A report written with no connection is kept on the device too, but not by this program and not in its cache: by
 // the page itself, in the outbox, src/lib/outbox. That is the reporter's own unsent work, not a copy of anything.)
-const CACHE = "prosophic-offline-v5";   // (a new number when offline.html changes, so devices fetch the new one)
+const CACHE = "prosophic-offline-v6";   // (a new number when offline.html changes, so devices fetch the new one)
 const OFFLINE_PAGE = "/offline.html";
 
 self.addEventListener("install", (event) => {

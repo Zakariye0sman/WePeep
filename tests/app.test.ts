@@ -42,6 +42,60 @@ describe("the manifest", () => {
     expect(alpha(Math.round(info.width / 2), info.height - 40)).toBe(255);
   });
 
+  it("takes the site's green from the logo: buttons are the logo's own colour, and green text can still be read", async () => {
+    // the logo's colour: the one almost all of its solid pixels have
+    const { data } = await sharp(path.join(process.cwd(), "public", "logo-512.png")).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const counts = new Map<string, number>();
+    for (let at = 0; at < data.length; at += 4) {
+      if (data[at + 3] !== 255) continue;
+      const colour = `#${[data[at], data[at + 1], data[at + 2]].map((value) => value.toString(16).padStart(2, "0")).join("")}`;
+      counts.set(colour, (counts.get(colour) ?? 0) + 1);
+    }
+    const logoGreen = [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
+
+    const css = await readFile(path.join(process.cwd(), "src", "app", "globals.css"), "utf8");
+    const tokens = (block: string) => Object.fromEntries([...block.matchAll(/--([a-z-]+): (#[0-9a-f]{6});/g)].map((found) => [found[1], found[2]]));
+    const cream = tokens(/^:root \{([\s\S]*?)^\}/m.exec(css)![1]);
+    const dark = tokens(/^:root\[data-theme="dark"\] \{([\s\S]*?)^\}/m.exec(css)![1]);
+    expect([cream.brand, dark.brand]).toEqual([logoGreen, logoGreen]);
+    const offline = await readFile(path.join(process.cwd(), "public", "offline.html"), "utf8");
+    expect([...offline.matchAll(/--brand: (#[0-9a-f]{6});/g)].map((found) => found[1])).toEqual([logoGreen, logoGreen]);
+
+    // (how readable one colour is on another: the standard's contrast ratio, where 4.5 is the least for text)
+    const light = (hex: string) => {
+      const channel = (at: number) => {
+        const value = parseInt(hex.slice(at, at + 2), 16) / 255;
+        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+    };
+    const contrast = (one: string, other: string) => (Math.max(light(one), light(other)) + 0.05) / (Math.min(light(one), light(other)) + 0.05);
+    for (const [name, look] of [["cream", cream], ["dark", dark]] as const) {
+      expect(contrast(look["on-brand"], look.brand), `${name}: a button's words`).toBeGreaterThanOrEqual(4.5);
+      for (const surface of ["paper", "surface", "raised"]) expect(contrast(look["brand-ink"], look[surface]), `${name}: green text on ${surface}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("has a favicon made from the logo, at the sizes a browser tab and a bookmark use", async () => {
+    const favicon = await readFile(path.join(process.cwd(), "src", "app", "favicon.ico"));
+    expect([favicon.readUInt16LE(0), favicon.readUInt16LE(2), favicon.readUInt16LE(4)]).toEqual([0, 1, 3]);
+    const pictures = [0, 1, 2].map((index) => {
+      const entry = 6 + 16 * index;
+      return { size: favicon.readUInt8(entry), bytes: favicon.subarray(favicon.readUInt32LE(entry + 12), favicon.readUInt32LE(entry + 12) + favicon.readUInt32LE(entry + 8)) };
+    });
+    expect(pictures.map((picture) => picture.size)).toEqual([16, 32, 48]);
+    for (const picture of pictures) {
+      const { data: pixels, info } = await sharp(picture.bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      expect([info.width, info.height]).toEqual([picture.size, picture.size]);
+      // the logo's green, see-through around it
+      expect(pixels[3], `${picture.size}: its corner`).toBe(0);
+      const solid = [...Array(info.width * info.height).keys()].filter((at) => pixels[at * 4 + 3] === 255);
+      expect(solid.length, `${picture.size}: the mark`).toBeGreaterThan(picture.size * 2);
+      const [red, green, blue] = [pixels[solid[0] * 4], pixels[solid[0] * 4 + 1], pixels[solid[0] * 4 + 2]];
+      expect(green > 100 && red < 40 && blue < 110, `${picture.size}: rgb(${red},${green},${blue})`).toBe(true);
+    }
+  });
+
   it("has shortcuts to pages of this site, and takes a shared link into a new post", () => {
     expect((app.shortcuts ?? []).map((shortcut) => shortcut.url)).toEqual(["/new", "/news", "/local", "/messages"]);
     expect(app.share_target).toMatchObject({ action: "/new", method: "GET", params: { title: "title", text: "text", url: "link" } });
