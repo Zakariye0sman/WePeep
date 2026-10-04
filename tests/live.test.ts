@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { devMailAllowed, emailSignInWorks, mailIsConfigured } from "@/lib/dev-mail";
 
+import config from "../next.config";
+
 afterEach(() => vi.unstubAllEnvs());
 
 describe("signing in by an emailed link", () => {
@@ -19,5 +21,38 @@ describe("signing in by an emailed link", () => {
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("EMAIL_SERVER_HOST", "");
     expect([emailSignInWorks(), devMailAllowed()]).toEqual([true, true]);
+  });
+});
+
+describe("the site on the open internet", () => {
+  const headersNow = async () => Object.fromEntries(((await config.headers!())[0]?.headers ?? []).map((header) => [header.key, header.value]));
+
+  it("lives at its bare name: www is sent there, with the page that was asked for", async () => {
+    vi.stubEnv("AUTH_URL", "https://prosophic.com");
+    expect(await config.redirects!()).toEqual([{ source: "/:path*", has: [{ type: "host", value: "www.prosophic.com" }], destination: "https://prosophic.com/:path*", permanent: true }]);
+    // on a developer's machine there is no other name to be sent from
+    for (const local of ["http://localhost:3000", "http://127.0.0.1:3200", "", "not an address"]) {
+      vi.stubEnv("AUTH_URL", local);
+      expect(await config.redirects!(), local).toEqual([]);
+    }
+  });
+
+  it("tells browsers not to frame it, not to guess file types, and (when live) to come back by https only", async () => {
+    vi.stubEnv("AUTH_URL", "https://prosophic.com");
+    expect(await headersNow()).toMatchObject({ "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin", "Strict-Transport-Security": "max-age=31536000" });
+    expect((await config.headers!())[0].source).toBe("/:path*");
+    vi.stubEnv("AUTH_URL", "http://localhost:3000");
+    const local = await headersNow();
+    expect(local["X-Frame-Options"]).toBe("DENY");
+    expect(local["Strict-Transport-Security"]).toBeUndefined();   // (a developer's machine is not https)
+  });
+
+  it("is run for the public from its own database, uploads and build, never the development ones", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const script = await readFile("scripts/live.mjs", "utf8");
+    expect(script).toContain('"-H", "127.0.0.1"');   // answers this computer only: the tunnel is the way in
+    expect(script).toMatch(/dev\\\.db[\s\S]{0,120}must not use the development database|must not use the development database/);
+    const ignored = await readFile(".gitignore", "utf8");
+    for (const kept of ["/.next-live/", "/storage-live/", "*.db", ".env*"]) expect(ignored, kept).toContain(kept);
   });
 });

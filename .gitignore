@@ -57,8 +57,10 @@ next-env.d.ts
 
 # the live site run from this folder (scripts/live.mjs): its build, its uploads, its log
 /.next-live/
+/.next-live-build/
 /storage-live/
 /live.log
+/tunnel.log
 
 # end-to-end test uploads
 /.e2e-storage/

@@ -1,5 +1,15 @@
 import type { NextConfig } from "next";
 
+/** The name the live site is reached at (from AUTH_URL), or "" on a developer's machine. */
+function siteName(): string {
+  try {
+    const { hostname } = new URL(process.env.AUTH_URL ?? "");
+    return hostname === "localhost" || hostname.startsWith("127.") || hostname.startsWith("www.") ? "" : hostname;
+  } catch {
+    return "";
+  }
+}
+
 const nextConfig: NextConfig = {
   // The browser tests build into a folder of their own (scripts/e2e-server.mjs), so they can run beside `npm run dev`.
   distDir: process.env.NEXT_DIST_DIR || ".next",
@@ -9,6 +19,30 @@ const nextConfig: NextConfig = {
   // Loaded as they are, not bundled: ffmpeg-static finds its ffmpeg program next to its own files, which bundling
   // moves (without this every video upload fails), and the Content Credentials library is a compiled program.
   serverExternalPackages: ["ffmpeg-static", "@contentauth/c2pa-node"],
+  // The site lives at its bare name (prosophic.com): someone who types "www." in front is sent there. One address
+  // means one sign-in (a cookie for one name is not sent to the other), and it is the address registered with Google.
+  // Sent with every page, now that the site is on the open internet: the browser is told not to guess what a file
+  // is, never to show the site inside another site's frame (where a press could be tricked out of someone), to say
+  // little about where a reader came from, that the site wants no camera or microphone, and, on the live site, to
+  // come back by https only.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), payment=(), usb=()" },
+          ...(siteName() ? [{ key: "Strict-Transport-Security", value: "max-age=31536000" }] : []),
+        ],
+      },
+    ];
+  },
+  async redirects() {
+    const site = siteName();
+    return site ? [{ source: "/:path*", has: [{ type: "host", value: `www.${site}` }], destination: `https://${site}/:path*`, permanent: true }] : [];
+  },
 };
 
 export default nextConfig;

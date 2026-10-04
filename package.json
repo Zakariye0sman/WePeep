@@ -20,6 +20,9 @@
     "live:build": "node scripts/live.mjs build",
     "live:start": "node scripts/live.mjs start",
     "live:status": "node scripts/live.mjs status",
+    "live:up": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/live-windows.ps1",
+    "live:restart": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/live-windows.ps1 -Restart",
+    "live:down": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/live-windows.ps1 -Down",
     "postinstall": "prisma generate"
   },
   "dependencies": {

@@ -4,16 +4,23 @@
 //   npm run live:build     brings the live database up to date and builds the site as it is in this folder now
 //   npm run live:start     serves that build on http://localhost:3200 (what the Cloudflare tunnel points at)
 //   npm run live:status    says whether it is running and answering
+//   npm run live:up | live:restart | live:down   (Windows, scripts/live-windows.ps1) the site and its tunnel, with no window
 //
-// To put a change online: commit it, `npm run live:build`, then stop and start `live:start` again.
+// To put a change online: commit it, `npm run live:build` (the site carries on meanwhile), then `npm run live:restart`.
 //
 // Its settings are the ones in `.env`, with those in `.env.production.local` on top (that file is never committed):
 // the live database, the live uploads folder, and the address people reach it at.
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
 
 export const LIVE_PORT = process.env.LIVE_PORT ?? "3200";
 const DIST = ".next-live";
+/** A new build is made here, beside the one being served, and takes its place when the site is next started: building
+ *  never disturbs the site while people are using it. */
+const NEXT_BUILD = ".next-live-build";
+// (started by Windows at logon, the folder Node lives in is not on the PATH: npx is found beside this node itself)
+process.env.PATH = `${path.dirname(process.execPath)}${path.delimiter}${process.env.PATH ?? ""}`;
 const npx = process.platform === "win32" ? "npx.cmd" : "npx";
 const shell = process.platform === "win32";
 
@@ -43,22 +50,32 @@ function liveSettings() {
 
 const what = process.argv[2];
 if (what === "build") {
-  const env = { ...process.env, ...liveSettings(), NEXT_DIST_DIR: DIST, NEXT_TELEMETRY_DISABLED: "1" };
+  const env = { ...process.env, ...liveSettings(), NEXT_DIST_DIR: NEXT_BUILD, NEXT_TELEMETRY_DISABLED: "1" };
+  rmSync(NEXT_BUILD, { recursive: true, force: true });
   const migrated = spawnSync(npx, ["prisma", "migrate", "deploy"], { env, stdio: "inherit", shell });
   if (migrated.status !== 0) process.exit(migrated.status ?? 1);
   // (building adds its own folder to tsconfig.json's list; that is put back, so the project's files stay as committed)
   const tsconfig = readFileSync("tsconfig.json", "utf8");
   const built = spawnSync(npx, ["next", "build"], { env, stdio: "inherit", shell });
   writeFileSync("tsconfig.json", tsconfig);
+  if (built.status === 0) console.log("Built. It goes online when the site is next started: npm run live:restart");
+  else rmSync(NEXT_BUILD, { recursive: true, force: true });   // (a build that failed is never put online)
   process.exit(built.status ?? 1);
 } else if (what === "start") {
   const env = { ...process.env, ...liveSettings(), NEXT_DIST_DIR: DIST, NEXT_TELEMETRY_DISABLED: "1", NODE_ENV: "production" };
+  if (existsSync(`${NEXT_BUILD}/BUILD_ID`)) {
+    // a finished new build is waiting: it takes the old one's place now
+    rmSync(DIST, { recursive: true, force: true });
+    renameSync(NEXT_BUILD, DIST);
+  }
   if (!existsSync(`${DIST}/BUILD_ID`)) {
     console.error("The live site has not been built yet: npm run live:build");
     process.exit(1);
   }
   // (answering only this computer itself: the tunnel reaches it here, and nothing else on the network can)
-  const server = spawn(npx, ["next", "start", "-H", "127.0.0.1", "-p", LIVE_PORT], { env, stdio: "inherit", shell });
+  // (--log: what it says goes to live.log, for when it is started with no window to say it in)
+  const out = process.argv.includes("--log") ? openSync("live.log", "a") : "inherit";
+  const server = spawn(npx, ["next", "start", "-H", "127.0.0.1", "-p", LIVE_PORT], { env, stdio: ["ignore", out, out], shell });
   const stop = () => server.kill();
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
