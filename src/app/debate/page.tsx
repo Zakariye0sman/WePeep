@@ -41,7 +41,7 @@ export default async function DebatePage({ searchParams }: PageProps<"/debate">)
           </div>
           <div className="flex gap-2">
             {topic ? <FollowButton kind="topic" id={topic.id} following={following} returnTo={`/debate?topic=${topic.slug}`} what={`the topic ${topic.name}`} /> : null}
-            <Link href="/new?type=DEBATE" className="button button-small button-primary">Start a debate</Link>
+            <Link href="/new?type=DEBATE" className="button button-small button-primary" data-acts>Start a debate</Link>
           </div>
         </div>
         {topic?.description ? <p className="mt-2 text-ink-soft">{topic.description}</p> : null}

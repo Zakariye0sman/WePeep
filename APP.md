@@ -14,14 +14,27 @@ layout of it, and none is to be built until that changes.
   the app's window takes a phone's shape (once, when it opens), so what is seen is the phone's layout. That is also how
   the owner looks at the app before the site is online.
 
-## The website leads to the app
+## The website is for looking around; the app is where people act
 
-The owner's decision (4 October 2026): Prosophic is made for the phone, and the website is the way to it.
+The owner's decisions (4 October 2026): Prosophic is made for the phone, the website is the way to it, and on the website people only look around. Signing in, and everything a person does, is in the app.
 
-- **A line across the top of every page of the website**: "Prosophic is made for your phone", with one button, "Get the app" (`src/components/app-banner.tsx`). It is not shown in the installed app, on the "Get the app" page itself, or during the steps of setting up an account. "Not now" puts it away on that device for good.
+| | On the website (a browser tab) | In the installed app |
+|---|---|---|
+| Reading: the feeds, News, Local, Debate, a post and its evidence, profiles, search, how it works, the rules, the policies | Yes | Yes |
+| Signing in, creating an account | No: the page says it is in the app | Yes |
+| Reporting, replying, challenging a claim, attaching evidence, liking, following | No: the controls are not shown | Yes |
+| Messages, notifications, settings, feedback, reports saved on the device | No: the page says it is in the app | Yes |
+| The top bar | Logo, the places, light or dark, search, "Get the app" | Logo or back arrow, search, notifications, messages, "You" or "Sign in" |
+
+How it is done, and its limit:
+
+- The app and the website are the same pages at the same address, and a server cannot tell which of the two asked for a page. Only the page knows whether it is running as the installed app (`APP_BOOT` puts `data-app` on `<html>`). So this is done in the page, by CSS (`src/components/app-only.tsx`): a part of the site that is for acting (`isAppOnly` in `src/lib/app.ts`) is shown in the app and replaced on the website by "This is in the Prosophic app" with "Get the app"; a control that acts on a page anyone may read carries `data-acts` and is not shown on the website.
+- That makes it a rule of the product, not a lock. Someone who knows how could still make a browser tab pass for the app. The server's own checks (who may post, who may read a conversation) are unchanged and do not depend on it.
+- On Android and on a computer the installed app and the browser share their sign-in, so someone signed in in the app who opens prosophic.com in the browser is signed in there too, and still sees nothing to act with.
+- **A line across the top of every page of the website**: "Prosophic is made for your phone", with one button, "Get the app" (`src/components/app-banner.tsx`). "Not now" puts it away on that device.
 - **"Get the app" in the bar** on a wide screen, and at the foot of every page.
-- **On a computer**, "Get the app" shows a code to scan with the phone's camera, which opens the page on the phone (`phoneAddress` in `src/lib/app.ts`). It appears only once the site has a real `https://` address: a phone cannot open this computer's own address, and installs only from `https://`. Until then the page says so.
-- The website still does everything it did. Nothing was taken away from it to push people to the app.
+- **On a computer**, "Get the app" shows a code to scan with the phone's camera (`phoneAddress` in `src/lib/app.ts`), once the site has a real `https://` address.
+- The owner, on a computer: install the site as an app from the browser's menu (Edge: Apps, Install this site as an app) to sign in, moderate and read feedback.
 
 ## The approach
 

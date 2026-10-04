@@ -5,10 +5,9 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { expect, test } from "@playwright/test";
 import ffmpegPath from "ffmpeg-static";
 
-import { signInAsNewPerson } from "./helpers";
+import { expect, signInAsNewPerson, test } from "./helpers";
 
 test("a reporter marks a face in a video, and only the blurred video is published", async ({ page }) => {
   const work = mkdtempSync(path.join(tmpdir(), "prosophic-e2e-video-"));

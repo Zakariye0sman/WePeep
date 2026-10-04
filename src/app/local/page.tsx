@@ -57,7 +57,7 @@ export default async function PlacesPage() {
         </ul>
       ) : (
         <div className="card mt-5 p-6 text-ink-soft">
-          Nothing has been reported from anywhere yet. <Link href="/new?type=LOCAL_ISSUE" className="link">Report a local issue</Link>.
+          Nothing has been reported from anywhere yet. <Link href="/new?type=LOCAL_ISSUE" className="link hidden app:inline">Report a local issue</Link><Link href="/app" className="link app:hidden">Get the app to report a local issue</Link>.
         </div>
       )}
     </div>

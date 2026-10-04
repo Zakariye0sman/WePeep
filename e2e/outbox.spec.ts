@@ -1,10 +1,10 @@
 // Reporting with no connection, in a real browser with its network switched off: a report published from the editor
 // is kept on the device with its photo and published by itself, once, when the connection returns; and a report
 // written on the "You're offline" page waits on the device until it is finished in the editor.
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import sharp from "sharp";
 
-import { signInAsNewPerson } from "./helpers";
+import { expect, signInAsNewPerson, test } from "./helpers";
 
 const photo = () => sharp({ create: { width: 120, height: 80, channels: 3, background: "#2a6a4a" } }).png().toBuffer();
 
@@ -114,7 +114,7 @@ test("a report written on the offline page waits on the device, and is finished 
 
   // back online: the page that was asked for loads, and says a report is waiting. It has NOT been published.
   await context.setOffline(false);
-  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "App" })).toBeVisible();
   const notice = page.locator("[data-outbox-notice]");
   await expect(notice).toContainText("1 report written offline is waiting for you to finish.");
   await notice.getByRole("link", { name: "See what is on this device" }).click();

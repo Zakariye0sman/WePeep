@@ -11,7 +11,7 @@ export type Lean = "left" | "lean_left" | "center" | "lean_right" | "right";
 export type Column = "left" | "center" | "right";
 
 /** ("Unbiased" is what the page calls an outlet rated center: not consistently to either side.) */
-export const LEAN_LABELS: Record<Lean, string> = { left: "Left", lean_left: "Lean left", center: "Unbiased", lean_right: "Lean right", right: "Right" };
+export const LEAN_LABELS: Record<Lean, string> = { left: "Left", lean_left: "Leans left", center: "Unbiased", lean_right: "Leans right", right: "Right" };
 /** The page's three columns, and which ratings fall in each. */
 export const COLUMNS: readonly Column[] = ["left", "center", "right"];
 export const COLUMN_OF: Record<Lean, Column> = { left: "left", lean_left: "left", center: "center", lean_right: "right", right: "right" };

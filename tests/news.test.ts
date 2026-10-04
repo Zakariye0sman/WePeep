@@ -392,7 +392,7 @@ describe("the News page", () => {
     w.state.feedResults[w.feedOf("theguardian.com", "science")] = [item("Reef study", "g1")];
     const page = await w.service.page("science");
     const seen = Object.fromEntries(COLUMNS.map((column) => [column, page.columns[column].map((a) => [a.source, a.title, a.leanLabel])]));
-    expect(seen).toEqual({ left: [["The Guardian", "Reef study", "Lean left"]], center: [["BBC News", "Fossil found", "Unbiased"]], right: [["Fox News", "Rocket test", "Right"]] });
+    expect(seen).toEqual({ left: [["The Guardian", "Reef study", "Leans left"]], center: [["BBC News", "Fossil found", "Unbiased"]], right: [["Fox News", "Rocket test", "Right"]] });
     expect(page.notice).toBeNull();
     expect([...w.state.feedCalls].sort()).toEqual(feedsFor("science").map((feed) => feed.address).sort());
     expect(w.state.calls).toEqual([]);

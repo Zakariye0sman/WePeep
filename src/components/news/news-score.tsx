@@ -1,11 +1,12 @@
-// A news report's Reliability as it is said everywhere: the number (when there is one) and the words for what it rests
-// on. Never a colour alone, and never a number the AI did not give.
+// A news report's Reliability as it is said everywhere: the number, as "55% reliable" (the owner's wording). What the
+// score rests on (a single report, corroborated, widely corroborated) is said in the window the score opens, with the
+// reasons. Never a colour alone, and never a number the AI did not give.
 import type { Reliability } from "@/lib/news/types";
 
 type Shown = Pick<Reliability, "score" | "label" | "band" | "pending">;
 
 export function scoreWords(reliability: Shown): string {
-  if (reliability.score !== null) return `Reliability ${reliability.score} percent, ${reliability.label}`;
+  if (reliability.score !== null) return `${reliability.score} percent reliable, ${reliability.label.toLowerCase()}`;
   return reliability.pending ? "Reliability: not scored yet" : `${reliability.label}: not scored`;
 }
 
@@ -20,7 +21,7 @@ export function NewsScore({ reliability, className = "" }: { reliability: Shown;
   return (
     <span className={`inline-flex items-baseline gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 font-mono text-xs ${TONE[reliability.band]} ${reliability.pending ? "border-dashed" : ""} ${className}`}>
       {reliability.score !== null ? <span className="font-bold">{reliability.score}%</span> : null}
-      <span className="text-ink-soft">{reliability.pending ? "Scoring…" : reliability.label}</span>
+      <span className="text-ink-soft">{reliability.pending ? "Scoring…" : reliability.score !== null ? "reliable" : reliability.label}</span>
     </span>
   );
 }

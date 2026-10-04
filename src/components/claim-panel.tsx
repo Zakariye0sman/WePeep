@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { attachEvidenceAction, flagAction, helpfulAction } from "@/app/actions";
+import { SignInOrGetApp } from "@/components/app-only";
 import { ActionForm } from "@/components/action-form";
 import { RATING_LABEL, StatusBadge } from "@/components/badge";
 import { EVIDENCE_TYPES, type ClaimStatus, type FactCheckRating } from "@/lib/claims/status";
@@ -56,7 +57,8 @@ function EvidenceItem({ item, side, says, viewer, helped, returnTo }: { item: At
           </>
         ) : null}
       </p>
-      <form action={helpfulAction} className="mt-2">
+      {item._count.votes ? <p className="mt-2 text-sm text-ink-soft app:hidden">Helped {item._count.votes === 1 ? "1 person" : `${item._count.votes} people`}.</p> : null}
+      <form action={helpfulAction} className="mt-2" data-acts>
         <input type="hidden" name="id" value={item.id} />
         <input type="hidden" name="side" value={side} />
         <input type="hidden" name="returnTo" value={returnTo} />
@@ -229,7 +231,7 @@ function Analysis({ check, breakdown, stale, viewer, returnTo }: { check: FullCl
         ) : (
           <p className="mt-2 text-sm text-ink-soft">None.</p>
         )}
-        <details className="mt-2">
+        <details className="mt-2" data-acts>
           <summary className="link cursor-pointer text-sm">This breakdown is wrong</summary>
           {viewer ? (
             <ActionForm action={flagAction} submitLabel="Flag this analysis" className="mt-2" submitClassName="button button-small">
@@ -242,7 +244,7 @@ function Analysis({ check, breakdown, stale, viewer, returnTo }: { check: FullCl
             </ActionForm>
           ) : (
             <p className="mt-2 text-sm">
-              <Link href={`/signin?callbackUrl=${encodeURIComponent(returnTo)}`} className="link">Sign in</Link> to flag it.
+              <SignInOrGetApp returnTo={returnTo} /> to flag it.
             </p>
           )}
         </details>
@@ -359,11 +361,15 @@ export function ClaimPanel({ claim, number, postId, viewer, helped, returnTo }: 
         ) : null}
       </details>
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      {/* (challenging a claim and attaching evidence are in the app; on the website the claim and its evidence are read) */}
+      <div className="mt-3 flex flex-wrap gap-2" data-acts>
         <Link href={`/new?replyTo=${postId}&challenge=${claim.id}`} className="button button-small">Challenge this claim</Link>
       </div>
+      <p className="mt-3 text-sm app:hidden">
+        To challenge this claim or add evidence, <Link href="/app" className="link">get the app</Link>.
+      </p>
       {viewer ? (
-        <div className="mt-2 grid gap-2 md:grid-cols-2">
+        <div className="mt-2 grid gap-2 md:grid-cols-2" data-acts>
           <details>
             <summary className="link cursor-pointer text-sm">Add evidence for this claim</summary>
             <AttachForm claimId={claim.id} side="supporting" returnTo={returnTo} />
@@ -374,7 +380,7 @@ export function ClaimPanel({ claim, number, postId, viewer, helped, returnTo }: 
           </details>
         </div>
       ) : (
-        <p className="mt-2 text-sm">
+        <p className="mt-2 text-sm" data-acts>
           <Link href={`/signin?callbackUrl=${encodeURIComponent(returnTo)}`} className="link">Sign in</Link> to add evidence for or against this claim.
         </p>
       )}

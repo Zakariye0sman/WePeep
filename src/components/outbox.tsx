@@ -109,7 +109,10 @@ export function OutboxRunner({ viewerId }: { viewerId: string | null }) {
 
   useEffect(() => {
     if (!viewerId) return;
-    const run = () => void runOutbox(viewerId);
+    // (in the app only: the website is for looking around, and sends nothing)
+    const run = () => {
+      if (document.documentElement.dataset.app === "1") void runOutbox(viewerId);
+    };
     const whenSeen = () => document.visibilityState === "visible" && run();
     run();
     window.addEventListener("online", run);
@@ -127,7 +130,7 @@ export function OutboxRunner({ viewerId }: { viewerId: string | null }) {
   const notice = items ? noticeFor(countsFor(items, viewerId), viewerId !== null) : null;
   if (!notice) return null;
   return (
-    <p role="status" data-outbox-notice className="border-b border-rule-strong bg-raised px-4 py-2 text-center text-sm">
+    <p role="status" data-outbox-notice className="hidden border-b border-rule-strong bg-raised px-4 py-2 text-center text-sm app:block">
       {notice}{" "}
       <Link href="/outbox" className="link font-semibold">See what is on this device</Link>
     </p>

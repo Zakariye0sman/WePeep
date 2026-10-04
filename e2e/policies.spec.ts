@@ -1,10 +1,8 @@
-import { expect, test } from "@playwright/test";
-
-import { signInAsNewPerson } from "./helpers";
+import { expect, signedIn, signInAsNewPerson, test } from "./helpers";
 
 test.describe("someone visiting for the first time", () => {
-  // (every other test starts with the notice already read: playwright.config.ts)
-  test.use({ storageState: { cookies: [], origins: [] } });
+  // (every other test starts with the notice already read: playwright.config.ts. On the website, where a visitor arrives.)
+  test.use({ storageState: { cookies: [], origins: [] }, asApp: false });
 
   test("is told about cookies once, with one button, and reading sets no cookie at all", async ({ page, context }) => {
     await page.goto("/");
@@ -30,6 +28,9 @@ test.describe("someone visiting for the first time", () => {
   });
 });
 
+test.describe("on the website", () => {
+  test.use({ asApp: false });
+
 test("the bottom of every page leads to the terms, the privacy policy and the cookie policy", async ({ page }) => {
   await page.goto("/");
   const legal = page.getByRole("navigation", { name: "Legal" });
@@ -49,6 +50,7 @@ test("the bottom of every page leads to the terms, the privacy policy and the co
   await expect(page.getByRole("heading", { level: 1, name: "Cookie Policy" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "authjs.session-token" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "prosophic.cookie-notice" })).toBeVisible();
+});
 });
 
 test("creating an account means agreeing to the terms, and an account can be deleted by its owner", async ({ page, context }) => {
@@ -72,7 +74,7 @@ test("creating an account means agreeing to the terms, and an account can be del
   // (the steps after the username can be skipped)
   await expect(page.getByRole("heading", { name: "Where are you?" })).toBeVisible();
   await page.getByRole("button", { name: "Skip the rest of setup" }).click();
-  await expect(page.getByLabel("Your account")).toBeVisible();
+  await expect(signedIn(page)).toBeVisible();
   expect((await context.cookies()).map((cookie) => cookie.name)).toContain("authjs.session-token");
 
   // deleting it, from Settings: the username must be typed, then the account and the sign-in are gone
@@ -86,7 +88,7 @@ test("creating an account means agreeing to the terms, and an account can be del
   await page.getByLabel(/Type your username/).fill(username);
   await page.getByRole("button", { name: "Delete my account for good" }).click();
   await expect(page.getByText("Your account and what you posted have been deleted. You are signed out.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("link", { name: "Sign in" })).toBeVisible();
   const gone = await page.goto(`/u/${username}`);
   expect(gone?.status()).toBe(404);
 });
@@ -99,8 +101,8 @@ test("a signed-in person's helper account still works after the terms were added
 
 test("Settings: a person changes their name and who may message them in one place, and it shows", async ({ page }) => {
   const { email, username } = await signInAsNewPerson(page, "settler");
-  await page.getByLabel("Your account").click();
-  await page.getByRole("link", { name: "Settings" }).click();
+  await signedIn(page).click();
+  await page.getByRole("main").getByRole("link", { name: "Settings" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
   await expect(page.getByRole("main")).toContainText(email);   // their own email, shown to them and nobody else
 

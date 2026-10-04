@@ -1,13 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
-import { signInAsNewPerson } from "./helpers";
-
-async function signOut(page: Page) {
-  await page.goto("/");
-  await page.getByLabel("Your account").click();
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
-}
+import { expect, signedIn, signInAsNewPerson, signOut, test } from "./helpers";
 
 /** Signs someone who already has an account back in, by a fresh emailed link. */
 async function signInAgain(page: Page, email: string) {
@@ -15,7 +8,7 @@ async function signInAgain(page: Page, email: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Email me a sign-in link" }).click();
   await page.locator("#dev-signin-link").click();
-  await expect(page.getByLabel("Your account")).toBeVisible();
+  await expect(signedIn(page)).toBeVisible();
 }
 
 test("two people message each other privately, share a news story, and a third person cannot look in", async ({ page }) => {
@@ -70,7 +63,7 @@ test("two people message each other privately, share a news story, and a third p
   await expect(page.getByText("No conversations yet.")).toBeVisible();
 });
 
-test("the sign-in page has the form, a way to create an account, and the policies at the bottom", async ({ page }) => {
+test("the sign-in page, in the app, has the form, a way to create an account, and the policies under it", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/signin");
   await expect(page.getByRole("heading", { level: 1, name: "Sign in to Prosophic" })).toBeVisible();
@@ -79,9 +72,11 @@ test("the sign-in page has the form, a way to create an account, and the policie
   await expect(page.getByRole("button", { name: "Continue with Apple" })).toBeVisible();
   await expect(page.getByRole("region", { name: "About Prosophic" }).getByText(/Reach is earned\s*by evidence\./)).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);   // no bar above the form
-  await expect(page.getByRole("navigation", { name: "Legal" }).getByRole("link")).toHaveText(["Terms of Service", "Privacy Policy", "Cookie Policy", "Contact"]);
-  // no picture that is not a real one: with nothing posted yet, the only picture is the site's own logo
-  await expect(page.locator('main img:not([src^="/logo"])')).toHaveCount(0);
+  // what signing in means, with the policies to read, under the form (the website's footer is not in the app)
+  const meaning = page.getByText(/By signing in you agree to the/);
+  for (const policy of ["Terms of Service", "Privacy Policy", "Cookie Policy"]) await expect(meaning.getByRole("link", { name: policy })).toBeVisible();
+  // no picture that is not a real one: with nothing posted yet, the only pictures are the site's own logo and icon
+  await expect(page.locator('main img:not([src^="/logo"]):not([src^="/icons/"])')).toHaveCount(0);
 
   await page.getByRole("link", { name: "Create new account" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Create your Prosophic account" })).toBeVisible();

@@ -2,20 +2,13 @@
 // with no connection the "You're offline" page is shown instead of the browser's error. Opened as the installed app
 // it looks like an app (tabs, a top bar with the screen's name and a back arrow, a "You" screen), and in a browser tab
 // like the website it is.
-import { expect, test, type BrowserContext } from "@playwright/test";
 import sharp from "sharp";
 
-import { signInAsNewPerson } from "./helpers";
+import { expect, openedAsTheApp, signInAsNewPerson, test } from "./helpers";
 
-/**
- * From here on, pages in this browser are told they were opened from a phone's home screen. That is how an iPhone
- * says it; the page answers to it exactly as it answers to an installed window elsewhere (lib/app.ts: APP_BOOT), which
- * a test browser cannot be put into.
- */
-const openedAsTheApp = (context: BrowserContext) =>
-  context.addInitScript(() => {
-    Object.defineProperty(Navigator.prototype, "standalone", { get: () => true });
-  });
+// (the first three start in a browser tab, on the website: the others are in the app, as every test is unless it says)
+test.describe("starting on the website", () => {
+  test.use({ asApp: false });
 
 test("the site can be installed as an app, and says so plainly when there is no connection", async ({ page, context }) => {
   await page.goto("/");
@@ -89,6 +82,20 @@ test("opened as the installed app it has an app's tabs and top bar, and none of 
   await expect(page.getByRole("contentinfo")).toBeVisible();
   await expect(page.locator("[data-get-app]")).toBeVisible();
   await expect(tabs).toBeHidden();
+  // the website is for looking around: it has no way in, and what is for acting says it is in the app
+  await expect(bar.getByRole("link", { name: "Sign in" })).toBeHidden();
+  await expect(bar.getByRole("link", { name: "Notifications" })).toHaveCount(0);
+  await page.goto("/signin");
+  await expect(page.getByRole("heading", { level: 1, name: "Signing in is in the app" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Email me a sign-in link" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Continue with Apple" })).toBeHidden();
+  await page.goto("/new");
+  await expect(page.locator("[data-in-the-app]")).toBeVisible();
+  await expect(page.getByLabel("What happened?")).toBeHidden();
+  await page.goto("/feedback");
+  await expect(page.getByRole("heading", { level: 1, name: "This is in the Prosophic app" })).toBeVisible();
+  await page.locator("[data-in-the-app]").getByRole("link", { name: "Get the app" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Get the Prosophic app" })).toBeVisible();
 
   // the same page, as the installed app
   await openedAsTheApp(context);
@@ -136,9 +143,10 @@ test("opened as the installed app it has an app's tabs and top bar, and none of 
   expect(errors).toEqual([]);
 });
 
-test("signed in, the app's top bar leads to messages, notifications and You, where signing out is", async ({ page, context }, testInfo) => {
+});
+
+test("signed in, the app's top bar leads to messages, notifications and You, where signing out is", async ({ page }, testInfo) => {
   const { username } = await signInAsNewPerson(page, "appuser");
-  await openedAsTheApp(context);
   await page.goto("/");
   const bar = page.getByRole("banner");
 
@@ -169,11 +177,10 @@ test("signed in, the app's top bar leads to messages, notifications and You, whe
   await expect(bar.getByRole("link", { name: "Sign in" })).toBeVisible();
 });
 
-test("what is posted in the app is on the website: they are the same site, with the same posts and files", async ({ page, context, browser }) => {
+test("what is posted in the app is on the website: they are the same site, with the same posts and files", async ({ page, browser }) => {
   test.setTimeout(300_000);   // (signing in, setting up, an upload, publishing, and a second browser: long on a small machine)
   // in the installed app, someone publishes a report with a photo
   await signInAsNewPerson(page, "appposter");
-  await openedAsTheApp(context);
   await page.goto("/");
   await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Report" }).click();
   await page.getByLabel("Headline").fill("Bus shelter down on Mill Street");
@@ -197,6 +204,10 @@ test("what is posted in the app is on the website: they are the same site, with 
   await visitor.getByRole("link", { name: "Bus shelter down on Mill Street" }).first().click();
   await expect(visitor).toHaveURL(new RegExp(`${post}$`));
   await expect(visitor.getByRole("heading", { level: 1, name: "Bus shelter down on Mill Street" })).toBeVisible();
+  // ...to read, not to act on: the website shows no Like, no Reply, no way to report it
+  await expect(visitor.getByRole("button", { name: /^Like/ })).toBeHidden();
+  await expect(visitor.getByRole("link", { name: "Reply" })).toBeHidden();
+  await expect(visitor.getByText("Report this post")).toBeHidden();
   const picture = visitor.locator('main img:not([src^="/logo"])');
   await expect(picture).toHaveCount(1);
   expect((await visitor.request.get(new URL((await picture.getAttribute("src"))!, visitor.url()).href)).status()).toBe(200);

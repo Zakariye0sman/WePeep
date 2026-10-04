@@ -1,4 +1,37 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, test as base, type BrowserContext, type Page } from "@playwright/test";
+
+/**
+ * From here on, pages in this browser are told they were opened from a phone's home screen. That is how an iPhone
+ * says it; the page answers to it exactly as it answers to an installed window elsewhere (lib/app.ts: APP_BOOT), which
+ * a test browser cannot be put into.
+ */
+export const openedAsTheApp = (context: BrowserContext) =>
+  context.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, "standalone", { get: () => true, configurable: true });
+  });
+
+/**
+ * The tests run as the installed app unless one says otherwise: signing in and everything a person does is in the
+ * app, and the website is for looking around. A test of the website itself asks for it: `test.use({ asApp: false })`.
+ */
+export const test = base.extend<{ asApp: boolean }>({
+  asApp: [true, { option: true }],
+  context: async ({ context, asApp }, run) => {
+    if (asApp) await openedAsTheApp(context);
+    await run(context);
+  },
+});
+export { expect };
+
+/** What the app's top bar shows someone who is signed in: the way to their "You" screen. */
+export const signedIn = (page: Page) => page.getByRole("banner").getByRole("link", { name: "You", exact: true });
+
+/** Signs out, from the "You" screen, where the app keeps it. */
+export async function signOut(page: Page) {
+  await page.goto("/you");
+  await page.getByRole("main").getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("banner").getByRole("link", { name: "Sign in" })).toBeVisible();
+}
 
 let counter = 0;
 
@@ -29,6 +62,6 @@ export async function signInAsNewPerson(page: Page, prefix = "reporter", options
     await expect(page.getByRole("heading", { name: "How Prosophic works" })).toBeVisible();
   }
   await page.getByRole("button", { name: "Skip the rest of setup" }).click();
-  await expect(page.getByLabel("Your account")).toBeVisible();
+  await expect(signedIn(page)).toBeVisible();
   return { email, username };
 }

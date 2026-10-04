@@ -131,6 +131,10 @@ body {
 :root[data-app] { -webkit-tap-highlight-color: transparent; }
 :root[data-app] #cookie-notice { bottom: calc(4rem + env(safe-area-inset-bottom)); }
 
+/* The website is for looking around: a control that acts (Like, Reply, Follow, attach evidence) is in the app only
+   (components/app-only.tsx). */
+html:not([data-app]) [data-acts] { display: none !important; }
+
 /* "Get the app" across the top of the website: put away on this device (lib/app.ts: APP_BOOT). */
 html[data-app-banner="off"] [data-get-app] { display: none; }
 

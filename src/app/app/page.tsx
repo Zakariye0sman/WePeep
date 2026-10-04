@@ -44,13 +44,9 @@ async function ScanWithYourPhone() {
 export default function GetTheAppPage() {
   return (
     <div className="max-w-2xl">
-      <p className="kicker">The app</p>
       <h1 className="headline text-3xl">Get the Prosophic app</h1>
-      <p className="mt-2 text-ink-soft">
-        Put Prosophic on your phone&apos;s home screen. It opens full screen like any other app, with its own icon, and you stay signed in. It is the same Prosophic, and there is nothing to download from a store.
-      </p>
 
-      <div className="mt-6">
+      <div className="mt-4">
         <InstallButton onAComputer={<ScanWithYourPhone />} />
       </div>
 

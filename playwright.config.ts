@@ -7,7 +7,7 @@ const PORT = process.env.E2E_PORT ?? "3100";
 
 export default defineConfig({
   testDir: "./e2e",
-  timeout: 120_000,
+  timeout: 240_000,   // (a small, busy machine: a test that signs in, sets up and publishes takes a while)
   expect: { timeout: 45_000 },   // (a page is compiled the first time it is asked for, which is slow on a small machine)
   workers: 1,
   reporter: "line",

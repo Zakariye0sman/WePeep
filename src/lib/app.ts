@@ -38,6 +38,19 @@ export const APP_BANNER_KEY = "prosophic.app-banner";
  */
 export const APP_BOOT = `(function(){try{var d=document.documentElement;try{if(localStorage.getItem(${JSON.stringify(APP_BANNER_KEY)}))d.dataset.appBanner="off"}catch(e){}var a=navigator.standalone===true,m=["standalone","fullscreen","minimal-ui","window-controls-overlay"];for(var i=0;i<m.length&&!a;i++)a=window.matchMedia("(display-mode: "+m[i]+")").matches;if(a)d.dataset.app="1"}catch(e){}})();`;
 
+// ---------------------------------------------------------------- what is in the app only
+//
+// The website is for looking around; signing in and everything a person does is in the app (the owner's decision,
+// 4 October 2026). These are the parts of the site that are for acting: on the website each is replaced by a line
+// saying it is in the app (components/app-only.tsx).
+const APP_ONLY = ["/signin", "/welcome", "/new", "/messages", "/notifications", "/settings", "/outbox", "/feedback", "/moderation", "/you"];
+
+/** Whether a page is for acting (in the app only), not for reading. */
+export function isAppOnly(path: string): boolean {
+  if (/^\/post\/[^/]+\/edit$/.test(path)) return true;
+  return APP_ONLY.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+}
+
 /** The app's tabs, in order. The one in the middle is the thing to do, not a place: report something. */
 export const APP_TABS = [
   { href: "/", label: "Home" },

@@ -3,7 +3,7 @@ import { followAction } from "@/app/actions";
 
 export function FollowButton({ kind, id, following, returnTo, what }: { kind: "user" | "place" | "topic"; id: string; following: boolean; returnTo: string; what: string }) {
   return (
-    <form action={followAction}>
+    <form action={followAction} data-acts>
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="returnTo" value={returnTo} />

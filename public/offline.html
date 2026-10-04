@@ -152,7 +152,12 @@
   }
 
   // ---- writing one
-  if (window.indexedDB) {
+  // (in the app only: the website is for looking around, and offers nothing to write)
+  var inApp = navigator.standalone === true;
+  ["standalone", "fullscreen", "minimal-ui", "window-controls-overlay"].forEach(function (mode) {
+    if (window.matchMedia("(display-mode: " + mode + ")").matches) inApp = true;
+  });
+  if (window.indexedDB && inApp) {
     $("write").hidden = false;
     show();
     form.addEventListener("submit", function (event) {

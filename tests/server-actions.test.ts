@@ -32,7 +32,7 @@ describe("files that hold server actions", () => {
       // `export { name };`, `export { name } from "..."`, `export * from "..."`
       if (/^export\s*(\*|\{[^}]*\})/m.test(text)) passingOn.push(path.relative(root, file).replace(/\\/g, "/"));
     }
-    expect(holding).toContain("components/site-header.tsx");   // (the check really is looking at the files it should)
+    expect(holding).toContain("app/you/page.tsx");   // (the check really is looking at the files it should: signing out is here)
     expect(holding.length).toBeGreaterThan(3);
     expect(passingOn).toEqual([]);
   });

@@ -1,6 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
-import { signInAsNewPerson } from "./helpers";
+import { expect, signInAsNewPerson, signOut, test } from "./helpers";
 
 const CLAIM = "The Quarry Lane footbridge was closed on Monday.";
 const badge = (page: Page) => page.locator("a.claim .badge").first();
@@ -17,17 +17,11 @@ async function attach(page: Page, which: "for" | "against", url: string, note?: 
   await expect(form.getByRole("status")).toContainText("Attached");
 }
 
-async function signOut(page: Page) {
-  await page.getByLabel("Your account").click();
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
-}
-
 test("a claim's badge follows its evidence: unsupported, supported, corroborated, disputed", async ({ page }) => {
   await signInAsNewPerson(page, "reporter");
 
   // write a report, mark one sentence as a claim, publish it with no evidence
-  await page.getByRole("link", { name: "Report", exact: true }).click();
+  await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Report" }).click();
   await page.getByLabel("Headline").fill("Footbridge closed");
   await page.getByLabel("What happened?").fill(`${CLAIM} I think it should have been fixed years ago.`);
   await page.getByLabel(/Where\?/).fill("Quarry Lane");

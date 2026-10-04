@@ -66,13 +66,13 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/lo
         <div className="flex flex-wrap gap-2">
           <FollowButton kind="place" id={place.id} following={Boolean(follow)} returnTo={here} what={place.name} />
           {viewer && me?.homeLocationId !== place.id ? (
-            <form action={setHomePlaceAction}>
+            <form action={setHomePlaceAction} data-acts>
               <input type="hidden" name="place" value={place.name} />
               <input type="hidden" name="returnTo" value={here} />
               <button type="submit" className="button button-small">Make this my place</button>
             </form>
           ) : null}
-          <Link href="/new?type=LOCAL_ISSUE" className="button button-small button-primary">Report from here</Link>
+          <Link href="/new?type=LOCAL_ISSUE" className="button button-small button-primary" data-acts>Report from here</Link>
         </div>
       </div>
       {viewer && me?.homeLocationId === place.id ? <p className="hint mt-1">This is your place: it is what the Local tab on Home shows.</p> : null}

@@ -1,6 +1,4 @@
-import { expect, test } from "@playwright/test";
-
-import { signInAsNewPerson } from "./helpers";
+import { expect, signInAsNewPerson, test } from "./helpers";
 
 // (In these tests no newsroom is asked for anything: the feeds are off and there is no GNews key. So the News page has
 // nothing to show, and must say so rather than invent headlines.)

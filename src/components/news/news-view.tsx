@@ -368,7 +368,7 @@ export function NewsView({ initial, renderedAt, read, show }: { initial: NewsPag
                   </button>
                 </div>
                 {outward(reading.url) ? (
-                  <p className="mt-4 text-sm">
+                  <p className="mt-4 text-sm" data-acts>
                     <Link href={`/new?type=DEBATE&link=${encodeURIComponent(reading.url)}&title=${encodeURIComponent(reading.title)}`} className="link">Discuss this story on Prosophic</Link>, and cite the article as evidence for a claim. Or{" "}
                     <Link href={`/messages/new?url=${encodeURIComponent(reading.url)}&title=${encodeURIComponent(reading.title)}&source=${encodeURIComponent(reading.source || reading.domain)}`} className="link">send it to someone</Link> in a private message.
                   </p>

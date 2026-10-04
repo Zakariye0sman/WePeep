@@ -10,7 +10,7 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 import manifest from "@/app/manifest";
-import { APP_BANNER_KEY, APP_BOOT, APP_TABS, SHARE_PARAMS, appTabFor, appTitle, assetLinks, isAppRoot, phoneAddress, sharedStory } from "@/lib/app";
+import { APP_BANNER_KEY, APP_BOOT, APP_TABS, SHARE_PARAMS, appTabFor, appTitle, assetLinks, isAppOnly, isAppRoot, phoneAddress, sharedStory } from "@/lib/app";
 import { THEME_BOOT, THEME_KEY } from "@/lib/site";
 
 const env = (values: Record<string, string>) => values as unknown as NodeJS.ProcessEnv;
@@ -181,6 +181,48 @@ describe("the website leads to the app", () => {
     for (const unusable of ["http://localhost:3000", "https://localhost", "http://prosophic.com", "https://127.0.0.1:3000", "https://my-pc.local", "not an address", "", null, undefined]) {
       expect(phoneAddress(unusable), String(unusable)).toBeNull();
     }
+  });
+});
+
+describe("the website is for looking around", () => {
+  it("keeps what is for acting in the app: signing in, reporting, messages, settings; and leaves what is for reading open", () => {
+    for (const acting of ["/signin", "/signin/check-email", "/welcome", "/welcome/place", "/new", "/messages", "/messages/abc", "/messages/new", "/notifications", "/settings", "/outbox", "/feedback", "/feedback/inbox", "/moderation", "/you", "/post/abc123/edit"]) {
+      expect(isAppOnly(acting), acting).toBe(true);
+    }
+    for (const reading of ["/", "/news", "/local", "/local/quarry-lane", "/debate", "/post/abc123", "/u/someone", "/search", "/app", "/how-it-works", "/rules", "/flags", "/terms", "/privacy", "/cookies", "/newsletter", "/youth", "/signing"]) {
+      expect(isAppOnly(reading), reading).toBe(false);
+    }
+  });
+
+  it("wraps every page in the gate, and hides what acts on the pages anyone may read", async () => {
+    const at = (...parts: string[]) => readFile(path.join(process.cwd(), "src", ...parts), "utf8");
+    expect(await at("app", "layout.tsx")).toContain("<AppOnlyGate>{children}</AppOnlyGate>");
+    expect(await at("app", "globals.css")).toContain("html:not([data-app]) [data-acts] { display: none !important; }");
+    // every form that runs a server function, and the forms and rows written out by hand on pages anyone may read
+    expect(await at("components", "action-form.tsx")).toMatch(/<form ref=\{form\} action=\{run\} className=\{className\} data-acts>/);
+    for (const [file, mark] of [
+      [["components", "follow-button.tsx"], "<form action={followAction} data-acts>"],
+      [["components", "claim-panel.tsx"], '<form action={helpfulAction} className="mt-2" data-acts>'],
+      [["app", "post", "[id]", "page.tsx"], 'border-y border-rule py-3" data-acts>'],
+      [["app", "page.tsx"], '<form action={setHomePlaceAction} className="card p-6" data-acts>'],
+    ] as const) {
+      expect(await at(...file), file.join("/")).toContain(mark);
+    }
+  });
+
+  it("has no way in, and nothing to do, in the website's bar: those are the app's", async () => {
+    const bar = await readFile(path.join(process.cwd(), "src", "components", "site-header.tsx"), "utf8");
+    // "Sign in", notifications and messages are there for the app only
+    expect(bar).toMatch(/href="\/signin" className="[^"]*\bhidden\b[^"]*app:inline-flex/);
+    expect(bar).toMatch(/href="\/notifications" className="[^"]*\bhidden\b[^"]*app:flex/);
+    expect(bar).toMatch(/href="\/messages" className="[^"]*\bhidden\b[^"]*app:flex/);
+    // the website's own Report button and account menu are gone
+    expect(bar).not.toMatch(/aria-label="Report"|aria-label="Your account"|signOut/);
+  });
+
+  it("offers a report to write on the offline page only in the app", async () => {
+    const page = await readFile(path.join(process.cwd(), "public", "offline.html"), "utf8");
+    expect(page).toMatch(/if \(window\.indexedDB && inApp\) \{\s*\$\("write"\)\.hidden = false;/);
   });
 });
 

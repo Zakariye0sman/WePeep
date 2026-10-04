@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { setHomePlaceAction } from "@/app/actions";
+import { SignInOrGetApp } from "@/components/app-only";
 import { NewsPicture } from "@/components/news/news-picture";
 import { NewsScore, scoreWords } from "@/components/news/news-score";
 import { PostList } from "@/components/post-card";
@@ -73,14 +74,15 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       <div className="mt-4">
         {result.empty === "sign-in" ? (
           <div className="card p-6">
-            <p>{tab === "local" ? "Sign in to choose your place, or browse every place." : "Sign in to follow people, places and topics."}</p>
+            <p className="hidden app:block">{tab === "local" ? "Sign in to choose your place, or browse every place." : "Sign in to follow people, places and topics."}</p>
+            <p className="app:hidden">{tab === "local" ? "In the app you can choose your place. Here you can browse every place." : "In the app you can follow people, places and topics."}</p>
             <p className="mt-3 flex flex-wrap gap-3">
-              <Link href={`/signin?callbackUrl=${encodeURIComponent(href(tab))}`} className="button button-primary">Sign in</Link>
+              <SignInOrGetApp returnTo={href(tab)} className="button button-primary" />
               {tab === "local" ? <Link href="/local" className="button">Browse places</Link> : null}
             </p>
           </div>
         ) : result.empty === "no-place" ? (
-          <form action={setHomePlaceAction} className="card p-6">
+          <form action={setHomePlaceAction} className="card p-6" data-acts>
             <input type="hidden" name="returnTo" value={href("local")} />
             <label htmlFor="place" className="label">Which town, city or neighbourhood is yours?</label>
             <input id="place" name="place" required maxLength={80} className="field" autoComplete="address-level2" />
@@ -98,11 +100,11 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             now={now}
             empty={
               tab === "breaking" ? (
-                <>Nothing has been reported yet. <Link href="/new" className="link">Be the first to report</Link>.</>
+                <>Nothing has been reported yet. <Link href="/new" className="link hidden app:inline">Be the first to report</Link><Link href="/app" className="link app:hidden">Get the app to be the first to report</Link>.</>
               ) : tab === "corroborated" ? (
                 "No post has enough independent evidence behind its claims yet."
               ) : tab === "debate" ? (
-                <>No debate has started yet. <Link href="/new?type=DEBATE" className="link">Start one</Link>.</>
+                <>No debate has started yet. <Link href="/new?type=DEBATE" className="link hidden app:inline">Start one</Link><Link href="/app" className="link app:hidden">Get the app to start one</Link>.</>
               ) : (
                 "Nothing here yet."
               )

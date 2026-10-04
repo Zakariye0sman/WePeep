@@ -58,11 +58,11 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
         </div>
         {own ? (
           // (your own profile: changing your name, a line about you, your place, and the rest is on the Settings screen)
-          <Link href="/settings" className="button button-small">Settings</Link>
+          <Link href="/settings" className="button button-small" data-acts>Settings</Link>
         ) : (
           <div className="flex flex-wrap gap-2">
             <FollowButton kind="user" id={person.id} following={Boolean(follow)} returnTo={here} what={`@${person.username}`} />
-            <Link href={`/messages/new?to=${person.username}`} className="button button-small">Message</Link>
+            <Link href={`/messages/new?to=${person.username}`} className="button button-small" data-acts>Message</Link>
           </div>
         )}
       </div>

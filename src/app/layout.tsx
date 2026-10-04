@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 
 import { AppBanner } from "@/components/app-banner";
+import { AppOnlyGate } from "@/components/app-only";
 import { RegisterApp } from "@/components/app-install";
 import { AppTabs } from "@/components/app-shell";
 import { BackButton } from "@/components/back-button";
@@ -60,7 +61,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         {/* (in the app, room at the foot of every screen for the tabs) */}
         <main id="main" className="mx-auto max-w-6xl px-4 pb-24 pt-5 app:pb-32">
           <BackButton />
-          {children}
+          {/* (a page that is for acting, not reading, is shown in the app only: the website says where it is) */}
+          <AppOnlyGate>{children}</AppOnlyGate>
         </main>
         {/* In the installed app: tabs here, and no website footer (its links are on the "You" screen). */}
         <ExceptOn prefixes={["/signin", "/welcome"]}>
@@ -73,7 +75,6 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/rules" className="hover:text-ink">Rules</Link>
               <Link href="/flags" className="hover:text-ink">Public record</Link>
               <Link href="/app" className="hover:text-ink">Get the app</Link>
-              <Link href="/feedback" className="hover:text-ink">Feedback</Link>
             </nav>
             <nav aria-label="Legal" className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
               <Link href="/terms" className="hover:text-ink">Terms of Service</Link>

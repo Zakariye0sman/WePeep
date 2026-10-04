@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 
 import { deletePostAction, flagAction, likeAction } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
+import { SignInOrGetApp } from "@/components/app-only";
 import { BreakdownOpener } from "@/components/breakdown-opener";
 import { ClaimPanel } from "@/components/claim-panel";
 import { ClaimText } from "@/components/claim-text";
@@ -178,7 +179,7 @@ function Reply({ post, children, now, viewer, helped, returnTo, revisions }: { p
                 <div className="mt-2"><Claims post={post} viewer={viewer} helped={helped} returnTo={returnTo} /></div>
               </details>
             ) : null}
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-2" data-acts>
               <Link href={`/new?replyTo=${post.id}`} className="button button-small">Reply</Link>
               {viewer?.id === post.authorId ? <OwnerTools post={post} /> : null}
             </div>
@@ -276,7 +277,9 @@ export default async function PostPage({ params }: PageProps<"/post/[id]">) {
               </div>
             ) : null}
 
-            <div className="mt-5 flex flex-wrap items-center gap-2 border-y border-rule py-3">
+            {/* (what a person does with a post: in the app only. The website shows the post, and how many liked it.) */}
+            {post._count.votes ? <p className="mt-5 text-sm text-ink-soft app:hidden">{plural(post._count.votes, "like")}</p> : null}
+            <div className="mt-5 flex flex-wrap items-center gap-2 border-y border-rule py-3" data-acts>
               <form action={likeAction}>
                 <input type="hidden" name="postId" value={post.id} />
                 <input type="hidden" name="returnTo" value={returnTo} />
@@ -307,7 +310,7 @@ export default async function PostPage({ params }: PageProps<"/post/[id]">) {
                       </p>
                     </ActionForm>
                   ) : (
-                    <p className="text-sm"><Link href={`/signin?callbackUrl=${encodeURIComponent(returnTo)}`} className="link">Sign in</Link> to report a post.</p>
+                    <p className="text-sm"><SignInOrGetApp returnTo={returnTo} /> to report a post.</p>
                   )}
                 </div>
               </details>

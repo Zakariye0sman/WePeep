@@ -38,6 +38,7 @@ export default function HowItWorksPage() {
       <section aria-labelledby="reporting">
         <h2 id="reporting" className="headline scroll-mt-20 text-2xl">1. Anyone can report</h2>
         <div className="mt-3 space-y-3">
+          <p>Reporting is done in the Prosophic app; the website is for reading. <Link href="/app" className="link">Get the app</Link>.</p>
           <p>You can post a report, footage, or a local issue from your phone. A post says where it happened (the town or neighbourhood) and shows two times: when it was posted, and when you say it happened.</p>
           <p><strong>Your safety comes first.</strong></p>
           <ul className="list-disc space-y-1 pl-5">
