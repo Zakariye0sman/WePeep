@@ -8,6 +8,15 @@ const OUTBOX = path.join(process.cwd(), ".dev-mail");
 
 export type DevMail = { to: string; url: string; at: string };
 
+/**
+ * Whether asking for a sign-in link by email can work here: there is a mail server to send it, or this is a
+ * developer's machine (where the link is shown on the page instead). On a live site with no mail server it cannot,
+ * and the sign-in page does not offer it: a form that always fails is worse than none.
+ */
+export function emailSignInWorks(): boolean {
+  return mailIsConfigured() || process.env.NODE_ENV !== "production";
+}
+
 export function mailIsConfigured(): boolean {
   return Boolean(process.env.EMAIL_SERVER_HOST);
 }

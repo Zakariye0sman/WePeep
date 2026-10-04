@@ -15,6 +15,7 @@ import { GoogleLogo } from "@/components/google-logo";
 import { NewsPicture } from "@/components/news/news-picture";
 import { NewsScore } from "@/components/news/news-score";
 import { Logo } from "@/components/logo";
+import { emailSignInWorks } from "@/lib/dev-mail";
 import { db } from "@/lib/db";
 import { excerpt, POST_TYPE_LABEL } from "@/lib/format";
 import { newsService } from "@/lib/news";
@@ -81,6 +82,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
     await signIn("google", { redirectTo: viaWelcome(safeReturnPath(String(formData.get("returnTo") ?? "/"))) });
   }
 
+  const emailWorks = emailSignInWorks();
   const other = `/signin?${creating ? "" : "new=1&"}callbackUrl=${encodeURIComponent(returnTo)}`;
 
   return (
@@ -94,21 +96,32 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
           </Link>
           <h1 id="signin-title" className="text-xl font-bold">{creating ? "Create your Prosophic account" : "Sign in to Prosophic"}</h1>
           {error ? <p role="alert" className="error mt-4">{error}</p> : null}
-          <form action={requestLink} className="mt-4 space-y-3">
-            <input type="hidden" name="returnTo" value={returnTo} />
-            <div>
-              <label htmlFor="email" className="sr-only">Email</label>
-              <input id="email" name="email" type="email" autoComplete="email" required maxLength={254} placeholder="Email address" className="field min-h-14 rounded-2xl px-4 text-lg" />
-            </div>
-            <button type="submit" className="button button-primary min-h-12 w-full rounded-full text-lg">
-              {creating ? "Email me a link to get started" : "Email me a sign-in link"}
-            </button>
-          </form>
-          <p className="hint mt-3 text-center">
-            {creating
-              ? "No password to choose. Open the link we email you, pick a username (a pseudonym is fine), and you are in."
-              : "No password to remember. We email you a link that signs you in."}
-          </p>
+          {emailWorks ? (
+            <>
+              <form action={requestLink} className="mt-4 space-y-3">
+                <input type="hidden" name="returnTo" value={returnTo} />
+                <div>
+                  <label htmlFor="email" className="sr-only">Email</label>
+                  <input id="email" name="email" type="email" autoComplete="email" required maxLength={254} placeholder="Email address" className="field min-h-14 rounded-2xl px-4 text-lg" />
+                </div>
+                <button type="submit" className="button button-primary min-h-12 w-full rounded-full text-lg">
+                  {creating ? "Email me a link to get started" : "Email me a sign-in link"}
+                </button>
+              </form>
+              <p className="hint mt-3 text-center">
+                {creating
+                  ? "No password to choose. Open the link we email you, pick a username (a pseudonym is fine), and you are in."
+                  : "No password to remember. We email you a link that signs you in."}
+              </p>
+            </>
+          ) : (
+            // (a live site with no mail server yet: a link cannot be sent, so it is not offered)
+            <p className="hint mt-4">
+              {googleIsConfigured
+                ? `${creating ? "Create your account" : "Sign in"} with your Google account. There is no password to choose here. Signing in by an emailed link is not available yet.`
+                : "Signing in is not available just now. Please come back soon."}
+            </p>
+          )}
           {googleIsConfigured ? (
             <form action={withGoogle} className="mt-3">
               <input type="hidden" name="returnTo" value={returnTo} />

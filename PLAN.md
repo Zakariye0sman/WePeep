@@ -48,17 +48,18 @@ The brief, the decisions and the reasoning are in the reviewed plan, [`docs/revi
 | Real information only | The made-up demo data is out of the development database and is now a developer and test tool only (`db:seed` / `db:unseed`). |
 | News page (carried over from the Python site) | Done. Three columns by outlet lean, AI reliability with reasons, search, filters, two windows, headlines on Home, "discuss this story". Run against the live feeds, GNews and Groq. |
 
-Tests: 329 unit and integration tests in 27 files, and 23 browser tests in 9 files, all passing on 4 October 2026.
+Tests: 331 unit and integration tests in 28 files, and 23 browser tests in 9 files, all passing on 4 October 2026.
 On this machine the full unit run can time out a test or two when memory is short (they pass when run again), and the
 browser tests are slow: the whole set takes about 12 minutes. The last full browser run found a real fault (a sign-in
 that failed when the browser still held the cookie of a session already ended), since fixed.
 
 ## Not done yet
 
-- It is not deployed. prosophic.com answers nothing until it is: the old site no longer runs anywhere but as a demo
-  on Render. Hosting needs the
-  owner's go-ahead and a budget; with it come a mail service (so sign-in links are really sent) and the two facts the
-  policies still lack (governing state, where the servers are).
+- Going online at prosophic.com is prepared but not finished: a live copy of the site runs on the owner's computer
+  (README, "Putting it online"), and the Cloudflare Tunnel that is to bring prosophic.com to it has to be connected
+  again by the owner (Cloudflare refuses the old one). Still to come before a public launch: a mail service (so
+  sign-in links are really sent), the two facts the policies lack (governing state, where the servers are), and a
+  rented server in place of the owner's computer.
 - Not carried over from the Python site, and not decided: communities, Ask AI, the other languages, the help pages.
 - The app's later stages (`APP.md`): notifications on the phone, Google Play, the App Store.
 - See "Known limits" in the README: a screen for source groups, and the parts not yet run against a real service (S3

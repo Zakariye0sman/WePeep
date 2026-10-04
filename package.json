@@ -17,6 +17,9 @@
     "account:delete": "tsx scripts/delete-account.ts",
     "account:role": "tsx scripts/set-role.ts",
     "c2pa:cert": "tsx scripts/make-c2pa-cert.ts",
+    "live:build": "node scripts/live.mjs build",
+    "live:start": "node scripts/live.mjs start",
+    "live:status": "node scripts/live.mjs status",
     "postinstall": "prisma generate"
   },
   "dependencies": {

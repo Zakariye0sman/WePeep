@@ -254,6 +254,17 @@ Fact-checks run from a queue in the database (`Job` table, `src/lib/jobs/`). The
 
 `src/lib/storage/` is one small interface with two implementations: a local folder and S3-compatible storage. Files are served through `/media/[id]`, which checks that the file belongs to a published post (or to the person asking), supports range requests for video, and sends headers that stop an uploaded document from running scripts.
 
+## Putting it online
+
+The site cannot run on Cloudflare Workers or Pages: it needs a real Node server with a disk (SQLite, ffmpeg, sharp, the Content Credentials library, background jobs). What is set up is the simplest thing that works: the site runs on the owner's own computer, and a Cloudflare Tunnel brings prosophic.com to it.
+
+- **The live copy** runs from this same folder, beside the development site, with its own database (`live.db`), its own uploads (`storage-live/`), its own build (`.next-live/`) and its own port (3200), answering only this computer itself. Its settings are `.env` with `.env.production.local` on top (`DATABASE_URL`, `AUTH_URL="https://prosophic.com"`, `STORAGE_LOCAL_DIR`). None of those files is committed.
+- `npm run live:build` brings the live database up to date and builds the site as it is in this folder; `npm run live:start` serves it; `npm run live:status` says whether it is running and what prosophic.com answers. To put a change online: `live:build`, then stop and start `live:start`.
+- **The tunnel**: `cloudflared` on this computer, with prosophic.com routed to `http://localhost:3200`.
+- **Signing in**: Google works (the return address `https://prosophic.com/api/auth/callback/google` is registered with Google; `www.prosophic.com` is not, so the site lives at the bare name). Signing in by emailed link needs a mail service (`EMAIL_SERVER_*`); until there is one the live sign-in page does not offer it.
+- **What this is good for**: showing the site, testing it on a real phone, a first handful of people. It is online only while this computer is on and awake, on a home connection, with 3.7 GB of memory. For a public launch, move the same three things (the build, `live.db`, `storage-live/`) to a rented server, keep Cloudflare in front, and consider Postgres (below) and S3-compatible storage such as Cloudflare R2.
+- **Before telling people about it**: a mail service, the two facts the policies still lack (governing state, where the servers are), a real certificate for signing Content Credentials, and backups of `live.db` and `storage-live/`.
+
 ## Postgres
 
 SQLite is for development. For production:
