@@ -59,7 +59,7 @@ export default async function SettingsPage() {
             label="Your place (optional)"
             places={places}
             defaultValue={me?.homeLocation?.name ?? ""}
-            hint="The Local tab on Home shows it, and it is shown on your profile. Empty it to remove it. Only the place's name is kept, never where you are."
+            hint="Local shows it first, and it is shown on your profile. Empty it to remove it. Only the place's name is kept, never where you are."
           />
         </ActionForm>
       </Part>

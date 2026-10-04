@@ -1,4 +1,4 @@
-// Setting up, step 2: your place. Optional. It decides what Home's Local tab shows and is named on your profile;
+// Setting up, step 2: your place. Optional. Local shows it first, and it is named on your profile;
 // only the place's name is kept.
 import type { Metadata } from "next";
 
@@ -20,7 +20,7 @@ export default async function WelcomePlacePage({ searchParams }: PageProps<"/wel
       <StepHeader step="place" />
       <h1 id="place-title" className="headline text-3xl">Where are you?</h1>
       <p className="mt-2 text-ink-soft">
-        Choose your town, city or neighbourhood, and the Local tab on Home will show what is reported there. Your place is shown on your profile, so pick one you are happy for people to see, or skip this.
+        Choose your town, city or neighbourhood, and Local will show what is reported there first. Your place is shown on your profile, so pick one you are happy for people to see, or skip this.
       </p>
       <form action={savePlaceAction} className="mt-6 space-y-4">
         <input type="hidden" name="next" value={next} />

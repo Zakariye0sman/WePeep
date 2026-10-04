@@ -5,7 +5,7 @@
 // On an iPhone there is no such offer to make: the person adds it from Safari's Share menu, and the page says how.
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-import { OLD_INTRO_KEY } from "@/lib/app";
+import { OLD_APP_BANNER_KEY, OLD_INTRO_KEY } from "@/lib/app";
 
 type InstallOffer = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
@@ -32,9 +32,11 @@ const subscribe = (listener: () => void) => {
 /** In every page: starts the service worker, and keeps the colour around the app in step with the look. Shows nothing. */
 export function RegisterApp() {
   useEffect(() => {
-    // (the introduction that used to open the app is gone: what it left on a device goes too)
+    // (the introduction that used to open the app, and the line across the top of the website, are gone: what they
+    // left on a device goes too)
     try {
       localStorage.removeItem(OLD_INTRO_KEY);
+      localStorage.removeItem(OLD_APP_BANNER_KEY);
     } catch {
       /* storage turned off: there is nothing there to remove */
     }

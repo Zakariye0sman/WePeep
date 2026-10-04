@@ -10,7 +10,7 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 import manifest from "@/app/manifest";
-import { APP_BANNER_KEY, APP_BOOT, APP_TABS, SHARE_PARAMS, appTabFor, appTitle, assetLinks, isAppOnly, isAppRoot, phoneAddress, sharedStory } from "@/lib/app";
+import { APP_BOOT, APP_TABS, SHARE_PARAMS, appTabFor, appTitle, assetLinks, isAppOnly, isAppRoot, phoneAddress, sharedStory } from "@/lib/app";
 import { THEME_BOOT, THEME_KEY } from "@/lib/site";
 
 const env = (values: Record<string, string>) => values as unknown as NodeJS.ProcessEnv;
@@ -165,14 +165,24 @@ describe("the offline page", () => {
 });
 
 describe("the website leads to the app", () => {
-  it("says so on every page of the website, and not in the app or on the page it leads to", async () => {
-    const layout = await readFile(path.join(process.cwd(), "src", "app", "layout.tsx"), "utf8");
-    expect(layout).toMatch(/<ExceptOn prefixes=\{\["\/app", "\/welcome"\]\}>\s*<AppBanner \/>/);
-    const banner = await readFile(path.join(process.cwd(), "src", "components", "app-banner.tsx"), "utf8");
-    expect(banner).toContain('href="/app"');
-    expect(banner).toMatch(/data-get-app className="[^"]*app:hidden/);   // (not in the installed app)
-    const css = await readFile(path.join(process.cwd(), "src", "app", "globals.css"), "utf8");
-    expect(css).toContain('html[data-app-banner="off"] [data-get-app] { display: none; }');
+  it("says \"Get the app\" once on a page: in the website's bar, at every width, and not in the app", async () => {
+    const at = (...parts: string[]) => readFile(path.join(process.cwd(), "src", ...parts), "utf8");
+    const bar = await at("components", "site-header.tsx");
+    const button = /<Link href="\/app" data-get-app className="([^"]*)">/.exec(bar)?.[1] ?? "";
+    expect(button).toContain("app:hidden");                    // (the app does not lead to itself)
+    expect(button.split(" ")).not.toContain("hidden");         // there on a phone's screen as on a wide one
+    expect(button).not.toMatch(/md:|sm:/);
+    // the line that used to say it across the top, and the link at the foot of the page, are gone
+    const layout = await at("app", "layout.tsx");
+    expect(layout).not.toMatch(/AppBanner|href="\/app"/);
+    expect(APP_BOOT).not.toMatch(/banner/i);
+  });
+
+  it("says each thing once on Home: no Local or Debate tab beside the menu's, and no line explaining the tabs", async () => {
+    const home = await readFile(path.join(process.cwd(), "src", "app", "page.tsx"), "utf8");
+    expect(home).toContain('const HOME_TABS = ["breaking", "corroborated", "following"] as const;');
+    expect(home).toMatch(/if \(asked === "local"\) redirect\("\/local"\);\s*if \(asked === "debate"\) redirect\("\/debate"\);/);   // (old links still arrive)
+    expect(home).not.toMatch(/How ranking works|href="\/app"/);
   });
 
   it("gives a computer a code to scan only for an address a phone can open and install from", () => {
@@ -204,7 +214,7 @@ describe("the website is for looking around", () => {
       [["components", "follow-button.tsx"], "<form action={followAction} data-acts>"],
       [["components", "claim-panel.tsx"], '<form action={helpfulAction} className="mt-2" data-acts>'],
       [["app", "post", "[id]", "page.tsx"], 'border-y border-rule py-3" data-acts>'],
-      [["app", "page.tsx"], '<form action={setHomePlaceAction} className="card p-6" data-acts>'],
+      [["app", "local", "[place]", "page.tsx"], "<form action={setHomePlaceAction} data-acts>"],
     ] as const) {
       expect(await at(...file), file.join("/")).toContain(mark);
     }
@@ -268,12 +278,6 @@ describe("the scripts that run before the page is drawn", () => {
     const layout = await readFile(path.join(process.cwd(), "src", "app", "layout.tsx"), "utf8");
     expect(layout).not.toMatch(/AppIntro|app-intro/);
     expect(APP_BOOT).not.toContain("intro");
-  });
-
-  it("leave out the line that leads to the app where it has been put away, and only there", () => {
-    expect(run(APP_BOOT, { stored: { [APP_BANNER_KEY]: "2026-10-04" } })).toEqual({ appBanner: "off" });
-    expect(run(APP_BOOT, { stored: { [APP_BANNER_KEY]: "2026-10-04" }, standalone: true })).toEqual({ appBanner: "off", app: "1" });
-    expect(run(APP_BOOT)).toEqual({});
   });
 
   it("apply the look someone chose, and nothing else", () => {

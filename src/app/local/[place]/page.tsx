@@ -75,7 +75,7 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/lo
           <Link href="/new?type=LOCAL_ISSUE" className="button button-small button-primary" data-acts>Report from here</Link>
         </div>
       </div>
-      {viewer && me?.homeLocationId === place.id ? <p className="hint mt-1">This is your place: it is what the Local tab on Home shows.</p> : null}
+      {viewer && me?.homeLocationId === place.id ? <p className="hint mt-1">This is your place: Local shows it first.</p> : null}
 
       {place.children.length ? (
         <p className="mt-3 text-sm">

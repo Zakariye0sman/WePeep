@@ -12,23 +12,13 @@ test.describe("starting on the website", () => {
 
 test("the site can be installed as an app, and says so plainly when there is no connection", async ({ page, context }) => {
   await page.goto("/");
-  // the website leads to the app: a line across the top says so, and it can be put away for good on a device
-  const lead = page.getByRole("complementary", { name: "Get the app" });
-  await expect(lead).toContainText("Prosophic is made for your phone.");
-  await lead.getByRole("button", { name: "Not now" }).click();
-  await expect(lead).toBeHidden();
-  await page.reload();
+  // the website leads to the app, and says so once: "Get the app" in the bar, on a phone's screen too
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
-  await expect(lead).toBeHidden();
-  await page.evaluate(() => localStorage.removeItem("prosophic.app-banner"));
-  await page.reload();
-  await lead.getByRole("link", { name: "Get the app" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Get the Prosophic app" })).toBeVisible();
-  await expect(lead).toHaveCount(0);   // (not on the page it leads to)
-
-  // ...and so does the foot of every page
-  await page.goto("/");
-  await page.getByRole("contentinfo").getByRole("link", { name: "Get the app" }).click();
+  await expect(page.getByRole("link", { name: "Get the app" })).toHaveCount(1);
+  // Home says each thing once: Local and Debate are in the menu, not tabs here as well, and nothing explains the tabs
+  await expect(page.getByRole("navigation", { name: "Feeds" }).getByRole("link").filter({ visible: true })).toHaveText(["Breaking", "Most corroborated"]);
+  await expect(page.getByText("How ranking works")).toHaveCount(0);
+  await page.getByRole("banner").getByRole("link", { name: "Get the app" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Get the Prosophic app" })).toBeVisible();
   // the icon a browser tab shows, by the name browsers ask for
   const favicon = await page.request.get("/favicon.ico");

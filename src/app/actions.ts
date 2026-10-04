@@ -85,7 +85,7 @@ export async function followAction(form: FormData): Promise<void> {
   refresh();
 }
 
-/** Makes a place the one the Local tab shows. An empty name clears it. */
+/** Makes a place a person's own: the one Local shows first. An empty name clears it. */
 export async function setHomePlaceAction(form: FormData): Promise<void> {
   const viewer = await viewerOrSignIn(text(form, "returnTo"));
   await setHomePlace(viewer.id, text(form, "place"));

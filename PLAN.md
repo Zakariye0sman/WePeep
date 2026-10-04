@@ -33,7 +33,7 @@ The brief, the decisions and the reasoning are in the reviewed plan, [`docs/revi
 | Reporting with no connection | Done. A report published with no connection is kept on the device with its files and published, once, when the connection returns; the "You're offline" page has a form to write one, which is finished in the editor (face blur, claims) once online. `/outbox` shows what is waiting. Browser-tested with the network switched off; not yet on a real phone. Sent only while Prosophic is open. |
 | Content Credentials (C2PA) | Done. A file's own credentials are checked and shown with the post (what made it, who signed, capture or AI, whether the signature holds), keeping nothing about a person; the published copy is signed as Prosophic's. Signing uses a development certificate here: the live site needs one from an authority on the C2PA trust list. |
 | 3. Claims and evidence | Done. Sentences marked as claims, evidence for and against, badges on the sentence. Browser-tested. |
-| 4. Ranking in the feeds | Done. Breaking, Local, Most corroborated, Debate, Following. |
+| 4. Ranking in the feeds | Done. Home: Breaking, Most corroborated, Following. Local and Debate are their own pages (they were Home tabs too, until the owner asked for the repeats to go). |
 | 5. Fact-check pipeline | Done. Run end to end with Groq; Anthropic is supported but has not been run (no key yet). |
 | 6. Breakdown panel | Done, with public flags and version history. |
 | 7. Debate threads | Done. Replies, and challenges to one claim with counter-evidence. |

@@ -1,8 +1,11 @@
-// Home: the feeds. Which posts appear, and in what order, is decided by evidence and time (lib/ranking.ts) -- each tab
-// says in one line how it is ordered.
+// Home: the feeds. Which posts appear, and in what order, is decided by evidence and time (lib/ranking.ts).
+//
+// Home says each thing once (the owner's decision, 4 October 2026). Local and Debate are places of their own in the
+// menu, so they are not tabs here as well; no line under the tabs explains them (how ranking works is on "How it
+// works"); and "Get the app" is in the bar, not repeated down the page.
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
-import { setHomePlaceAction } from "@/app/actions";
 import { SignInOrGetApp } from "@/components/app-only";
 import { NewsPicture } from "@/components/news/news-picture";
 import { NewsScore, scoreWords } from "@/components/news/news-score";
@@ -10,35 +13,37 @@ import { PostList } from "@/components/post-card";
 import { db } from "@/lib/db";
 import { newsService } from "@/lib/news";
 import { stepHref } from "@/lib/onboarding";
-import { feed, FEED_TABS, type FeedTab } from "@/lib/posts/queries";
+import { feed } from "@/lib/posts/queries";
 import { getViewer } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-const TABS: Record<FeedTab, { label: string; how: string }> = {
-  breaking: { label: "Breaking", how: "The newest reports. A report fades as it ages; among reports of the same age, the better evidenced one is higher." },
-  local: { label: "Local", how: "Reports from your place, recent first, better evidenced above worse." },
-  corroborated: { label: "Most corroborated", how: "Posts whose claims have the strongest independent evidence, strongest first. Likes and replies do not count." },
-  debate: { label: "Debate", how: "Arguments, ordered by the evidence behind their claims. Likes and replies do not count." },
-  following: { label: "Following", how: "Everything from the people, places and topics you follow, newest first." },
+/** Home's tabs. ("Following" is the app's: nobody is signed in on the website, so it is not offered there.) */
+const HOME_TABS = ["breaking", "corroborated", "following"] as const;
+type HomeTab = (typeof HOME_TABS)[number];
+const TABS: Record<HomeTab, { label: string; appOnly?: boolean }> = {
+  breaking: { label: "Breaking" },
+  corroborated: { label: "Most corroborated" },
+  following: { label: "Following", appOnly: true },
 };
 
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   const query = await searchParams;
   const asked = Array.isArray(query.tab) ? query.tab[0] : query.tab;
-  const tab: FeedTab = FEED_TABS.includes(asked as FeedTab) ? (asked as FeedTab) : "breaking";
+  // (Local and Debate used to be tabs here too: an old link to one goes to the place itself)
+  if (asked === "local") redirect("/local");
+  if (asked === "debate") redirect("/debate");
+  const tab: HomeTab = HOME_TABS.includes(asked as HomeTab) ? (asked as HomeTab) : "breaking";
   const page = Math.max(0, Number(Array.isArray(query.page) ? query.page[0] : query.page) || 0);
   const viewer = await getViewer();
   const now = new Date();
 
   // (someone who left setting up part-way through is reminded, until they finish it or skip the rest)
   const unfinished = viewer ? !(await db.user.findUnique({ where: { id: viewer.id }, select: { onboardedAt: true } }))?.onboardedAt : false;
-  const home = viewer && tab === "local" ? await db.user.findUnique({ where: { id: viewer.id }, select: { homeLocation: { select: { id: true, slug: true, name: true } } } }) : null;
-  const place = home?.homeLocation ?? null;
-  const result = await feed({ tab, viewerId: viewer?.id, placeId: place?.id, page, now });
+  const result = await feed({ tab, viewerId: viewer?.id, page, now });
   // (what the News page last fetched: Home never waits on a newsroom, and shows nothing rather than a stand-in)
   const news = await newsService().headlines().catch(() => ({ headlines: [], scoring: false }));
-  const href = (to: FeedTab, toPage = 0) => `/?tab=${to}${toPage ? `&page=${toPage}` : ""}`;
+  const href = (to: HomeTab, toPage = 0) => `/?tab=${to}${toPage ? `&page=${toPage}` : ""}`;
 
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,48rem)_minmax(0,18rem)]">
@@ -54,44 +59,22 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         </p>
       ) : null}
       <nav aria-label="Feeds" className="-mx-4 flex overflow-x-auto border-b border-rule px-4">
-        {FEED_TABS.map((name) => (
-          <Link key={name} href={href(name)} className="tab" aria-current={name === tab ? "page" : undefined}>
+        {HOME_TABS.map((name) => (
+          <Link key={name} href={href(name)} className={`tab ${TABS[name].appOnly ? "hidden app:inline-flex" : ""}`} aria-current={name === tab ? "page" : undefined}>
             {TABS[name].label}
           </Link>
         ))}
       </nav>
-      <p className="hint mt-3">
-        {TABS[tab].how}{" "}
-        <Link href="/how-it-works#ranking" className="link">How ranking works</Link>
-      </p>
-
-      {tab === "local" && place ? (
-        <p className="mt-3 text-sm">
-          Showing <Link href={`/local/${place.slug}`} className="link">{place.name}</Link>. <Link href="/local" className="link">Other places</Link>
-        </p>
-      ) : null}
 
       <div className="mt-4">
         {result.empty === "sign-in" ? (
           <div className="card p-6">
-            <p className="hidden app:block">{tab === "local" ? "Sign in to choose your place, or browse every place." : "Sign in to follow people, places and topics."}</p>
-            <p className="app:hidden">{tab === "local" ? "In the app you can choose your place. Here you can browse every place." : "In the app you can follow people, places and topics."}</p>
+            <p className="hidden app:block">Sign in to follow people, places and topics.</p>
+            <p className="app:hidden">In the app you can follow people, places and topics.</p>
             <p className="mt-3 flex flex-wrap gap-3">
               <SignInOrGetApp returnTo={href(tab)} className="button button-primary" />
-              {tab === "local" ? <Link href="/local" className="button">Browse places</Link> : null}
             </p>
           </div>
-        ) : result.empty === "no-place" ? (
-          <form action={setHomePlaceAction} className="card p-6" data-acts>
-            <input type="hidden" name="returnTo" value={href("local")} />
-            <label htmlFor="place" className="label">Which town, city or neighbourhood is yours?</label>
-            <input id="place" name="place" required maxLength={80} className="field" autoComplete="address-level2" />
-            <p className="hint mt-1">Only the name of the place is kept. Your position is never asked for here.</p>
-            <p className="mt-3 flex flex-wrap gap-3">
-              <button type="submit" className="button button-primary">Show my place</button>
-              <Link href="/local" className="button">Browse places</Link>
-            </p>
-          </form>
         ) : result.empty === "nothing-followed" ? (
           <div className="card p-6 text-ink-soft">You are not following anyone yet. Follow a reporter from their profile, a place from its page, or a topic from Debate.</div>
         ) : (
@@ -100,11 +83,9 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             now={now}
             empty={
               tab === "breaking" ? (
-                <>Nothing has been reported yet. <Link href="/new" className="link hidden app:inline">Be the first to report</Link><Link href="/app" className="link app:hidden">Get the app to be the first to report</Link>.</>
+                <>Nothing has been reported yet<span className="hidden app:inline">. <Link href="/new" className="link">Be the first to report</Link></span>.</>
               ) : tab === "corroborated" ? (
                 "No post has enough independent evidence behind its claims yet."
-              ) : tab === "debate" ? (
-                <>No debate has started yet. <Link href="/new?type=DEBATE" className="link hidden app:inline">Start one</Link><Link href="/app" className="link app:hidden">Get the app to start one</Link>.</>
               ) : (
                 "Nothing here yet."
               )

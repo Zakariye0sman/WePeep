@@ -31,8 +31,7 @@ How it is done, and its limit:
 - The app and the website are the same pages at the same address, and a server cannot tell which of the two asked for a page. Only the page knows whether it is running as the installed app (`APP_BOOT` puts `data-app` on `<html>`). So this is done in the page, by CSS (`src/components/app-only.tsx`): a part of the site that is for acting (`isAppOnly` in `src/lib/app.ts`) is shown in the app and replaced on the website by "This is in the Prosophic app" with "Get the app"; a control that acts on a page anyone may read carries `data-acts` and is not shown on the website.
 - That makes it a rule of the product, not a lock. Someone who knows how could still make a browser tab pass for the app. The server's own checks (who may post, who may read a conversation) are unchanged and do not depend on it.
 - On Android and on a computer the installed app and the browser share their sign-in, so someone signed in in the app who opens prosophic.com in the browser is signed in there too, and still sees nothing to act with.
-- **A line across the top of every page of the website**: "Prosophic is made for your phone", with one button, "Get the app" (`src/components/app-banner.tsx`). "Not now" puts it away on that device.
-- **"Get the app" in the bar** on a wide screen, and at the foot of every page.
+- **"Get the app" is said once on a page**: a button in the website's bar, after the search icon, at every width. (A line across the top of every page, and a link at the foot, used to say it too; the owner found the repeats unnecessary, and they are gone.)
 - **On a computer**, "Get the app" shows a code to scan with the phone's camera (`phoneAddress` in `src/lib/app.ts`), once the site has a real `https://` address.
 - The owner, on a computer: install the site as an app from the browser's menu (Edge: Apps, Install this site as an app) to sign in, moderate and read feedback.
 

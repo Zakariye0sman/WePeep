@@ -28,15 +28,17 @@ export const SHARE_PARAMS = { title: "title", text: "text", url: "link" } as con
  */
 export const OLD_INTRO_KEY = "prosophic.intro";
 
-/** What the website remembers on a device once "Get the app" has been put away there (components/app-banner.tsx). */
-export const APP_BANNER_KEY = "prosophic.app-banner";
+/**
+ * What the website used to remember on a device once the line across the top ("Get the app") had been put away.
+ * That line is gone (the bar says it once); the name is kept only so that what it left on a device can be removed.
+ */
+export const OLD_APP_BANNER_KEY = "prosophic.app-banner";
 
 /**
  * Run before the page is drawn (app/layout.tsx). It marks the page when it is running as the installed app
- * (data-app). In a browser, it also leaves out the line that leads to the app where that has been put away
- * (data-app-banner="off").
+ * (data-app).
  */
-export const APP_BOOT = `(function(){try{var d=document.documentElement;try{if(localStorage.getItem(${JSON.stringify(APP_BANNER_KEY)}))d.dataset.appBanner="off"}catch(e){}var a=navigator.standalone===true,m=["standalone","fullscreen","minimal-ui","window-controls-overlay"];for(var i=0;i<m.length&&!a;i++)a=window.matchMedia("(display-mode: "+m[i]+")").matches;if(a)d.dataset.app="1"}catch(e){}})();`;
+export const APP_BOOT = `(function(){try{var d=document.documentElement,a=navigator.standalone===true,m=["standalone","fullscreen","minimal-ui","window-controls-overlay"];for(var i=0;i<m.length&&!a;i++)a=window.matchMedia("(display-mode: "+m[i]+")").matches;if(a)d.dataset.app="1"}catch(e){}})();`;
 
 // ---------------------------------------------------------------- what is in the app only
 //

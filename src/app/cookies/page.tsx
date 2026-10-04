@@ -3,7 +3,6 @@
 import type { Metadata } from "next";
 
 import { ContactLink, Points, Policy, type PolicySection } from "@/components/policy";
-import { APP_BANNER_KEY } from "@/lib/app";
 import { OUTBOX_DB, OUTBOX_OWNER_KEY } from "@/lib/outbox/logic";
 import { COOKIE_NOTICE_KEY, SESSION_DAYS, THEME_KEY } from "@/lib/site";
 
@@ -78,7 +77,6 @@ const sections: PolicySection[] = [
           rows={[
             [<Name key="n">{THEME_KEY}</Name>, "Whether you chose the dark look or the cream one, with the button at the top of the page."],
             [<Name key="n">{COOKIE_NOTICE_KEY}</Name>, "That you have read the notice about cookies, so it is not shown again."],
-            [<Name key="n">{APP_BANNER_KEY}</Name>, "That you closed the line about getting the app, so it is not shown again."],
             [<Name key="n">{OUTBOX_OWNER_KEY}</Name>, "While you are signed in: which account is signed in on this device, so that a report you write with no connection is kept under your name. Removed when you sign out."],
           ]}
         />

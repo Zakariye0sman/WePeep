@@ -5,6 +5,7 @@ import Link from "next/link";
 import { PlacesMap } from "@/components/places-map";
 import { db } from "@/lib/db";
 import { plural, timeAgo } from "@/lib/format";
+import { getViewer } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Local" };
 export const dynamic = "force-dynamic";
@@ -26,11 +27,23 @@ export default async function PlacesPage() {
     },
   });
   const active = places.filter((place) => place._count.posts > 0);
+  // a person's own place leads the page (in the app: nobody is signed in on the website)
+  const viewer = await getViewer();
+  const mine = viewer ? (await db.user.findUnique({ where: { id: viewer.id }, select: { homeLocation: { select: { slug: true, name: true } } } }))?.homeLocation ?? null : null;
   return (
     <div className="max-w-3xl">
       <p className="kicker">Local</p>
       <h1 className="headline text-3xl">Places</h1>
       <p className="mt-2 text-ink-soft">Reports are tagged to a town, city or neighbourhood. Choose a place to see what has been reported there.</p>
+      {viewer ? (
+        <p className="card mt-4 p-4" data-acts>
+          {mine ? (
+            <>Your place: <Link href={`/local/${mine.slug}`} className="link">{mine.name}</Link></>
+          ) : (
+            <>You have not chosen your place. <Link href="/settings" className="link">Choose it in Settings</Link>, or open a place below and make it yours.</>
+          )}
+        </p>
+      ) : null}
       <div className="mt-5">
         <PlacesMap
           label="Map of the places reported from"

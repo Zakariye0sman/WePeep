@@ -15,10 +15,17 @@ test("someone signs in with an emailed link, picks a pseudonym, and can sign out
   await expect(page.getByRole("banner").getByRole("link", { name: "Sign in" })).toBeVisible();
 });
 
-test("a new person names their place while joining, and the Local tab shows it", async ({ page }) => {
+test("a new person names their place while joining, and Local shows it first", async ({ page }) => {
   await signInAsNewPerson(page, "local", { place: "Quarry Vale" });
+  await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Local" }).click();
+  await expect(page.getByText("Your place:")).toBeVisible();
+  await page.getByRole("main").getByRole("link", { name: "Quarry Vale" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Quarry Vale" })).toBeVisible();
+  // in the app Home has its three tabs, and an old link to the Local tab arrives at Local
+  await page.goto("/");
+  await expect(page.getByRole("navigation", { name: "Feeds" }).getByRole("link")).toHaveText(["Breaking", "Most corroborated", "Following"]);
   await page.goto("/?tab=local");
-  await expect(page.getByRole("link", { name: "Quarry Vale" })).toBeVisible();
+  await expect(page).toHaveURL(/\/local$/);
 });
 
 test("a new person goes through every step of setting up, and is not asked again", async ({ page }) => {

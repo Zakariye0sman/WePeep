@@ -55,9 +55,9 @@ export function SiteHeader({ viewer, unread = 0, notices = 0 }: { viewer: Viewer
             <path d="M20 20l-4-4" />
           </svg>
         </Link>
-        {/* (the website leads to the app: after the search icon, where the owner asked for it; on a phone's narrow bar
-            the line above the bar says it instead) */}
-        <Link href="/app" className="button button-small hidden whitespace-nowrap app:hidden md:inline-flex">
+        {/* (the website leads to the app: after the search icon, where the owner asked for it. It is the one place
+            "Get the app" is said on a page, so it is there at every width.) */}
+        <Link href="/app" data-get-app className="button button-small whitespace-nowrap app:hidden">
           Get the app
         </Link>
         {viewer ? (

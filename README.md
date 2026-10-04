@@ -228,7 +228,8 @@ Prosophic can be installed on a phone as an app: it is this site with its own ic
 - The app opens straight on Home: there is no introduction in front of it (the owner took it out).
 - The logo is the owner's artwork, `assets/logo-source.png`. Every picture of it is made from that one file by `npx tsx scripts/make-icons.ts`: the logo on the pages (the mark alone), and the icon (the logo inside a white rounded square) for the browser tab, a phone's home screen and the app.
 - **The website is for looking around; signing in and everything a person does is in the app** (the owner's decision). In a browser tab the pages for acting (sign-in, the editor, messages, notifications, settings, feedback) say "This is in the Prosophic app", and the controls that act on public pages (Like, Reply, Follow, attach evidence) are not shown: `src/components/app-only.tsx`, `isAppOnly` in `src/lib/app.ts`, `data-acts` in `globals.css`. It is done in the page, because a server cannot tell the installed app from a browser tab at the same address: a rule of the product, not a lock (see `APP.md`).
-- The website leads to the app: a line across the top of its pages ("Prosophic is made for your phone", with "Get the app"), which can be put away; "Get the app" in the bar on a wide screen; and, on a computer, a code to scan with the phone.
+- The website leads to the app with one "Get the app" button in its bar, on every page and at every width; on a computer that page shows a code to scan with the phone.
+- **Home says each thing once.** Its tabs are Breaking, Most corroborated and (in the app) Following. Local and Debate are places of their own in the menu, so they are not Home tabs as well; a person's own place leads the Local page. No line under the tabs explains them: how ranking works is on "How it works".
 - A phone will only offer to install it from an `https://` address, so this starts working for real once the site is online.
 
 ## The sign-in page

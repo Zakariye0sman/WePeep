@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 
-import { AppBanner } from "@/components/app-banner";
 import { AppOnlyGate } from "@/components/app-only";
 import { RegisterApp } from "@/components/app-install";
 import { AppTabs } from "@/components/app-shell";
@@ -47,11 +46,6 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       {/* (suppressHydrationWarning: browser extensions, Grammarly for one, add attributes of their own to <body>
           before the page starts; they are not a fault in the page and must not be reported as one) */}
       <body className="bg-paper text-ink antialiased" suppressHydrationWarning>
-        {/* The website leads to the app: a line saying so, on every page but the one it leads to and the steps of
-            setting up an account. Not shown in the app itself. */}
-        <ExceptOn prefixes={["/app", "/welcome"]}>
-          <AppBanner />
-        </ExceptOn>
         {/* (the sign-in pages have the logo and the form, and no bar above them) */}
         <ExceptOn prefixes={["/signin", "/welcome"]}>
           <SiteHeader viewer={viewer} unread={unread} notices={notices} />
@@ -74,7 +68,6 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/how-it-works" className="hover:text-ink">How it works</Link>
               <Link href="/rules" className="hover:text-ink">Rules</Link>
               <Link href="/flags" className="hover:text-ink">Public record</Link>
-              <Link href="/app" className="hover:text-ink">Get the app</Link>
             </nav>
             <nav aria-label="Legal" className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
               <Link href="/terms" className="hover:text-ink">Terms of Service</Link>
