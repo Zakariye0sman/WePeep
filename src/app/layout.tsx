@@ -3,7 +3,6 @@ import Link from "next/link";
 
 import { AppBanner } from "@/components/app-banner";
 import { RegisterApp } from "@/components/app-install";
-import { AppIntro } from "@/components/app-intro";
 import { AppTabs } from "@/components/app-shell";
 import { BackButton } from "@/components/back-button";
 import { CookieNotice } from "@/components/cookie-notice";
@@ -41,8 +40,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Before anything is drawn: the chosen look (cream or dark), whether this is the installed app, and
-            whether it is being opened for the first time (the introduction then covers the screen at once). */}
+        {/* Before anything is drawn: the chosen look (cream or dark), and whether this is the installed app. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT + APP_BOOT }} />
       </head>
       {/* (suppressHydrationWarning: browser extensions, Grammarly for one, add attributes of their own to <body>
@@ -88,8 +86,6 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         </footer>
         <CookieNotice />
         <RegisterApp />
-        {/* The app's introduction: shown the first time the installed app is opened, and from "You" on request. */}
-        <AppIntro />
       </body>
     </html>
   );

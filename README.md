@@ -214,7 +214,7 @@ Anyone, signed in or not, can tell the people who run Prosophic what is broken, 
 
 `/settings` is the one place for everything a person can change about their own account: display name, a line about
 themselves and their place; who may message them, and the people they have blocked (with Unblock); light or dark;
-the app's introduction; their sign-in email (shown to them only), signing out, and deleting the account. It is reached
+their sign-in email (shown to them only), signing out, and deleting the account. It is reached
 from the account menu, from the Settings button on one's own profile, and from the You screen in the app. Every control
 on it changes something real.
 
@@ -224,7 +224,7 @@ Prosophic can be installed on a phone as an app: it is this site with its own ic
 
 - Opened as the installed app it has an app's layout (tabs, a top bar with the screen's name and a back arrow, a "You" screen at `/you`) in place of the website's links and footer: `APP_BOOT` in `src/lib/app.ts` marks the page before it is drawn, and the `app:` classes do the rest (`src/components/app-shell.tsx`).
 - `src/app/manifest.ts` (name, icons, shortcuts, "share to Prosophic"), `public/sw.js` and `public/offline.html` (the "You're offline" page, where a report can still be written: the service worker keeps that page on the device and nothing else), `/app` ("Get the app", with an Install button), `/.well-known/assetlinks.json` (for an Android app, later).
-- The first time the installed app is opened it shows a short animated introduction (`src/components/app-intro.tsx`); "See the introduction again" on the You screen replays it, in a browser tab too.
+- The app opens straight on Home: there is no introduction in front of it (the owner took it out).
 - The logo is the owner's artwork, `assets/logo-source.png`. Every picture of it is made from that one file by `npx tsx scripts/make-icons.ts`: the logo on the pages (the mark alone), and the icon (the logo inside a white rounded square) for the browser tab, a phone's home screen and the app.
 - The website leads to the app: a line across the top of its pages ("Prosophic is made for your phone", with "Get the app"), which can be put away; "Get the app" in the bar on a wide screen; and, on a computer once the site is online, a code to scan with the phone.
 - A phone will only offer to install it from an `https://` address, so this starts working for real once the site is online.

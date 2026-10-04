@@ -5,7 +5,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { signOut } from "@/auth";
-import { ReplayIntro } from "@/components/app-intro";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { newFeedbackCount } from "@/lib/feedback";
 import { unreadCount } from "@/lib/messages";
@@ -99,9 +98,6 @@ export default async function YouPage() {
         <Row href="/rules">Rules</Row>
         <Row href="/flags">Public record</Row>
         <Row href="/feedback">Give feedback</Row>
-        <li>
-          <ReplayIntro className={`${ROW} w-full text-left`} />
-        </li>
       </Group>
 
       <Group title="Legal">

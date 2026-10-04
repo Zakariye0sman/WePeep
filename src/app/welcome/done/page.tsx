@@ -22,7 +22,7 @@ export default async function WelcomeDonePage({ searchParams }: PageProps<"/welc
   return (
     <section className="rise-in max-w-xl" aria-labelledby="done-title">
       <Link href="/" aria-label="Prosophic, home" className="mb-6 inline-block">
-        <span className="intro-sway block"><Logo large className="intro-sprout h-24 w-24" /></span>
+        <span className="sway block"><Logo large className="sprout h-24 w-24" /></span>
       </Link>
       <p className="kicker">Setup complete</p>
       <h1 id="done-title" className="headline text-3xl">You&apos;re all set, {displayName || `@${username}`}.</h1>

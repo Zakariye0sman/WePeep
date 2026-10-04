@@ -42,13 +42,13 @@ The brief, the decisions and the reasoning are in the reviewed plan, [`docs/revi
 | Editing and deleting your own post, notifications, search | Done. An edited post shows its earlier wordings; search covers posts, people, places and topics. |
 | Setting up after joining | Done. Five steps: username and Terms, your place (typed, or from the device's position rounded to about a kilometre), how Prosophic works, staying safe, what to follow. Skippable after the first; picked up again if left part-way. Browser-tested. |
 | A back arrow on every page but Home | Done. Never takes anyone off the site. |
-| Settings | Done. One screen (`/settings`) for profile and place, who may message you and whom you have blocked, light or dark, the introduction, signing out and deleting the account. Reached from the account menu, your own profile, and the You screen in the app. |
-| The app, stage 1 (`APP.md`) | Done: installable (manifest, icons, shortcuts, share to Prosophic), an offline page, "Get the app", an app's own layout when it is opened as the installed app (tabs, top bar with a back arrow, a "You" screen) in place of the website's links and footer, and an animated introduction the first time it is opened. Checked in a desktop browser; a real phone needs the site online. Stages 2 to 4 (notifications, Google Play, App Store) not started. |
+| Settings | Done. One screen (`/settings`) for profile and place, who may message you and whom you have blocked, light or dark, signing out and deleting the account. Reached from the account menu, your own profile, and the You screen in the app. |
+| The app, stage 1 (`APP.md`) | Done: installable (manifest, icons, shortcuts, share to Prosophic), an offline page, "Get the app", an app's own layout when it is opened as the installed app (tabs, top bar with a back arrow, a "You" screen) in place of the website's links and footer. It opens straight on Home (an animated introduction was built and then taken out at the owner's request). Checked in a desktop browser; a real phone needs the site online. Stages 2 to 4 (notifications, Google Play, App Store) not started. |
 | Sign-in page | Done. Two columns like the well-known sites, form on the right, real content on the left, policies at the bottom. |
 | Real information only | The made-up demo data is out of the development database and is now a developer and test tool only (`db:seed` / `db:unseed`). |
 | News page (carried over from the Python site) | Done. Three columns by outlet lean, AI reliability with reasons, search, filters, two windows, headlines on Home, "discuss this story". Run against the live feeds, GNews and Groq. |
 
-Tests: 329 unit and integration tests in 27 files, and 24 browser tests in 9 files, all passing on 4 October 2026.
+Tests: 329 unit and integration tests in 27 files, and 23 browser tests in 9 files, all passing on 4 October 2026.
 On this machine the full unit run can time out a test or two when memory is short (they pass when run again), and the
 browser tests are slow: the whole set takes about 12 minutes. The last full browser run found a real fault (a sign-in
 that failed when the browser still held the cookie of a session already ended), since fixed.

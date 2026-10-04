@@ -1,6 +1,6 @@
 // Settings: everything a person can change about their own account, in one place. Their profile (name, a line
-// about themselves, their place), who may message them and whom they have blocked, the light or dark look, the app's
-// introduction, and signing out or deleting the account. Every control here does something: there are no switches for
+// about themselves, their place), who may message them and whom they have blocked, the light or dark look,
+// and signing out or deleting the account. Every control here does something: there are no switches for
 // things the site does not do.
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -8,7 +8,6 @@ import Link from "next/link";
 import { blockAction, deleteAccountAction, messagesFromAction, updateProfileAction } from "@/app/actions";
 import { signOut } from "@/auth";
 import { ActionForm } from "@/components/action-form";
-import { ReplayIntro } from "@/components/app-intro";
 import { PlaceField } from "@/components/place-field";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { db } from "@/lib/db";
@@ -105,12 +104,12 @@ export default async function SettingsPage() {
         <p className="hint mt-1">Kept on this device only.</p>
       </Part>
 
-      <Part id="settings-app" title="The app">
-        <div className="flex flex-wrap gap-3">
-          <ReplayIntro className="button button-small" />
-          <Link href="/app" className="button button-small app:hidden">Get the app</Link>
-        </div>
-      </Part>
+      {/* (on the website only: in the app there is nothing to get) */}
+      <div className="app:hidden">
+        <Part id="settings-app" title="The app">
+          <Link href="/app" className="button button-small">Get the app</Link>
+        </Part>
+      </div>
 
       <Part id="settings-account" title="Account">
         <p>

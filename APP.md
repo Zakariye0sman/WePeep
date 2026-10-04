@@ -69,28 +69,13 @@ How it is done:
 Not done yet: an iPhone shows a plain screen while the app starts (it wants a start-up picture for each screen size),
 and on the main screens the screen's name is shown twice, in the bar and as the page's heading.
 
-### It introduces itself the first time it is opened
+### It opens straight on Home
 
-The first time the installed app is opened on a device, it shows an introduction before anything else: five short
-screens, each with a small moving picture.
-
-| Screen | The picture |
-|---|---|
-| Welcome to Prosophic | The logo comes up out of the ground like the shoot it is, then sways |
-| Report what happens where you live | A pin lands on a place, and rings spread from it |
-| Every claim shows its evidence | A marked sentence, and the site's own badges arriving one by one |
-| Reach is earned by evidence | Three posts as bars: the better evidenced, the taller |
-| You're ready | The logo again, with "Create an account or sign in" and "Look around first" |
-
-- It can be swiped, tapped through (Next, Back, the dots), driven from a keyboard (arrow keys, Escape) or skipped.
-- It is shown once per device (`INTRO_KEY` in the browser's storage) and can be replayed from the You screen: "See the
-  introduction again". That works in a browser tab too, which is the easy way to look at it without installing.
-- The script that runs before the page is drawn (`APP_BOOT`) puts `data-intro` on `<html>` on that first opening, so
-  the introduction covers the screen from the first moment, with no glimpse of the page under it.
-- The pictures move by CSS alone (`globals.css`, under "Movement"); nothing is downloaded for it but the logo. A device
-  set to reduce motion gets the same screens, still.
-- It is `src/components/app-intro.tsx`. The steps of setting up an account (after signing up) move in the same manner:
-  each step rises into place, and the line at the top fills as far as the step you are on.
+There is no introduction in front of the app. There was one (five short animated screens on the first opening); the
+owner took it out on 4 October 2026. The first time and every time, the app opens on Home, and someone who is not
+signed in can look around or sign in from there. What a new account is told about how Prosophic works is in the steps
+of setting up after signing up, which move a little: each step rises into place, and the line at the top fills as far
+as the step you are on (`globals.css`, under "Movement"; still for a device set to reduce motion).
 
 ### The rest
 
@@ -180,7 +165,6 @@ Until then, iPhone users add the app from Safari: Share, then Add to Home Screen
 ## Checking it
 
 - `tests/app.test.ts`: the manifest's icons exist at the sizes it says, a shared link becomes the story of a new post, the offline page needs no other file, the service worker keeps only that page; the scripts that run before the page is drawn work and come from files the server can read; which tab is lit, where the back arrow shows, and what the top bar is called.
-- `e2e/app.spec.ts` also walks through the introduction: shown on the first opening and moving, each screen reached by button, keyboard and dot, gone and remembered afterwards, and shown again from the You screen.
 - `e2e/app.spec.ts`: in a real browser, every page links the manifest, the service worker starts, and going offline shows the offline page; opened as the installed app the tabs and the app's top bar are there and the website's links and footer are not, signed in and signed out; a chosen dark look survives a reload.
 - `tests/outbox.test.ts` and `e2e/outbox.spec.ts`: a post sent twice is published once; only its writer's session sends it; a draft from the offline page is never sent by itself. In a real browser with its network switched off: a report published from the editor is kept with its photo and published when the network returns, and one written on the offline page waits, survives the connection flickering back, and is finished in the editor.
 - A test browser cannot be put into a real installed window, so those tests tell the page what an iPhone would (`navigator.standalone`). The page answers to both the same way.

@@ -10,7 +10,7 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 import manifest from "@/app/manifest";
-import { APP_BANNER_KEY, APP_BOOT, APP_TABS, INTRO_KEY, SHARE_PARAMS, appTabFor, appTitle, assetLinks, isAppRoot, phoneAddress, sharedStory } from "@/lib/app";
+import { APP_BANNER_KEY, APP_BOOT, APP_TABS, SHARE_PARAMS, appTabFor, appTitle, assetLinks, isAppRoot, phoneAddress, sharedStory } from "@/lib/app";
 import { THEME_BOOT, THEME_KEY } from "@/lib/site";
 
 const env = (values: Record<string, string>) => values as unknown as NodeJS.ProcessEnv;
@@ -212,25 +212,25 @@ describe("the scripts that run before the page is drawn", () => {
   }
 
   it("mark the page as the installed app when it is one, however the device says so, and never in a browser tab", () => {
-    const seen = { stored: { [INTRO_KEY]: "seen" } };
-    expect(run(APP_BOOT, seen)).toEqual({});
-    expect(run(APP_BOOT, { ...seen, displayMode: "browser" })).toEqual({});
-    expect(run(APP_BOOT, { ...seen, displayMode: "standalone" })).toEqual({ app: "1" });
-    expect(run(APP_BOOT, { ...seen, displayMode: "window-controls-overlay" })).toEqual({ app: "1" });
-    expect(run(APP_BOOT, { ...seen, standalone: true })).toEqual({ app: "1" });   // an iPhone's home screen
-  });
-
-  it("call for the introduction the first time the app is opened on a device, and never in a browser tab", () => {
-    expect(run(APP_BOOT, { standalone: true })).toEqual({ app: "1", intro: "1" });
-    expect(run(APP_BOOT, { displayMode: "standalone" })).toEqual({ app: "1", intro: "1" });
-    expect(run(APP_BOOT, { displayMode: "standalone", stored: { [INTRO_KEY]: "seen" } })).toEqual({ app: "1" });
     expect(run(APP_BOOT)).toEqual({});
     expect(run(APP_BOOT, { displayMode: "browser" })).toEqual({});
+    expect(run(APP_BOOT, { displayMode: "standalone" })).toEqual({ app: "1" });
+    expect(run(APP_BOOT, { displayMode: "window-controls-overlay" })).toEqual({ app: "1" });
+    expect(run(APP_BOOT, { standalone: true })).toEqual({ app: "1" });   // an iPhone's home screen
+  });
+
+  it("call for no introduction: the app opens straight on its first screen, the first time and every time", async () => {
+    // (there was one, five screens long; the owner took it out)
+    expect(run(APP_BOOT, { standalone: true })).toEqual({ app: "1" });
+    expect(run(APP_BOOT, { standalone: true, stored: { "prosophic.intro": "seen" } })).toEqual({ app: "1" });
+    const layout = await readFile(path.join(process.cwd(), "src", "app", "layout.tsx"), "utf8");
+    expect(layout).not.toMatch(/AppIntro|app-intro/);
+    expect(APP_BOOT).not.toContain("intro");
   });
 
   it("leave out the line that leads to the app where it has been put away, and only there", () => {
     expect(run(APP_BOOT, { stored: { [APP_BANNER_KEY]: "2026-10-04" } })).toEqual({ appBanner: "off" });
-    expect(run(APP_BOOT, { stored: { [APP_BANNER_KEY]: "2026-10-04", [INTRO_KEY]: "seen" }, standalone: true })).toEqual({ appBanner: "off", app: "1" });
+    expect(run(APP_BOOT, { stored: { [APP_BANNER_KEY]: "2026-10-04" }, standalone: true })).toEqual({ appBanner: "off", app: "1" });
     expect(run(APP_BOOT)).toEqual({});
   });
 
@@ -239,7 +239,7 @@ describe("the scripts that run before the page is drawn", () => {
     expect(run(THEME_BOOT, { stored: { [THEME_KEY]: "light" } })).toEqual({ theme: "light" });
     expect(run(THEME_BOOT, { stored: { [THEME_KEY]: "purple" } })).toEqual({});
     expect(run(THEME_BOOT)).toEqual({});
-    expect(run(THEME_BOOT + APP_BOOT, { stored: { [THEME_KEY]: "dark", [INTRO_KEY]: "seen" }, standalone: true })).toEqual({ theme: "dark", app: "1" });   // as the page runs them
+    expect(run(THEME_BOOT + APP_BOOT, { stored: { [THEME_KEY]: "dark" }, standalone: true })).toEqual({ theme: "dark", app: "1" });   // as the page runs them
   });
 
   it("come from files the server can read: one exported from a browser-only file reaches the page as broken code", async () => {
