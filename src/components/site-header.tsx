@@ -55,15 +55,16 @@ export function SiteHeader({ viewer, unread = 0, notices = 0 }: { viewer: Viewer
         <span className="contents app:hidden">
           <span className={viewer ? "hidden sm:flex" : "flex"}><ThemeToggle /></span>
         </span>
-        {/* (the website leads to the app; on a phone's narrow bar the line above the bar says it instead) */}
-        <Link href="/app" className="button button-small hidden whitespace-nowrap app:hidden md:inline-flex">
-          Get the app
-        </Link>
         <Link href="/search" className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-surface hover:text-ink app:h-10 app:w-10" aria-label="Search" title="Search">
           <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="11" cy="11" r="7" />
             <path d="M20 20l-4-4" />
           </svg>
+        </Link>
+        {/* (the website leads to the app: after the search icon, where the owner asked for it; on a phone's narrow bar
+            the line above the bar says it instead) */}
+        <Link href="/app" className="button button-small hidden whitespace-nowrap app:hidden md:inline-flex">
+          Get the app
         </Link>
         {viewer ? (
           <>
