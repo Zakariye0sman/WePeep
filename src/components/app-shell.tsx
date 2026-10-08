@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 
 import { BackButton } from "@/components/back-button";
-import { APP_TABS, appTabFor, appTitle, isAppRoot } from "@/lib/app";
+import { APP_TABS, appTabFor, appTitle, CAPTURE, isAppRoot } from "@/lib/app";
 
 const ICON = "h-6 w-6";
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
@@ -63,7 +63,7 @@ export function AppTabs() {
               >
                 {/* (every tab's picture sits in a box of one height, so the names under them line up) */}
                 <span className="flex h-9 items-center justify-center">
-                  {tab.href === "/new" ? (
+                  {tab.href === CAPTURE ? (
                     <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand text-on-brand shadow-sm">
                       <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
                         <path d="M12 5v14M5 12h14" />

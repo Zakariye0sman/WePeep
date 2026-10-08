@@ -15,7 +15,10 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     channel: "msedge",
     headless: true,
-    launchOptions: { args: ["--mute-audio"] },
+    // (muted; and in place of a real camera and microphone, the browser's own stand-ins, allowed without asking:
+    // the app records clips, and a test must never switch on the camera of the computer it runs on)
+    launchOptions: { args: ["--mute-audio", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] },
+    permissions: ["camera", "microphone"],
     viewport: { width: 390, height: 800 },   // a phone first: people report from the street
     // The tests start as someone who has already read the notice about cookies (so it is not in the way of what they
     // press); the test of the notice itself starts without this.

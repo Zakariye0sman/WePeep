@@ -52,6 +52,18 @@ C2PA is the open standard for saying where a picture or a video came from: a cam
 - **Never in the way of an upload.** A file that cannot be signed is published unsigned; on a server the library was not built for, uploads carry on without credentials.
 - Photos (JPEG, PNG, WebP, GIF, AVIF) and MP4 video. Not WebM or PDF, which the standard does not cover here.
 
+## Clips, and the camera
+
+A clip is a short video of something happening where people live: a minute at most, with a line saying what it shows. It is the app's quickest way of reporting, and its feed is read like the short-video feeds people know: one clip to a screen, the next a swipe away.
+
+- **The app opens on the camera** (`/capture`, `src/components/capture.tsx`; the manifest's `start_url`), and its round button opens it. Tap to start and tap to stop, or hold and let go; it stops by itself at 60 seconds. A recording under a second is thrown away. Then: what it shows (required, 300 characters), where (the person's own place is filled in), optionally "Blur faces first" (the same step the editor has), and Post. A video already on the phone can be chosen instead, and a written report is one tap away.
+- **Posted in the background.** Post hands the clip to the outbox (below) and goes straight to the feed; the clip is uploaded and published behind it, with a connection or once there is one, and published once. A line at the top says "1 report is being published"; when it is, the feed reads itself again and the clip is in it.
+- **A clip is a post** (`Post.clip`, `src/lib/clips.ts`): type Footage, one video, checked on the server against the file as it was stored (a video, with a known length of 60 seconds or less). It has a place, can carry claims and evidence, can be replied to, challenged, reported and removed under the same four rules, and goes through the same door as every upload: metadata stripped, Content Credentials read, the published copy signed.
+- **The feed** (`/clips`, `src/components/clip-feed.tsx`, `GET /api/clips`): newest first, six at a time, more fetched as the end comes near. The clip on the screen plays, muted until the reader turns the sound on; the others wait. For everywhere, or for one place. A like there (`POST /api/posts/[id]/like`) is shown and counted and moves nothing: the order is by time.
+- **On the website** clips are in the menu and can be watched; recording and liking are the app's, like everything else a person does.
+- **The camera is asked for only in the installed app**, only while the camera screen is open, and it is let go of when the screen is left. `Permissions-Policy` allows the camera and the microphone to this site alone.
+- **Limits.** Recording is the browser's own (`MediaRecorder`): MP4 where the phone offers it, otherwise WebM, which older iPhones do not play. Nothing follows a moving face when blurring. Uploads go through the site's own server (and so through Cloudflare's 100 MB limit on the free plan; a 60-second clip at the recorder's 2.5 Mbit/s is about 20 MB). Sending straight to Cloudflare R2 from the phone is not built: it needs an R2 bucket, and a way of stripping metadata from a file the server never saw arrive. The camera has been run with a stand-in camera in a test browser, not yet on a real phone.
+
 ## Reporting with no connection (the outbox)
 
 A reporter in the field often has no signal. What they write must not be lost, and must be published once.

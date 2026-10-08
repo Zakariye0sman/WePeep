@@ -19,7 +19,7 @@ describe("the manifest", () => {
   const app = manifest();
 
   it("makes the site installable: a name, its own window, a start page, and icons that exist at the sizes it says", async () => {
-    expect([app.name, app.display, app.start_url, app.scope]).toEqual(["Prosophic", "standalone", "/", "/"]);
+    expect([app.name, app.display, app.start_url, app.scope]).toEqual(["Prosophic", "standalone", "/capture", "/"]);   // (it opens on the camera)
     const icons = app.icons ?? [];
     expect(icons.map((icon) => icon.sizes)).toEqual(expect.arrayContaining(["192x192", "512x512"]));
     expect(icons.some((icon) => icon.purpose === "maskable")).toBe(true);
@@ -119,7 +119,7 @@ describe("the manifest", () => {
   });
 
   it("has shortcuts to pages of this site, and takes a shared link into a new post", () => {
-    expect((app.shortcuts ?? []).map((shortcut) => shortcut.url)).toEqual(["/new", "/news", "/local", "/messages"]);
+    expect((app.shortcuts ?? []).map((shortcut) => shortcut.url)).toEqual(["/capture", "/news", "/local", "/messages"]);
     expect(app.share_target).toMatchObject({ action: "/new", method: "GET", params: { title: "title", text: "text", url: "link" } });
     expect(SHARE_PARAMS.url).toBe("link");   // (the composer reads the address from `link`)
   });
@@ -196,10 +196,10 @@ describe("the website leads to the app", () => {
 
 describe("the website is for looking around", () => {
   it("keeps what is for acting in the app: signing in, reporting, messages, settings; and leaves what is for reading open", () => {
-    for (const acting of ["/signin", "/signin/check-email", "/welcome", "/welcome/place", "/new", "/messages", "/messages/abc", "/messages/new", "/notifications", "/settings", "/outbox", "/feedback", "/feedback/inbox", "/moderation", "/you", "/post/abc123/edit"]) {
+    for (const acting of ["/signin", "/signin/check-email", "/welcome", "/welcome/place", "/new", "/capture", "/messages", "/messages/abc", "/messages/new", "/notifications", "/settings", "/outbox", "/feedback", "/feedback/inbox", "/moderation", "/you", "/post/abc123/edit"]) {
       expect(isAppOnly(acting), acting).toBe(true);
     }
-    for (const reading of ["/", "/news", "/local", "/local/quarry-lane", "/debate", "/post/abc123", "/u/someone", "/search", "/app", "/how-it-works", "/rules", "/flags", "/terms", "/privacy", "/cookies", "/newsletter", "/youth", "/signing"]) {
+    for (const reading of ["/", "/clips", "/news", "/local", "/local/quarry-lane", "/debate", "/post/abc123", "/u/someone", "/search", "/app", "/how-it-works", "/rules", "/flags", "/terms", "/privacy", "/cookies", "/newsletter", "/youth", "/signing"]) {
       expect(isAppOnly(reading), reading).toBe(false);
     }
   });
@@ -306,13 +306,13 @@ describe("the scripts that run before the page is drawn", () => {
 
 describe("the app's tabs and top bar", () => {
   it("light the tab a screen belongs to, and none for a screen that belongs to none", () => {
-    expect(APP_TABS.map((tab) => tab.href)).toEqual(["/", "/news", "/new", "/debate", "/local"]);
-    expect([appTabFor("/"), appTabFor("/news"), appTabFor("/new"), appTabFor("/debate"), appTabFor("/local"), appTabFor("/local/ashby-vale")]).toEqual(["/", "/news", "/new", "/debate", "/local", "/local"]);
-    for (const path of ["/post/abc", "/u/someone", "/messages", "/you", "/newsroom", "/locals"]) expect(appTabFor(path), path).toBeNull();
+    expect(APP_TABS.map((tab) => tab.href)).toEqual(["/", "/news", "/capture", "/debate", "/local"]);   // (the round one is the camera)
+    expect([appTabFor("/"), appTabFor("/clips"), appTabFor("/news"), appTabFor("/capture"), appTabFor("/debate"), appTabFor("/local"), appTabFor("/local/ashby-vale")]).toEqual(["/", "/", "/news", "/capture", "/debate", "/local", "/local"]);
+    for (const path of ["/post/abc", "/u/someone", "/messages", "/you", "/new", "/newsroom", "/locals"]) expect(appTabFor(path), path).toBeNull();
   });
 
   it("show the logo on the main screens and a back arrow on every other", () => {
-    for (const path of ["/", "/news", "/debate", "/local"]) expect(isAppRoot(path), path).toBe(true);
+    for (const path of ["/", "/clips", "/news", "/debate", "/local"]) expect(isAppRoot(path), path).toBe(true);
     for (const path of ["/new", "/local/ashby-vale", "/post/abc", "/messages", "/you", "/search"]) expect(isAppRoot(path), path).toBe(false);
   });
 

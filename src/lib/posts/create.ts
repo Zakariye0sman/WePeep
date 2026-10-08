@@ -4,6 +4,7 @@
 // post gets its visibility, and a fact-check is queued for every claim whose evidence changed.
 import { Prisma } from "@/generated/prisma/client";
 import { claimChanged } from "@/lib/claims/changed";
+import { CLIP_MAX_SECONDS } from "@/lib/clips-rules";
 import { refreshPostScore } from "@/lib/claims/refresh";
 import { db } from "@/lib/db";
 import { notify } from "@/lib/notifications";
@@ -104,12 +105,21 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
       const owned = await tx.mediaAsset.count({ where: { id: { in: input.mediaIds }, uploaderId: authorId, status: "READY", postId: null } });
       if (owned !== new Set(input.mediaIds).size) throw new PostError("An attached file is not available. Upload it again.", "mediaIds");
     }
+    if (input.clip) {
+      // a clip is a video, and a short one: checked against the file as the site stored it, not what the device says
+      const video = await tx.mediaAsset.findUnique({ where: { id: input.mediaIds[0] }, select: { kind: true, durationSeconds: true } });
+      if (video?.kind !== "VIDEO") throw new PostError("A clip is a video.", "mediaIds");
+      if (video.durationSeconds === null || video.durationSeconds > CLIP_MAX_SECONDS + 1) {
+        throw new PostError(`A clip is at most ${CLIP_MAX_SECONDS} seconds long. Post a longer video as a report.`, "mediaIds");
+      }
+    }
 
     const post = await tx.post.create({
       data: {
         type: input.type,
         authorId,
         clientId,
+        clip: Boolean(input.clip),
         headline: input.headline ?? null,
         body: input.body,
         eventAt: input.eventAt ?? null,

@@ -1,0 +1,18 @@
+// Liking a post, or taking the like back, without leaving the page: the feed of clips uses it, where a form that
+// reloads the page would lose the reader's place. Signed-in people only. (A like is shown and counted, and never
+// changes where a post appears.)
+import { db } from "@/lib/db";
+import { getViewer } from "@/lib/session";
+import { toggleLike } from "@/lib/votes";
+
+export async function POST(request: Request, { params }: RouteContext<"/api/posts/[id]/like">) {
+  // only this site's own pages may act in someone's name: a browser says when a request comes from another site
+  const from = request.headers.get("sec-fetch-site");
+  if (from && from !== "same-origin") return Response.json({ error: "That did not come from Prosophic." }, { status: 403 });
+  const viewer = await getViewer();
+  if (!viewer) return Response.json({ error: "Sign in to like a post." }, { status: 401 });
+  const { id } = await params;
+  const liked = await toggleLike(viewer.id, id);
+  const likes = await db.vote.count({ where: { postId: id, kind: "LIKE" } });
+  return Response.json({ liked, likes });
+}

@@ -9,17 +9,9 @@ import Link from "next/link";
 
 import { AppBarLead, AppBarTitle } from "@/components/app-shell";
 import { Logo } from "@/components/logo";
+import { MainNav } from "@/components/main-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { Viewer } from "@/lib/session";
-
-// ("How it works" is not one of them: the owner took it out of the bar. It is at the foot of every page, and on the
-// "You" screen in the app.)
-const PLACES = [
-  { href: "/", label: "Reports" },
-  { href: "/news", label: "News" },
-  { href: "/local", label: "Local" },
-  { href: "/debate", label: "Debate" },
-];
 
 function Count({ n }: { n: number }) {
   return n ? <span className="absolute right-0 top-0 min-w-5 rounded-full bg-brand px-1 text-center text-xs font-bold leading-5 text-on-brand">{n > 99 ? "99+" : n}</span> : null;
@@ -40,13 +32,7 @@ export function SiteHeader({ viewer, unread = 0, notices = 0 }: { viewer: Viewer
         </AppBarLead>
         <AppBarTitle />
         <span className="flex-1 app:hidden sm:hidden" />
-        <nav aria-label="Main" className="order-last -mx-1 flex w-full min-w-0 items-center gap-1 overflow-x-auto pt-1 text-sm font-semibold app:hidden sm:order-none sm:mx-0 sm:w-auto sm:flex-1 sm:pt-0">
-          {PLACES.map((place) => (
-            <Link key={place.href} href={place.href} className="whitespace-nowrap rounded-md px-3 py-2 text-ink-soft hover:bg-surface hover:text-ink">
-              {place.label}
-            </Link>
-          ))}
-        </nav>
+        <MainNav />
         {/* (the light-or-dark switch: in the bar on the website, on the "You" screen in the app) */}
         <span className="flex app:hidden"><ThemeToggle /></span>
         <Link href="/search" className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-surface hover:text-ink app:h-10 app:w-10" aria-label="Search" title="Search">
@@ -56,8 +42,8 @@ export function SiteHeader({ viewer, unread = 0, notices = 0 }: { viewer: Viewer
           </svg>
         </Link>
         {/* (the website leads to the app: after the search icon, where the owner asked for it. It is the one place
-            "Get the app" is said on a page, so it is there at every width.) */}
-        <Link href="/app" data-get-app className="button button-small whitespace-nowrap app:hidden">
+            "Get the app" is said on a page, so it is there at every width, in the logo's green.) */}
+        <Link href="/app" data-get-app className="button button-primary button-small whitespace-nowrap app:hidden">
           Get the app
         </Link>
         {viewer ? (

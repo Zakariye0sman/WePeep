@@ -10,8 +10,9 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-/** Pages the one in the page is not shown on: Home, and the setting-up steps (which have their own way forward). */
-const HIDDEN = (path: string) => path === "/" || path === "/welcome" || path.startsWith("/welcome/");
+/** Pages the one in the page is not shown on: Home, the clips and the camera (which fill the screen), and the
+ *  setting-up steps (which have their own way forward). */
+const HIDDEN = (path: string) => path === "/" || path === "/clips" || path === "/capture" || path === "/welcome" || path.startsWith("/welcome/");
 /** Pages with no bar at the top, where the one in the page stays even in the app. */
 const NO_BAR = (path: string) => path === "/signin" || path.startsWith("/signin/");
 

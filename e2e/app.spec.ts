@@ -147,9 +147,13 @@ test("signed in, the app's top bar leads to messages, notifications and You, whe
   await expect(bar.getByRole("link", { name: "Report" })).toBeHidden();
   await page.screenshot({ path: testInfo.outputPath("app-home-signed-in.png") });
 
+  // the round button is the camera, which fills the screen; closing it leaves the clips
   await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Report" }).click();
-  await expect(page).toHaveURL(/\/new/);
-  await expect(page.locator("#app-bar-title")).toHaveText("New post");
+  await expect(page).toHaveURL(/\/capture$/);
+  await expect(page.getByRole("button", { name: "Record", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Close the camera" }).click();
+  await expect(page).toHaveURL(/\/clips$/);
+  await expect(page.locator("#app-bar-title")).toHaveText("Clips");
 
   await bar.getByRole("link", { name: "You", exact: true }).click();
   await expect(page.getByRole("main").getByText(`@${username}`).first()).toBeVisible();
@@ -173,6 +177,7 @@ test("what is posted in the app is on the website: they are the same site, with 
   await signInAsNewPerson(page, "appposter");
   await page.goto("/");
   await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Report" }).click();
+  await page.getByRole("link", { name: "Write a report" }).click();
   await page.getByLabel("Headline").fill("Bus shelter down on Mill Street");
   await page.getByLabel("What happened?").fill("The bus shelter on Mill Street was knocked over last night.");
   await page.getByLabel(/Where\?/).fill("Mill Street");

@@ -127,7 +127,8 @@ export function OutboxRunner({ viewerId }: { viewerId: string | null }) {
     };
   }, [viewerId]);
 
-  const notice = items ? noticeFor(countsFor(items, viewerId), viewerId !== null) : null;
+  const online = useOnline();
+  const notice = items ? noticeFor(countsFor(items, viewerId), viewerId !== null, online) : null;
   if (!notice) return null;
   return (
     <p role="status" data-outbox-notice className="hidden border-b border-rule-strong bg-raised px-4 py-2 text-center text-sm app:block">

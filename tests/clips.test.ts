@@ -1,0 +1,147 @@
+// Clips: short videos, a minute at most, read one after another. The rules that must hold: a clip is one video and
+// a short one, checked against the file as the site stored it; it is a post like any other (removed ones, replies and
+// videos still being worked on are never in the feed); and the feed is in the order things happened, a page at a time.
+import { spawnSync } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+import ffmpegPath from "ffmpeg-static";
+import sharp from "sharp";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { withTestDatabase } from "./helpers/test-db";
+
+withTestDatabase();
+process.env.STORAGE_DRIVER = "local";
+process.env.STORAGE_LOCAL_DIR = mkdtempSync(path.join(tmpdir(), "prosophic-clips-storage-"));
+delete process.env.C2PA_SIGN_CERT;
+delete process.env.C2PA_SIGN_KEY;
+const { db } = await import("@/lib/db");
+const { clipFeed } = await import("@/lib/clips");
+const { CLIP_MAX_SECONDS, CLIPS_PER_PAGE } = await import("@/lib/clips-rules");
+const { saveUpload } = await import("@/lib/media/upload");
+const { noticeFor } = await import("@/lib/outbox/logic");
+const { createPost, PostError } = await import("@/lib/posts/create");
+const { toggleLike } = await import("@/lib/votes");
+
+let work: string;
+let reporter: string;
+let neighbour: string;
+beforeAll(async () => {
+  work = await mkdtemp(path.join(tmpdir(), "prosophic-clips-test-"));
+  reporter = (await db.user.create({ data: { email: "reporter@example.test", username: "field_reporter" }, select: { id: true } })).id;
+  neighbour = (await db.user.create({ data: { email: "neighbour@example.test", username: "next_door" }, select: { id: true } })).id;
+});
+afterAll(async () => {
+  await rm(work, { recursive: true, force: true });
+});
+
+/** A video of the given length, as a phone's recorder writes one. */
+async function video(seconds: number, name = `clip-${seconds}.mp4`): Promise<Buffer> {
+  const file = path.join(work, name);
+  const made = spawnSync(ffmpegPath as string, ["-hide_banner", "-y", "-f", "lavfi", "-i", `testsrc=s=72x128:d=${seconds}:r=5`, "-c:v", "libx264", "-pix_fmt", "yuv420p", file]);
+  expect(made.status, made.stderr?.toString().slice(-300)).toBe(0);
+  return readFile(file);
+}
+
+/** Uploads a video and posts it as a clip. */
+async function postClip(author: string, caption: string, options: { seconds?: number; place?: string } = {}) {
+  const upload = await saveUpload(author, await video(options.seconds ?? 2));
+  return createPost(author, { type: "FOOTAGE", body: caption, place: options.place, clip: true, mediaIds: [upload.id], links: [], claims: [] });
+}
+
+describe("posting a clip", () => {
+  it("takes one short video and a line about it, and is a post like any other", async () => {
+    const made = await postClip(reporter, "The footbridge is closed again.", { place: "Quarry Lane" });
+    const post = await db.post.findUniqueOrThrow({ where: { id: made.id }, include: { media: true, location: true } });
+    expect([post.clip, post.type, post.body, post.location?.name]).toEqual([true, "FOOTAGE", "The footbridge is closed again.", "Quarry Lane"]);
+    expect(post.media.map((file) => [file.kind, file.status])).toEqual([["VIDEO", "READY"]]);
+    expect(post.media[0].durationSeconds).toBeGreaterThan(1);
+    expect(post.media[0].metadataStripped).toBe(true);   // (through the same door as every upload)
+  }, 60_000);
+
+  it("is refused when the video is longer than a minute, by the file as the site stored it", async () => {
+    const long = await saveUpload(reporter, await video(CLIP_MAX_SECONDS + 5, "long.mp4"));
+    await expect(createPost(reporter, { type: "FOOTAGE", body: "Too long.", clip: true, mediaIds: [long.id], links: [], claims: [] })).rejects.toThrow(/at most 60 seconds/);
+    // the same video is welcome as an ordinary report
+    const report = await createPost(reporter, { type: "FOOTAGE", body: "The whole meeting.", mediaIds: [long.id], links: [], claims: [] });
+    expect((await db.post.findUniqueOrThrow({ where: { id: report.id } })).clip).toBe(false);
+  }, 90_000);
+
+  it("is refused when it is not one video: a photo, two files, none, a reply, or too many words", async () => {
+    const photo = await saveUpload(reporter, await sharp({ create: { width: 40, height: 30, channels: 3, background: "#468" } }).jpeg().toBuffer());
+    const first = await saveUpload(reporter, await video(2, "a.mp4"));
+    const second = await saveUpload(reporter, await video(2, "b.mp4"));
+    const clip = (mediaIds: string[], more: Record<string, unknown> = {}) => createPost(reporter, { type: "FOOTAGE", body: "What it shows.", clip: true, mediaIds, links: [], claims: [], ...more });
+    await expect(clip([photo.id])).rejects.toThrow(/A clip is a video/);
+    await expect(clip([first.id, second.id])).rejects.toThrow(/one video/);
+    await expect(clip([])).rejects.toBeInstanceOf(PostError);
+    await expect(clip([first.id], { body: "x".repeat(301) })).rejects.toThrow(/300 characters/);
+    const parent = await postClip(reporter, "Something to reply to.");
+    await expect(clip([first.id], { type: "DEBATE", parentId: parent.id })).rejects.toThrow(/not a reply/);
+    expect(await db.post.count({ where: { body: "What it shows." } })).toBe(0);
+  }, 90_000);
+});
+
+describe("the feed of clips", () => {
+  it("is newest first, a page at a time, each clip once, to the end", async () => {
+    await db.post.deleteMany({});
+    const made: string[] = [];
+    for (let number = 1; number <= CLIPS_PER_PAGE + 3; number += 1) {
+      const clip = await postClip(reporter, `Clip number ${number}.`);
+      // (spaced a minute apart, oldest first, so that the order is not left to chance)
+      await db.post.update({ where: { id: clip.id }, data: { createdAt: new Date(Date.UTC(2031, 0, 1, 12, number)) } });
+      made.push(clip.id);
+    }
+    const first = await clipFeed();
+    expect(first.clips.map((clip) => clip.id)).toEqual([...made].reverse().slice(0, CLIPS_PER_PAGE));
+    expect(first.next).toBe(first.clips[first.clips.length - 1].id);
+    const second = await clipFeed({ after: first.next });
+    expect(second.clips.map((clip) => clip.id)).toEqual([...made].reverse().slice(CLIPS_PER_PAGE));
+    expect(second.next).toBeNull();
+    expect((await clipFeed({ after: "no-such-clip" })).clips).toHaveLength(CLIPS_PER_PAGE);   // (a lost place starts again, it does not fail)
+    const card = first.clips[0];
+    expect(card).toMatchObject({ caption: `Clip number ${CLIPS_PER_PAGE + 3}.`, author: { username: "field_reporter" }, place: null, likes: 0, replies: 0, liked: false });
+    expect(card.video.mimeType).toBe("video/mp4");
+  }, 120_000);
+
+  it("leaves out what is not a clip, what was removed, and a video the site is still working on", async () => {
+    await db.post.deleteMany({});
+    const shown = await postClip(reporter, "Shown.");
+    const removed = await postClip(reporter, "Removed.");
+    await db.post.update({ where: { id: removed.id }, data: { removedAt: new Date(), removalReason: "SPAM" } });
+    const waiting = await postClip(reporter, "Still being blurred.");
+    await db.mediaAsset.updateMany({ where: { postId: waiting.id }, data: { status: "PROCESSING" } });
+    const upload = await saveUpload(reporter, await video(2, "report.mp4"));
+    await createPost(reporter, { type: "FOOTAGE", body: "A report with a video, not a clip.", mediaIds: [upload.id], links: [], claims: [] });
+    expect((await clipFeed()).clips.map((clip) => clip.id)).toEqual([shown.id]);
+  }, 90_000);
+
+  it("can be read for one place, and says what the person looking has liked", async () => {
+    await db.post.deleteMany({});
+    const here = await postClip(reporter, "From Quarry Lane.", { place: "Quarry Lane" });
+    const there = await postClip(neighbour, "From Harbour Row.", { place: "Harbour Row" });
+    expect((await clipFeed({ placeSlug: "quarry-lane" })).clips.map((clip) => clip.id)).toEqual([here.id]);
+    expect((await clipFeed({ placeSlug: "nowhere-at-all" })).clips).toEqual([]);
+    expect((await clipFeed()).clips.find((clip) => clip.id === there.id)?.place).toEqual({ slug: "harbour-row", name: "Harbour Row" });
+
+    await toggleLike(neighbour, here.id);
+    const forNeighbour = (await clipFeed({ viewerId: neighbour })).clips.find((clip) => clip.id === here.id)!;
+    const forVisitor = (await clipFeed()).clips.find((clip) => clip.id === here.id)!;
+    expect([forNeighbour.likes, forNeighbour.liked, forVisitor.likes, forVisitor.liked]).toEqual([1, true, 1, false]);
+    // a like is counted and shown, and moves nothing: the order is still by time
+    expect((await clipFeed()).clips.map((clip) => clip.id)).toEqual([there.id, here.id]);
+  }, 90_000);
+});
+
+describe("a clip being sent in the background", () => {
+  it("is said to be on its way when there is a connection, and waiting when there is none", () => {
+    const waiting = { waiting: 1, drafts: 0, needsYou: 0 };
+    expect(noticeFor(waiting, true, true)).toBe("1 report is being published.");
+    expect(noticeFor({ ...waiting, waiting: 2 }, true, true)).toBe("2 reports are being published.");
+    expect(noticeFor(waiting, true, false)).toBe("1 report saved on this device will be published when you are back online.");
+    expect(noticeFor(waiting, false, true)).toBe("1 report saved on this device can be published once you sign in.");
+  });
+});

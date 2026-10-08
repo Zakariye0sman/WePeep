@@ -67,6 +67,12 @@ const sections: PolicySection[] = [
           <li>Your choice of who may start a conversation with you, and who you have blocked.</li>
           <li>Messages are stored on our servers so that the people in the conversation can read them. They are not end-to-end encrypted.</li>
         </Points>
+        <h3 className="pt-2 font-semibold">The camera, in the app</h3>
+        <Points>
+          <li>The app opens on its camera, so that a clip can be recorded at once. Your phone asks you first whether Prosophic may use the camera and the microphone, and you can take that back in your phone&apos;s settings at any time.</li>
+          <li>What the camera sees stays on your phone. Nothing is recorded until you press the record button, and nothing is sent to us until you press Post. A recording you do not post is thrown away.</li>
+          <li>A clip you post is a video like any other upload: everything below about files applies to it.</li>
+        </Points>
         <h3 className="pt-2 font-semibold">Files you upload</h3>
         <Points>
           <li>Photos, video and PDF documents. Before a file is stored it is rewritten so that the details hidden inside it are removed: where it was taken (GPS), with which device, and any name embedded in it.</li>

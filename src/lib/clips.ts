@@ -1,0 +1,75 @@
+// Clips: short videos of what is happening where people live, one after another.
+//
+// A clip is a post (prisma: Post.clip) with one video of a minute at most and a line saying what it shows. It is made
+// with the app's camera (components/capture.tsx) and is everything a post is: it has a place, it can carry claims and
+// evidence, it can be replied to, challenged, reported and removed under the same four rules. The feed of clips is
+// only another way of reading the same posts.
+//
+// The feed is in the order things happened: newest first. Nothing about a clip's likes or views moves it.
+import { CLIPS_PER_PAGE } from "@/lib/clips-rules";
+import { db } from "@/lib/db";
+
+export type ClipCard = {
+  id: string;
+  caption: string;
+  createdAt: string;
+  author: { username: string | null; displayName: string | null };
+  place: { slug: string; name: string } | null;
+  video: { id: string; mimeType: string; width: number | null; height: number | null; durationSeconds: number | null; facesBlurred: boolean };
+  likes: number;
+  replies: number;
+  claims: number;
+  /** Whether the person looking has liked it (always false for a visitor). */
+  liked: boolean;
+};
+
+export type ClipPage = { clips: ClipCard[]; next: string | null };
+
+/**
+ * A page of clips, newest first. `after`: the last clip of the page before (its id). `placeSlug`: only clips from
+ * that place. Removed posts, replies, and videos the site is still working on are never in it.
+ */
+export async function clipFeed(request: { after?: string | null; placeSlug?: string | null; viewerId?: string | null; take?: number } = {}): Promise<ClipPage> {
+  const take = Math.min(Math.max(request.take ?? CLIPS_PER_PAGE, 1), 24);
+  const after = request.after ? await db.post.findUnique({ where: { id: request.after }, select: { id: true } }) : null;
+  const rows = await db.post.findMany({
+    where: {
+      clip: true,
+      parentId: null,
+      removedAt: null,
+      media: { some: { kind: "VIDEO", status: "READY" } },
+      ...(request.placeSlug ? { location: { slug: request.placeSlug } } : {}),
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: take + 1,
+    ...(after ? { cursor: { id: after.id }, skip: 1 } : {}),
+    select: {
+      id: true,
+      body: true,
+      createdAt: true,
+      author: { select: { username: true, displayName: true } },
+      location: { select: { slug: true, name: true } },
+      media: { where: { kind: "VIDEO", status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, mimeType: true, width: true, height: true, durationSeconds: true, faceBlurApplied: true } },
+      _count: { select: { votes: { where: { kind: "LIKE" } }, replies: { where: { removedAt: null } }, claims: true } },
+    },
+  });
+  const shown = rows.slice(0, take);
+  const liked = request.viewerId && shown.length
+    ? new Set((await db.vote.findMany({ where: { userId: request.viewerId, kind: "LIKE", postId: { in: shown.map((row) => row.id) } }, select: { postId: true } })).map((vote) => vote.postId))
+    : new Set<string | null>();
+  return {
+    clips: shown.map((row) => ({
+      id: row.id,
+      caption: row.body,
+      createdAt: row.createdAt.toISOString(),
+      author: row.author,
+      place: row.location,
+      video: { id: row.media[0].id, mimeType: row.media[0].mimeType, width: row.media[0].width, height: row.media[0].height, durationSeconds: row.media[0].durationSeconds, facesBlurred: row.media[0].faceBlurApplied },
+      likes: row._count.votes,
+      replies: row._count.replies,
+      claims: row._count.claims,
+      liked: liked.has(row.id),
+    })),
+    next: rows.length > take ? shown[shown.length - 1].id : null,
+  };
+}

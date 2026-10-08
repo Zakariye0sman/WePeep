@@ -59,6 +59,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         </p>
       ) : null}
       <nav aria-label="Feeds" className="-mx-4 flex overflow-x-auto border-b border-rule px-4">
+        {/* (the clips: in the app they are reached from here; the website has them in its menu) */}
+        <Link href="/clips" className="tab hidden app:inline-flex">Clips</Link>
         {HOME_TABS.map((name) => (
           <Link key={name} href={href(name)} className={`tab ${TABS[name].appOnly ? "hidden app:inline-flex" : ""}`} aria-current={name === tab ? "page" : undefined}>
             {TABS[name].label}

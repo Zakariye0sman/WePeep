@@ -29,6 +29,7 @@ The brief, the decisions and the reasoning are in the reviewed plan, [`docs/revi
 | Sign in with Apple | Built, not switched on: it appears on the sign-in page once the four Apple settings are given (README, "Sign in with Apple"), which needs an Apple Developer account (US$99 a year). What the site asks Apple for is checked; a whole sign-in through Apple has not been run. |
 | 2. Posts and uploads | Done. Composer, uploads with metadata stripping, face blur in photos (in the browser) and in videos (on the server). |
 | The website is look-only | Done (the owner's decision, 4 October 2026). In a browser tab people read; signing in, reporting, replying, messages and settings are in the installed app. The browser tests run as the app, with tests of the website proving it offers nothing to act with. |
+| Clips, and the camera | Done. The app opens on its camera; a clip (a video of a minute at most, with a line about it) is posted in the background and read in a swipe-through feed, `/clips`, which the website shows too. A clip is a post like any other. Browser-tested with a stand-in camera; not yet on a real phone. Direct upload to Cloudflare R2 and ads are not built (see "Not done yet"). |
 | Feedback | Done. Anyone can send it from `/feedback` (website and app); it is private, read only by an administrator at `/feedback/inbox`, braked against floods, and deleted on a schedule. Browser-tested. |
 | Reporting with no connection | Done. A report published with no connection is kept on the device with its files and published, once, when the connection returns; the "You're offline" page has a form to write one, which is finished in the editor (face blur, claims) once online. `/outbox` shows what is waiting. Browser-tested with the network switched off; not yet on a real phone. Sent only while Prosophic is open. |
 | Content Credentials (C2PA) | Done. A file's own credentials are checked and shown with the post (what made it, who signed, capture or AI, whether the signature holds), keeping nothing about a person; the published copy is signed as Prosophic's. Signing uses a development certificate here: the live site needs one from an authority on the C2PA trust list. |
@@ -50,7 +51,7 @@ The brief, the decisions and the reasoning are in the reviewed plan, [`docs/revi
 | Real information only | The made-up demo data is out of the development database and is now a developer and test tool only (`db:seed` / `db:unseed`). |
 | News page (carried over from the Python site) | Done. Three columns by outlet lean, AI reliability with reasons, search, filters, two windows, headlines on Home, "discuss this story". Run against the live feeds, GNews and Groq. |
 
-Tests: 344 unit and integration tests in 29 files, and 24 browser tests in 9 files, all passing on 4 October 2026.
+Tests: 351 unit and integration tests in 30 files, and 25 browser tests in 10 files, all passing on 8 October 2026.
 On this machine the full unit run can time out a test or two when memory is short (they pass when run again), and the
 browser tests are slow: the whole set takes about 12 minutes. The last full browser run found a real fault (a sign-in
 that failed when the browser still held the cookie of a session already ended), since fixed.
@@ -62,6 +63,13 @@ that failed when the browser still held the cookie of a session already ended), 
   come before that: a mail service (so sign-in links are really sent; only Google sign-in works now), the two facts
   the policies lack (governing state, where the servers are), backups, and a rented server in place of the owner's
   computer.
+- Asked for on 8 October 2026 and not built, each waiting on the owner:
+  - **Ads (Google AdMob).** AdMob is for apps built with Android's or Apple's own tools; this app is the website
+    installed, where Google's ads are AdSense. Either needs the owner's own Google account and Google's approval of
+    the site, a consent screen for visitors in Europe and the UK, and the site's promise of "No ads. No trackers." to
+    be taken back in the footer, the Privacy Policy, the Cookie Policy and the cookie notice.
+  - **Sending clips straight to Cloudflare R2.** Needs an R2 bucket and its keys, and a step that strips a file's
+    hidden details after it has landed in the bucket (today that happens as the file passes through the server).
 - Not carried over from the Python site, and not decided: communities, Ask AI, the other languages, the help pages.
 - The app's later stages (`APP.md`): notifications on the phone, Google Play, the App Store.
 - See "Known limits" in the README: a screen for source groups, and the parts not yet run against a real service (S3

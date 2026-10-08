@@ -62,7 +62,7 @@ differently from the website, from the same pages:
 
 | | In a browser (the website) | As the installed app |
 |---|---|---|
-| Getting around | A row of links under the logo | Tabs along the bottom: Home, News, a round "report" button, Debate, Local. |
+| Getting around | A row of links under the logo | Tabs along the bottom: Home, News, a round "report" button (the camera), Debate, Local. |
 | The top bar | Logo, links, light-or-dark, search, notifications, messages, Report, account menu | Logo (or a back arrow on any screen that is not a tab), the screen's name (none on Home: the logo alone), search, notifications, messages, "You" |
 | The foot of the page | Links to how it works, the rules, the policies | Nothing: those are on the "You" screen |
 | Your account | A drop-down menu | The "You" screen (`/you`): profile, Settings, messages, notifications, light or dark, about, the policies, sign out |
@@ -88,6 +88,10 @@ owner took it out on 4 October 2026. The first time and every time, the app open
 signed in can look around or sign in from there. What a new account is told about how Prosophic works is in the steps
 of setting up after signing up, which move a little: each step rises into place, and the line at the top fills as far
 as the step you are on (`globals.css`, under "Movement"; still for a device set to reduce motion).
+
+### It opens on the camera
+
+The owner's flow (8 October 2026): the app opens, the camera is on; record up to a minute; Post; the clip is sent in the background while the feed of clips sweeps in. So the manifest's `start_url` is `/capture`, the round button opens the same screen, and Post hands the clip to the outbox and goes to `/clips`. Someone not signed in is taken straight to the clips. See README, "Clips, and the camera".
 
 ### The rest
 

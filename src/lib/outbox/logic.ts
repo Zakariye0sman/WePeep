@@ -119,10 +119,11 @@ export function editHref(item: Pick<OutboxItem, "id" | "post">): string {
 }
 
 /** The sentence under a notice: what is on this device, in words. Null when there is nothing to say. */
-export function noticeFor(counts: { waiting: number; drafts: number; needsYou: number }, signedIn: boolean): string | null {
+export function noticeFor(counts: { waiting: number; drafts: number; needsYou: number }, signedIn: boolean, online = false): string | null {
   const parts: string[] = [];
   const reports = (count: number) => (count === 1 ? "1 report" : `${count} reports`);
-  if (counts.waiting) parts.push(`${reports(counts.waiting)} saved on this device ${signedIn ? "will be published when you are back online" : "can be published once you sign in"}`);
+  if (counts.waiting && signedIn && online) parts.push(`${reports(counts.waiting)} ${counts.waiting === 1 ? "is" : "are"} being published`);
+  else if (counts.waiting) parts.push(`${reports(counts.waiting)} saved on this device ${signedIn ? "will be published when you are back online" : "can be published once you sign in"}`);
   if (counts.needsYou) parts.push(`${reports(counts.needsYou)} could not be published and ${counts.needsYou === 1 ? "needs" : "need"} you`);
   if (counts.drafts) parts.push(`${reports(counts.drafts)} written offline ${counts.drafts === 1 ? "is" : "are"} waiting for you to finish`);
   if (!parts.length) return null;

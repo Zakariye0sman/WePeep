@@ -45,7 +45,7 @@ export const APP_BOOT = `(function(){try{var d=document.documentElement,a=naviga
 // The website is for looking around; signing in and everything a person does is in the app (the owner's decision,
 // 4 October 2026). These are the parts of the site that are for acting: on the website each is replaced by a line
 // saying it is in the app (components/app-only.tsx).
-const APP_ONLY = ["/signin", "/welcome", "/new", "/messages", "/notifications", "/settings", "/outbox", "/feedback", "/moderation", "/you"];
+const APP_ONLY = ["/signin", "/welcome", "/new", "/capture", "/messages", "/notifications", "/settings", "/outbox", "/feedback", "/moderation", "/you"];
 
 /** Whether a page is for acting (in the app only), not for reading. */
 export function isAppOnly(path: string): boolean {
@@ -53,18 +53,24 @@ export function isAppOnly(path: string): boolean {
   return APP_ONLY.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 }
 
-/** The app's tabs, in order. The one in the middle is the thing to do, not a place: report something. */
+/** Where the app's round button goes, and what the app opens on: the camera (components/capture.tsx). */
+export const CAPTURE = "/capture";
+
+/**
+ * The app's tabs, in order. The one in the middle is the thing to do, not a place: report something. It opens the
+ * camera; a written report is one tap from there.
+ */
 export const APP_TABS = [
   { href: "/", label: "Home" },
   { href: "/news", label: "News" },
-  { href: "/new", label: "Report" },
+  { href: CAPTURE, label: "Report" },
   { href: "/debate", label: "Debate" },
   { href: "/local", label: "Local" },
 ] as const;
 
 /** The tab a page belongs to (the one lit in the bar), or null for a page that belongs to none. */
 export function appTabFor(path: string): string | null {
-  if (path === "/") return "/";
+  if (path === "/" || path === "/clips") return "/";   // (the clips are Home's)
   for (const { href } of APP_TABS) {
     if (href !== "/" && (path === href || path.startsWith(`${href}/`))) return href;
   }
@@ -73,11 +79,13 @@ export function appTabFor(path: string): string | null {
 
 /** The screens at the top of the app. The bar shows the logo on these; on every other screen it shows a back arrow. */
 export function isAppRoot(path: string): boolean {
-  return path === "/" || path === "/news" || path === "/debate" || path === "/local";
+  return path === "/" || path === "/clips" || path === "/news" || path === "/debate" || path === "/local";
 }
 
 const APP_TITLES: Record<string, string> = {
   "/": "",   // (Home: the logo alone. The owner asked for the name to go.)
+  "/clips": "Clips",
+  "/capture": "",
   "/news": "News",
   "/debate": "Debate",
   "/local": "Local",

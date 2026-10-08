@@ -23,8 +23,8 @@ const nextConfig: NextConfig = {
   // means one sign-in (a cookie for one name is not sent to the other), and it is the address registered with Google.
   // Sent with every page, now that the site is on the open internet: the browser is told not to guess what a file
   // is, never to show the site inside another site's frame (where a press could be tricked out of someone), to say
-  // little about where a reader came from, that the site wants no camera or microphone, and, on the live site, to
-  // come back by https only.
+  // little about where a reader came from, that only this site itself may ask for the camera and the microphone (the
+  // app records clips with them), and, on the live site, to come back by https only.
   async headers() {
     return [
       {
@@ -33,7 +33,7 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), payment=(), usb=()" },
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(self), payment=(), usb=()" },
           ...(siteName() ? [{ key: "Strict-Transport-Security", value: "max-age=31536000" }] : []),
         ],
       },

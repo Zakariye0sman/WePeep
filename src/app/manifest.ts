@@ -2,7 +2,7 @@
 // that it opens in a window of its own). Served at /manifest.webmanifest and linked from every page.
 import type { MetadataRoute } from "next";
 
-import { APP_BACKGROUND, APP_NAME, SHARE_PARAMS } from "@/lib/app";
+import { APP_BACKGROUND, APP_NAME, CAPTURE, SHARE_PARAMS } from "@/lib/app";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -12,7 +12,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Citizen journalism and debate where reach is earned by evidence. Every claim shows why it is rated the way it is.",
     lang: "en",
     dir: "ltr",
-    start_url: "/",
+    // (the app opens on the camera: someone not signed in is taken on to the clips)
+    start_url: CAPTURE,
     scope: "/",
     display: "standalone",
     background_color: APP_BACKGROUND,
@@ -25,7 +26,7 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     // (a long press on the app's icon)
     shortcuts: [
-      { name: "Report something", short_name: "Report", url: "/new", icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }] },
+      { name: "Report something", short_name: "Report", url: CAPTURE, icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }] },
       { name: "News", url: "/news", icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }] },
       { name: "Local", url: "/local", icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }] },
       { name: "Messages", url: "/messages", icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }] },

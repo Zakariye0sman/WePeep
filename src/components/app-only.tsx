@@ -21,7 +21,9 @@ function InTheApp({ signingIn }: { signingIn: boolean }) {
     <section aria-labelledby="in-the-app" data-in-the-app className="mx-auto max-w-md py-10 text-center app:hidden">
       {/* eslint-disable-next-line @next/next/no-img-element -- the app's own icon, a small picture served by this site */}
       <img src="/icons/icon-192.png" alt="" width={72} height={72} className="mx-auto h-[4.5rem] w-[4.5rem] rounded-[22%] border border-rule" />
-      <h1 id="in-the-app" className="headline mt-5 text-3xl">{signingIn ? "Signing in is in the app" : "This is in the Prosophic app"}</h1>
+      {/* (a heading to a screen reader, but not an <h1> element: in the app this line is in the page unseen, and the
+          words read out when a screen is opened are taken from the page's first <h1>, which must be the screen's own) */}
+      <p id="in-the-app" role="heading" aria-level={1} className="headline mt-5 text-3xl">{signingIn ? "Signing in is in the app" : "This is in the Prosophic app"}</p>
       <p className="mt-3 text-ink-soft">
         On the website you can look around: the reports, the news and the debates are all here to read. To sign in, report something, reply or send a message, get the app.
       </p>

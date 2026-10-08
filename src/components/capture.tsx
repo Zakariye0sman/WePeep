@@ -1,0 +1,364 @@
+"use client";
+
+// The camera: the app's way of reporting. Open it, record up to a minute (tap to start and tap to stop, or hold and
+// let go), say in a line what it shows, and post. The clip is handed to the outbox (lib/outbox), which sends it in the
+// background, with a connection or once there is one, while the feed of clips is already on the screen.
+//
+// What is recorded is a video like any other upload: on the server its hidden details (where, when, on what device)
+// are removed before it is stored, and faces can be blurred before it is shown (the same step the editor has).
+//
+// The camera is asked for only in the installed app. The website is for looking around: this screen is not shown
+// there, and it must not switch a visitor's camera on behind a page that says "get the app".
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import type { BlurArea } from "@/components/composer/upload";
+import { VideoBlur } from "@/components/composer/video-blur";
+import { CLIP_AUDIO_BITS, CLIP_MAX_SECONDS, CLIP_VIDEO_BITS } from "@/lib/clips-rules";
+import { newClientId } from "@/lib/outbox/logic";
+import { askToKeep, kickOutbox, putItem } from "@/lib/outbox/store";
+import { LIMITS } from "@/lib/posts/input";
+
+/** What a phone's recorder can write, best first: MP4 plays everywhere; WebM is what some browsers offer instead. */
+const KINDS = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+/** A press shorter than this is a tap (recording goes on until the next tap); longer is a hold (letting go stops it). */
+const TAP_MS = 450;
+/** A recording shorter than this is thrown away. */
+const TOO_SHORT_MS = 1000;
+
+type Clip = { blob: Blob; url: string; name: string };
+
+/** How long a video file is, in seconds, as the device reads it; null when it cannot say. */
+function lengthOf(url: string): Promise<number | null> {
+  return new Promise((resolve) => {
+    const probe = document.createElement("video");
+    probe.preload = "metadata";
+    probe.muted = true;
+    const done = (seconds: number | null) => {
+      probe.removeAttribute("src");
+      resolve(seconds);
+    };
+    probe.onloadedmetadata = () => done(Number.isFinite(probe.duration) ? probe.duration : null);
+    probe.onerror = () => done(null);
+    probe.src = url;
+  });
+}
+
+export function Capture({ viewerId, homePlace, places }: { viewerId: string; homePlace: string | null; places: string[] }) {
+  const router = useRouter();
+  const preview = useRef<HTMLVideoElement>(null);
+  const stream = useRef<MediaStream | null>(null);
+  const recorder = useRef<MediaRecorder | null>(null);
+  const pieces = useRef<Blob[]>([]);
+  const press = useRef({ at: 0, started: false });
+  const picker = useRef<HTMLInputElement>(null);
+
+  const [facing, setFacing] = useState<"environment" | "user">("environment");
+  const [camera, setCamera] = useState<"starting" | "ready" | "refused" | "none">("starting");
+  const [recording, setRecording] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+  const [clip, setClip] = useState<Clip | null>(null);
+  const [caption, setCaption] = useState("");
+  const [place, setPlace] = useState(homePlace ?? "");
+  const [blurring, setBlurring] = useState(false);
+  const [areas, setAreas] = useState<BlurArea[] | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [posting, setPosting] = useState(false);
+
+  // The camera is on while this screen is the camera (not while a clip is being looked over), and off when it is left.
+  useEffect(() => {
+    if (clip) return;
+    if (document.documentElement.dataset.app !== "1") return;   // (never on the website: see the top of this file)
+    let live = true;
+    let mine: MediaStream | null = null;
+    // The camera is asked for once at a time, each request after the one before has been let go of (cameraTurn, at
+    // the foot of this file). Two requests at once, as happens when a screen is opened, closed and opened again in
+    // the same moment, can leave the one that is kept with sound and no picture.
+    const opened = cameraTurn.then(async () => {
+      if (!live) return;   // (closed again before its turn came: the camera is never switched on)
+      const devices = navigator.mediaDevices;
+      if (!devices?.getUserMedia) return setCamera("none");
+      try {
+        const found = await devices.getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 720 }, height: { ideal: 1280 } }, audio: true });
+        if (!live) return found.getTracks().forEach((track) => track.stop());
+        mine = found;
+        stream.current = found;
+        if (preview.current) {
+          preview.current.srcObject = found;
+          void preview.current.play().catch(() => undefined);
+        }
+        setCamera("ready");
+      } catch (error) {
+        if (live) setCamera(error instanceof DOMException && (error.name === "NotAllowedError" || error.name === "SecurityError") ? "refused" : "none");
+      }
+    });
+    cameraTurn = opened.catch(() => undefined);
+    return () => {
+      live = false;
+      mine?.getTracks().forEach((track) => track.stop());   // (at once: the camera's light goes out as the screen does)
+      if (stream.current === mine) stream.current = null;
+    };
+  }, [facing, clip]);
+
+  const stop = useCallback(() => {
+    if (recorder.current && recorder.current.state !== "inactive") recorder.current.stop();
+  }, []);
+
+  const start = useCallback(() => {
+    if (!stream.current || recorder.current?.state === "recording") return;
+    const kind = KINDS.find((candidate) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(candidate));
+    if (!kind) return setProblem("This device cannot record video here. Choose a video you have already taken instead.");
+    setProblem(null);
+    pieces.current = [];
+    const made = new MediaRecorder(stream.current, { mimeType: kind, videoBitsPerSecond: CLIP_VIDEO_BITS, audioBitsPerSecond: CLIP_AUDIO_BITS });
+    made.ondataavailable = (event) => {
+      if (event.data.size) pieces.current.push(event.data);
+    };
+    const began = performance.now();
+    made.onstop = () => {
+      setRecording(false);
+      const type = kind.split(";")[0];
+      const blob = new Blob(pieces.current, { type });
+      pieces.current = [];
+      // (a slip of the thumb is not a clip: under a second there is nothing to see, and the file may not even be whole)
+      if (blob.size === 0 || performance.now() - began < TOO_SHORT_MS) {
+        return setProblem("That was too short to be a clip. Tap the button to start, and tap it again to stop (or hold it, and let go).");
+      }
+      setClip({ blob, url: URL.createObjectURL(blob), name: `clip.${type === "video/mp4" ? "mp4" : "webm"}` });
+    };
+    recorder.current = made;
+    made.start(1000);
+    setSeconds(0);
+    setRecording(true);
+  }, []);
+
+  // while recording: the clock, and the end at one minute
+  useEffect(() => {
+    if (!recording) return;
+    const began = performance.now();
+    const clock = setInterval(() => {
+      const passed = (performance.now() - began) / 1000;
+      setSeconds(Math.min(passed, CLIP_MAX_SECONDS));
+      if (passed >= CLIP_MAX_SECONDS) stop();
+    }, 100);
+    return () => clearInterval(clock);
+  }, [recording, stop]);
+
+  // (leaving the screen while recording throws the recording away, and lets go of the clip's memory)
+  useEffect(() => () => {
+    if (recorder.current && recorder.current.state !== "inactive") {
+      recorder.current.onstop = null;
+      recorder.current.stop();
+    }
+  }, []);
+  useEffect(() => {
+    const url = clip?.url;
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [clip]);
+
+  async function choose(file: File) {
+    setProblem(null);
+    const url = URL.createObjectURL(file);
+    const length = await lengthOf(url);
+    if (length !== null && length > CLIP_MAX_SECONDS + 1) {
+      URL.revokeObjectURL(url);
+      return setProblem(`That video is longer than ${CLIP_MAX_SECONDS} seconds. A clip is a minute at most: post a longer video as a report.`);
+    }
+    setClip({ blob: file, url, name: file.name || "clip.mp4" });
+  }
+
+  function retake() {
+    setClip(null);
+    setAreas(null);
+    setBlurring(false);
+    setProblem(null);
+    setCamera("starting");
+  }
+
+  async function post() {
+    if (!clip || posting) return;
+    const words = caption.trim();
+    if (!words) return setProblem("Say in a line what this shows.");
+    setPosting(true);
+    setProblem(null);
+    try {
+      askToKeep();
+      // Handed to the outbox: it is sent in the background, now or when there is a connection, and published once.
+      await putItem({
+        id: newClientId(),
+        owner: viewerId,
+        kind: "post",
+        createdAt: Date.now(),
+        post: { type: "FOOTAGE", body: words, place: place.trim() || undefined, clip: true, mediaIds: [], links: [], claims: [] },
+        draft: null,
+        files: [{ key: newClientId(), blob: clip.blob, name: clip.name, blurred: Boolean(areas?.length), blurAreas: areas?.length ? areas : undefined }],
+        state: "waiting",
+        problem: null,
+        attempts: 0,
+        nextTryAt: 0,
+        postUrl: null,
+        title: null,
+        sentAt: null,
+      });
+      kickOutbox();
+      router.push("/clips");
+    } catch {
+      setPosting(false);
+      setProblem("The clip could not be kept on this device to send (it may have no room left). Free some space and try again.");
+    }
+  }
+
+  const round = "flex h-12 w-12 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur";
+
+  // ---------------------------------------------------------------- looking a clip over, before it is posted
+  if (clip) {
+    return (
+      <div className="fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-paper" data-capture="review">
+        <div className="relative shrink-0 bg-black">
+          <video src={clip.url} className="mx-auto max-h-[52dvh] w-full object-contain" controls playsInline loop aria-label="Your clip" />
+        </div>
+        <div className="mx-auto w-full max-w-xl flex-1 space-y-4 px-4 pb-8 pt-4">
+          {blurring ? (
+            <VideoBlur
+              file={new File([clip.blob], clip.name, { type: clip.blob.type })}
+              onDone={(marked) => {
+                setAreas(marked);
+                setBlurring(false);
+              }}
+              onCancel={() => setBlurring(false)}
+            />
+          ) : (
+            <>
+              <div>
+                <label htmlFor="clip-caption" className="label">What does it show?</label>
+                <textarea id="clip-caption" className="field font-serif text-lg" rows={3} maxLength={LIMITS.clipCaption} value={caption} onChange={(event) => setCaption(event.target.value)} />
+              </div>
+              <div>
+                <label htmlFor="clip-place" className="label">Where? (town, city or neighbourhood, optional)</label>
+                <input id="clip-place" className="field" list="clip-places" maxLength={80} value={place} onChange={(event) => setPlace(event.target.value)} autoComplete="address-level2" />
+                <datalist id="clip-places">
+                  {places.map((name) => (
+                    <option key={name} value={name} />
+                  ))}
+                </datalist>
+              </div>
+              <p className="text-sm">
+                {areas?.length ? `Faces will be blurred in ${areas.length === 1 ? "1 area" : `${areas.length} areas`} before it is shown. ` : null}
+                <button type="button" className="link" onClick={() => setBlurring(true)}>{areas?.length ? "Change the areas" : "Blur faces first"}</button>
+              </p>
+              {problem ? <p role="alert" className="error">{problem}</p> : null}
+              <div className="flex gap-3">
+                <button type="button" className="button min-h-12 flex-1" onClick={retake} disabled={posting}>Retake</button>
+                <button type="button" className="button button-primary min-h-12 flex-[2]" onClick={() => void post()} disabled={posting}>
+                  {posting ? "Posting…" : "Post"}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ---------------------------------------------------------------- the camera
+  const left = Math.max(0, Math.ceil(CLIP_MAX_SECONDS - seconds));
+  return (
+    <div className="fixed inset-0 z-[60] flex select-none flex-col bg-black text-white" data-capture={recording ? "recording" : camera}>
+      <video ref={preview} className={`h-full w-full object-cover ${facing === "user" ? "-scale-x-100" : ""}`} playsInline muted aria-label="What the camera sees" />
+
+      <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))]">
+        <Link href="/clips" aria-label="Close the camera" title="Close" className={round}>
+          <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </Link>
+        <p role="timer" aria-live="off" className={`rounded-full px-3 py-1 font-mono text-sm ${recording ? "bg-red-600" : "bg-black/45 backdrop-blur"}`}>
+          {recording ? `${Math.floor(seconds)}s · ${left}s left` : `Up to ${CLIP_MAX_SECONDS}s`}
+        </p>
+        <button type="button" aria-label="Switch between the front and back camera" title="Switch camera" className={round} disabled={recording || camera !== "ready"} onClick={() => setFacing((now) => (now === "user" ? "environment" : "user"))}>
+          <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2" />
+            <path d="M20 4v4h-4M4 20v-4h4" />
+          </svg>
+        </button>
+      </div>
+
+      {camera === "refused" || camera === "none" ? (
+        <div className="absolute inset-x-6 top-1/3 rounded-xl bg-black/70 p-5 text-center backdrop-blur" role="status">
+          <p className="font-semibold">{camera === "refused" ? "Prosophic was not allowed to use the camera." : "No camera could be used on this device."}</p>
+          <p className="mt-2 text-sm text-white/80">
+            {camera === "refused" ? "Allow the camera and the microphone for Prosophic in your phone's settings, then open this screen again. " : ""}
+            You can still choose a video you have already taken, or write a report.
+          </p>
+        </div>
+      ) : null}
+      {problem ? <p role="alert" className="absolute inset-x-6 bottom-44 rounded-xl bg-black/75 p-3 text-center text-sm backdrop-blur">{problem}</p> : null}
+
+      <div className="absolute inset-x-0 bottom-0 flex items-center justify-around px-6 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-6">
+        <button type="button" className="flex w-20 flex-col items-center gap-1 text-xs font-semibold" onClick={() => picker.current?.click()} disabled={recording}>
+          <span className={round}>
+            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <path d="M3 16l5-5 4 4 3-3 6 6" />
+            </svg>
+          </span>
+          Choose a video
+        </button>
+        <button
+          type="button"
+          aria-label={recording ? "Stop recording" : "Record"}
+          aria-pressed={recording}
+          disabled={camera !== "ready"}
+          className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-white disabled:opacity-40"
+          onPointerDown={(event) => {
+            // (the press is timed by when the finger went down and came up, as the device stamps them: starting the
+            // recorder can hold the page up for a moment on a slow phone, and a tap must not be taken for a hold)
+            press.current = { at: event.timeStamp, started: !recording };
+            if (!recording) start();
+          }}
+          onPointerUp={(event) => {
+            // a tap started it: it goes on until the next tap. A hold started it, or it was already going: this ends it.
+            if (!press.current.started || event.timeStamp - press.current.at > TAP_MS) stop();
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            if (recording) stop();
+            else start();
+          }}
+        >
+          <span className={recording ? "h-7 w-7 rounded-md bg-red-600" : "h-14 w-14 rounded-full bg-red-600"} />
+        </button>
+        <Link href="/new" className="flex w-20 flex-col items-center gap-1 text-center text-xs font-semibold">
+          <span className={round}>
+            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 20h4l10-10-4-4L4 16z" />
+              <path d="M13 7l4 4" />
+            </svg>
+          </span>
+          Write a report
+        </Link>
+      </div>
+
+      <input
+        ref={picker}
+        type="file"
+        accept="video/mp4,video/webm,video/quicktime"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (file) void choose(file);
+        }}
+      />
+    </div>
+  );
+}
+
+/** The turn at the camera: each request for it waits for the one before to have finished (see the camera's effect). */
+let cameraTurn: Promise<void> = Promise.resolve();

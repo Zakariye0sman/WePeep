@@ -191,6 +191,9 @@ model Post {
   clientId  String?
   headline  String?
   body      String
+  /// A clip: a short video (a minute at most) with a line saying what it shows, made with the app's camera and shown
+  /// in the feed of clips (lib/clips.ts). It is a post like any other, with claims, evidence and replies.
+  clip      Boolean  @default(false)
   /// When it happened, as the reporter says. `createdAt` is when it was posted; both are shown.
   eventAt   DateTime?
   createdAt DateTime @default(now())
@@ -245,6 +248,7 @@ model Post {
   citedAsCounterEvid CounterEvidence[] @relation("CounterEvidencePost")
 
   @@index([type, createdAt])
+  @@index([clip, createdAt])
   @@index([visibilityScore])
   @@index([locationId, createdAt])
   @@index([topicId, visibilityScore])
