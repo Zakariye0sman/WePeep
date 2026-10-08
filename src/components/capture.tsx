@@ -9,12 +9,18 @@
 //
 // The camera is asked for only in the installed app. The website is for looking around: this screen is not shown
 // there, and it must not switch a visitor's camera on behind a page that says "get the app".
+//
+// It opens looking at the person holding it; two taps on the picture (or the button in the corner) turn it round.
+// The whole of what the camera sees is on the screen, nothing cut off, so what is seen is what is recorded. Two
+// fingers, or the two buttons, zoom: with the camera's own zoom where the phone gives the page one, and otherwise by
+// enlarging the picture (lib/camera.ts has the numbers).
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type SyntheticEvent } from "react";
 
 import type { BlurArea } from "@/components/composer/upload";
 import { VideoBlur } from "@/components/composer/video-blur";
+import { PICTURE_ZOOM, cameraAsk, clampZoom, isDoubleTap, isTap, middleOf, pinched, stepZoom, zoomLabel, zoomRangeOf, type Facing, type Press, type ZoomRange } from "@/lib/camera";
 import { CLIP_AUDIO_BITS, CLIP_MAX_SECONDS, CLIP_VIDEO_BITS } from "@/lib/clips-rules";
 import { newClientId } from "@/lib/outbox/logic";
 import { askToKeep, kickOutbox, putItem } from "@/lib/outbox/store";
@@ -28,6 +34,49 @@ const TAP_MS = 450;
 const TOO_SHORT_MS = 1000;
 
 type Clip = { blob: Blob; url: string; name: string };
+/** (the camera's zoom is not yet in TypeScript's description of a camera) */
+type ZoomAsk = MediaTrackConstraints & { advanced: (MediaTrackConstraintSet & { zoom: number })[] };
+type Point = { x: number; y: number };
+
+/** How far apart two fingers are. */
+function apartOf(fingers: Map<number, Point>): number {
+  const [one, other] = [...fingers.values()];
+  return one && other ? Math.hypot(one.x - other.x, one.y - other.y) : 0;
+}
+
+/**
+ * For a camera that cannot zoom by itself: the middle of its picture, enlarged as it is on the screen, drawn again
+ * and again onto a canvas of the picture's own size, with the camera's own sound. What is recorded is what was seen.
+ */
+function enlargedBy(times: number, camera: MediaStream, picture: HTMLVideoElement): { stream: MediaStream; end: () => void } | null {
+  const canvas = document.createElement("canvas");
+  canvas.width = picture.videoWidth;
+  canvas.height = picture.videoHeight;
+  const pen = canvas.getContext("2d");
+  if (!pen || !canvas.width || !canvas.height || typeof canvas.captureStream !== "function") return null;
+  let frame = 0;
+  const draw = () => {
+    const from = middleOf(picture.videoWidth, picture.videoHeight, times);
+    if (from.width && from.height) {
+      // (a phone turned on its side while recording changes the picture's shape: it is fitted in, not stretched)
+      const fit = Math.min(canvas.width / from.width, canvas.height / from.height);
+      const [width, height] = [from.width * fit, from.height * fit];
+      pen.fillRect(0, 0, canvas.width, canvas.height);
+      pen.drawImage(picture, from.x, from.y, from.width, from.height, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+    }
+    frame = requestAnimationFrame(draw);
+  };
+  draw();
+  const made = canvas.captureStream(30);
+  camera.getAudioTracks().forEach((track) => made.addTrack(track));
+  return {
+    stream: made,
+    end: () => {
+      cancelAnimationFrame(frame);
+      made.getVideoTracks().forEach((track) => track.stop());
+    },
+  };
+}
 
 /** How long a video file is, in seconds, as the device reads it; null when it cannot say. */
 function lengthOf(url: string): Promise<number | null> {
@@ -53,8 +102,18 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string; hom
   const pieces = useRef<Blob[]>([]);
   const press = useRef({ at: 0, started: false });
   const picker = useRef<HTMLInputElement>(null);
+  /** The fingers on the picture: where each is, the pinch two of them are making, and the tap one may be making. */
+  const fingers = useRef({ at: new Map<number, Point>(), pinch: null as { apart: number; zoom: number } | null, alone: false, down: { at: 0, x: 0, y: 0 } as Press, tapped: null as Press | null });
+  /** The zoom the camera is to be set to next, while it is still being set to the one before. */
+  const wanted = useRef<number | null>(null);
+  const setting = useRef(false);
+  /** Ends the enlarged picture a recording is being made from (see enlargedBy). */
+  const enlarged = useRef<(() => void) | null>(null);
 
-  const [facing, setFacing] = useState<"environment" | "user">("environment");
+  const [facing, setFacing] = useState<Facing>("user");
+  const [range, setRange] = useState<ZoomRange>(PICTURE_ZOOM);
+  const [zoom, setZoom] = useState(1);
+  const [shape, setShape] = useState({ width: 9, height: 16 });
   const [camera, setCamera] = useState<"starting" | "ready" | "refused" | "none">("starting");
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
@@ -72,6 +131,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string; hom
     if (document.documentElement.dataset.app !== "1") return;   // (never on the website: see the top of this file)
     let live = true;
     let mine: MediaStream | null = null;
+    const asking: ReturnType<typeof setTimeout>[] = [];
     // The camera is asked for once at a time, each request after the one before has been let go of (cameraTurn, at
     // the foot of this file). Two requests at once, as happens when a screen is opened, closed and opened again in
     // the same moment, can leave the one that is kept with sound and no picture.
@@ -80,7 +140,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string; hom
       const devices = navigator.mediaDevices;
       if (!devices?.getUserMedia) return setCamera("none");
       try {
-        const found = await devices.getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 720 }, height: { ideal: 1280 } }, audio: true });
+        const found = await devices.getUserMedia(cameraAsk(facing));
         if (!live) return found.getTracks().forEach((track) => track.stop());
         mine = found;
         stream.current = found;
@@ -88,7 +148,23 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string; hom
           preview.current.srcObject = found;
           void preview.current.play().catch(() => undefined);
         }
+        // Each camera starts as it is, at "1×", zoomed by enlarging its picture, until it says it has a zoom of its
+        // own. A phone may not say so until the picture is coming, so it is asked again over the first few seconds.
+        setRange(PICTURE_ZOOM);
+        setZoom(1);
         setCamera("ready");
+        const track = found.getVideoTracks()[0];
+        let known = false;
+        const learn = () => {
+          if (!live || known || !track || recorder.current?.state === "recording") return;
+          const own = zoomRangeOf(track.getCapabilities?.(), (track.getSettings() as { zoom?: number }).zoom);
+          if (!own) return;
+          known = true;
+          setRange(own);
+          setZoom(own.unit);
+        };
+        learn();
+        for (const after of [400, 1200, 3000]) asking.push(setTimeout(learn, after));
       } catch (error) {
         if (live) setCamera(error instanceof DOMException && (error.name === "NotAllowedError" || error.name === "SecurityError") ? "refused" : "none");
       }
@@ -96,10 +172,38 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string; hom
     cameraTurn = opened.catch(() => undefined);
     return () => {
       live = false;
+      asking.forEach(clearTimeout);
+      wanted.current = null;
       mine?.getTracks().forEach((track) => track.stop());   // (at once: the camera's light goes out as the screen does)
       if (stream.current === mine) stream.current = null;
     };
   }, [facing, clip]);
+
+  // The camera's own zoom is set one change at a time, each time to the latest wish (a pinch makes many in a second).
+  const setCameraZoom = useCallback((to: number) => {
+    wanted.current = to;
+    if (setting.current) return;
+    setting.current = true;
+    void (async () => {
+      for (let next = wanted.current; next !== null; next = wanted.current) {
+        wanted.current = null;
+        const track = stream.current?.getVideoTracks()[0];
+        if (!track) break;
+        try {
+          const ask: ZoomAsk = { advanced: [{ zoom: next }] };
+          await track.applyConstraints(ask);
+        } catch {
+          // The camera would not do it after all: from here on its picture is enlarged instead.
+          if (stream.current?.getVideoTracks()[0] === track && track.readyState === "live") {
+            wanted.current = null;
+            setRange(PICTURE_ZOOM);
+            setZoom(1);
+          }
+        }
+      }
+      setting.current = false;
+    })();
+  }, []);
 
   const stop = useCallback(() => {
     if (recorder.current && recorder.current.state !== "inactive") recorder.current.stop();
@@ -111,12 +215,19 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string; hom
     if (!kind) return setProblem("This device cannot record video here. Choose a video you have already taken instead.");
     setProblem(null);
     pieces.current = [];
-    const made = new MediaRecorder(stream.current, { mimeType: kind, videoBitsPerSecond: CLIP_VIDEO_BITS, audioBitsPerSecond: CLIP_AUDIO_BITS });
+    // A camera with a zoom of its own is recorded as it is. One without has had its picture enlarged on the screen:
+    // the same enlarged picture is what is recorded, and it stays as it is until the recording ends.
+    const large = !range.native && zoom > 1 && preview.current ? enlargedBy(zoom, stream.current, preview.current) : null;
+    if (!range.native && zoom > 1 && !large) setZoom(1);   // (it cannot be done here: shown as it will be recorded)
+    enlarged.current = large?.end ?? null;
+    const made = new MediaRecorder(large?.stream ?? stream.current, { mimeType: kind, videoBitsPerSecond: CLIP_VIDEO_BITS, audioBitsPerSecond: CLIP_AUDIO_BITS });
     made.ondataavailable = (event) => {
       if (event.data.size) pieces.current.push(event.data);
     };
     const began = performance.now();
     made.onstop = () => {
+      enlarged.current?.();
+      enlarged.current = null;
       setRecording(false);
       const type = kind.split(";")[0];
       const blob = new Blob(pieces.current, { type });
@@ -131,7 +242,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string; hom
     made.start(1000);
     setSeconds(0);
     setRecording(true);
-  }, []);
+  }, [range, zoom]);
 
   // while recording: the clock, and the end at one minute
   useEffect(() => {
@@ -151,6 +262,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string; hom
       recorder.current.onstop = null;
       recorder.current.stop();
     }
+    enlarged.current?.();
   }, []);
   useEffect(() => {
     const url = clip?.url;
@@ -211,6 +323,62 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string; hom
     }
   }
 
+  function turnRound() {
+    if (recording || camera !== "ready") return;
+    setCamera("starting");
+    setFacing((now) => (now === "user" ? "environment" : "user"));
+  }
+
+  /** (an enlarged picture is recorded as it was when the recording began: lib/camera.ts, and `start` above) */
+  const zoomHeld = recording && !range.native;
+  function zoomTo(to: number) {
+    if (camera !== "ready" || zoomHeld) return;
+    const next = clampZoom(to, range);
+    if (next === zoom) return;
+    setZoom(next);
+    if (range.native) setCameraZoom(next);
+  }
+
+  // Fingers on the picture. Two of them moving apart or together zoom; one, tapping twice, turns the camera round.
+  function fingerDown(event: PointerEvent<HTMLDivElement>) {
+    const now = fingers.current;
+    now.at.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (now.at.size === 1) {
+      now.alone = true;
+      now.down = { at: event.timeStamp, x: event.clientX, y: event.clientY };
+      return;
+    }
+    now.alone = false;   // (a second finger: this is not a tap, whatever else it is)
+    now.tapped = null;
+    now.pinch = now.at.size === 2 ? { apart: apartOf(now.at), zoom } : null;
+  }
+  function fingerMove(event: PointerEvent<HTMLDivElement>) {
+    const now = fingers.current;
+    if (!now.at.has(event.pointerId)) return;
+    now.at.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (now.pinch && now.at.size === 2) zoomTo(pinched(now.pinch.zoom, now.pinch.apart, apartOf(now.at), range));
+  }
+  function fingerUp(event: PointerEvent<HTMLDivElement>) {
+    const now = fingers.current;
+    if (!now.at.delete(event.pointerId)) return;
+    now.pinch = null;
+    if (now.at.size > 0 || !now.alone) return;
+    const up: Press = { at: event.timeStamp, x: event.clientX, y: event.clientY };
+    if (event.type !== "pointerup" || !isTap(now.down, up)) {
+      now.tapped = null;
+    } else if (now.tapped && isDoubleTap(now.tapped, up)) {
+      now.tapped = null;
+      turnRound();
+    } else {
+      now.tapped = up;
+    }
+  }
+
+  function sized(event: SyntheticEvent<HTMLVideoElement>) {
+    const { videoWidth, videoHeight } = event.currentTarget;
+    if (videoWidth && videoHeight) setShape({ width: videoWidth, height: videoHeight });
+  }
+
   const round = "flex h-12 w-12 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur";
 
   // ---------------------------------------------------------------- looking a clip over, before it is posted
@@ -265,12 +433,30 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string; hom
 
   // ---------------------------------------------------------------- the camera
   const left = Math.max(0, Math.ceil(CLIP_MAX_SECONDS - seconds));
+  const larger = range.native ? 1 : zoom;   // (a camera with a zoom of its own sends its picture already zoomed)
+  const small = "flex h-11 w-11 items-center justify-center rounded-full disabled:opacity-40";
   return (
-    <div className="fixed inset-0 z-[60] flex select-none flex-col bg-black text-white" data-capture={recording ? "recording" : camera}>
-      <video ref={preview} className={`h-full w-full object-cover ${facing === "user" ? "-scale-x-100" : ""}`} playsInline muted aria-label="What the camera sees" />
+    <div className="fixed inset-0 z-[60] touch-none select-none bg-black text-white" data-capture={recording ? "recording" : camera} data-facing={facing}>
+      <div className="absolute inset-0 flex items-center justify-center" onPointerDown={fingerDown} onPointerMove={fingerMove} onPointerUp={fingerUp} onPointerCancel={fingerUp}>
+        {/* The picture in its own shape, as large as the screen can hold all of it. The camera facing the person is
+            shown as a mirror would show them (and recorded the right way round). */}
+        <div className="overflow-hidden" style={{ width: `min(100vw, calc(100dvh * ${shape.width} / ${shape.height}))`, aspectRatio: `${shape.width} / ${shape.height}` }}>
+          <video
+            ref={preview}
+            className="h-full w-full"
+            style={{ transform: `scale(${facing === "user" ? -larger : larger}, ${larger})` }}
+            playsInline
+            muted
+            aria-label="What the camera sees"
+            onLoadedMetadata={sized}
+            onResize={sized}
+          />
+        </div>
+      </div>
 
-      <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))]">
-        <Link href="/clips" aria-label="Close the camera" title="Close" className={round}>
+      {/* (the rows of buttons let a finger between the buttons through to the picture) */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))]">
+        <Link href="/clips" aria-label="Close the camera" title="Close" className={`${round} pointer-events-auto`}>
           <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
@@ -278,7 +464,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string; hom
         <p role="timer" aria-live="off" className={`rounded-full px-3 py-1 font-mono text-sm ${recording ? "bg-red-600" : "bg-black/45 backdrop-blur"}`}>
           {recording ? `${Math.floor(seconds)}s · ${left}s left` : `Up to ${CLIP_MAX_SECONDS}s`}
         </p>
-        <button type="button" aria-label="Switch between the front and back camera" title="Switch camera" className={round} disabled={recording || camera !== "ready"} onClick={() => setFacing((now) => (now === "user" ? "environment" : "user"))}>
+        <button type="button" aria-label="Switch between the front and back camera" title="Switch camera" className={`${round} pointer-events-auto`} disabled={recording || camera !== "ready"} onClick={turnRound}>
           <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2" />
             <path d="M20 4v4h-4M4 20v-4h4" />
@@ -295,52 +481,69 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string; hom
           </p>
         </div>
       ) : null}
-      {problem ? <p role="alert" className="absolute inset-x-6 bottom-44 rounded-xl bg-black/75 p-3 text-center text-sm backdrop-blur">{problem}</p> : null}
 
-      <div className="absolute inset-x-0 bottom-0 flex items-center justify-around px-6 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-6">
-        <button type="button" className="flex w-20 flex-col items-center gap-1 text-xs font-semibold" onClick={() => picker.current?.click()} disabled={recording}>
-          <span className={round}>
-            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="3" y="5" width="18" height="14" rx="2" />
-              <path d="M3 16l5-5 4 4 3-3 6 6" />
-            </svg>
-          </span>
-          Choose a video
-        </button>
-        <button
-          type="button"
-          aria-label={recording ? "Stop recording" : "Record"}
-          aria-pressed={recording}
-          disabled={camera !== "ready"}
-          className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-white disabled:opacity-40"
-          onPointerDown={(event) => {
-            // (the press is timed by when the finger went down and came up, as the device stamps them: starting the
-            // recorder can hold the page up for a moment on a slow phone, and a tap must not be taken for a hold)
-            press.current = { at: event.timeStamp, started: !recording };
-            if (!recording) start();
-          }}
-          onPointerUp={(event) => {
-            // a tap started it: it goes on until the next tap. A hold started it, or it was already going: this ends it.
-            if (!press.current.started || event.timeStamp - press.current.at > TAP_MS) stop();
-          }}
-          onKeyDown={(event) => {
-            if (event.key !== "Enter" && event.key !== " ") return;
-            event.preventDefault();
-            if (recording) stop();
-            else start();
-          }}
-        >
-          <span className={recording ? "h-7 w-7 rounded-md bg-red-600" : "h-14 w-14 rounded-full bg-red-600"} />
-        </button>
-        <Link href="/new" className="flex w-20 flex-col items-center gap-1 text-center text-xs font-semibold">
-          <span className={round}>
-            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M4 20h4l10-10-4-4L4 16z" />
-              <path d="M13 7l4 4" />
-            </svg>
-          </span>
-          Write a report
-        </Link>
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-4 pb-[max(1.75rem,env(safe-area-inset-bottom))]">
+        {problem ? <p role="alert" className="mx-6 rounded-xl bg-black/75 p-3 text-center text-sm backdrop-blur">{problem}</p> : null}
+        {camera === "ready" || camera === "starting" ? (
+          <div role="group" aria-label="Zoom" className="pointer-events-auto flex items-center rounded-full bg-black/45 backdrop-blur">
+            <button type="button" aria-label="Zoom out" className={small} disabled={camera !== "ready" || zoomHeld || stepZoom(zoom, -1, range) === zoom} onClick={() => zoomTo(stepZoom(zoom, -1, range))}>
+              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                <path d="M6 12h12" />
+              </svg>
+            </button>
+            <span className="min-w-12 text-center text-sm font-semibold tabular-nums" aria-live="polite">{zoomLabel(zoom, range)}</span>
+            <button type="button" aria-label="Zoom in" className={small} disabled={camera !== "ready" || zoomHeld || stepZoom(zoom, 1, range) === zoom} onClick={() => zoomTo(stepZoom(zoom, 1, range))}>
+              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                <path d="M6 12h12M12 6v12" />
+              </svg>
+            </button>
+          </div>
+        ) : null}
+        <div className="flex w-full items-center justify-around px-6">
+          <button type="button" className="pointer-events-auto flex w-20 flex-col items-center gap-1 text-xs font-semibold" onClick={() => picker.current?.click()} disabled={recording}>
+            <span className={round}>
+              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="M3 16l5-5 4 4 3-3 6 6" />
+              </svg>
+            </span>
+            Choose a video
+          </button>
+          <button
+            type="button"
+            aria-label={recording ? "Stop recording" : "Record"}
+            aria-pressed={recording}
+            disabled={camera !== "ready"}
+            className="pointer-events-auto flex h-20 w-20 items-center justify-center rounded-full border-4 border-white disabled:opacity-40"
+            onPointerDown={(event) => {
+              // (the press is timed by when the finger went down and came up, as the device stamps them: starting the
+              // recorder can hold the page up for a moment on a slow phone, and a tap must not be taken for a hold)
+              press.current = { at: event.timeStamp, started: !recording };
+              if (!recording) start();
+            }}
+            onPointerUp={(event) => {
+              // a tap started it: it goes on until the next tap. A hold started it, or it was already going: this ends it.
+              if (!press.current.started || event.timeStamp - press.current.at > TAP_MS) stop();
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" && event.key !== " ") return;
+              event.preventDefault();
+              if (recording) stop();
+              else start();
+            }}
+          >
+            <span className={recording ? "h-7 w-7 rounded-md bg-red-600" : "h-14 w-14 rounded-full bg-red-600"} />
+          </button>
+          <Link href="/new" className="pointer-events-auto flex w-20 flex-col items-center gap-1 text-center text-xs font-semibold">
+            <span className={round}>
+              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 20h4l10-10-4-4L4 16z" />
+                <path d="M13 7l4 4" />
+              </svg>
+            </span>
+            Write a report
+          </Link>
+        </div>
       </div>
 
       <input

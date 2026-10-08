@@ -85,3 +85,154 @@ test("the app's round button opens the camera: a clip is recorded, posted in the
   await elsewhere.close();
   expect(errors).toEqual([]);
 });
+
+/** What the page asked of the camera, and of the recorder, as the test's own note-taker saw it (set up below). */
+type Noted = { asks: { video: { facingMode: { ideal: string }; width: { ideal: number }; height: { ideal: number } } }[]; zooms: number[]; recorded: string[]; zoom: { min: number; max: number; step: number } | null };
+
+test("the camera opens looking at the person, shows the whole picture, zooms, and turns round on a double tap", async ({ page }, testInfo) => {
+  test.setTimeout(420_000);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  // A note-taker between the page and the camera: what was asked of it, and what the recorder was given. And a
+  // stand-in for a camera's own zoom, which the browser's stand-in camera does not have: none at first (`zoom` is
+  // null, as on a phone that gives a page no zoom), then one the test switches on.
+  await page.addInitScript(() => {
+    const noted = { asks: [] as unknown[], zooms: [] as number[], recorded: [] as string[], zoom: null as { min: number; max: number; step: number } | null };
+    (window as unknown as { noted: typeof noted }).noted = noted;
+    const devices = navigator.mediaDevices;
+    if (devices) {
+      const ask = devices.getUserMedia.bind(devices);
+      devices.getUserMedia = (wanted) => {
+        noted.asks.push(JSON.parse(JSON.stringify(wanted ?? null)));
+        return ask(wanted);
+      };
+    }
+    if (typeof MediaStreamTrack !== "undefined") {
+      const track = MediaStreamTrack.prototype;
+      const { getCapabilities, getSettings, applyConstraints } = track;
+      const set = new WeakMap<MediaStreamTrack, number>();
+      track.getCapabilities = function () {
+        const real = { ...getCapabilities.call(this) } as Record<string, unknown>;
+        delete real.zoom;
+        return (this.kind === "video" && noted.zoom ? { ...real, zoom: noted.zoom } : real) as MediaTrackCapabilities;
+      };
+      track.getSettings = function () {
+        const real = { ...getSettings.call(this) } as Record<string, unknown>;
+        delete real.zoom;
+        return (this.kind === "video" && noted.zoom ? { ...real, zoom: set.get(this) ?? noted.zoom.min } : real) as MediaTrackSettings;
+      };
+      track.applyConstraints = function (wanted) {
+        const zoom = (wanted as { advanced?: { zoom?: number }[] } | undefined)?.advanced?.[0]?.zoom;
+        if (typeof zoom !== "number") return applyConstraints.call(this, wanted);
+        if (!noted.zoom) return Promise.reject(new DOMException("This camera has no zoom.", "OverconstrainedError"));
+        noted.zooms.push(zoom);
+        set.set(this, zoom);
+        return Promise.resolve();
+      };
+    }
+    if (typeof MediaRecorder !== "undefined") {
+      const start = MediaRecorder.prototype.start;
+      MediaRecorder.prototype.start = function (...how) {
+        noted.recorded.push(this.stream.getVideoTracks()[0]?.constructor.name ?? "nothing");
+        return start.apply(this, how);
+      };
+    }
+  });
+  const noted = () => page.evaluate(() => (window as unknown as { noted: Noted }).noted);
+  await signInAsNewPerson(page, "zoomer");
+
+  await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Report" }).click();
+  const camera = page.locator("[data-capture]");
+  const picture = camera.locator("video");
+  const drawn = () => picture.evaluate((video: HTMLVideoElement) => getComputedStyle(video).transform);
+  await expect(camera).toHaveAttribute("data-capture", "ready");
+
+  // it looks at the person holding it, and the picture was asked for the long way round (see lib/camera.ts)
+  await expect(camera).toHaveAttribute("data-facing", "user");
+  const first = (await noted()).asks.at(-1)!;
+  expect(first.video.facingMode.ideal).toBe("user");
+  expect(first.video.width.ideal).toBeGreaterThan(first.video.height.ideal);
+  // the whole picture is on the screen, in its own shape, as a mirror would show it
+  await expect(async () => {
+    const seen = await picture.evaluate((video: HTMLVideoElement) => {
+      const box = video.getBoundingClientRect();
+      return { own: video.videoWidth / video.videoHeight, shown: box.width / box.height, left: box.left, top: box.top, right: box.right, bottom: box.bottom, wide: window.innerWidth, tall: window.innerHeight };
+    });
+    expect(Math.abs(seen.shown - seen.own)).toBeLessThan(0.02);
+    expect(seen.left).toBeGreaterThanOrEqual(-0.5);
+    expect(seen.top).toBeGreaterThanOrEqual(-0.5);
+    expect(seen.right).toBeLessThanOrEqual(seen.wide + 0.5);
+    expect(seen.bottom).toBeLessThanOrEqual(seen.tall + 0.5);
+    expect(Math.max(seen.right - seen.left - seen.wide, seen.bottom - seen.top - seen.tall)).toBeGreaterThan(-1);   // (as large as the screen can hold)
+  }).toPass();
+  expect(await drawn()).toBe("matrix(-1, 0, 0, 1, 0, 0)");
+
+  // --- a camera with no zoom of its own: the picture is enlarged, on the screen and in what is recorded
+  const zoom = page.getByRole("group", { name: "Zoom" });
+  const closer = zoom.getByRole("button", { name: "Zoom in" });
+  const wider = zoom.getByRole("button", { name: "Zoom out" });
+  await expect(zoom).toContainText("1×");
+  await expect(wider).toBeDisabled();
+  await closer.click();
+  await closer.click();
+  await expect(zoom).toContainText("2×");
+  expect(await drawn()).toBe("matrix(-2, 0, 0, 2, 0, 0)");
+  await page.screenshot({ path: testInfo.outputPath("camera-1-enlarged.png") });
+  await page.getByRole("button", { name: "Record", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Stop recording" })).toBeVisible();
+  await expect(closer).toBeDisabled();   // (an enlarged picture stays as it is until the recording ends)
+  await page.waitForTimeout(2500);
+  await page.getByRole("button", { name: "Stop recording" }).click();
+  await expect(page.getByLabel("What does it show?")).toBeVisible();
+  expect((await noted()).recorded).toEqual(["CanvasCaptureMediaStreamTrack"]);   // (the enlarged picture, not the camera as it comes)
+  // what was recorded is a video with a picture, of the camera's own size
+  await expect.poll(() => page.getByLabel("Your clip").evaluate((video: HTMLVideoElement) => video.videoWidth * video.videoHeight)).toBeGreaterThan(0);
+  await page.getByRole("button", { name: "Retake" }).click();
+  await expect(camera).toHaveAttribute("data-capture", "ready");
+  await expect(zoom).toContainText("1×");
+
+  // --- two taps on the picture turn the camera round, and two more turn it back
+  await picture.dblclick();
+  await expect(camera).toHaveAttribute("data-facing", "environment");
+  await expect(camera).toHaveAttribute("data-capture", "ready");
+  expect((await noted()).asks.at(-1)!.video.facingMode.ideal).toBe("environment");
+  expect(await drawn()).toBe("matrix(1, 0, 0, 1, 0, 0)");   // (no mirror for the camera that looks away)
+
+  // --- a camera with a zoom of its own: the camera is asked, and the picture is left alone
+  await page.evaluate(() => {
+    (window as unknown as { noted: Noted }).noted.zoom = { min: 1, max: 5, step: 0.1 };
+  });
+  await picture.dblclick();
+  await expect(camera).toHaveAttribute("data-facing", "user");
+  await expect(camera).toHaveAttribute("data-capture", "ready");
+  await closer.click();
+  await expect(zoom).toContainText("1.5×");
+  await expect.poll(async () => (await noted()).zooms).toEqual([1.5]);
+  expect(await drawn()).toBe("matrix(-1, 0, 0, 1, 0, 0)");
+  // two fingers moving apart to twice the distance: twice as close (and fingers lifting from a pinch are not taps)
+  await picture.evaluate((video: HTMLVideoElement) => {
+    const finger = (type: string, pointerId: number, clientX: number) => video.dispatchEvent(new PointerEvent(type, { pointerId, pointerType: "touch", clientX, clientY: 400, bubbles: true }));
+    finger("pointerdown", 21, 100);
+    finger("pointerdown", 22, 200);
+    finger("pointermove", 22, 250);
+    finger("pointermove", 22, 300);
+    finger("pointerup", 22, 300);
+    finger("pointerup", 21, 100);
+  });
+  await expect(zoom).toContainText("3×");
+  await expect.poll(async () => (await noted()).zooms.at(-1)).toBe(3);
+  await expect(camera).toHaveAttribute("data-facing", "user");
+  // and it zooms while recording, which is made from the camera as it comes
+  await page.getByRole("button", { name: "Record", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Stop recording" })).toBeVisible();
+  await wider.click();
+  await expect(zoom).toContainText("2.5×");
+  await expect.poll(async () => (await noted()).zooms.at(-1)).toBe(2.5);
+  await picture.dblclick();   // (not while recording: the camera stays where it is)
+  await page.waitForTimeout(1500);
+  await expect(camera).toHaveAttribute("data-facing", "user");
+  await page.getByRole("button", { name: "Stop recording" }).click();
+  await expect(page.getByLabel("What does it show?")).toBeVisible();
+  expect((await noted()).recorded.at(-1)).toBe("MediaStreamTrack");
+  expect(errors).toEqual([]);
+});

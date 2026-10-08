@@ -91,7 +91,7 @@ as the step you are on (`globals.css`, under "Movement"; still for a device set 
 
 ### It opens on the camera
 
-The owner's flow (8 October 2026): the app opens, the camera is on; record up to a minute; Post; the clip is sent in the background while the feed of clips sweeps in. So the manifest's `start_url` is `/capture`, the round button opens the same screen, and Post hands the clip to the outbox and goes to `/clips`. Someone not signed in is taken straight to the clips. See README, "Clips, and the camera".
+The owner's flow (8 October 2026): the app opens, the camera is on; record up to a minute; Post; the clip is sent in the background while the feed of clips sweeps in. So the manifest's `start_url` is `/capture`, the round button opens the same screen, and Post hands the clip to the outbox and goes to `/clips`. Someone not signed in is taken straight to the clips. After the owner's first try on a phone the same day: the camera opens facing the person, two taps on the picture turn it round, and two fingers zoom. See README, "Clips, and the camera".
 
 ### The rest
 

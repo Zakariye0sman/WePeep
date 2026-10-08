@@ -82,7 +82,9 @@ function Clip({ clip, active, muted, onSound, signedIn }: { clip: ClipCard; acti
                 <Link href={`/local/${clip.place.slug}`} className="hover:underline">{clip.place.name}</Link>
               </>
             ) : null}
-            <span className="font-normal text-white/80"> · {timeAgo(new Date(clip.createdAt))}</span>
+            {/* (how long ago is worked out when the page is drawn, on the server and again on the device a moment
+                later: the two may differ by a second, and the server's is kept) */}
+            <span className="font-normal text-white/80" suppressHydrationWarning> · {timeAgo(new Date(clip.createdAt))}</span>
           </p>
           <p className={`mt-1 whitespace-pre-wrap break-words font-serif text-lg leading-snug ${open ? "" : "line-clamp-2"}`} onClick={() => setOpen((now) => !now)}>
             {clip.caption}
