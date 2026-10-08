@@ -16,6 +16,11 @@
 // What is fetched is kept in the database (store.ts), so restarting the server costs nothing and a reader only ever
 // waits for a source that is due. When a source fails, what it gave last time is shown; when nothing fresh could be
 // had at all, the page says so. Nothing is ever invented.
+//
+// What a source gives is ADDED to what it gave before, not put in its place: a headline that has left an outlet's own
+// feed is still held for KEEP_DAYS, and still on the page, further down. The page is given out a screenful at a time
+// (ARTICLES_PER_COLUMN to a column); a reader asks for the next ("Show older headlines"). Every screenful takes turns:
+// each source's newest few, then each one's next few, so no outlet fills a column however much it publishes.
 import { createHash } from "node:crypto";
 
 import { ProviderBusy, ProviderRefused } from "@/lib/factcheck/providers";
@@ -46,14 +51,22 @@ export const DAILY_REQUEST_BUDGET = 90;
 /** GNews's free plan refuses a second request within the same second. */
 export const SECONDS_BETWEEN_REQUESTS = 1.2;
 const RETRY_AFTER_FAILURE_SECONDS = 15 * 60;
-/** An outlet's newest few, so no single outlet fills its column. */
+/** An outlet's turn: its newest few, then its next few, so no single outlet fills its column. */
 export const ARTICLES_PER_FEED = 6;
+/** A GNews category's turn (what one request to it gives). */
+const ARTICLES_PER_CATEGORY = 10;
+/** A screenful of a column. The page starts with one; a reader asks for more. */
 export const ARTICLES_PER_COLUMN = 18;
 const MAX_UNRATED = 9;
+/** How many more screenfuls a reader may ask for. */
+export const MAX_MORE = 20;
+/** How long a headline is held after it was published. */
+export const KEEP_DAYS = 7;
 const MAX_DESCRIPTION = 180;   // on a card
 const MAX_SUMMARY = 700;       // in the reader: the publisher's own summary, never their article
 const MAX_QUERY = 100;
-const MAX_HELD_PER_SOURCE = 40;
+/** (bounded with this computer in mind: everything held is compared with everything else, in memory) */
+export const MAX_HELD_PER_SOURCE = 100;
 /** On Home, beside the feed: a few of the top stories, a turn from each column. */
 export const HOME_HEADLINES = 6;
 
@@ -65,7 +78,8 @@ export const AI_CALLS_PER_HOUR = 60;
 export const AI_SECONDS_BETWEEN_CALLS = 30;
 /** A report other newsrooms have since picked up is scored again, but not more often than this. */
 const RESCORE_AFTER_SECONDS = 30 * 60;
-const SCORES_KEPT_SECONDS = 4 * 24 * 60 * 60;
+/** A score is kept as long as its report can be on the page (or the AI would be asked about it twice). */
+const SCORES_KEPT_SECONDS = (KEEP_DAYS + 1) * 24 * 60 * 60;
 const MAX_WAITING = 400;
 const AI_WAIT_AFTER_REFUSAL_SECONDS = 60 * 60;
 const AI_WAIT_WHEN_BUSY_SECONDS = 2 * 60;
@@ -91,6 +105,8 @@ export type NewsDeps = {
 };
 
 type Waiting = { report: ReportForTheAi; basis: string; tries: number };
+/** An article and its turn on the page: 0 for its source's newest few, 1 for the next few, and so on. */
+type Turned = { article: Article; turn: number };
 
 const cut = (text: string, length: number) => (text.length <= length ? text : `${text.slice(0, length - 1).trimEnd()}…`);
 const newestFirst = (a: Article, b: Article) => (b.publishedAt || "").localeCompare(a.publishedAt || "");
@@ -148,8 +164,16 @@ export class NewsService {
     this.pages.clear();
   }
 
+  /**
+   * Keeps what a source has just given, added to what it gave before: the headlines it no longer lists stay until they
+   * are KEEP_DAYS old (one with no readable date stays only while the source lists it). A headline the source gives
+   * again is kept as it is told now. The newest MAX_HELD_PER_SOURCE are kept.
+   */
   private async saveSource(key: string, entry: SourceEntry): Promise<void> {
-    const kept = [...entry.articles].sort(newestFirst).slice(0, MAX_HELD_PER_SOURCE).map((article) => ({ ...article, description: cut(article.description || "", MAX_SUMMARY) }));
+    const oldest = this.time() - KEEP_DAYS * 86_400_000;
+    const given = new Set(entry.articles.map((article) => article.url));
+    const before = (this.kept.sources[key]?.articles ?? []).filter((article) => !given.has(article.url) && Date.parse(article.publishedAt || "") >= oldest);
+    const kept = [...entry.articles, ...before].sort(newestFirst).slice(0, MAX_HELD_PER_SOURCE).map((article) => ({ ...article, description: cut(article.description || "", MAX_SUMMARY) }));
     const saved = { fetchedAt: entry.fetchedAt, articles: kept };
     this.kept.sources[key] = saved;
     const version = await this.deps.store.saveSource(key, saved);
@@ -401,19 +425,29 @@ export class NewsService {
     };
   }
 
-  /** The articles, newest first, each in the column of its outlet (or apart, if the outlet is not rated). */
-  private columns(articles: readonly Article[], stories: StoryIndex): { columns: Record<Column, ShownArticle[]>; unrated: ShownArticle[] } {
+  /** What a source holds, newest first, each article with its turn (`each` to a turn). */
+  private turns(articles: readonly Article[], each: number): Turned[] {
+    return [...articles].sort(newestFirst).map((article, index) => ({ article, turn: Math.floor(index / each) }));
+  }
+
+  /**
+   * The articles, each in the column of its outlet (or apart, if the outlet is not rated): turn by turn, the newest
+   * first within a turn, as many screenfuls as were asked for. `older`: more is held than is shown.
+   */
+  private columns(articles: readonly Turned[], stories: StoryIndex, screens: number): { columns: Record<Column, ShownArticle[]>; unrated: ShownArticle[]; older: boolean } {
     const seen = new Set<string>();
     const columns: Record<Column, ShownArticle[]> = { left: [], center: [], right: [] };
     const unrated: ShownArticle[] = [];
-    for (const article of [...articles].sort(newestFirst)) {
+    let older = false;
+    for (const { article } of [...articles].sort((a, b) => a.turn - b.turn || newestFirst(a.article, b.article))) {
       if (seen.has(article.url)) continue;
       seen.add(article.url);
       const lean = leanOf(article.sourceUrl || "", article.url);
       const target = lean ? columns[COLUMN_OF[lean]] : unrated;
-      if (target.length < (lean ? ARTICLES_PER_COLUMN : MAX_UNRATED)) target.push(this.shown(article, stories));
+      if (target.length < (lean ? ARTICLES_PER_COLUMN : MAX_UNRATED) * screens) target.push(this.shown(article, stories));
+      else older = true;
     }
-    return { columns, unrated };
+    return { columns, unrated, older };
   }
 
   /**
@@ -425,7 +459,7 @@ export class NewsService {
     return { ...page, scoring: this.scoringAvailable() && shown.some((article) => article.reliability.pending) };
   }
 
-  private pageOf(topic: string, found: { columns: Record<Column, ShownArticle[]>; unrated: ShownArticle[] }, updatedAt: string | null, notice: string | null, query = ""): NewsPage {
+  private pageOf(topic: string, found: { columns: Record<Column, ShownArticle[]>; unrated: ShownArticle[]; older: boolean }, updatedAt: string | null, notice: string | null, query = ""): NewsPage {
     return this.withScoring({ topic, topics: TOPICS.map(({ id, label }) => ({ id, label })), query, ...found, updatedAt, notice, scoring: false });
   }
 
@@ -433,7 +467,7 @@ export class NewsService {
    * Everything held, on every topic, whose headline, summary or outlet has every word asked for. It reads what is
    * already held: a search never costs a request to anyone.
    */
-  private search(topic: string, query: string): NewsPage {
+  private search(topic: string, query: string, screens: number): NewsPage {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     const stories = this.storyIndex();
     const found = stories.articles.filter((article) => {
@@ -441,20 +475,22 @@ export class NewsService {
       return words.every((word) => text.includes(word));
     });
     const fetched = Object.values(this.kept.sources).map((entry) => entry.fetchedAt).sort();
-    return this.pageOf(topic, this.columns(found, stories), fetched[fetched.length - 1] ?? null, found.length ? null : `No headlines match “${query}”.`, query);
+    // (what matches is simply newest first: there are no turns to take among the answers to a search)
+    return this.pageOf(topic, this.columns(found.map((article) => ({ article, turn: 0 })), stories, screens), fetched[fetched.length - 1] ?? null, found.length ? null : `No headlines match “${query}”.`, query);
   }
 
   /**
    * The page for a topic (the top stories when the topic is not one of the page's), or for a search across every topic.
-   * `fetch: false` draws only from what is kept.
+   * `fetch: false` draws only from what is kept. `more`: how many screenfuls beyond the first (older headlines).
    */
-  async page(topicId?: string | null, query?: string | null, options: { fetch?: boolean } = {}): Promise<NewsPage> {
+  async page(topicId?: string | null, query?: string | null, options: { fetch?: boolean; more?: number } = {}): Promise<NewsPage> {
     const fetch = options.fetch ?? true;
+    const screens = 1 + Math.min(Math.max(Math.floor(Number(options.more) || 0), 0), MAX_MORE);
     await this.sync();
     const topic = TOPICS.find((candidate) => candidate.id === topicId) ?? TOPICS.find((candidate) => candidate.id === DEFAULT_TOPIC)!;
     if (fetch) await this.noteAsked(topic.id);
 
-    const gathered: Article[] = [];
+    const gathered: Turned[] = [];
     const fetchedAt: string[] = [];
     let anyFresh = false;
     for (const category of topic.categories) {
@@ -462,7 +498,7 @@ export class NewsService {
       anyFresh = anyFresh || fresh;
       if (entry) {
         fetchedAt.push(entry.fetchedAt);
-        gathered.push(...entry.articles);
+        gathered.push(...this.turns(entry.articles, ARTICLES_PER_CATEGORY));
       }
     }
     const outlets = this.deps.feedsEnabled() ? feedsFor(topic.id) : [];
@@ -472,17 +508,17 @@ export class NewsService {
       if (!entry) continue;
       anyFresh = anyFresh || this.fresh(entry.fetchedAt, FEED_REFRESH_SECONDS);
       fetchedAt.push(entry.fetchedAt);
-      const newest = [...entry.articles].sort(newestFirst).slice(0, ARTICLES_PER_FEED);
-      gathered.push(...newest.map((article) => ({ ...article, sourceName: outlet.name, sourceUrl: `https://${outlet.domain}` })));
+      gathered.push(...this.turns(entry.articles, ARTICLES_PER_FEED).map(({ article, turn }) => ({ article: { ...article, sourceName: outlet.name, sourceUrl: `https://${outlet.domain}` }, turn })));
     }
 
     const words = (query ?? "").split(/\s+/).filter(Boolean).join(" ").slice(0, MAX_QUERY);
-    if (words) return this.search(topic.id, words);
-    const kept = this.pages.get(topic.id);
+    if (words) return this.search(topic.id, words, screens);
+    const drawn = `${topic.id} ${screens}`;
+    const kept = this.pages.get(drawn);
     if (kept && kept.fresh === anyFresh) return this.withScoring(kept.page);
     const notice = gathered.length === 0 ? UNAVAILABLE : anyFresh ? null : SHOWING_EARLIER;
-    const page = this.pageOf(topic.id, this.columns(gathered, this.storyIndex()), [...fetchedAt].sort().pop() ?? null, notice);
-    this.pages.set(topic.id, { fresh: anyFresh, page });
+    const page = this.pageOf(topic.id, this.columns(gathered, this.storyIndex(), screens), [...fetchedAt].sort().pop() ?? null, notice);
+    this.pages.set(drawn, { fresh: anyFresh, page });
     return page;
   }
 

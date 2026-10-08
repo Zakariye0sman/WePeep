@@ -9,7 +9,9 @@ test("the News page has its three columns, its search and filters, and says so w
   await expect(page.getByRole("heading", { level: 1, name: "News" })).toBeVisible();
   await expect(page.getByText("Headlines side by side")).toHaveCount(0);   // (the paragraph that stood under the title is gone)
   await expect(page.getByRole("searchbox", { name: "Search the news" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2 }).filter({ hasText: /^(Left|Unbiased|Right)/ })).toHaveText([/Left/, /Unbiased/, /Right/]);
+  // (the columns are named, and that is all: no count beside the name)
+  await expect(page.getByRole("heading", { level: 2 }).filter({ hasText: /^(Left|Unbiased|Right)/ })).toHaveText(["Left", "Unbiased", "Right"]);
+  await expect(page.getByRole("button", { name: "Show older headlines" })).toHaveCount(0);   // (nothing older is held: nothing to ask for)
   await expect(page.getByRole("tab")).toHaveText(["Top stories", "U.S.", "World", "Business", "Technology", "Science", "Health"]);
   await expect(page.getByText("Couldn't load the news just now. Please try again in a little while.")).toBeVisible();
   await expect(page.locator("main article")).toHaveCount(0);

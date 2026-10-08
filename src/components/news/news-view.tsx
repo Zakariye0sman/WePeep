@@ -83,6 +83,8 @@ export function NewsView({ initial, renderedAt, read, show }: { initial: NewsPag
   const [opened, setOpened] = useState<{ id: string; mode: Mode } | null>(read ? { id: read, mode: show } : null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [more, setMore] = useState(0);   // screenfuls of older headlines asked for, beyond the first
+  const [fetchingOlder, setFetchingOlder] = useState(false);
   const [now, setNow] = useState(renderedAt);
   const ticket = useRef(0);
   const rechecks = useRef(0);
@@ -94,26 +96,30 @@ export function NewsView({ initial, renderedAt, read, show }: { initial: NewsPag
   const reading = opened ? everything.find((article) => article.id === opened.id) ?? null : null;
 
   // ---------------------------------------------------------------- loading a topic, or a search
-  // `quietly`: the same page asked for again, to pick up scores that have arrived -- nothing dims.
-  const load = useCallback(async (forTopic: string, forWords: string, quietly = false) => {
+  // `quietly`: the same page asked for again, to pick up scores that have arrived or to go further back -- nothing
+  // dims. `forMore`: how many screenfuls of older headlines, beyond the first. Says whether the page was drawn.
+  const load = useCallback(async (forTopic: string, forWords: string, quietly = false, forMore = 0): Promise<boolean> => {
     const mine = (ticket.current += 1);
     if (!quietly) rechecks.current = 0;
     try {
       const query = new URLSearchParams();
       if (forTopic) query.set("topic", forTopic);
       if (forWords.trim()) query.set("q", forWords.trim());
+      if (forMore) query.set("more", String(forMore));
       const response = await fetch(`/api/news?${query}`, { cache: "no-store" });
       if (!response.ok) throw new Error(String(response.status));
       const page = (await response.json()) as NewsPage;
-      if (mine !== ticket.current) return;   // a slow answer for a topic (or words) already left is not drawn
+      if (mine !== ticket.current) return false;   // a slow answer for a topic (or words) already left is not drawn
       setData(page);
       setNow(Date.now());
       setFailed(false);
       // (a headline asked for in the address that is no longer held: the page is shown without a window)
       const held = new Set([...COLUMNS.flatMap((column) => page.columns[column]), ...page.unrated].map((article) => article.id));
       if (!quietly) setOpened((current) => (current && !held.has(current.id) ? null : current));
+      return true;
     } catch {
       if (mine === ticket.current && !quietly) setFailed(true);
+      return false;
     } finally {
       if (mine === ticket.current) setLoading(false);
     }
@@ -134,14 +140,23 @@ export function NewsView({ initial, renderedAt, read, show }: { initial: NewsPag
     if (!data.scoring || rechecks.current >= RESCORE_CHECKS) return;
     const timer = setTimeout(() => {
       rechecks.current += 1;
-      void load(topic, words, true);
+      void load(topic, words, true, more);
     }, RESCORE_CHECK_MS);
     return () => clearTimeout(timer);
-  }, [data, load, topic, words]);
+  }, [data, load, topic, words, more]);
+
+  // Older headlines: the page as it is, and a screenful more of each column under it.
+  async function older() {
+    if (fetchingOlder) return;
+    setFetchingOlder(true);
+    if (await load(topic, words, true, more + 1)) setMore(more + 1);
+    setFetchingOlder(false);
+  }
 
   function choose(next: string) {
     clearTimeout(typing.current);
     setWords("");
+    setMore(0);
     setTopic(next);
     setLoading(true);
     window.history.replaceState(null, "", `/news${next !== "top" ? `?topic=${next}` : ""}`);
@@ -153,6 +168,7 @@ export function NewsView({ initial, renderedAt, read, show }: { initial: NewsPag
     setWords(typed);
     clearTimeout(typing.current);
     typing.current = setTimeout(() => {
+      setMore(0);
       setLoading(true);
       void load(topic, typed);
     }, typed ? 300 : 0);
@@ -296,7 +312,7 @@ export function NewsView({ initial, renderedAt, read, show }: { initial: NewsPag
         <div className="mt-4 grid gap-2 md:hidden" style={{ gridTemplateColumns: `repeat(${sides.length}, minmax(0, 1fr))` }} role="group" aria-label="Which side to show">
           {sides.map((column) => (
             <button key={column} type="button" className="button button-small" aria-pressed={phoneSide === column} onClick={() => setSide(column)}>
-              {COLUMN_LABELS[column]} {visible[column].length ? <span className="font-mono text-xs text-ink-soft">{visible[column].length}</span> : null}
+              {COLUMN_LABELS[column]}
             </button>
           ))}
         </div>
@@ -305,9 +321,7 @@ export function NewsView({ initial, renderedAt, read, show }: { initial: NewsPag
       <div className={`mt-2 grid gap-x-8 md:mt-4 md:[grid-template-columns:repeat(var(--sides),minmax(0,1fr))] ${loading ? "opacity-60" : ""}`} style={{ "--sides": Math.max(sides.length, 1) } as React.CSSProperties} aria-live="polite" aria-busy={loading}>
         {sides.map((column) => (
           <section key={column} aria-labelledby={`news-${column}`} className={phoneSide === column ? "" : "hidden md:block"}>
-            <h2 id={`news-${column}`} className="kicker hidden border-b-2 border-ink pb-2 md:block">
-              {COLUMN_LABELS[column]} {visible[column].length ? <span className="font-normal">{visible[column].length}</span> : null}
-            </h2>
+            <h2 id={`news-${column}`} className="kicker hidden border-b-2 border-ink pb-2 md:block">{COLUMN_LABELS[column]}</h2>
             {visible[column].map((article) => (
               <Card key={article.id} article={article} now={now} open={(chosen, mode) => setOpened({ id: chosen.id, mode })} />
             ))}
@@ -322,7 +336,7 @@ export function NewsView({ initial, renderedAt, read, show }: { initial: NewsPag
 
       {others.length ? (
         <section aria-labelledby="news-unrated" className="mt-10">
-          <h2 id="news-unrated" className="kicker border-b-2 border-ink pb-2">Not rated <span className="font-normal">{others.length}</span></h2>
+          <h2 id="news-unrated" className="kicker border-b-2 border-ink pb-2">Not rated</h2>
           <p className="mt-2 text-sm text-ink-soft">From outlets Prosophic has not rated. They are listed, never guessed at.</p>
           <div className="grid gap-x-8 md:grid-cols-3">
             {others.map((article) => (
@@ -330,6 +344,13 @@ export function NewsView({ initial, renderedAt, read, show }: { initial: NewsPag
             ))}
           </div>
         </section>
+      ) : null}
+
+      {/* Headlines are added to as newer ones come in, not put in their place: the older ones are further down. */}
+      {data.older ? (
+        <p className="mt-8 text-center">
+          <button type="button" className="button" onClick={() => void older()} disabled={fetchingOlder}>{fetchingOlder ? "Fetching…" : "Show older headlines"}</button>
+        </p>
       ) : null}
 
       {data.updatedAt ? <p className="mt-8 font-mono text-xs text-ink-soft">Updated {ago(data.updatedAt, now)}</p> : null}

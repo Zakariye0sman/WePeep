@@ -57,6 +57,8 @@ export type NewsPage = {
   query: string;
   columns: Record<Column, ShownArticle[]>;
   unrated: ShownArticle[];
+  /** Older headlines are held than the page shows: the reader can ask for them. */
+  older: boolean;
   updatedAt: string | null;
   notice: string | null;
   /** Reports on the page are still waiting for their score and the AI is answering: worth asking again shortly. */

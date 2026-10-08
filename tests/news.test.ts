@@ -11,7 +11,7 @@ import { NOT_SCORED_YET, basis, describe as describeReliability, forTheAi, isOpi
 import { SYSTEM, readReply, requestFor } from "@/lib/news/scoring";
 import {
   AI_BATCH, AI_CALLS_PER_HOUR, AI_SECONDS_BETWEEN_CALLS, ARTICLES_PER_COLUMN, ARTICLES_PER_FEED, DAILY_REQUEST_BUDGET, FEED_REFRESH_SECONDS,
-  NewsService, REFRESH_SECONDS, SECONDS_BETWEEN_REQUESTS, SHOWING_EARLIER, TOPICS, UNAVAILABLE,
+  KEEP_DAYS, MAX_HELD_PER_SOURCE, NewsService, REFRESH_SECONDS, SECONDS_BETWEEN_REQUESTS, SHOWING_EARLIER, TOPICS, UNAVAILABLE,
 } from "@/lib/news/service";
 import type { Held, NewsStore } from "@/lib/news/store";
 import type { Article, NewsPage, ShownArticle } from "@/lib/news/types";
@@ -360,7 +360,7 @@ describe("the News page", () => {
     w.later(15 * 60 + 1);
     w.state.results.technology = [article("New chip", "www.cnbc.com")];
     const fixed = await w.service.page("technology");
-    expect([titles(fixed.columns.center), fixed.notice]).toEqual([["New chip"], null]);
+    expect([titles(fixed.columns.center), fixed.notice]).toEqual([["New chip", "Chip plant"], null]);   // (added to what was there, not put in its place)
   });
 
   it("says so when there is nothing to show, and invents nothing", async () => {
@@ -397,11 +397,73 @@ describe("the News page", () => {
     expect([...w.state.feedCalls].sort()).toEqual(feedsFor("science").map((feed) => feed.address).sort());
     expect(w.state.calls).toEqual([]);
 
+    // a screenful of a column, and no more, until the reader asks for older ones
     w.state.feedResults[w.feedOf("nypost.com", "health")] = Array.from({ length: 20 }, (_, n) => item(`Story ${n}`, `n${n}`, `2026-04-02T${String(n).padStart(2, "0")}:00:00Z`));
-    expect(titles((await w.service.page("health")).columns.right)).toEqual(Array.from({ length: ARTICLES_PER_FEED }, (_, n) => `Story ${19 - n}`));
+    const health = await w.service.page("health");
+    expect(titles(health.columns.right)).toEqual(Array.from({ length: ARTICLES_PER_COLUMN }, (_, n) => `Story ${19 - n}`));
+    expect(health.older).toBe(true);
+    const allOfIt = await w.service.page("health", null, { more: 1 });
+    expect([titles(allOfIt.columns.right), allOfIt.older]).toEqual([Array.from({ length: 20 }, (_, n) => `Story ${19 - n}`), false]);
     w.state.configured = true;
     w.state.results.business = Array.from({ length: ARTICLES_PER_COLUMN + 7 }, (_, n) => article(`Wire ${n}`, "www.reuters.com"));
-    expect((await w.service.page("business")).columns.center).toHaveLength(ARTICLES_PER_COLUMN);
+    const business = await w.service.page("business");
+    expect([business.columns.center.length, business.older]).toEqual([ARTICLES_PER_COLUMN, true]);
+    expect((await w.service.page("business", null, { more: 1 })).columns.center).toHaveLength(ARTICLES_PER_COLUMN + 7);
+    expect((await w.service.page("business", null, { more: 9999 })).columns.center).toHaveLength(ARTICLES_PER_COLUMN + 7);   // (asking for too much is asking for all there is)
+    // a search is given out the same way
+    const sought = await w.service.page("business", "wire");
+    expect([sought.columns.center.length, sought.older]).toEqual([ARTICLES_PER_COLUMN, true]);
+    expect((await w.service.page("business", "wire", { more: 1 })).older).toBe(false);
+  });
+
+  it("gives every outlet its turn in a screenful, however much another one publishes", async () => {
+    w.state.feedsOn = true;
+    w.state.configured = false;
+    // two outlets of the same column: one has twenty headlines today, the other three from yesterday
+    w.state.feedResults[w.feedOf("nypost.com", "health")] = Array.from({ length: 20 }, (_, n) => item(`Busy ${n}`, `p${n}`, `2026-04-02T${String(n).padStart(2, "0")}:00:00Z`));
+    w.state.feedResults[w.feedOf("foxnews.com", "health")] = Array.from({ length: 3 }, (_, n) => item(`Quiet ${n}`, `q${n}`, `2026-04-01T${String(n).padStart(2, "0")}:00:00Z`));
+    const first = await w.service.page("health");
+    // the busy outlet's newest few, then the quiet outlet's, and only then more from the busy one
+    expect(titles(first.columns.right).slice(0, ARTICLES_PER_FEED + 3)).toEqual([...Array.from({ length: ARTICLES_PER_FEED }, (_, n) => `Busy ${19 - n}`), "Quiet 2", "Quiet 1", "Quiet 0"]);
+    expect([first.columns.right.length, first.older]).toEqual([ARTICLES_PER_COLUMN, true]);
+    const second = await w.service.page("health", null, { more: 1 });
+    expect([second.columns.right.length, second.older]).toEqual([23, false]);
+    expect(titles(second.columns.right).slice(0, ARTICLES_PER_COLUMN)).toEqual(titles(first.columns.right));   // (what was on the page stays where it was)
+  });
+
+  it("adds what a source gives to what it gave before, and lets a headline go a week after it was published", async () => {
+    w.state.feedsOn = true;
+    w.state.configured = false;
+    const feed = w.feedOf("bbc.com", "science");
+    w.state.feedResults[feed] = [item("Fossil found", "b1", "2026-04-02T09:00:00Z"), item("Tide tables", "b3", "2026-04-01T08:00:00Z"), item("No date on this one", "b0", "")];
+    expect(titles((await w.service.page("science")).columns.center)).toEqual(["Fossil found", "Tide tables", "No date on this one"]);
+
+    // half an hour on, the feed lists other things: what it listed before is still on the page, under the newer one
+    w.later(FEED_REFRESH_SECONDS + 1);
+    w.state.feedResults[feed] = [item("Comet seen", "b2", "2026-04-02T12:20:00Z"), item("Fossil found: more bones", "b1", "2026-04-02T09:00:00Z")];
+    const added = ["Comet seen", "Fossil found: more bones", "Tide tables"];   // (told as it is told now; one with no date goes when the feed drops it)
+    expect(titles((await w.service.page("science")).columns.center)).toEqual(added);
+    expect(titles((await w.newService().page("science", null, { fetch: false })).columns.center)).toEqual(added);   // kept across a restart
+
+    // a week after they were published, the old ones are let go as the feed is read again
+    w.state.clock = new Date(Date.parse("2026-04-02T10:00:00Z") + KEEP_DAYS * 86_400_000);
+    w.state.feedResults[feed] = [item("Probe lands", "b4", "2026-04-09T09:00:00Z")];
+    expect(titles((await w.service.page("science")).columns.center)).toEqual(["Probe lands", "Comet seen"]);
+  });
+
+  it("holds no more of one source than it has room for, the newest of it", async () => {
+    w.state.feedsOn = true;
+    w.state.configured = false;
+    const feed = w.feedOf("npr.org", "science");
+    const batch = (from: number) => Array.from({ length: 100 }, (_, n) => item(`Report ${from + n}`, `r${from + n}`, new Date(Date.parse("2026-04-01T00:00:00Z") + (from + n) * 60_000).toISOString()));
+    w.state.feedResults[feed] = batch(0);
+    await w.service.page("science");
+    w.later(FEED_REFRESH_SECONDS + 1);
+    w.state.feedResults[feed] = batch(100);
+    await w.service.page("science");
+    const held = w.state.store.held.sources[feed].articles.map((one) => one.title);
+    expect(held).toHaveLength(MAX_HELD_PER_SOURCE);
+    expect([held[0], held[MAX_HELD_PER_SOURCE - 1]]).toEqual(["Report 199", `Report ${200 - MAX_HELD_PER_SOURCE}`]);
   });
 
   it("asks a feed again only when it is due, and one outlet's feed failing does not take the page down", async () => {

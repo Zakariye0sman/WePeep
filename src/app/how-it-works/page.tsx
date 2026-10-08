@@ -177,6 +177,9 @@ export default function HowItWorksPage() {
             A low number means little stands behind a report <em>yet</em>, which is normal for a new or exclusive story. It is not a finding that the report is wrong. Two newsrooms with one owner count as one.
           </p>
           <p>
+            Newer headlines are added above the ones already there, not put in their place: a headline stays for a week after it was published, and &ldquo;Show older headlines&rdquo; at the foot of the page brings up the earlier ones. In every screenful each outlet has its turn, so no outlet fills a column however much it publishes.
+          </p>
+          <p>
             You read the publisher&apos;s summary here and the article itself on their site. From any story you can start a discussion and attach the article as evidence for a claim, where it counts as one source like any other.
           </p>
         </div>
