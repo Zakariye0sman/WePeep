@@ -1,5 +1,5 @@
 // What a person is told about: a reply to their post, a challenge to or evidence on one of their claims, a new analysis
-// of their claim, a new follower, and moderators' decisions that concern them. Notifications are private to the person
+// of their claim, a new follower, a repost of their post, and moderators' decisions that concern them. Notifications are private to the person
 // they are for. Nobody is ever told about something they did themselves.
 import type { NotificationKind } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
@@ -47,6 +47,8 @@ function sentence(kind: NotificationKind, who: string): string {
       return "The analysis of your claim is ready";
     case "FOLLOW":
       return `${who} followed you`;
+    case "REPOST":
+      return `${who} reposted your post`;
     case "POST_REMOVED":
       return "A moderator took down your post";
     case "FLAG_DECIDED":

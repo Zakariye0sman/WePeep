@@ -94,7 +94,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
 
       <section aria-labelledby="posts-title" className="mt-8">
         <h2 id="posts-title" className="headline text-2xl">Posts</h2>
-        <p className="hint mt-1">Newest first. Everything this person posted is here, whatever its evidence.</p>
+        <p className="hint mt-1">Newest first. Everything this person posted or reposted is here, whatever its evidence.</p>
         <div className="mt-3">
           <PostList posts={found.slice(0, PAGE_SIZE)} now={now} empty="Nothing posted yet." />
         </div>

@@ -1,8 +1,9 @@
-// Likes, "this evidence helped", and following.
+// Likes, reposts, "this evidence helped", and following.
 //
-// A like on a post is counted and shown, and that is all: nothing that ranks posts reads it. "This evidence helped" is a
-// vote on one piece of evidence; it nudges that evidence's weight within a small fixed range (lib/ranking.ts) and is
-// the only vote that reaches a post's visibility.
+// A like on a post is counted and shown, and that is all: nothing that ranks posts reads it. A repost lists the post on
+// the reposter's profile and, in Following, for the people who follow them (lib/posts/queries.ts); nothing that ranks
+// posts reads it either. "This evidence helped" is a vote on one piece of evidence; it nudges that evidence's weight
+// within a small fixed range (lib/ranking.ts) and is the only vote that reaches a post's visibility.
 import { refreshPostScore } from "@/lib/claims/refresh";
 import { db } from "@/lib/db";
 import { notify } from "@/lib/notifications";
@@ -17,6 +18,25 @@ export async function toggleLike(userId: string, postId: string): Promise<boolea
     return false;
   }
   await db.vote.create({ data: { userId, kind: "LIKE", postId } });
+  return true;
+}
+
+/**
+ * Reposts a post, or takes the repost back. Returns whether it is now reposted. A post of its own (not a reply), still
+ * there, and somebody else's: nobody reposts what they wrote themselves. No score is touched.
+ */
+export async function toggleRepost(userId: string, postId: string): Promise<boolean> {
+  const post = await db.post.findUnique({ where: { id: postId }, select: { removedAt: true, parentId: true, authorId: true } });
+  if (!post || post.removedAt || post.parentId || post.authorId === userId) return false;
+  const existing = await db.vote.findFirst({ where: { userId, kind: "REPOST", postId }, select: { id: true } });
+  if (existing) {
+    await db.vote.delete({ where: { id: existing.id } });
+    return false;
+  }
+  await db.vote.create({ data: { userId, kind: "REPOST", postId } });
+  // (its author is told once: taking a repost back and making it again does not tell them again)
+  const told = await db.notification.findFirst({ where: { userId: post.authorId, kind: "REPOST", actorId: userId, postId }, select: { id: true } });
+  if (!told) await notify({ userId: post.authorId, kind: "REPOST", actorId: userId, postId });
   return true;
 }
 

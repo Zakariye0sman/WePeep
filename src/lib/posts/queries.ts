@@ -31,11 +31,39 @@ const cardSelect = {
   _count: { select: { replies: { where: { removedAt: null } }, votes: { where: { kind: "LIKE" } } } },
 } satisfies Prisma.PostSelect;
 
-export type PostCard = Prisma.PostGetPayload<{ select: typeof cardSelect }>;
+/** A post as a feed shows it; in Following and on a profile, with who put it there by reposting it. */
+export type PostCard = Prisma.PostGetPayload<{ select: typeof cardSelect }> & { repostedBy?: { username: string | null; displayName: string | null } };
 
 /** A top-level post that has not been taken down. */
 const live = { parentId: null, removedAt: null } satisfies Prisma.PostWhereInput;
 const REPORTS = ["REPORT", "FOOTAGE", "LOCAL_ISSUE"] as const;
+
+/**
+ * Posts, and what certain people reposted, as one list, newest first: the Following feed and a profile. A post stands
+ * at the time it was posted, or, when one of those people reposted it since, at the time of the latest repost (and
+ * then says whose). A post is in the list once. Returned from the start of the page asked for, with one card more than
+ * a page when there are more.
+ */
+async function withReposts(where: Prisma.PostWhereInput, reposters: string[], page: number): Promise<PostCard[]> {
+  const upTo = (page + 1) * PAGE_SIZE + 1;
+  const [posts, reposts] = await Promise.all([
+    db.post.findMany({ where, orderBy: { createdAt: "desc" }, take: upTo, select: cardSelect }),
+    reposters.length
+      ? db.vote.findMany({
+          where: { kind: "REPOST", userId: { in: reposters }, post: live },
+          orderBy: { createdAt: "desc" },
+          distinct: ["postId"],   // (the latest repost of each post, when several of them reposted it)
+          take: upTo,
+          select: { createdAt: true, user: { select: { username: true, displayName: true } }, post: { select: cardSelect } },
+        })
+      : [],
+  ]);
+  const listed = new Map<string, { card: PostCard; at: number }>(posts.map((post) => [post.id, { card: post, at: post.createdAt.getTime() }]));
+  for (const repost of reposts) {
+    if (repost.post) listed.set(repost.post.id, { card: { ...repost.post, repostedBy: repost.user }, at: repost.createdAt.getTime() });
+  }
+  return [...listed.values()].sort((a, b) => b.at - a.at || (a.card.id < b.card.id ? 1 : -1)).slice(page * PAGE_SIZE, upTo).map(({ card }) => card);
+}
 
 export type FeedRequest = { tab: FeedTab; viewerId?: string | null; placeId?: string | null; topicId?: string | null; page?: number; now?: Date };
 export type Feed = { posts: PostCard[]; hasMore: boolean; empty: "sign-in" | "no-place" | "nothing-followed" | null };
@@ -78,19 +106,13 @@ export async function feed(request: FeedRequest): Promise<Feed> {
     return { posts: posts.slice(0, PAGE_SIZE), hasMore: posts.length > PAGE_SIZE, empty: null };
   }
 
-  // Following: everything from the people, places and topics someone chose, newest first. What they chose to follow is
-  // shown whatever its score; this is the one feed that is not weighted.
+  // Following: everything from the people, places and topics someone chose, and what those people reposted, newest
+  // first. What they chose to follow is shown whatever its score; this is the one feed that is not weighted.
   if (!request.viewerId) return { posts: [], hasMore: false, empty: "sign-in" };
   const follows = await db.follow.findMany({ where: { followerId: request.viewerId }, select: { userId: true, locationId: true, topicId: true } });
   const pick = (key: "userId" | "locationId" | "topicId") => follows.map((follow) => follow[key]).filter((id): id is string => Boolean(id));
   if (follows.length === 0) return { posts: [], hasMore: false, empty: "nothing-followed" };
-  const posts = await db.post.findMany({
-    where: { ...live, OR: [{ authorId: { in: pick("userId") } }, { locationId: { in: pick("locationId") } }, { topicId: { in: pick("topicId") } }] },
-    orderBy: { createdAt: "desc" },
-    skip: page * PAGE_SIZE,
-    take: PAGE_SIZE + 1,
-    select: cardSelect,
-  });
+  const posts = await withReposts({ ...live, OR: [{ authorId: { in: pick("userId") } }, { locationId: { in: pick("locationId") } }, { topicId: { in: pick("topicId") } }] }, pick("userId"), page);
   return { posts: posts.slice(0, PAGE_SIZE), hasMore: posts.length > PAGE_SIZE, empty: null };
 }
 
@@ -229,6 +251,7 @@ export async function trackRecord(userId: string): Promise<TrackRecord> {
   return { posts, claims: Object.values(byStatus).reduce((sum, count) => sum + count, 0), byStatus, evidenceGiven, challengesMade, helpfulMarks: helpfulOnEvidence + helpfulOnCounter };
 }
 
+/** What a person posted and what they reposted, newest first: a page of it, and one card more when there is more. */
 export async function postsBy(userId: string, page = 0): Promise<PostCard[]> {
-  return db.post.findMany({ where: { authorId: userId, removedAt: null, parentId: null }, orderBy: { createdAt: "desc" }, skip: page * PAGE_SIZE, take: PAGE_SIZE + 1, select: cardSelect });
+  return withReposts({ ...live, authorId: userId }, [userId], page);
 }

@@ -39,7 +39,7 @@ export default function HowItWorksPage() {
         <h2 id="reporting" className="headline scroll-mt-20 text-2xl">1. Anyone can report</h2>
         <div className="mt-3 space-y-3">
           <p>Reporting is done in the Prosophic app; the website is for reading. <Link href="/app" className="link">Get the app</Link>.</p>
-          <p>The app opens on its camera: record up to a minute, say in a line what it shows, and post. That is a clip. Clips are read one after another, newest first, and each is a post like any other, with a place, and room for claims, evidence and replies.</p>
+          <p>The app opens on its camera: record up to a minute, say in a line what it shows, and post. That is a clip. Clips are read one after another, newest first, and each is a post like any other, with a place, and room for claims, evidence and replies. Beside each clip you can like it, read and write its comments, repost it and report it.</p>
           <p>You can post a report, footage, or a local issue from your phone. A post says where it happened (the town or neighbourhood) and shows two times: when it was posted, and when you say it happened.</p>
           <p><strong>Your safety comes first.</strong></p>
           <ul className="list-disc space-y-1 pl-5">
@@ -95,7 +95,8 @@ export default function HowItWorksPage() {
       <section aria-labelledby="ranking">
         <h2 id="ranking" className="headline scroll-mt-20 text-2xl">3. Reach is earned by evidence, not engagement</h2>
         <div className="mt-3 space-y-3">
-          <p><strong>Likes, replies, shares and views do not move a post.</strong> They are counted and shown, and that is all. A post&apos;s reach comes only from its claims.</p>
+          <p><strong>Likes, replies, reposts, shares and views do not move a post.</strong> They are counted and shown, and that is all. A post&apos;s reach comes only from its claims.</p>
+          <p>A repost passes a post on to the people who chose to follow you: it is listed on your profile and in their Following feed, and nowhere else. It does not raise the post in Breaking, Local, Most corroborated, Debate or the clips.</p>
           <p>Each claim gets a score from 0 to 1, made of two things:</p>
           <ol className="list-decimal space-y-3 pl-5">
             <li>
@@ -130,7 +131,7 @@ export default function HowItWorksPage() {
             <li><strong>Most corroborated</strong> and <strong>Debate</strong>: highest score first. A post needs a score of at least {WIDE_FEED_THRESHOLD} to appear.</li>
             <li><strong>Breaking</strong>: newest first, and a report loses half its place every {BREAKING_HALF_LIFE_HOURS} hours. A brand-new report with no evidence still appears, at {percent(BREAKING_RECENCY_FLOOR)} of the place a fully evidenced one would have.</li>
             <li><strong>Local</strong>: the same rule on a slower clock (half every {LOCAL_HALF_LIFE_HOURS} hours).</li>
-            <li><strong>Following</strong>: everything from who and what you follow, newest first, whatever its score.</li>
+            <li><strong>Following</strong>: everything from who and what you follow, and what the people you follow reposted, newest first, whatever its score.</li>
           </ul>
           <p>A post below the threshold is not deleted or hidden: it stays on its author&apos;s profile, in its thread, on its place&apos;s page and in the Following feed of anyone who follows them.</p>
           <p className="hint">This is version {RANKING_VERSION} of the formula. The numbers above are read from the running code.</p>

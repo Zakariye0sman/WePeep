@@ -582,6 +582,9 @@ enum VoteKind {
   LIKE
   /// "This evidence helped": on a piece of evidence or counter-evidence, never on a post.
   HELPFUL_EVIDENCE
+  /// A repost: "show this to the people who follow me". The post is listed on the reposter's profile and, in
+  /// Following, for the people who follow them. Like a like, it never moves a post in any other feed.
+  REPOST
 }
 
 model Vote {
@@ -770,6 +773,8 @@ enum NotificationKind {
   ANALYSIS
   /// Someone followed you.
   FOLLOW
+  /// Someone reposted one of your posts.
+  REPOST
   /// A moderator took down one of your posts.
   POST_REMOVED
   /// A moderator decided on a flag you raised.

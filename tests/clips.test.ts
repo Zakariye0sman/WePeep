@@ -24,7 +24,7 @@ const { CLIP_MAX_SECONDS, CLIPS_PER_PAGE } = await import("@/lib/clips-rules");
 const { saveUpload } = await import("@/lib/media/upload");
 const { noticeFor } = await import("@/lib/outbox/logic");
 const { createPost, PostError } = await import("@/lib/posts/create");
-const { toggleLike } = await import("@/lib/votes");
+const { toggleLike, toggleRepost } = await import("@/lib/votes");
 
 let work: string;
 let reporter: string;
@@ -103,7 +103,7 @@ describe("the feed of clips", () => {
     expect(second.next).toBeNull();
     expect((await clipFeed({ after: "no-such-clip" })).clips).toHaveLength(CLIPS_PER_PAGE);   // (a lost place starts again, it does not fail)
     const card = first.clips[0];
-    expect(card).toMatchObject({ caption: `Clip number ${CLIPS_PER_PAGE + 3}.`, author: { username: "field_reporter" }, place: null, likes: 0, replies: 0, liked: false });
+    expect(card).toMatchObject({ caption: `Clip number ${CLIPS_PER_PAGE + 3}.`, author: { username: "field_reporter" }, place: null, likes: 0, comments: 0, reposts: 0, liked: false, reposted: false, mine: false });
     expect(card.video.mimeType).toBe("video/mp4");
   }, 120_000);
 
@@ -133,6 +133,26 @@ describe("the feed of clips", () => {
     expect([forNeighbour.likes, forNeighbour.liked, forVisitor.likes, forVisitor.liked]).toEqual([1, true, 1, false]);
     // a like is counted and shown, and moves nothing: the order is still by time
     expect((await clipFeed()).clips.map((clip) => clip.id)).toEqual([there.id, here.id]);
+  }, 90_000);
+
+  it("says how many comments and reposts a clip has, whose it is, and moves for neither", async () => {
+    await db.post.deleteMany({});
+    const older = await postClip(reporter, "The older clip.");
+    const newer = await postClip(neighbour, "The newer clip.");
+    await db.post.update({ where: { id: older.id }, data: { createdAt: new Date(Date.UTC(2031, 0, 1, 12, 1)) } });
+    await db.post.update({ where: { id: newer.id }, data: { createdAt: new Date(Date.UTC(2031, 0, 1, 12, 2)) } });
+    // on the older one: a comment, an answer to it, and a comment since removed; and a repost
+    const comment = await createPost(neighbour, { type: "DEBATE", body: "Is the road open?", parentId: older.id });
+    await createPost(reporter, { type: "DEBATE", body: "Not yet.", parentId: comment.id });
+    const gone = await createPost(neighbour, { type: "DEBATE", body: "Removed since.", parentId: older.id });
+    await db.post.update({ where: { id: gone.id }, data: { removedAt: new Date(), removalReason: "SPAM" } });
+    expect(await toggleRepost(neighbour, older.id)).toBe(true);
+    expect(await toggleRepost(reporter, older.id)).toBe(false);   // (nobody reposts their own)
+
+    const seenBy = async (viewerId: string | null) => (await clipFeed({ viewerId })).clips.map((clip) => [clip.id, clip.comments, clip.reposts, clip.reposted, clip.mine]);
+    expect(await seenBy(neighbour)).toEqual([[newer.id, 0, 0, false, true], [older.id, 2, 1, true, false]]);
+    expect(await seenBy(reporter)).toEqual([[newer.id, 0, 0, false, false], [older.id, 2, 1, false, true]]);
+    expect(await seenBy(null)).toEqual([[newer.id, 0, 0, false, false], [older.id, 2, 1, false, false]]);
   }, 90_000);
 });
 

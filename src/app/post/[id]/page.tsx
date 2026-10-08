@@ -4,17 +4,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { deletePostAction, flagAction, likeAction } from "@/app/actions";
-import { ActionForm } from "@/components/action-form";
+import { deletePostAction, likeAction } from "@/app/actions";
 import { SignInOrGetApp } from "@/components/app-only";
 import { BreakdownOpener } from "@/components/breakdown-opener";
 import { ClaimPanel } from "@/components/claim-panel";
 import { ClaimText } from "@/components/claim-text";
 import { Byline, Times } from "@/components/post-card";
+import { ReportForm } from "@/components/report-form";
 import { db } from "@/lib/db";
 import { dayOnly, excerpt, fullDate, plural, POST_TYPE_LABEL, timeAgo } from "@/lib/format";
 import { asProvenance, describeProvenance } from "@/lib/media/credentials";
-import { REMOVAL_LABEL, REMOVAL_REASONS, type RemovalReason } from "@/lib/moderation";
+import { REMOVAL_LABEL, type RemovalReason } from "@/lib/removal-reasons";
 import { getPost, viewerMarks, type FullPost } from "@/lib/posts/queries";
 import { getViewer } from "@/lib/session";
 import { hostOf } from "@/lib/text";
@@ -294,21 +294,7 @@ export default async function PostPage({ params }: PageProps<"/post/[id]">) {
                 <summary className="button button-small button-quiet list-none">Report this post</summary>
                 <div className="mt-2 w-full max-w-md rounded-lg border border-rule bg-raised p-3 sm:absolute sm:left-0 sm:z-10 sm:w-96 sm:shadow-lg">
                   {viewer ? (
-                    <ActionForm action={flagAction} submitLabel="Report" submitClassName="button button-small">
-                      <input type="hidden" name="postId" value={post.id} />
-                      <input type="hidden" name="returnTo" value={returnTo} />
-                      <label htmlFor="flag-kind" className="label">Which rule does it break?</label>
-                      <select id="flag-kind" name="kind" className="field">
-                        {REMOVAL_REASONS.map((reason) => (
-                          <option key={reason} value={reason}>{REMOVAL_LABEL[reason]}</option>
-                        ))}
-                      </select>
-                      <label htmlFor="flag-reason" className="label mt-3">What should a moderator know?</label>
-                      <textarea id="flag-reason" name="reason" required minLength={10} maxLength={1000} rows={3} className="field" />
-                      <p className="hint mt-1">
-                        These four are the only reasons a post is removed. If you think a claim is false, challenge it with evidence instead. <Link href="/rules" className="link">Rules</Link>
-                      </p>
-                    </ActionForm>
+                    <ReportForm postId={post.id} returnTo={returnTo} />
                   ) : (
                     <p className="text-sm"><SignInOrGetApp returnTo={returnTo} /> to report a post.</p>
                   )}

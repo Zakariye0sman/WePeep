@@ -13,17 +13,10 @@ import { FACTCHECK_JOB } from "@/lib/claims/changed";
 import { db } from "@/lib/db";
 import { enqueue } from "@/lib/jobs/queue";
 import { notify } from "@/lib/notifications";
+import { REMOVAL_LABEL, REMOVAL_REASONS, type RemovalReason } from "@/lib/removal-reasons";
 import { getStorage } from "@/lib/storage";
 
-export const REMOVAL_REASONS = ["ILLEGAL_CONTENT", "DOXXING", "CREDIBLE_THREAT", "SPAM"] as const;
-export type RemovalReason = (typeof REMOVAL_REASONS)[number];
-
-export const REMOVAL_LABEL: Record<RemovalReason, string> = {
-  ILLEGAL_CONTENT: "Illegal content",
-  DOXXING: "Doxxing (publishing someone's private details)",
-  CREDIBLE_THREAT: "A credible threat of violence",
-  SPAM: "Spam",
-};
+export { REMOVAL_LABEL, REMOVAL_REASONS, type RemovalReason };
 
 export class FlagError extends Error {}
 

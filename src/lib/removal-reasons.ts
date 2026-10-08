@@ -1,0 +1,12 @@
+// The only reasons a post is ever taken down: the published baseline on /rules. (In a file of their own, with nothing
+// from the server in it, so that the form for reporting a post can list them in the browser.)
+
+export const REMOVAL_REASONS = ["ILLEGAL_CONTENT", "DOXXING", "CREDIBLE_THREAT", "SPAM"] as const;
+export type RemovalReason = (typeof REMOVAL_REASONS)[number];
+
+export const REMOVAL_LABEL: Record<RemovalReason, string> = {
+  ILLEGAL_CONTENT: "Illegal content",
+  DOXXING: "Doxxing (publishing someone's private details)",
+  CREDIBLE_THREAT: "A credible threat of violence",
+  SPAM: "Spam",
+};

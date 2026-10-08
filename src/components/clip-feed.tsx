@@ -3,24 +3,32 @@
 // The feed of clips: one short video to a screen, the next a swipe away, more fetched as the end comes near
 // (lib/clips.ts). The clip on the screen plays, without sound until the reader asks for it; the others wait.
 //
-// Anyone may watch. Liking is the app's (the website is for looking around: components/app-only.tsx); everything else
-// a clip can have done to it (evidence, replies, a challenge, a report) is on its own page, one tap away.
+// Beside each clip: like it, read and write its comments (a panel that comes in from the side), repost it, report it
+// (components/clip-panels.tsx). Anyone may watch and read the comments. Liking, commenting, reposting and reporting
+// are the app's (the website is for looking around: components/app-only.tsx). Its claims and their evidence are on
+// its own page, one tap away.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { ClipComments, ClipReport } from "@/components/clip-panels";
 import { useOutbox } from "@/components/outbox";
 import type { ClipCard, ClipPage } from "@/lib/clips";
 import { timeAgo } from "@/lib/format";
 
 const shadow = { textShadow: "0 1px 3px rgba(0,0,0,0.8)" } as const;
+const SIGN_IN = "/signin?callbackUrl=%2Fclips";
 
-function Clip({ clip, active, muted, onSound, signedIn }: { clip: ClipCard; active: boolean; muted: boolean; onSound: () => void; signedIn: boolean }) {
+type ClipProps = { clip: ClipCard; active: boolean; muted: boolean; onSound: () => void; onComments: () => void; onReport: () => void; signedIn: boolean };
+
+function Clip({ clip, active, muted, onSound, onComments, onReport, signedIn }: ClipProps) {
   const router = useRouter();
   const video = useRef<HTMLVideoElement>(null);
   const [paused, setPaused] = useState(false);
   const [liked, setLiked] = useState(clip.liked);
   const [likes, setLikes] = useState(clip.likes);
+  const [reposted, setReposted] = useState(clip.reposted);
+  const [reposts, setReposts] = useState(clip.reposts);
   const [open, setOpen] = useState(false);
 
   // the clip on the screen plays from its start; one that is scrolled away stops
@@ -33,7 +41,7 @@ function Clip({ clip, active, muted, onSound, signedIn }: { clip: ClipCard; acti
   }, [active, paused]);
 
   async function like() {
-    if (!signedIn) return router.push("/signin?callbackUrl=%2Fclips");
+    if (!signedIn) return router.push(SIGN_IN);
     const was = { liked, likes };
     setLiked(!was.liked);   // (shown at once; put back if the site says no)
     setLikes(was.likes + (was.liked ? -1 : 1));
@@ -49,8 +57,28 @@ function Clip({ clip, active, muted, onSound, signedIn }: { clip: ClipCard; acti
     }
   }
 
+  // A repost shows the clip on this person's profile and to the people who follow them (lib/votes.ts).
+  async function repost() {
+    if (!signedIn) return router.push(SIGN_IN);
+    const was = { reposted, reposts };
+    setReposted(!was.reposted);
+    setReposts(was.reposts + (was.reposted ? -1 : 1));
+    try {
+      const answer = await fetch(`/api/posts/${encodeURIComponent(clip.id)}/repost`, { method: "POST" });
+      if (!answer.ok) throw new Error(String(answer.status));
+      const now = (await answer.json()) as { reposted: boolean; reposts: number };
+      setReposted(now.reposted);
+      setReposts(now.reposts);
+    } catch {
+      setReposted(was.reposted);
+      setReposts(was.reposts);
+    }
+  }
+
   const name = clip.author.displayName || (clip.author.username ? `@${clip.author.username}` : "Someone");
   const pill = "flex h-12 w-12 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur";
+  const done = "flex h-12 w-12 items-center justify-center rounded-full bg-brand text-white";
+  const counted = "flex flex-col items-center gap-0.5 text-xs font-semibold";
   return (
     <article data-clip={clip.id} aria-label={`Clip: ${clip.caption.slice(0, 80)}`} className="relative h-full w-full snap-start snap-always overflow-hidden bg-black text-white">
       <video
@@ -93,20 +121,41 @@ function Clip({ clip, active, muted, onSound, signedIn }: { clip: ClipCard; acti
             <Link href={`/post/${clip.id}`} className="font-semibold underline underline-offset-4">
               {clip.claims ? `${clip.claims === 1 ? "1 claim" : `${clip.claims} claims`} and the evidence` : "Open the report"}
             </Link>
-            {clip.replies ? <span className="text-white/80">{clip.replies === 1 ? "1 reply" : `${clip.replies} replies`}</span> : null}
             {clip.video.facesBlurred ? <span className="text-white/80">Faces blurred</span> : null}
           </p>
         </div>
       </div>
 
-      <div className="absolute bottom-4 right-3 flex flex-col items-center gap-3">
-        <button type="button" className="flex flex-col items-center gap-0.5 text-xs font-semibold" style={shadow} onClick={() => void like()} aria-pressed={liked} aria-label={liked ? "Take back your like" : "Like"} data-acts>
+      <div className="absolute bottom-4 right-3 flex flex-col items-center gap-2.5">
+        <button type="button" className={counted} style={shadow} onClick={() => void like()} aria-pressed={liked} aria-label={liked ? "Take back your like" : "Like"} data-acts>
           <span className={pill}>
             <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" fill={liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
               <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
             </svg>
           </span>
           {likes}
+        </button>
+        <button type="button" className={counted} style={shadow} onClick={onComments} aria-label="Comments">
+          <span className={pill}>
+            <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+              <path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" />
+            </svg>
+          </span>
+          {clip.comments}
+        </button>
+        {/* (nobody reposts their own: on one's own clip the button only says how many others did) */}
+        <button type="button" className={`${counted} disabled:opacity-60`} style={shadow} onClick={() => void repost()} disabled={clip.mine} aria-pressed={reposted} aria-label={reposted ? "Take back your repost" : "Repost"} title={clip.mine ? "This is your own clip" : undefined} data-acts>
+          <span className={reposted ? done : pill}>
+            <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 12V9a2 2 0 0 1 2-2h12M15 4l3 3-3 3M20 12v3a2 2 0 0 1-2 2H6M9 20l-3-3 3-3" />
+            </svg>
+          </span>
+          {reposts}
+        </button>
+        <button type="button" className={pill} onClick={() => (signedIn ? onReport() : router.push(SIGN_IN))} aria-label="Report this clip" title="Report" data-acts>
+          <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M6 21V4M6 4h11l-2 4 2 4H6" />
+          </svg>
         </button>
         <button type="button" className={pill} onClick={onSound} aria-pressed={!muted} aria-label={muted ? "Turn the sound on" : "Turn the sound off"} title={muted ? "Sound on" : "Sound off"}>
           <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -126,7 +175,14 @@ export function ClipFeed({ initial, signedIn, place }: { initial: ClipPage; sign
   const [at, setAt] = useState(0);
   const [muted, setMuted] = useState(true);
   const [height, setHeight] = useState<string | undefined>(undefined);
+  const [opened, setOpened] = useState<{ what: "comments" | "report"; id: string } | null>(null);
   const fetching = useRef(false);
+
+  const close = useCallback(() => setOpened(null), []);
+  // (the panel says how many comments there are each time it reads them: the number on the clip's button follows)
+  const commentsCounted = useCallback((id: string, total: number) => {
+    setClips((have) => (have.some((clip) => clip.id === id && clip.comments !== total) ? have.map((clip) => (clip.id === id ? { ...clip, comments: total } : clip)) : have));
+  }, []);
 
   // The feed fills the screen from where it starts to the foot (or, in the app, to the tabs along the bottom).
   const any = clips.length > 0;
@@ -220,12 +276,24 @@ export function ClipFeed({ initial, signedIn, place }: { initial: ClipPage; sign
     );
   }
   return (
-    <div ref={scroller} data-clips className="clips-sweep -mx-4 -mb-24 snap-y snap-mandatory overflow-y-auto overscroll-contain bg-black app:-mb-32 md:mx-auto md:max-w-md md:rounded-xl" style={{ height: height ?? "70dvh" }}>
-      {clips.map((clip, index) => (
-        <div key={clip.id} data-index={index} className="h-full">
-          <Clip clip={clip} active={index === at} muted={muted} onSound={() => setMuted((now) => !now)} signedIn={signedIn} />
-        </div>
-      ))}
-    </div>
+    <>
+      <div ref={scroller} data-clips className="clips-sweep -mx-4 -mb-24 snap-y snap-mandatory overflow-y-auto overscroll-contain bg-black app:-mb-32 md:mx-auto md:max-w-md md:rounded-xl" style={{ height: height ?? "70dvh" }}>
+        {clips.map((clip, index) => (
+          <div key={clip.id} data-index={index} className="h-full">
+            <Clip
+              clip={clip}
+              active={index === at}
+              muted={muted}
+              onSound={() => setMuted((now) => !now)}
+              onComments={() => setOpened({ what: "comments", id: clip.id })}
+              onReport={() => setOpened({ what: "report", id: clip.id })}
+              signedIn={signedIn}
+            />
+          </div>
+        ))}
+      </div>
+      {opened?.what === "comments" ? <ClipComments key={opened.id} postId={opened.id} signedIn={signedIn} onClose={close} onCount={commentsCounted} /> : null}
+      {opened?.what === "report" ? <ClipReport key={opened.id} postId={opened.id} onClose={close} /> : null}
+    </>
   );
 }

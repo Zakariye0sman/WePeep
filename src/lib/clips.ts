@@ -5,7 +5,8 @@
 // evidence, it can be replied to, challenged, reported and removed under the same four rules. The feed of clips is
 // only another way of reading the same posts.
 //
-// The feed is in the order things happened: newest first. Nothing about a clip's likes or views moves it.
+// The feed is in the order things happened: newest first. Nothing about a clip's likes, reposts, comments or views
+// moves it.
 import { CLIPS_PER_PAGE } from "@/lib/clips-rules";
 import { db } from "@/lib/db";
 
@@ -17,10 +18,15 @@ export type ClipCard = {
   place: { slug: string; name: string } | null;
   video: { id: string; mimeType: string; width: number | null; height: number | null; durationSeconds: number | null; facesBlurred: boolean };
   likes: number;
-  replies: number;
+  /** Everything said under it that is still there: comments, and the answers to them (lib/comments.ts). */
+  comments: number;
+  reposts: number;
   claims: number;
-  /** Whether the person looking has liked it (always false for a visitor). */
+  /** Whether the person looking has liked it, or reposted it (always false for a visitor). */
   liked: boolean;
+  reposted: boolean;
+  /** Whether the person looking made it (nobody reposts their own). */
+  mine: boolean;
 };
 
 export type ClipPage = { clips: ClipCard[]; next: string | null };
@@ -47,16 +53,21 @@ export async function clipFeed(request: { after?: string | null; placeSlug?: str
       id: true,
       body: true,
       createdAt: true,
+      authorId: true,
       author: { select: { username: true, displayName: true } },
       location: { select: { slug: true, name: true } },
       media: { where: { kind: "VIDEO", status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, mimeType: true, width: true, height: true, durationSeconds: true, faceBlurApplied: true } },
-      _count: { select: { votes: { where: { kind: "LIKE" } }, replies: { where: { removedAt: null } }, claims: true } },
+      _count: { select: { votes: { where: { kind: "LIKE" } }, thread: { where: { removedAt: null } }, claims: true } },
     },
   });
   const shown = rows.slice(0, take);
-  const liked = request.viewerId && shown.length
-    ? new Set((await db.vote.findMany({ where: { userId: request.viewerId, kind: "LIKE", postId: { in: shown.map((row) => row.id) } }, select: { postId: true } })).map((vote) => vote.postId))
-    : new Set<string | null>();
+  const ids = shown.map((row) => row.id);
+  const [reposts, marks] = await Promise.all([
+    ids.length ? db.vote.groupBy({ by: ["postId"], where: { kind: "REPOST", postId: { in: ids } }, _count: { _all: true } }) : [],
+    request.viewerId && ids.length ? db.vote.findMany({ where: { userId: request.viewerId, kind: { in: ["LIKE", "REPOST"] }, postId: { in: ids } }, select: { postId: true, kind: true } }) : [],
+  ]);
+  const reposted = new Map(reposts.map((group) => [group.postId, group._count._all]));
+  const marked = (kind: "LIKE" | "REPOST", id: string) => marks.some((mark) => mark.kind === kind && mark.postId === id);
   return {
     clips: shown.map((row) => ({
       id: row.id,
@@ -66,9 +77,12 @@ export async function clipFeed(request: { after?: string | null; placeSlug?: str
       place: row.location,
       video: { id: row.media[0].id, mimeType: row.media[0].mimeType, width: row.media[0].width, height: row.media[0].height, durationSeconds: row.media[0].durationSeconds, facesBlurred: row.media[0].faceBlurApplied },
       likes: row._count.votes,
-      replies: row._count.replies,
+      comments: row._count.thread,
+      reposts: reposted.get(row.id) ?? 0,
       claims: row._count.claims,
-      liked: liked.has(row.id),
+      liked: marked("LIKE", row.id),
+      reposted: marked("REPOST", row.id),
+      mine: row.authorId === request.viewerId,
     })),
     next: rows.length > take ? shown[shown.length - 1].id : null,
   };

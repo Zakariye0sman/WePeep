@@ -1,10 +1,11 @@
 // Clips, in a real browser with a stand-in camera (the browser's own test picture, in place of a real lens): the
 // app's round button opens the camera; a clip is recorded, looked over and posted; the feed is on the screen at once
 // while the clip is sent behind it; and it is there for the person who made it and for a visitor on the website.
-import { expect, signInAsNewPerson, test } from "./helpers";
+// Beside it: its comments in a panel from the side (written, answered, liked), reporting it, and someone else's repost.
+import { expect, signInAsNewPerson, signOut, test } from "./helpers";
 
 test("the app's round button opens the camera: a clip is recorded, posted in the background, and is in the feed", async ({ page, browser }, testInfo) => {
-  test.setTimeout(420_000);
+  test.setTimeout(600_000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(String(error)));
   await signInAsNewPerson(page, "filmer", { place: "Mill Street" });
@@ -54,6 +55,45 @@ test("the app's round button opens the camera: a clip is recorded, posted in the
   await clip.getByRole("button", { name: "Like", exact: true }).click();
   await expect(clip.getByRole("button", { name: "Take back your like" })).toHaveText("1");
 
+  // its comments, in a panel that comes in from the side: write one, like it (one's own), and answer it
+  const comments = clip.getByRole("button", { name: "Comments", exact: true });
+  await expect(comments).toHaveText("0");
+  await comments.click();
+  const panel = page.getByRole("dialog", { name: /^Comments/ });
+  await expect(panel.getByText("No comments yet.")).toBeVisible();
+  await panel.getByLabel("Your comment").fill("Is the road past it still open?");
+  await panel.getByRole("button", { name: "Post", exact: true }).click();
+  const first = panel.locator("[data-comment]").filter({ hasText: "Is the road past it still open?" });
+  await expect(first).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Comments (1)" })).toBeVisible();
+  await expect(panel.getByLabel("Your comment")).toHaveValue("");
+  await first.getByRole("button", { name: "Like this comment" }).click();
+  await expect(first.getByRole("button", { name: "Take back your like" })).toHaveText("1");
+  await first.getByRole("button", { name: "Reply", exact: true }).click();
+  await expect(panel.getByText(/^Replying to /)).toBeVisible();
+  await panel.getByLabel("Your comment").fill("It is, on foot.");
+  await panel.getByRole("button", { name: "Post", exact: true }).click();
+  await expect(panel.locator("[data-comment]").filter({ hasText: "It is, on foot." })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Comments (2)" })).toBeVisible();
+  await page.waitForTimeout(600);   // (the panel has finished coming in)
+  await page.screenshot({ path: testInfo.outputPath("clip-5-comments.png") });
+  await panel.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(panel).toBeHidden();
+  await expect(comments).toHaveText("2");
+
+  // nobody reposts their own clip; anyone signed in can report one, under the same four rules as any post
+  await expect(clip.getByRole("button", { name: "Repost", exact: true })).toBeDisabled();
+  await clip.getByRole("button", { name: "Report this clip" }).click();
+  const report = page.getByRole("dialog", { name: "Report this clip" });
+  await report.getByLabel("Which rule does it break?").selectOption("SPAM");
+  await report.getByLabel("What should a moderator know?").fill("A test of reporting a clip from the feed.");
+  await page.screenshot({ path: testInfo.outputPath("clip-6-report.png") });
+  await report.getByRole("button", { name: "Report", exact: true }).click();
+  await expect(report.getByRole("status")).toContainText("Flagged");
+  await report.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(report).toBeHidden();
+  await expect(clip).toBeVisible();   // (still in the feed, at the same place)
+
   // a clip is a post like any other: its page has the video, and room for evidence and replies
   await clip.getByRole("link", { name: "Open the report" }).click();
   await expect(page).toHaveURL(/\/post\//);
@@ -77,12 +117,50 @@ test("the app's round button opens the camera: a clip is recorded, posted in the
   const seen = visitor.locator("[data-clip]").filter({ hasText: "The bus shelter on Mill Street is down." });
   await expect(seen).toBeVisible();
   await expect(seen.getByRole("button", { name: "Like", exact: true })).toBeHidden();
+  await expect(seen.getByRole("button", { name: "Repost", exact: true })).toBeHidden();
+  await expect(seen.getByRole("button", { name: "Report this clip" })).toBeHidden();
   await expect(seen.getByRole("button", { name: "Turn the sound on" })).toBeVisible();
   await visitor.screenshot({ path: testInfo.outputPath("clip-4-website.png") });
+  // the comments can be read there, and that is all
+  await seen.getByRole("button", { name: "Comments", exact: true }).click();
+  const read = visitor.getByRole("dialog", { name: /^Comments/ });
+  await expect(read.getByText("Is the road past it still open?")).toBeVisible();
+  await expect(read.getByText("It is, on foot.")).toBeVisible();
+  await expect(read.getByText("1 like", { exact: true })).toBeVisible();
+  await expect(read.getByLabel("Your comment")).toBeHidden();
+  await expect(read.getByRole("button", { name: "Like this comment" })).toBeHidden();
+  await expect(read.getByRole("button", { name: "Reply", exact: true }).first()).toBeHidden();
+  await visitor.waitForTimeout(600);
+  await visitor.screenshot({ path: testInfo.outputPath("clip-7-website-comments.png") });
+  await read.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(read).toBeHidden();
   // ...and the camera is the app's: the website does not open it
   await visitor.goto("/capture");
   await expect(visitor).toHaveURL(/\/clips$/);
   await elsewhere.close();
+
+  // someone else, in the app: they repost it, like the first person's comment, and answer it
+  await signOut(page);
+  const passer = await signInAsNewPerson(page, "passer");
+  await page.goto("/clips");
+  const theirs = page.locator("[data-clip]").filter({ hasText: "The bus shelter on Mill Street is down." });
+  await theirs.getByRole("button", { name: "Repost", exact: true }).click();
+  await expect(theirs.getByRole("button", { name: "Take back your repost" })).toHaveText("1");
+  await theirs.getByRole("button", { name: "Comments", exact: true }).click();
+  const others = page.getByRole("dialog", { name: /^Comments/ });
+  const asked = others.locator("[data-comment]").filter({ hasText: "Is the road past it still open?" });
+  await asked.getByRole("button", { name: "Like this comment" }).click();
+  await expect(asked.getByRole("button", { name: "Take back your like" })).toHaveText("2");
+  await asked.getByRole("button", { name: "Reply", exact: true }).click();
+  await others.getByLabel("Your comment").fill("Thanks for filming it.");
+  await others.getByRole("button", { name: "Post", exact: true }).click();
+  await expect(others.locator("[data-comment]").filter({ hasText: "Thanks for filming it." })).toBeVisible();
+  await expect(others.getByRole("heading", { name: "Comments (3)" })).toBeVisible();
+  await others.getByRole("button", { name: "Close", exact: true }).click();
+  // what they reposted is on their profile, saying so
+  await page.goto(`/u/${passer.username}`);
+  await expect(page.getByText("Reposted by")).toBeVisible();
+  await expect(page.getByRole("link", { name: "The bus shelter on Mill Street is down." })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

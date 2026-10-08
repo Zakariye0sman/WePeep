@@ -53,12 +53,12 @@ const sections: PolicySection[] = [
           <li>Your posts and replies, the sentences you mark as claims, the evidence you attach to your own claims and to other people&apos;s, and your challenges.</li>
           <li>The place a post is tagged to, the time you posted it, and the time you say it happened.</li>
           <li>An exact position, <strong>only</strong> if you choose to share one for that post. By default a post carries the name of a town or neighbourhood and nothing more precise.</li>
-          <li>Your likes, the evidence you marked as helpful, who and what you follow, and the flags you raise.</li>
+          <li>Your likes, what you repost, the evidence you marked as helpful, who and what you follow, and the flags you raise.</li>
           <li>If you edit a post, its earlier wording is kept and stays public beside it, so that an edit never quietly changes what people answered.</li>
         </Points>
         <h3 className="pt-2 font-semibold">Notifications</h3>
         <Points>
-          <li>What you are told about (a reply, a challenge, evidence on your claim, a new analysis, a new follower, a moderator&apos;s decision), who it was from, and whether you have seen it. Only you can see your notifications.</li>
+          <li>What you are told about (a reply, a challenge, evidence on your claim, a new analysis, a new follower, a repost of your post, a moderator&apos;s decision), who it was from, and whether you have seen it. Only you can see your notifications.</li>
         </Points>
         <h3 className="pt-2 font-semibold">Private messages</h3>
         <Points>
@@ -141,7 +141,7 @@ const sections: PolicySection[] = [
     title: "Who can see what",
     body: (
       <Points>
-        <li><strong>Public, to anyone, without an account:</strong> your username, display name and bio; your place; your posts and replies; your claims, their badges and analyses; evidence you attached, with your username beside it; the count of your followers; and your evidence record.</li>
+        <li><strong>Public, to anyone, without an account:</strong> your username, display name and bio; your place; your posts and replies, and the posts you reposted; your claims, their badges and analyses; evidence you attached, with your username beside it; the count of your followers; and your evidence record.</li>
         <li><strong>Public, with your username:</strong> a flag you raise saying a fact-check is wrong, with your reason and the moderator&apos;s decision.</li>
         <li><strong>Shown as a number only:</strong> likes, and “this evidence helped” marks. Who gave them is not shown.</li>
         <li><strong>Private messages</strong> are shown only to the people in the conversation. They are not public, they are not ranked or fact-checked, and they are never sent to the AI provider. Moderators cannot open a conversation. If someone in it reports a message, the moderators see that one message (and its photo, if it has one), and nothing else of the conversation.</li>
@@ -198,7 +198,7 @@ const sections: PolicySection[] = [
         <Points>
           <li><strong>See and correct</strong> your display name, bio and place in Settings at any time.</li>
           <li>
-            <strong>Delete your account</strong> from Settings (“Delete your account”). This permanently removes your account and what you made: your posts and replies and the discussion under them, your claims and their analyses, evidence you attached anywhere, your uploaded files, the private messages you sent, your likes, follows and flags. It cannot be undone. You can also ask us by email and we will do it for you.
+            <strong>Delete your account</strong> from Settings (“Delete your account”). This permanently removes your account and what you made: your posts and replies and the discussion under them, your claims and their analyses, evidence you attached anywhere, your uploaded files, the private messages you sent, your likes, reposts, follows and flags. It cannot be undone. You can also ask us by email and we will do it for you.
           </li>
           <li><strong>Get a copy of your data</strong>, or ask us to restrict or stop a use of it, by emailing <ContactLink />. We answer within 30 days.</li>
           <li><strong>Control your messages</strong>: choose who may start a conversation with you, block a person, and delete any message you sent.</li>

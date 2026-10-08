@@ -37,6 +37,11 @@ export function PostCard({ post, now }: { post: Card; now: Date }) {
   const picture = post.media[0];
   return (
     <article className="card p-4">
+      {post.repostedBy ? (
+        <p className="mb-2 text-sm text-ink-soft">
+          Reposted by <Byline author={post.repostedBy} />
+        </p>
+      ) : null}
       <p className="kicker flex flex-wrap items-center gap-x-2 gap-y-1">
         <span>{POST_TYPE_LABEL[post.type]}</span>
         {post.location ? (
