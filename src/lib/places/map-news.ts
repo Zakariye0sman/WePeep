@@ -1,0 +1,78 @@
+// What the Local page's map of news shows (lib/news-map.ts has how it is drawn).
+//
+// A post is on the map at the centre of the place it was filed under. Only a post whose reporter chose, for that
+// post, to share exactly where it was is put there instead. Nothing else about where anyone stood is ever sent to a
+// reader's browser. Replies and posts that were taken down or deleted are never on it.
+import { nameOf } from "@/lib/comments-rules";
+import { db } from "@/lib/db";
+import { excerpt, placeWord, postKind } from "@/lib/format";
+import type { MapNews } from "@/lib/news-map";
+
+/** The map shows the newest posts, this many at most. */
+export const MAP_NEWS_MAX = 300;
+
+const live = { parentId: null, removedAt: null } as const;
+
+export async function mapNews(take = MAP_NEWS_MAX): Promise<MapNews[]> {
+  const posts = await db.post.findMany({
+    where: {
+      ...live,
+      OR: [
+        { location: { latitude: { not: null }, longitude: { not: null } } },
+        { preciseLocationOptIn: true, preciseLatitude: { not: null }, preciseLongitude: { not: null } },
+      ],
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take,
+    select: {
+      id: true,
+      type: true,
+      clip: true,
+      headline: true,
+      body: true,
+      createdAt: true,
+      preciseLocationOptIn: true,
+      preciseLatitude: true,
+      preciseLongitude: true,
+      author: { select: { username: true, displayName: true } },
+      location: { select: { slug: true, name: true, latitude: true, longitude: true } },
+      media: { select: { id: true, kind: true, altText: true }, where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 1 },
+    },
+  });
+  return posts.flatMap((post): MapNews[] => {
+    const exact = post.preciseLocationOptIn && post.preciseLatitude !== null && post.preciseLongitude !== null;
+    const latitude = exact ? post.preciseLatitude : post.location?.latitude;
+    const longitude = exact ? post.preciseLongitude : post.location?.longitude;
+    if (latitude === null || latitude === undefined || longitude === null || longitude === undefined) return [];
+    const [file] = post.media;
+    return [
+      {
+        id: post.id,
+        kind: postKind(post),
+        joiner: placeWord(post.type),
+        title: post.headline || excerpt(post.body, 90),
+        by: post.author.username ? nameOf(post.author) : "A reporter",
+        at: post.createdAt.getTime(),
+        place: post.location ? { slug: post.location.slug, name: post.location.name } : null,
+        latitude,
+        longitude,
+        exact,
+        media: file && (file.kind === "IMAGE" || file.kind === "VIDEO") ? { id: file.id, kind: file.kind, altText: file.altText } : null,
+      },
+    ];
+  });
+}
+
+/**
+ * Places that have been reported from and are not on the map: the name has not been looked up yet (it is, a little
+ * while after a place's first report), or the lookup found nothing. They are listed under the map, so that what was
+ * reported there can still be found.
+ */
+export async function placesOffTheMap(): Promise<{ slug: string; name: string; posts: number }[]> {
+  const places = await db.location.findMany({
+    where: { OR: [{ latitude: null }, { longitude: null }], posts: { some: live } },
+    orderBy: { name: "asc" },
+    select: { slug: true, name: true, _count: { select: { posts: { where: live } } } },
+  });
+  return places.map((place) => ({ slug: place.slug, name: place.name, posts: place._count.posts }));
+}

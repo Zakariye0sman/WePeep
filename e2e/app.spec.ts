@@ -2,6 +2,7 @@
 // with no connection the "You're offline" page is shown instead of the browser's error. Opened as the installed app
 // it looks like an app (tabs, a top bar with the screen's name and a back arrow, a "You" screen), and in a browser tab
 // like the website it is.
+import Database from "better-sqlite3";
 import sharp from "sharp";
 
 import { expect, openedAsTheApp, signInAsNewPerson, test } from "./helpers";
@@ -207,8 +208,43 @@ test("what is posted in the app is on the website: they are the same site, with 
   const picture = visitor.locator('main img:not([src^="/logo"])');
   await expect(picture).toHaveCount(1);
   expect((await visitor.request.get(new URL((await picture.getAttribute("src"))!, visitor.url()).href)).status()).toBe(200);
-  // and where it happened, on the website's Local page
-  await visitor.goto("/local");
-  await expect(visitor.getByRole("link", { name: /Mill Street/ }).first()).toBeVisible();
+  // And where it happened, on the website's Local page, which is a map of the news. A place is on the map once its
+  // name has been looked up, which the site does by itself a few seconds after the place's first report. The test
+  // says what that lookup found, so that it does not depend on it: first nothing (and that it has been asked, so
+  // that it is not asked again), then a position.
+  await visitor.route("**/map/tiles/**", (route) => route.abort());   // (no test asks OpenStreetMap for its pictures)
+  const database = new Database("e2e.db", { timeout: 15_000 });
+  const bubble = visitor.getByRole("button", { name: /Bus shelter down on Mill Street/ });
+  // with no position, the place is named along the top of the page, and its news can be opened from there
+  await expect(async () => {
+    // (again if the site's own lookup answered in between)
+    database.prepare("update Location set latitude = null, longitude = null, geocodedAt = ? where name = 'Mill Street'").run(new Date().toISOString().replace("Z", "+00:00"));
+    await visitor.goto("/local");
+    await expect(visitor.getByText("Not on the map yet:")).toBeVisible({ timeout: 15_000 });
+    await expect(visitor.getByRole("link", { name: "Mill Street" })).toBeVisible({ timeout: 5_000 });
+    await expect(bubble).toHaveCount(0);
+  }).toPass({ timeout: 120_000 });
+  // with a position, its news is a bubble on the map
+  const placed = database.prepare("update Location set latitude = 44.95, longitude = -93.09 where name = 'Mill Street'").run();
+  database.close();
+  expect(placed.changes).toBe(1);
+  await visitor.reload();
+  await expect(bubble).toBeVisible();
+  await expect(bubble.locator("img")).toHaveJSProperty("complete", true);   // (the small picture of its photo)
+  await expect(visitor.getByText("Not on the map yet:")).toBeHidden();
+  // touching the bubble shows the news from there: the place, the report and its photo
+  await bubble.click();
+  const here = visitor.getByRole("region", { name: "News here" });
+  await expect(here.getByRole("heading", { level: 2 }).getByRole("link", { name: "Mill Street" })).toBeVisible();
+  await expect(here.getByRole("link", { name: "Bus shelter down on Mill Street" })).toBeVisible();
+  await expect(here.locator("img")).toHaveCount(1);
+  // the slider is how far the map reaches: taken further out, the bubble is still there
+  const reach = visitor.locator("output");
+  const before = (await reach.textContent())!;
+  await visitor.getByRole("slider", { name: "Radius" }).fill("85");
+  await expect(reach).not.toHaveText(before);
+  await expect(bubble).toBeVisible();
+  await visitor.keyboard.press("Escape");
+  await expect(here).toBeHidden();
   await elsewhere.close();
 });

@@ -38,7 +38,7 @@ The brief, the decisions and the reasoning are in the reviewed plan, [`docs/revi
 | 5. Fact-check pipeline | Done. Run end to end with Groq; Anthropic is supported but has not been run (no key yet). |
 | 6. Breakdown panel | Done, with public flags and version history. |
 | 7. Discussion under a post | Done. Replies, and challenges to one claim with counter-evidence. (The Debate section itself, with its topics, was closed on 8 October 2026 at the owner's request; replies and comments stay.) |
-| 8. Local view | Done: lists by place, and a map of places (and of reports whose reporters shared an exact position). |
+| 8. Local view | Done. `/local` is a map of the news (8 October 2026, at the owner's request): a bubble for the newest post at each spot, a radius slider to bring it closer or take it further out, and the news from a bubble shown when it is touched. Each place still has its own page, listing what was reported there. |
 | Seed data, README, /how-it-works, /rules | Done. Also /flags (public record) and /moderation. |
 | Terms of Service, Privacy Policy, Cookie Policy | Done, with a one-time notice about cookies, links at the bottom of every page, agreement recorded at sign-up, account deletion and an hourly tidy-up. Two facts are still to be set before launch (governing state, where the servers are), and a lawyer should read them. |
 | Private messages, and sharing | Done. Two-person and group conversations, photos, sharing a news article or a post, a choice of who may write to you, blocking, reporting a message, deleting your own messages. |
@@ -51,7 +51,7 @@ The brief, the decisions and the reasoning are in the reviewed plan, [`docs/revi
 | Real information only | The made-up demo data is out of the development database and is now a developer and test tool only (`db:seed` / `db:unseed`). |
 | News page (carried over from the Python site) | Done. Three columns by outlet lean, AI reliability with reasons, search, filters, two windows, headlines on Home, "discuss this story". Headlines are added to as newer ones come in and kept for a week, with "Show older headlines" for the earlier ones; the column names carry no count (8 October 2026). Run against the live feeds, GNews and Groq. |
 
-Tests: 388 unit and integration tests in 34 files, and 27 browser tests in 10 files, all passing on 8 October 2026.
+Tests: 411 unit and integration tests in 36 files, and 27 browser tests in 10 files, all passing on 8 October 2026.
 On this machine the full unit run can time out a test or two when memory is short (they pass when run again), and the
 browser tests are slow: the whole set takes about 12 minutes. The last full browser run found a real fault (a sign-in
 that failed when the browser still held the cookie of a session already ended), since fixed.

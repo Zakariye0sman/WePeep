@@ -1,36 +1,16 @@
 // Serving an uploaded file. A file is public once it is part of a post (or cited as evidence) that has not been taken
-// down; before that, only the person who uploaded it can see it.
-import { db } from "@/lib/db";
+// down; before that, only the person who uploaded it can see it (lib/media/serve.ts decides).
+import { mediaFor } from "@/lib/media/serve";
 import { parseRange } from "@/lib/media/upload";
-import { mayViewMessagePhoto } from "@/lib/messages";
-import { getViewer } from "@/lib/session";
 import { getStorage } from "@/lib/storage";
 
 const notFound = () => new Response("Not found", { status: 404 });
 
 export async function GET(request: Request, context: RouteContext<"/media/[id]">) {
   const { id } = await context.params;
-  const asset = await db.mediaAsset.findUnique({
-    where: { id },
-    select: {
-      status: true,
-      storageKey: true,
-      mimeType: true,
-      kind: true,
-      uploaderId: true,
-      post: { select: { removedAt: true } },
-      evidence: { select: { claim: { select: { post: { select: { removedAt: true } } } } }, take: 5 },
-      counterEvidence: { select: { claim: { select: { post: { select: { removedAt: true } } } } }, take: 5 },
-    },
-  });
-  if (!asset || asset.status !== "READY") return notFound();
-  const published =
-    (asset.post && !asset.post.removedAt) || [...asset.evidence, ...asset.counterEvidence].some((cited) => !cited.claim.post.removedAt);
-  if (!published) {
-    const viewer = await getViewer();
-    const moderatorLooking = viewer && (viewer.role === "MODERATOR" || viewer.role === "ADMIN") && (await db.flag.count({ where: { status: "OPEN", message: { mediaId: id } } })) > 0;
-    if (!viewer || (viewer.id !== asset.uploaderId && !moderatorLooking && !(await mayViewMessagePhoto(viewer.id, id)))) return notFound();
-  }
+  const asset = await mediaFor(id);
+  if (!asset) return notFound();
+  const { published } = asset;
   const data = await getStorage().get(asset.storageKey);
   if (!data) return notFound();
 

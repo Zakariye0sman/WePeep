@@ -163,6 +163,63 @@ html:not([data-app]) [data-acts] { display: none !important; }
 @keyframes panel-in { from { transform: translateX(100%); } to { transform: none; } }
 .panel-in { animation: panel-in 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 
+/* ---- The map of news on the Local page (components/news-map.tsx) ----
+   A bubble: a round picture of the newest post at that spot, ringed in the logo's green; how many posts are there, at
+   its corner; the place's name under it. (Leaflet draws these, so they are plain classes and not written in the page.) */
+.news-bubble { cursor: pointer; }
+.news-bubble:focus-visible { border-radius: 9999px; }
+.news-bubble-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 3px solid var(--raised);
+  border-radius: 9999px;
+  background: var(--raised);
+  color: var(--brand-ink);
+  box-shadow: 0 0 0 3px var(--brand), 0 6px 16px rgb(0 0 0 / 0.35);
+  transition: transform 0.15s ease-out;
+}
+.news-bubble:hover .news-bubble-face, .news-bubble:focus-visible .news-bubble-face { transform: scale(1.08); }
+.news-bubble-face img, .news-bubble-face video { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.news-bubble-face svg { display: block; width: 100%; height: 100%; padding: 22%; }
+.news-bubble-count {
+  position: absolute;
+  top: -8px;
+  right: -10px;
+  display: grid;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.3rem;
+  place-items: center;
+  border: 2px solid var(--raised);
+  border-radius: 9999px;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.news-bubble-name {
+  position: absolute;
+  top: calc(100% + 9px);
+  left: 50%;
+  max-width: 9rem;
+  overflow: hidden;
+  padding: 0.05rem 0.5rem;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 /* setting up an account: the step you are on fills its part of the line at the top */
 @keyframes step-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .step-fill { transform-origin: 0 50%; animation: step-fill 0.6s ease-out both; }

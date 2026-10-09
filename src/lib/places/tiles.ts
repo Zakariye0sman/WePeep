@@ -4,7 +4,7 @@ const TILE_URL = (z: number, x: number, y: number) => `https://tile.openstreetma
 const USER_AGENT = "Prosophic/1.0 (+https://prosophic.com; contact@prosophic.com)";
 export const MAX_ZOOM = 18;
 const KEPT = 600;
-const AT_ONCE = 4;
+const AT_ONCE = 6;
 const TIMEOUT_MS = 10_000;
 
 export type TileFetcher = (url: string) => Promise<Buffer | null>;
