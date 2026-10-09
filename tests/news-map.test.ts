@@ -75,22 +75,37 @@ describe("what is on the map", () => {
 });
 
 describe("the credit on the map", () => {
-  // OpenStreetMap's data may be used on one condition: that the map says whose it is, with a link to the licence.
-  // Both maps (Local, and a place's own) must keep saying so, whatever else about their look changes.
-  it("names OpenStreetMap, with its licence, on every map; Leaflet's own name is not shown", async () => {
+  // OpenStreetMap's data may be used on one condition: that the map says whose it is, with a link to the licence,
+  // where it can be read without anyone doing anything. Their rules let it fold away after five seconds, or once the
+  // map is used, as long as it can be brought back; they do not let it be hidden, put under the map, or left out.
+  // (What it does in a browser is in e2e/app.spec.ts.)
+  it("names OpenStreetMap, with its licence, and stays open at least the five seconds their rules ask", async () => {
+    const { CREDIT_HTML, CREDIT_OPEN_MS } = await import("@/components/map-credit");
+    expect(CREDIT_HTML).toBe('&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors');
+    expect(CREDIT_OPEN_MS).toBeGreaterThanOrEqual(5000);
+  });
+
+  it("is on every map, in place of Leaflet's own corner, and opens as the map does", async () => {
     const { readFile } = await import("node:fs/promises");
     for (const file of ["src/components/news-map.tsx", "src/components/places-map.tsx"]) {
       const source = await readFile(file, "utf8");
-      expect(source, file).toContain('attribution: \'&copy; <a href="https://www.openstreetmap.org/copyright"');
-      expect(source, file).toMatch(/OpenStreetMap<\/a> contributors'/);
-      expect(source, file).not.toMatch(/attributionControl:\s*false/);
-      expect(source, file).toContain("map.attributionControl.setPrefix(false);");
+      expect(source, file).toMatch(/addMapCredit\(L, map\);/);
+      expect(source.match(/L\.map\(/g), file).toHaveLength(1);   // (one map in the file, and it has the credit)
     }
-    // (and no style hides it)
+    const credit = await readFile("src/components/map-credit.ts", "utf8");
+    expect(credit).toMatch(/control\.addTo\(map\);[\s\S]*\n  open\(\);\n/);   // (put on the map, and open from the start)
+    expect(credit).toContain('<span class="map-credit-text">${CREDIT_HTML}</span>');
+  });
+
+  it("is hidden by no style: only its words fold, and only when it says it is folded", async () => {
+    const { readFile } = await import("node:fs/promises");
     const styles = await readFile("src/app/globals.css", "utf8");
-    const credit = styles.split(":root .leaflet-container .leaflet-control-attribution {")[1].split("}")[0];
-    expect(credit).not.toMatch(/display:\s*none|visibility:\s*hidden|opacity:\s*0(?![.\d])/);
-    expect(credit).toMatch(/font-size: 1[1-4]px/);
+    const hiding = /display:\s*none|visibility:\s*hidden|opacity:\s*0(?![.\d])|font-size:\s*0|(?:left|top|text-indent):\s*-\d{3,}/;
+    const rules = [...styles.matchAll(/([^{}]*\.map-credit[^{}]*)\{([^{}]*)\}/g)].map((rule) => ({ selector: rule[1].trim().split("\n").pop()!.trim(), body: rule[2] }));
+    expect(rules.length).toBeGreaterThanOrEqual(4);
+    const hidden = rules.filter((rule) => hiding.test(rule.body)).map((rule) => rule.selector);
+    expect(hidden).toEqual(['.map-credit[data-open="false"] .map-credit-text']);
+    expect(rules.find((rule) => rule.selector === ":root .leaflet-container .map-credit")!.body).toMatch(/font-size: 1[1-4]px/);
   });
 });
 

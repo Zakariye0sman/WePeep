@@ -7,6 +7,8 @@ import "leaflet/dist/leaflet.css";
 
 import { useEffect, useRef } from "react";
 
+import { addMapCredit } from "@/components/map-credit";
+
 export type MapPlace = { slug: string; name: string; latitude: number; longitude: number; posts: number };
 export type MapPoint = { id: string; title: string; latitude: number; longitude: number };
 
@@ -18,14 +20,14 @@ export function PlacesMap({ places, points = [], className = "h-80", label }: { 
   useEffect(() => {
     if (!box.current || (places.length === 0 && points.length === 0)) return;
     let map: import("leaflet").Map | null = null;
+    let dropCredit = () => {};
     let gone = false;
     void import("leaflet").then((L) => {
       if (gone || !box.current) return;
-      map = L.map(box.current, { scrollWheelZoom: false, worldCopyJump: true });
-      // The corner of the map credits OpenStreetMap, whose data it is drawn from: that credit is the condition on which
-      // their data may be used, so it stays. Leaflet, which only draws the map, asks for no credit on it.
-      map.attributionControl.setPrefix(false);
-      L.tileLayer("/map/tiles/{z}/{x}/{y}.png", { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors' }).addTo(map);
+      map = L.map(box.current, { scrollWheelZoom: false, attributionControl: false, worldCopyJump: true });
+      L.tileLayer("/map/tiles/{z}/{x}/{y}.png", { maxZoom: 18 }).addTo(map);
+      // (whose data the map is drawn from, in its corner: components/map-credit.ts has the rules it keeps to)
+      dropCredit = addMapCredit(L, map);
       const brand = getComputedStyle(document.documentElement).getPropertyValue("--brand").trim() || "#038245";
       const bounds: [number, number][] = [];
       for (const place of places) {
@@ -46,6 +48,7 @@ export function PlacesMap({ places, points = [], className = "h-80", label }: { 
     });
     return () => {
       gone = true;
+      dropCredit();
       map?.remove();
     };
   }, [places, points]);

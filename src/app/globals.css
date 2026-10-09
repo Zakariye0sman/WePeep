@@ -166,22 +166,39 @@ html:not([data-app]) [data-acts] { display: none !important; }
 /* ---- Maps (components/news-map.tsx, components/places-map.tsx) ----
    The map is drawn from OpenStreetMap's data, in Prosophic's own colours: calm and warm on a cream page, dark on a dark
    one, so that what is put on the map stands out from it. (The colours are laid over the map's pictures as they are
-   shown; the pictures themselves are OpenStreetMap's.) The credit in the corner stays, small and in the page's own
-   lettering: it is the condition on which OpenStreetMap's data may be used. */
+   shown; the pictures themselves are OpenStreetMap's.) */
 :root .leaflet-container { background: var(--surface); font-family: var(--font-sans); }
 .leaflet-tile-pane { filter: saturate(0.42) sepia(0.24) brightness(1.03) contrast(0.93); }
 :root[data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(0.45) sepia(0.18) brightness(0.9) contrast(0.88); }
-:root .leaflet-container .leaflet-control-attribution {
-  margin: 0;
-  padding: 1px 7px;
-  border-top-left-radius: 0.4rem;
-  background: color-mix(in srgb, var(--paper) 80%, transparent);
+/* The credit in a map's corner (components/map-credit.ts): whose data the map is drawn from, linked to their licence.
+   It is readable when the map comes in front of the reader, then folds away into the small "i" beside it, which
+   brings it back. It is never hidden while open: OpenStreetMap's rules allow the folding and nothing less. */
+:root .leaflet-container .map-credit {
+  display: flex;
+  align-items: center;
+  margin: 0 0.35rem 0.35rem 0;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
   color: var(--ink-soft);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
   font-size: 11px;
-  line-height: 1.5;
+  line-height: 1;
 }
-:root .leaflet-container .leaflet-control-attribution a { color: inherit; text-decoration: none; }
-:root .leaflet-container .leaflet-control-attribution a:hover { text-decoration: underline; }
+.map-credit-text { padding: 0 0.1rem 0 0.6rem; white-space: nowrap; }
+.map-credit[data-open="false"] .map-credit-text { display: none; }
+:root .leaflet-container .map-credit-text a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.map-credit-button {
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  border: 0;
+  border-radius: 9999px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.map-credit-button svg { width: 1rem; height: 1rem; }
 
 /* ---- The map of news on the Local page (components/news-map.tsx) ----
    A bubble: a round picture of the newest post at that spot, ringed in the logo's green; how many posts are there, at

@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { FeedVideos } from "@/components/feed-videos";
+import { addMapCredit } from "@/components/map-credit";
 import { plural, timeAgo } from "@/lib/format";
 import { bubbleName, bubblesAt, onePlace, radiusAt, radiusLabel, radiusShown, SLIDER_STEPS, startView, stepFor, usesMiles, zoomFor, type Bubble, type MapNews, type Position } from "@/lib/news-map";
 
@@ -92,11 +93,10 @@ export function NewsMap({ news, home, label, above }: { news: MapNews[]; home: P
     void import("leaflet").then((L) => {
       const element = box.current;
       if (gone || !element) return;
-      const map = L.map(element, { zoomControl: false, zoomSnap: 0, minZoom: 2, maxZoom: 18, worldCopyJump: true });
-      // The corner of the map credits OpenStreetMap, whose data it is drawn from: that credit is the condition on which
-      // their data may be used, so it stays. Leaflet, which only draws the map, asks for no credit on it.
-      map.attributionControl.setPrefix(false);
-      L.tileLayer("/map/tiles/{z}/{x}/{y}.png", { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors' }).addTo(map);
+      const map = L.map(element, { zoomControl: false, attributionControl: false, zoomSnap: 0, minZoom: 2, maxZoom: 18, worldCopyJump: true });
+      L.tileLayer("/map/tiles/{z}/{x}/{y}.png", { maxZoom: 18 }).addTo(map);
+      // (whose data the map is drawn from, in its corner: components/map-credit.ts has the rules it keeps to)
+      const dropCredit = addMapCredit(L, map);
       const layer = L.layerGroup().addTo(map);
       const across = () => Math.max(1, Math.min(map.getSize().x, map.getSize().y));
       const begin = () => map.setView([latitude, longitude], zoomFor(radius, latitude, across()), { animate: false });
@@ -124,6 +124,7 @@ export function NewsMap({ news, home, label, above }: { news: MapNews[]; home: P
       touched.current = false;
       moved();
       undo = () => {
+        dropCredit();
         sized.disconnect();
         for (const name of touches) element.removeEventListener(name, touch);
         held.current = null;

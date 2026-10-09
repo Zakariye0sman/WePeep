@@ -51,7 +51,7 @@ The brief, the decisions and the reasoning are in the reviewed plan, [`docs/revi
 | Real information only | The made-up demo data is out of the development database and is now a developer and test tool only (`db:seed` / `db:unseed`). |
 | News page (carried over from the Python site) | Done. Three columns by outlet lean, AI reliability with reasons, search, filters, two windows, headlines on Home, "discuss this story". Headlines are added to as newer ones come in and kept for a week, with "Show older headlines" for the earlier ones; the column names carry no count (8 October 2026). Run against the live feeds, GNews and Groq. |
 
-Tests: 412 unit and integration tests in 36 files, and 27 browser tests in 10 files, all passing on 9 October 2026.
+Tests: 414 unit and integration tests in 36 files, and 27 browser tests in 10 files, all passing on 9 October 2026.
 On this machine the full unit run can time out a test or two when memory is short (they pass when run again), and the
 browser tests are slow: the whole set takes about 12 minutes. The last full browser run found a real fault (a sign-in
 that failed when the browser still held the cookie of a session already ended), since fixed.
