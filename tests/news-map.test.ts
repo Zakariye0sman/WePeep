@@ -74,6 +74,26 @@ describe("what is on the map", () => {
   });
 });
 
+describe("the credit on the map", () => {
+  // OpenStreetMap's data may be used on one condition: that the map says whose it is, with a link to the licence.
+  // Both maps (Local, and a place's own) must keep saying so, whatever else about their look changes.
+  it("names OpenStreetMap, with its licence, on every map; Leaflet's own name is not shown", async () => {
+    const { readFile } = await import("node:fs/promises");
+    for (const file of ["src/components/news-map.tsx", "src/components/places-map.tsx"]) {
+      const source = await readFile(file, "utf8");
+      expect(source, file).toContain('attribution: \'&copy; <a href="https://www.openstreetmap.org/copyright"');
+      expect(source, file).toMatch(/OpenStreetMap<\/a> contributors'/);
+      expect(source, file).not.toMatch(/attributionControl:\s*false/);
+      expect(source, file).toContain("map.attributionControl.setPrefix(false);");
+    }
+    // (and no style hides it)
+    const styles = await readFile("src/app/globals.css", "utf8");
+    const credit = styles.split(":root .leaflet-container .leaflet-control-attribution {")[1].split("}")[0];
+    expect(credit).not.toMatch(/display:\s*none|visibility:\s*hidden|opacity:\s*0(?![.\d])/);
+    expect(credit).toMatch(/font-size: 1[1-4]px/);
+  });
+});
+
 describe("the radius slider", () => {
   it("goes from a few streets to most of a continent, each step further by the same share", () => {
     expect(radiusAt(0)).toBeCloseTo(RADIUS_MIN_KM);

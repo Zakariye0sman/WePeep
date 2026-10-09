@@ -22,6 +22,9 @@ export function PlacesMap({ places, points = [], className = "h-80", label }: { 
     void import("leaflet").then((L) => {
       if (gone || !box.current) return;
       map = L.map(box.current, { scrollWheelZoom: false, worldCopyJump: true });
+      // The corner of the map credits OpenStreetMap, whose data it is drawn from: that credit is the condition on which
+      // their data may be used, so it stays. Leaflet, which only draws the map, asks for no credit on it.
+      map.attributionControl.setPrefix(false);
       L.tileLayer("/map/tiles/{z}/{x}/{y}.png", { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors' }).addTo(map);
       const brand = getComputedStyle(document.documentElement).getPropertyValue("--brand").trim() || "#038245";
       const bounds: [number, number][] = [];

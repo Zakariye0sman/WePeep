@@ -8,7 +8,8 @@
 //
 // Where a bubble sits is decided on the server (lib/places/map-news.ts): the centre of the post's place, unless its
 // reporter shared exactly where it was. The numbers are in lib/news-map.ts. The map is drawn with Leaflet over
-// OpenStreetMap tiles that this site serves itself (app/map/tiles), so the reader's browser talks to nobody else.
+// OpenStreetMap tiles that this site serves itself (app/map/tiles), so the reader's browser talks to nobody else,
+// and in Prosophic's own colours (globals.css: "Maps").
 import "leaflet/dist/leaflet.css";
 
 import Link from "next/link";
@@ -92,6 +93,9 @@ export function NewsMap({ news, home, label, above }: { news: MapNews[]; home: P
       const element = box.current;
       if (gone || !element) return;
       const map = L.map(element, { zoomControl: false, zoomSnap: 0, minZoom: 2, maxZoom: 18, worldCopyJump: true });
+      // The corner of the map credits OpenStreetMap, whose data it is drawn from: that credit is the condition on which
+      // their data may be used, so it stays. Leaflet, which only draws the map, asks for no credit on it.
+      map.attributionControl.setPrefix(false);
       L.tileLayer("/map/tiles/{z}/{x}/{y}.png", { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors' }).addTo(map);
       const layer = L.layerGroup().addTo(map);
       const across = () => Math.max(1, Math.min(map.getSize().x, map.getSize().y));
