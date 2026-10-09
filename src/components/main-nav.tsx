@@ -14,7 +14,6 @@ const PLACES = [
   { href: "/clips", label: "Clips" },
   { href: "/news", label: "News" },
   { href: "/local", label: "Local" },
-  { href: "/debate", label: "Debate" },
 ];
 
 /** The place a page belongs to: its own, or the one it sits under. None for a page that belongs to no place. */

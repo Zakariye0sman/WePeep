@@ -41,7 +41,9 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     const site = siteName();
-    return site ? [{ source: "/:path*", has: [{ type: "host", value: `www.${site}` }], destination: `https://${site}/:path*`, permanent: true }] : [];
+    // (the Debate section was closed on 8 October 2026: an old link to it goes Home)
+    const closed = [{ source: "/debate", destination: "/", permanent: false }];
+    return site ? [{ source: "/:path*", has: [{ type: "host" as const, value: `www.${site}` }], destination: `https://${site}/:path*`, permanent: true }, ...closed] : closed;
   },
 };
 

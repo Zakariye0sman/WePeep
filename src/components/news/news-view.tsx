@@ -227,7 +227,7 @@ export function NewsView({ initial, renderedAt, read, show }: { initial: NewsPag
     <div>
       <header className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div className="max-w-2xl">
-          <h1 className="headline text-4xl">News</h1>
+          <h1 className="headline text-5xl md:text-6xl">News Articles</h1>
         </div>
         <div className="w-full shrink-0 md:w-72">
           <div role="search">
@@ -390,8 +390,7 @@ export function NewsView({ initial, renderedAt, read, show }: { initial: NewsPag
                 </div>
                 {outward(reading.url) ? (
                   <p className="mt-4 text-sm" data-acts>
-                    <Link href={`/new?type=DEBATE&link=${encodeURIComponent(reading.url)}&title=${encodeURIComponent(reading.title)}`} className="link">Discuss this story on Prosophic</Link>, and cite the article as evidence for a claim. Or{" "}
-                    <Link href={`/messages/new?url=${encodeURIComponent(reading.url)}&title=${encodeURIComponent(reading.title)}&source=${encodeURIComponent(reading.source || reading.domain)}`} className="link">send it to someone</Link> in a private message.
+                    <Link href={`/messages/new?url=${encodeURIComponent(reading.url)}&title=${encodeURIComponent(reading.title)}&source=${encodeURIComponent(reading.source || reading.domain)}`} className="link">Send it to someone</Link> in a private message.
                   </p>
                 ) : null}
               </section>

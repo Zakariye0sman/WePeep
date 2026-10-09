@@ -41,7 +41,25 @@ export function excerpt(text: string, max = 240): string {
 
 export const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
-export const POST_TYPE_LABEL: Record<string, string> = { REPORT: "Report", FOOTAGE: "Footage", LOCAL_ISSUE: "Local issue", DEBATE: "Debate" };
+/** (DEBATE: the few posts made in the Debate section before it was closed. A reply is kept under the same name.) */
+export const POST_TYPE_LABEL: Record<string, string> = { REPORT: "Report", FOOTAGE: "Footage", LOCAL_ISSUE: "Local issue", DEBATE: "Discussion" };
+
+/**
+ * What a post is, in a word, from what it holds and not only from the kind it was filed under: a clip, a picture,
+ * footage, a document; a reply; otherwise its kind. (Every post made of a file used to be called "Footage", whatever
+ * the file was.) Told by the first file, which is the one a card shows.
+ */
+export function postKind(post: { type: string; clip?: boolean; parentId?: string | null; media: readonly { kind: string }[] }): string {
+  if (post.parentId) return "Reply";
+  if (post.clip) return "Clip";
+  const first = post.type === "FOOTAGE" ? post.media[0]?.kind : undefined;
+  if (first === "IMAGE") return "Picture";
+  if (first === "DOCUMENT") return "Document";
+  return POST_TYPE_LABEL[post.type] ?? "Post";
+}
+
+/** The word between what a post is and its place: "Footage from Mill Street", "Local issue in Mill Street". */
+export const placeWord = (type: string): string => (type === "LOCAL_ISSUE" ? "in" : "from");
 
 export const EVIDENCE_TYPE_LABEL: Record<string, string> = {
   PRIMARY_DOCUMENT: "Primary document",

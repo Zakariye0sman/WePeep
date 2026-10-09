@@ -26,7 +26,7 @@ beforeAll(async () => {
 let minute = 0;
 /** A post of its own, at a time of its own (a minute after the one before, so that order is never left to chance). */
 async function post(author: string, body: string): Promise<string> {
-  const { id } = await createPost(author, { type: "DEBATE", body });
+  const { id } = await createPost(author, { type: "REPORT", headline: body, body });
   minute += 1;
   await db.post.update({ where: { id }, data: { createdAt: new Date(Date.UTC(2031, 0, 1, 12, minute)) } });
   return id;
@@ -222,8 +222,10 @@ describe("a repost", () => {
     expect(both.map((card) => card.id)).toContain(unseen);
 
     // the feeds ordered by evidence and time do not know about it
-    for (const tab of ["breaking", "corroborated", "debate"] as const) {
-      expect((await feed({ tab })).posts.every((card) => card.repostedBy === undefined), tab).toBe(true);
+    for (const tab of ["breaking", "corroborated"] as const) {
+      const cards = (await feed({ tab })).posts;
+      expect(cards.every((card) => card.repostedBy === undefined), tab).toBe(true);
+      if (tab === "breaking") expect(cards.filter((card) => card.id === passedOn)).toHaveLength(1);   // (there once, where its own time puts it)
     }
   });
 

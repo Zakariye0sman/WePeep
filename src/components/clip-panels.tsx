@@ -1,7 +1,7 @@
 "use client";
 
-// What opens beside a clip in the feed: its comments, in a panel that comes in from the side of the screen, and the
-// form for reporting it.
+// What opens beside a clip in the feed: its comments, and the form for reporting it. On a phone the comments are a
+// panel that comes in from the side of the screen, over the clip; on a wide screen they are a column beside it.
 //
 // The comments are the clip's replies (lib/comments.ts): the same discussion that is on its own page, in the order
 // it was written. Here they can be read, written, answered and liked, one's own as well as other people's. Anyone may
@@ -14,6 +14,7 @@ import { ReportForm } from "@/components/report-form";
 import { COMMENT_MAX, COMMENTS_SHOWN, nameOf, threadsOf, type Comment, type CommentList } from "@/lib/comments-rules";
 import { timeAgo } from "@/lib/format";
 import { newClientId } from "@/lib/outbox/logic";
+import { REPLY_TYPE } from "@/lib/posts/input";
 
 const SIGN_IN = "/signin?callbackUrl=%2Fclips";
 
@@ -100,10 +101,15 @@ function OneComment({ comment, to, postId, signedIn, onAnswer }: { comment: Comm
   );
 }
 
-/** The comments on a post. `onCount` is told how many there are, each time they are read. */
-export function ClipComments({ postId, signedIn, onClose, onCount }: { postId: string; signedIn: boolean; onClose: () => void; onCount: (postId: string, total: number) => void }) {
+type PanelProps = { postId: string; signedIn: boolean; onClose: () => void; onCount: (postId: string, total: number) => void };
+
+/**
+ * The comments on a post: read, written, answered, liked. `onCount` is told how many there are, each time they are
+ * read. (Shown two ways, below: over the clip on a phone, beside it on a wide screen.)
+ */
+function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
   const router = useRouter();
-  const dialog = useOpened();
+  const root = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   /** What is being sent, with the identifier it goes under: sent again after a lost answer, it is published once. */
   const draft = useRef<{ id: string; body: string } | null>(null);
@@ -146,7 +152,7 @@ export function ClipComments({ postId, signedIn, onClose, onCount }: { postId: s
         method: "POST",
         headers: { "content-type": "application/json" },
         // (a comment is a reply: to the clip, or to the comment being answered)
-        body: JSON.stringify({ clientId: going.id, post: { type: "DEBATE", body, parentId: answering?.id ?? postId, mediaIds: [], links: [], claims: [] } }),
+        body: JSON.stringify({ clientId: going.id, post: { type: REPLY_TYPE, body, parentId: answering?.id ?? postId, mediaIds: [], links: [], claims: [] } }),
       });
       if (answer.status === 401) return router.push(SIGN_IN);
       const said = (await answer.json().catch(() => null)) as { id?: string; error?: string } | null;
@@ -156,7 +162,7 @@ export function ClipComments({ postId, signedIn, onClose, onCount }: { postId: s
       setAnswering(null);
       show(await commentsOf(postId));
       const posted = said.id;
-      requestAnimationFrame(() => dialog.current?.querySelector(`[data-comment="${posted}"]`)?.scrollIntoView({ block: "nearest" }));
+      requestAnimationFrame(() => root.current?.querySelector(`[data-comment="${posted}"]`)?.scrollIntoView({ block: "nearest" }));
     } catch (error) {
       setProblem(error instanceof Error && error.message ? error.message : "That could not be posted. Check your connection and try again.");
     } finally {
@@ -172,6 +178,76 @@ export function ClipComments({ postId, signedIn, onClose, onCount }: { postId: s
 
   const threads = list ? threadsOf(list.comments, postId) : [];
   return (
+    <div ref={root} className="flex h-full flex-col">
+      <div className="flex items-center justify-between gap-3 border-b border-rule px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <h2 id="comments-title" className="headline text-xl">Comments{list ? ` (${list.total})` : ""}</h2>
+        <button type="button" className="button button-small button-quiet" onClick={onClose}>Close</button>
+      </div>
+
+      <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4">
+        {list === null ? (
+          failed ? (
+            <p role="alert" className="error">
+              The comments could not be read. <button type="button" className="link" onClick={() => void commentsOf(postId).then(show)}>Try again</button>
+            </p>
+          ) : (
+            <p className="text-ink-soft">Reading…</p>
+          )
+        ) : threads.length === 0 ? (
+          <p className="text-ink-soft">No comments yet.</p>
+        ) : (
+          <ol className="space-y-5">
+            {threads.map((thread) => (
+              <li key={thread.comment.id}>
+                <OneComment comment={thread.comment} to={null} postId={postId} signedIn={signedIn} onAnswer={answer} />
+                {thread.answers.length ? (
+                  <ol className="mt-3 space-y-3 border-l-2 border-rule pl-3">
+                    {thread.answers.map((one) => (
+                      <li key={one.comment.id}>
+                        <OneComment comment={one.comment} to={one.to} postId={postId} signedIn={signedIn} onAnswer={answer} />
+                      </li>
+                    ))}
+                  </ol>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        )}
+        {list?.more ? (
+          <p className="hint mt-5">
+            These are the first {COMMENTS_SHOWN}. <Link href={`/post/${postId}`} className="link">Read the whole discussion</Link>
+          </p>
+        ) : null}
+      </div>
+
+      {signedIn ? (
+        <form className="border-t border-rule p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" onSubmit={(event) => void send(event)} data-acts>
+          {answering ? (
+            <p className="mb-2 flex items-center justify-between gap-3 text-sm text-ink-soft">
+              <span>Replying to {nameOf(answering.author)}</span>
+              <button type="button" className="link" onClick={() => setAnswering(null)}>Cancel</button>
+            </p>
+          ) : null}
+          <div className="flex items-end gap-2">
+            <label htmlFor="comment-box" className="sr-only">Your comment</label>
+            <textarea id="comment-box" ref={box} className="field min-w-0 flex-1" rows={2} maxLength={COMMENT_MAX} placeholder="Add a comment" value={words} onChange={(event) => setWords(event.target.value)} />
+            <button type="submit" className="button button-primary" disabled={sending || !words.trim()}>{sending ? "Posting…" : "Post"}</button>
+          </div>
+          {problem ? <p role="alert" className="error mt-2">{problem}</p> : null}
+        </form>
+      ) : (
+        <p className="border-t border-rule p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-sm" data-acts>
+          <Link href={SIGN_IN} className="link">Sign in</Link> to comment.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** The comments over the clip, in a panel that comes in from the side: how a phone shows them. */
+export function ClipComments({ postId, signedIn, onClose, onCount }: PanelProps) {
+  const dialog = useOpened();
+  return (
     <dialog
       ref={dialog}
       aria-labelledby="comments-title"
@@ -179,70 +255,21 @@ export function ClipComments({ postId, signedIn, onClose, onCount }: { postId: s
       onClick={(event) => event.target === dialog.current && dialog.current?.close()}
       className="panel-in m-0 ml-auto h-dvh max-h-none w-[88%] max-w-md border-l border-rule bg-paper p-0 text-ink backdrop:bg-black/50"
     >
-      <div className="flex h-full flex-col">
-        <div className="flex items-center justify-between gap-3 border-b border-rule px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-          <h2 id="comments-title" className="headline text-xl">Comments{list ? ` (${list.total})` : ""}</h2>
-          <button type="button" className="button button-small button-quiet" onClick={() => dialog.current?.close()}>Close</button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4">
-          {list === null ? (
-            failed ? (
-              <p role="alert" className="error">
-                The comments could not be read. <button type="button" className="link" onClick={() => void commentsOf(postId).then(show)}>Try again</button>
-              </p>
-            ) : (
-              <p className="text-ink-soft">Reading…</p>
-            )
-          ) : threads.length === 0 ? (
-            <p className="text-ink-soft">No comments yet.</p>
-          ) : (
-            <ol className="space-y-5">
-              {threads.map((thread) => (
-                <li key={thread.comment.id}>
-                  <OneComment comment={thread.comment} to={null} postId={postId} signedIn={signedIn} onAnswer={answer} />
-                  {thread.answers.length ? (
-                    <ol className="mt-3 space-y-3 border-l-2 border-rule pl-3">
-                      {thread.answers.map((one) => (
-                        <li key={one.comment.id}>
-                          <OneComment comment={one.comment} to={one.to} postId={postId} signedIn={signedIn} onAnswer={answer} />
-                        </li>
-                      ))}
-                    </ol>
-                  ) : null}
-                </li>
-              ))}
-            </ol>
-          )}
-          {list?.more ? (
-            <p className="hint mt-5">
-              These are the first {COMMENTS_SHOWN}. <Link href={`/post/${postId}`} className="link">Read the whole discussion</Link>
-            </p>
-          ) : null}
-        </div>
-
-        {signedIn ? (
-          <form className="border-t border-rule p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" onSubmit={(event) => void send(event)} data-acts>
-            {answering ? (
-              <p className="mb-2 flex items-center justify-between gap-3 text-sm text-ink-soft">
-                <span>Replying to {nameOf(answering.author)}</span>
-                <button type="button" className="link" onClick={() => setAnswering(null)}>Cancel</button>
-              </p>
-            ) : null}
-            <div className="flex items-end gap-2">
-              <label htmlFor="comment-box" className="sr-only">Your comment</label>
-              <textarea id="comment-box" ref={box} className="field min-w-0 flex-1" rows={2} maxLength={COMMENT_MAX} placeholder="Add a comment" value={words} onChange={(event) => setWords(event.target.value)} />
-              <button type="submit" className="button button-primary" disabled={sending || !words.trim()}>{sending ? "Posting…" : "Post"}</button>
-            </div>
-            {problem ? <p role="alert" className="error mt-2">{problem}</p> : null}
-          </form>
-        ) : (
-          <p className="border-t border-rule p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-sm" data-acts>
-            <Link href={SIGN_IN} className="link">Sign in</Link> to comment.
-          </p>
-        )}
-      </div>
+      <Comments postId={postId} signedIn={signedIn} onClose={() => dialog.current?.close()} onCount={onCount} />
     </dialog>
+  );
+}
+
+/**
+ * The comments beside the clip, in a column of their own: how a wide screen shows them. The clip moves over to make
+ * room, nothing is covered, and the column follows the feed: scroll to the next clip and its comments are here.
+ */
+export function ClipCommentsBeside({ postId, signedIn, onClose, onCount, height }: PanelProps & { height: string }) {
+  return (
+    <aside aria-labelledby="comments-title" data-comments-beside className="panel-in w-[24rem] shrink-0 overflow-hidden rounded-xl border border-rule bg-paper text-ink" style={{ height }}>
+      {/* (keyed by the clip: another clip's comments start afresh, with nothing half-written carried over) */}
+      <Comments key={postId} postId={postId} signedIn={signedIn} onClose={onClose} onCount={onCount} />
+    </aside>
   );
 }
 

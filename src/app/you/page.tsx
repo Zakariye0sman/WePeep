@@ -69,7 +69,7 @@ export default async function YouPage() {
       ) : (
         <div className="card p-5">
           <p className="text-lg font-semibold">You are not signed in</p>
-          <p className="mt-1 text-ink-soft">Sign in to report what happens where you live, reply, and follow people, places and topics.</p>
+          <p className="mt-1 text-ink-soft">Sign in to report what happens where you live, reply, and follow people and places.</p>
           <Link href="/signin?callbackUrl=%2Fyou" className="button button-primary mt-4 w-full">Sign in or create an account</Link>
         </div>
       )}

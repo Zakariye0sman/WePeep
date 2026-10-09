@@ -37,6 +37,7 @@ const sections: PolicySection[] = [
     body: (
       <Points>
         <li>Prosophic is open to anyone. You sign in with an email address, confirmed by a link we send to it, or with Google or Apple where they are offered. There is no password.</li>
+        <li>Signing in, and everything you do with an account (reporting, commenting, liking, reposting, messaging), is done in the Prosophic app. The website is for reading.</li>
         <li>You choose a username. It may be a pseudonym: nothing requires your real name. Do not pretend to be another real person or organisation.</li>
         <li>One account per person. You are responsible for what is done with your account, so keep your email account secure.</li>
         <li>Prosophic is not directed at children under 13, and they may not create an account.</li>
@@ -51,7 +52,7 @@ const sections: PolicySection[] = [
         <p>
           What you post stays yours. So that Prosophic can work, you give us permission to store it, to show it publicly, and to process it to provide the service. That includes sending the text of your claims, your post and the evidence attached to it to our AI provider so that the fact-check can be written. This permission ends when you delete the content or your account, except for records we keep as the <Link href="/privacy" className="link">Privacy Policy</Link> describes.
         </p>
-        <p><strong>Everything you post is public.</strong> Anyone can read it without an account, and another member can cite your post as evidence for a claim of their own. Private messages are the exception: only the people in the conversation can read them.</p>
+        <p><strong>Everything you post is public</strong>: a written report, a clip recorded with the app&apos;s camera, a photo, a comment, a reply. Anyone can read it without an account. Another member can cite your post as evidence for a claim of their own, and can repost it, which shows it on their profile and to the people who follow them. Private messages are the exception: only the people in the conversation can read them.</p>
         <p>You can edit or delete what you post. An edit is marked, and the earlier wording stays readable. A claim other people have attached evidence to or challenged cannot be edited away, though you can delete the whole post.</p>
         <p>You are responsible for what you post. Only post things you have the right to share, including the photos, video and documents you upload. Think about the safety of the people in your footage as well as your own: you can blur faces in a photo or a video before it is published.</p>
       </>
@@ -104,7 +105,7 @@ const sections: PolicySection[] = [
     title: "Ranking and reach",
     body: (
       <p>
-        Where a post appears is decided by the evidence behind its claims and by time, as <Link href="/how-it-works#ranking" className="link">How it works</Link> explains. Likes, replies and views do not count. We do not promise any post an audience, and a post with little or no evidence is not carried into the wide feeds. We may change the formula; when we do, the explanation on that page changes with it.
+        Where a post appears is decided by the evidence behind its claims and by time, as <Link href="/how-it-works#ranking" className="link">How it works</Link> explains. Likes, comments, replies, reposts and views do not count. A repost shows a post to the people who follow the person who reposted it, and moves it nowhere else. We do not promise any post an audience, and a post with little or no evidence is not carried into the wide feeds. We may change the formula; when we do, the explanation on that page changes with it.
       </p>
     ),
   },
@@ -127,7 +128,7 @@ const sections: PolicySection[] = [
     title: "The News page",
     body: (
       <p>
-        The News page lists headlines published by news organisations, with their own short summaries, the picture they gave with the story (as a small copy) and links to their sites. Those articles and pictures belong to their publishers, who are responsible for them. The Reliability score beside a headline is the AI&apos;s judgement of how much stands behind a report, and the column a headline sits in reflects the general lean of the outlet as commonly published. Neither is a statement by us that a report is true or false, and neither is endorsed by the publisher.
+        The News page lists headlines published by news organisations, with their own short summaries, the picture they gave with the story (as a small copy) and links to their sites. Those articles and pictures belong to their publishers, who are responsible for them. The Reliability score beside a headline is the AI&apos;s judgement of how much stands behind a report, and the column a headline sits in reflects the general lean of the outlet as commonly published. Neither is a statement by us that a report is true or false, and neither is endorsed by the publisher. A headline stays listed for up to a week after it was published.
       </p>
     ),
   },

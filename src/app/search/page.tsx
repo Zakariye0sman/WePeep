@@ -1,4 +1,4 @@
-// Search: people, posts, places and topics. Only what is public is searched.
+// Search: people, posts and places. Only what is public is searched.
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -14,14 +14,14 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const asked = (Array.isArray(query.q) ? query.q[0] : query.q) ?? "";
   const results = await search(asked);
   const now = new Date();
-  const nothing = results.query && !results.people.length && !results.posts.length && !results.places.length && !results.topics.length;
+  const nothing = results.query && !results.people.length && !results.posts.length && !results.places.length;
 
   return (
     <div className="max-w-3xl">
       <h1 className="headline text-3xl">Search</h1>
       <form role="search" action="/search" className="mt-4 flex gap-2">
         <label htmlFor="q" className="sr-only">Search Prosophic</label>
-        <input id="q" name="q" type="search" defaultValue={results.query} maxLength={SEARCH_MAX} autoFocus placeholder="People, posts, places, topics" className="field" />
+        <input id="q" name="q" type="search" defaultValue={results.query} maxLength={SEARCH_MAX} autoFocus placeholder="People, posts, places" className="field" />
         <button type="submit" className="button button-primary">Search</button>
       </form>
       <p className="hint mt-2">
@@ -46,15 +46,12 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
         </section>
       ) : null}
 
-      {results.places.length || results.topics.length ? (
-        <section aria-labelledby="places-topics" className="mt-8">
-          <h2 id="places-topics" className="kicker border-b-2 border-ink pb-2">Places and topics</h2>
+      {results.places.length ? (
+        <section aria-labelledby="places-found" className="mt-8">
+          <h2 id="places-found" className="kicker border-b-2 border-ink pb-2">Places</h2>
           <ul className="mt-3 flex flex-wrap gap-2">
             {results.places.map((place) => (
               <li key={`place-${place.slug}`}><Link href={`/local/${place.slug}`} className="button button-small">{place.name} · {plural(place.posts, "post")}</Link></li>
-            ))}
-            {results.topics.map((topic) => (
-              <li key={`topic-${topic.slug}`}><Link href={`/debate?topic=${topic.slug}`} className="button button-small">{topic.name} · {plural(topic.posts, "post")}</Link></li>
             ))}
           </ul>
         </section>

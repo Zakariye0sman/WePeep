@@ -20,7 +20,7 @@ const NO_BAR = (path: string) => path === "/signin" || path.startsWith("/signin/
 export function parentOf(path: string): string {
   const editing = /^(\/post\/[^/]+)\/edit$/.exec(path);
   if (editing) return editing[1];
-  for (const section of ["/messages", "/local", "/debate", "/news", "/signin"]) {
+  for (const section of ["/messages", "/local", "/news", "/signin"]) {
     if (path.startsWith(`${section}/`)) return section;
   }
   return "/";

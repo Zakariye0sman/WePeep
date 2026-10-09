@@ -15,7 +15,7 @@ test("the site can be installed as an app, and says so plainly when there is no 
   // the website leads to the app, and says so once: "Get the app" in the bar, on a phone's screen too
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Get the app" })).toHaveCount(1);
-  // Home says each thing once: Local and Debate are in the menu, not tabs here as well, and nothing explains the tabs
+  // Home says each thing once: Local and Clips are in the menu, not tabs here as well, and nothing explains the tabs
   await expect(page.getByRole("navigation", { name: "Feeds" }).getByRole("link").filter({ visible: true })).toHaveText(["Breaking", "Most corroborated"]);
   await expect(page.getByText("How ranking works")).toHaveCount(0);
   await page.getByRole("banner").getByRole("link", { name: "Get the app" }).click();
@@ -95,7 +95,7 @@ test("opened as the installed app it has an app's tabs and top bar, and none of 
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(tabs).toBeVisible();
   await expect(tabs).toBeVisible();
-  await expect(tabs.getByRole("link")).toHaveText(["Home", "News", "Report", "Debate", "Local"]);
+  await expect(tabs.getByRole("link")).toHaveText(["Home", "News", "Report", "Clips", "Local"]);
   await expect(tabs.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
   await expect(page.getByRole("contentinfo")).toBeHidden();
@@ -113,7 +113,8 @@ test("opened as the installed app it has an app's tabs and top bar, and none of 
   await tabs.getByRole("link", { name: "News" }).click();
   await expect(page).toHaveURL(/\/news$/);
   await expect(tabs.getByRole("link", { name: "News" })).toHaveAttribute("aria-current", "page");
-  await expect(page.locator("#app-bar-title")).toHaveText("News");
+  await expect(page.locator("#app-bar-title")).toHaveText("");   // (the page says its own name, large)
+  await expect(page.getByRole("heading", { level: 1, name: "News Articles" })).toBeVisible();
   await expect(bar.getByRole("link", { name: "Prosophic, home" })).toBeVisible();
   await expect(bar.getByRole("button", { name: "Go back" })).toBeHidden();
 

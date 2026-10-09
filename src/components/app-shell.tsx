@@ -26,10 +26,10 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="M8 9h5M8 13h5M8 16h3" />
     </svg>
   ),
-  "/debate": (
+  "/clips": (
     <svg viewBox="0 0 24 24" className={ICON} aria-hidden="true" {...stroke}>
-      <path d="M3 5h11v8H8l-3 3v-3H3z" />
-      <path d="M14 9h7v8h-2v3l-3-3h-5v-1" />
+      <rect x="4" y="3" width="16" height="18" rx="3" />
+      <path d="M10 9v6l5-3z" />
     </svg>
   ),
   "/local": (

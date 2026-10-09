@@ -3,8 +3,15 @@ import { z } from "zod";
 
 import { EVIDENCE_TYPES } from "@/lib/claims/status";
 
-export const POST_TYPES = ["REPORT", "FOOTAGE", "LOCAL_ISSUE", "DEBATE"] as const;
+/** What a post of its own can be. */
+export const POST_TYPES = ["REPORT", "FOOTAGE", "LOCAL_ISSUE"] as const;
 export type PostType = (typeof POST_TYPES)[number];
+/**
+ * What a reply is kept as: the database's name for "part of the discussion", which nobody chooses. It was once also a
+ * kind of post, the Debate section's. That section is closed (the owner's decision, 8 October 2026): no new post can
+ * be one, and the few made while it was open are still there to read.
+ */
+export const REPLY_TYPE = "DEBATE";
 
 export const LIMITS = { clipCaption: 300, headline: 160, body: 20_000, claims: 30, evidencePerClaim: 12, media: 10, links: 10, note: 1000, title: 200 } as const;
 
@@ -58,7 +65,7 @@ export const challengeInput = z.object({
 
 export const postInput = z
   .object({
-    type: z.enum(POST_TYPES),
+    type: z.enum([...POST_TYPES, REPLY_TYPE]),
     headline: optionalText(LIMITS.headline),
     body: z.string().trim().min(1, "Write something first.").max(LIMITS.body),
     /** When it happened, as the reporter says. */
@@ -67,7 +74,6 @@ export const postInput = z
     place: optionalText(80),
     /** An exact position: stored only when the reporter chose to share it for this post. */
     precise: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }).optional(),
-    topic: optionalText(80),
     parentId: z.string().min(1).max(64).optional(),
     challenge: challengeInput.optional(),
     mediaIds: z.array(z.string().min(1).max(64)).max(LIMITS.media).default([]),
@@ -79,10 +85,11 @@ export const postInput = z
   .superRefine((post, context) => {
     const problem = (path: string, message: string) => context.addIssue({ code: "custom", path: [path], message });
     if (!post.parentId) {
+      if (post.type === REPLY_TYPE) problem("type", "Choose what you are posting: a report, footage or a local issue.");
       if ((post.type === "REPORT" || post.type === "LOCAL_ISSUE") && !post.headline) problem("headline", "Give it a headline.");
       if (post.type === "LOCAL_ISSUE" && !post.place) problem("place", "Say which town, city or neighbourhood this is about.");
       if (post.type === "FOOTAGE" && post.mediaIds.length === 0) problem("mediaIds", "Add the photo or video.");
-    } else if (post.type !== "DEBATE") {
+    } else if (post.type !== REPLY_TYPE) {
       problem("type", "A reply is part of the discussion.");
     }
     if (post.clip) {

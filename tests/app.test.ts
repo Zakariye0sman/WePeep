@@ -178,10 +178,11 @@ describe("the website leads to the app", () => {
     expect(APP_BOOT).not.toMatch(/banner/i);
   });
 
-  it("says each thing once on Home: no Local or Debate tab beside the menu's, and no line explaining the tabs", async () => {
+  it("says each thing once on Home: no Local tab beside the menu's, nothing of the closed Debate section, and no line explaining the tabs", async () => {
     const home = await readFile(path.join(process.cwd(), "src", "app", "page.tsx"), "utf8");
     expect(home).toContain('const HOME_TABS = ["breaking", "corroborated", "following"] as const;');
-    expect(home).toMatch(/if \(asked === "local"\) redirect\("\/local"\);\s*if \(asked === "debate"\) redirect\("\/debate"\);/);   // (old links still arrive)
+    expect(home).toMatch(/if \(asked === "local"\) redirect\("\/local"\);/);   // (an old link still arrives)
+    expect(home).not.toMatch(/debate/i);
     expect(home).not.toMatch(/How ranking works|href="\/app"/);
   });
 
@@ -199,7 +200,7 @@ describe("the website is for looking around", () => {
     for (const acting of ["/signin", "/signin/check-email", "/welcome", "/welcome/place", "/new", "/capture", "/messages", "/messages/abc", "/messages/new", "/notifications", "/settings", "/outbox", "/feedback", "/feedback/inbox", "/moderation", "/you", "/post/abc123/edit"]) {
       expect(isAppOnly(acting), acting).toBe(true);
     }
-    for (const reading of ["/", "/clips", "/news", "/local", "/local/quarry-lane", "/debate", "/post/abc123", "/u/someone", "/search", "/app", "/how-it-works", "/rules", "/flags", "/terms", "/privacy", "/cookies", "/newsletter", "/youth", "/signing"]) {
+    for (const reading of ["/", "/clips", "/news", "/local", "/local/quarry-lane", "/post/abc123", "/u/someone", "/search", "/app", "/how-it-works", "/rules", "/flags", "/terms", "/privacy", "/cookies", "/newsletter", "/youth", "/signing"]) {
       expect(isAppOnly(reading), reading).toBe(false);
     }
   });
@@ -306,19 +307,20 @@ describe("the scripts that run before the page is drawn", () => {
 
 describe("the app's tabs and top bar", () => {
   it("light the tab a screen belongs to, and none for a screen that belongs to none", () => {
-    expect(APP_TABS.map((tab) => tab.href)).toEqual(["/", "/news", "/capture", "/debate", "/local"]);   // (the round one is the camera)
-    expect([appTabFor("/"), appTabFor("/clips"), appTabFor("/news"), appTabFor("/capture"), appTabFor("/debate"), appTabFor("/local"), appTabFor("/local/ashby-vale")]).toEqual(["/", "/", "/news", "/capture", "/debate", "/local", "/local"]);
-    for (const path of ["/post/abc", "/u/someone", "/messages", "/you", "/new", "/newsroom", "/locals"]) expect(appTabFor(path), path).toBeNull();
+    expect(APP_TABS.map((tab) => tab.href)).toEqual(["/", "/news", "/capture", "/clips", "/local"]);   // (the round one is the camera; Clips is where Debate was)
+    expect([appTabFor("/"), appTabFor("/clips"), appTabFor("/news"), appTabFor("/capture"), appTabFor("/local"), appTabFor("/local/ashby-vale")]).toEqual(["/", "/clips", "/news", "/capture", "/local", "/local"]);
+    for (const path of ["/post/abc", "/u/someone", "/messages", "/you", "/new", "/newsroom", "/locals", "/debate"]) expect(appTabFor(path), path).toBeNull();
   });
 
   it("show the logo on the main screens and a back arrow on every other", () => {
-    for (const path of ["/", "/clips", "/news", "/debate", "/local"]) expect(isAppRoot(path), path).toBe(true);
-    for (const path of ["/new", "/local/ashby-vale", "/post/abc", "/messages", "/you", "/search"]) expect(isAppRoot(path), path).toBe(false);
+    for (const path of ["/", "/clips", "/news", "/local"]) expect(isAppRoot(path), path).toBe(true);
+    for (const path of ["/new", "/local/ashby-vale", "/post/abc", "/messages", "/you", "/search", "/debate"]) expect(isAppRoot(path), path).toBe(false);
   });
 
   it("name the screen: its own name for the main ones, the page's title for the rest, and nothing on Home", () => {
-    expect([appTitle("/news"), appTitle("/messages"), appTitle("/you"), appTitle("/settings")]).toEqual(["News", "Messages", "You", "Settings"]);
-    expect(appTitle("/news", "Something else - Prosophic")).toBe("News");
+    expect([appTitle("/clips"), appTitle("/messages"), appTitle("/you"), appTitle("/settings")]).toEqual(["Clips", "Messages", "You", "Settings"]);
+    expect(appTitle("/clips", "Something else - Prosophic")).toBe("Clips");
+    expect(appTitle("/news", "News - Prosophic")).toBe("");   // (the News page says its own name, large: "News Articles")
     expect(appTitle("/post/abc", "Footbridge closed - Prosophic")).toBe("Footbridge closed");
     expect(appTitle("/u/someone", "someone - Prosophic")).toBe("someone");
     // Home shows the logo alone, and the app's own name is never used as a screen's name

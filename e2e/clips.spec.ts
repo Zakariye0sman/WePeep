@@ -13,7 +13,8 @@ test("the app's round button opens the camera: a clip is recorded, posted in the
   await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Report" }).click();
   await expect(page).toHaveURL(/\/capture$/);
   const record = page.getByRole("button", { name: "Record", exact: true });
-  await expect(record).toBeEnabled();   // the camera is on
+  await expect(page.locator("[data-capture]")).toHaveAttribute("data-capture", "ready");   // the camera is on (anything else here says why it is not)
+  await expect(record).toBeEnabled();
   await expect(page.getByRole("timer")).toHaveText("Up to 60s");
   await page.screenshot({ path: testInfo.outputPath("clip-1-camera.png") });
 
@@ -121,10 +122,37 @@ test("the app's round button opens the camera: a clip is recorded, posted in the
   await expect(seen.getByRole("button", { name: "Report this clip" })).toBeHidden();
   await expect(seen.getByRole("button", { name: "Turn the sound on" })).toBeVisible();
   await visitor.screenshot({ path: testInfo.outputPath("clip-4-website.png") });
-  // the comments can be read there, and that is all
+  // on a keyboard: the space bar pauses the clip and plays it again; the arrows go from clip to clip
+  const playing = () => seen.locator("video").evaluate((video: HTMLVideoElement) => !video.paused);
+  await expect.poll(playing, { timeout: 60_000 }).toBe(true);
+  await visitor.keyboard.press("Space");
+  await expect.poll(playing).toBe(false);
+  await visitor.keyboard.press("Space");
+  await expect.poll(playing).toBe(true);
+  await visitor.keyboard.press("ArrowDown");   // (the only clip there is: nowhere to go, and nothing breaks)
+  await visitor.keyboard.press("ArrowUp");
+  await expect(seen).toBeVisible();
+
+  // the comments can be read there, and that is all. On a wide screen they are a column beside the clip: the clip
+  // moves over to make room, and nothing covers it
+  const alone = (await seen.boundingBox())!;
   await seen.getByRole("button", { name: "Comments", exact: true }).click();
-  const read = visitor.getByRole("dialog", { name: /^Comments/ });
+  const read = visitor.getByRole("complementary", { name: /^Comments/ });
   await expect(read.getByText("Is the road past it still open?")).toBeVisible();
+  await expect(visitor.getByRole("dialog")).toHaveCount(0);
+  await expect(seen.getByRole("button", { name: "Comments", exact: true })).toHaveAttribute("aria-expanded", "true");
+  await expect(async () => {
+    const [clipNow, column] = [(await seen.boundingBox())!, (await read.boundingBox())!];
+    expect(clipNow.x).toBeLessThan(alone.x - 50);
+    expect(column.x).toBeGreaterThanOrEqual(clipNow.x + clipNow.width);
+    expect(Math.abs(column.height - clipNow.height)).toBeLessThan(4);
+  }).toPass();
+  // (and the space bar still belongs to the clip, though the button that opened the comments was the last thing pressed)
+  await visitor.keyboard.press("Space");
+  await expect.poll(playing).toBe(false);
+  await expect(read).toBeVisible();
+  await visitor.keyboard.press("Space");
+  await expect.poll(playing).toBe(true);
   await expect(read.getByText("It is, on foot.")).toBeVisible();
   await expect(read.getByText("1 like", { exact: true })).toBeVisible();
   await expect(read.getByLabel("Your comment")).toBeHidden();
@@ -268,6 +296,14 @@ test("the camera opens looking at the person, shows the whole picture, zooms, an
   await page.getByRole("button", { name: "Retake" }).click();
   await expect(camera).toHaveAttribute("data-capture", "ready");
   await expect(zoom).toContainText("1×");
+
+  // --- the camera is taken away while the screen is open (as a phone does when another app wants it): it is asked
+  // for again, and the screen is a camera once more
+  const asksBefore = (await noted()).asks.length;
+  await picture.evaluate((video: HTMLVideoElement) => (video.srcObject as MediaStream).getVideoTracks()[0].dispatchEvent(new Event("ended")));
+  await expect.poll(async () => (await noted()).asks.length).toBe(asksBefore + 1);
+  await expect(camera).toHaveAttribute("data-capture", "ready");
+  expect(await picture.evaluate((video: HTMLVideoElement) => (video.srcObject as MediaStream).getTracks().map((track) => `${track.kind} ${track.readyState}`).sort())).toEqual(["audio live", "video live"]);
 
   // --- two taps on the picture turn the camera round, and two more turn it back
   await picture.dblclick();

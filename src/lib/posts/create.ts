@@ -1,4 +1,4 @@
-// Publishing a post: a report, footage, a local issue, a debate post, or a reply (which may challenge one claim).
+// Publishing a post: a report, footage, a local issue, or a reply (which may challenge one claim).
 //
 // Everything is written in one transaction, so a post is never half there. Afterwards each claim gets its badge, the
 // post gets its visibility, and a fact-check is queued for every claim whose evidence changed.
@@ -48,13 +48,6 @@ async function placeFor(tx: Tx, name: string): Promise<string> {
   if (!slug) throw new PostError("That place name could not be used.", "place");
   const place = await tx.location.upsert({ where: { slug }, update: {}, create: { slug, name: name.trim() }, select: { id: true } });
   return place.id;
-}
-
-async function topicFor(tx: Tx, name: string): Promise<string> {
-  const slug = slugify(name);
-  if (!slug) throw new PostError("That topic could not be used.", "topic");
-  const topic = await tx.topic.upsert({ where: { slug }, update: {}, create: { slug, name: name.trim() }, select: { id: true } });
-  return topic.id;
 }
 
 /**
@@ -128,7 +121,6 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
         preciseLocationOptIn: Boolean(input.precise),
         preciseLatitude: input.precise?.latitude ?? null,
         preciseLongitude: input.precise?.longitude ?? null,
-        topicId: input.topic ? await topicFor(tx, input.topic) : null,
         parentId: input.parentId ?? null,
         rootId,
         challengesClaimId: challengedClaimId,

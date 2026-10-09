@@ -144,10 +144,10 @@ describe("notifications", () => {
 });
 
 describe("search", () => {
-  it("finds people, posts, places and topics, and never a removed post", async () => {
+  it("finds people, posts and places, and never a removed post", async () => {
     const searcher = await person("searcher");
-    const { id } = await createPost(searcher, { type: "DEBATE", headline: "Should the Kelso market move indoors?", body: "The covered hall would keep traders dry.", topic: "Markets" });
-    const gone = await createPost(searcher, { type: "DEBATE", body: "A Kelso market post that will be deleted." });
+    const { id } = await createPost(searcher, { type: "REPORT", headline: "Should the Kelso market move indoors?", body: "The covered hall would keep traders dry." });
+    const gone = await createPost(searcher, { type: "REPORT", headline: "Stalls moved", body: "A Kelso market post that will be deleted." });
     await deletePost(searcher, gone.id);
 
     const found = await search("kelso market");
@@ -155,10 +155,9 @@ describe("search", () => {
     expect(found.posts.map((post) => post.id)).not.toContain(gone.id);
     expect(found.places.map((place) => place.slug)).toEqual([]);   // ("kelso market" is not a place's name)
     expect((await search("Kelso Street")).places.map((place) => place.slug)).toEqual(["kelso-street"]);
-    expect((await search("markets")).topics.map((topic) => topic.slug)).toEqual(["markets"]);
     expect((await search("@searcher")).people.map((person) => person.id)).toContain(searcher);
     expect((await search("Searcher Example")).people.map((person) => person.id)).toContain(searcher);
-    expect(await search("   ")).toEqual({ query: "", people: [], posts: [], places: [], topics: [] });
+    expect(await search("   ")).toEqual({ query: "", people: [], posts: [], places: [] });
     expect((await search("example.test")).people).toEqual([]);   // email addresses are never searched
   });
 });

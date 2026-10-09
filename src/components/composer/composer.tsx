@@ -23,7 +23,7 @@ import { POST_TYPE_LABEL } from "@/lib/format";
 import { mine, newClientId, type OutboxFile } from "@/lib/outbox/logic";
 import { submitPost } from "@/lib/outbox/send";
 import { askToKeep, getItem, kickOutbox, putItem, removeItem } from "@/lib/outbox/store";
-import { LIMITS, POST_TYPES, type PostType } from "@/lib/posts/input";
+import { LIMITS, POST_TYPES, REPLY_TYPE, type PostType } from "@/lib/posts/input";
 import { splitSentences } from "@/lib/text";
 
 type Attached = Uploaded & { name: string; blurred: boolean };
@@ -31,13 +31,12 @@ type Attached = Uploaded & { name: string; blurred: boolean };
 /** A post as it is sent, and as it is kept on the device when it cannot be. */
 type StoredEvidence = { type: EvidenceType; url?: string; mediaId?: string; linkedPostId?: string; title?: string; note?: string };
 type StoredPost = {
-  type: PostType;
+  type: PostType | typeof REPLY_TYPE;
   headline?: string;
   body: string;
   eventAt?: string;
   place?: string;
   precise?: { latitude: number; longitude: number };
-  topic?: string;
   parentId?: string;
   challenge?: { claimId: string; explanation: string; evidence: StoredEvidence[] };
   mediaIds: string[];
@@ -74,9 +73,8 @@ export type ComposerProps = {
   /** The claim being challenged, when this reply is a challenge. */
   challenge: { claimId: string; text: string } | null;
   places: string[];
-  topics: string[];
   homePlace: string | null;
-  /** A news article the post is about ("Discuss this story" on the News page): offered as evidence for each claim. */
+  /** A news article the post is about (a link shared into the app from another one): offered as evidence for each claim. */
   about: { url: string; title: string } | null;
   /** Who is writing: what they keep on this device is kept under their name, and sent only by them. */
   viewerId: string;
@@ -86,20 +84,18 @@ const TYPE_HELP: Record<PostType, string> = {
   REPORT: "Something you saw or found out. Say what happened, where and when.",
   FOOTAGE: "A photo or video you took, with a line on what it shows.",
   LOCAL_ISSUE: "Something in your town or neighbourhood that people there should know about.",
-  DEBATE: "An argument on a topic. It rises by the evidence behind its claims.",
 };
 
-export function Composer({ initialType, replyTo, challenge, places, topics, homePlace, about: aboutStory, viewerId }: ComposerProps) {
+export function Composer({ initialType, replyTo, challenge, places, homePlace, about: aboutStory, viewerId }: ComposerProps) {
   const router = useRouter();
   const isReply = Boolean(replyTo);
-  const [type, setType] = useState<PostType>(isReply ? "DEBATE" : initialType);
+  const [type, setType] = useState<PostType | typeof REPLY_TYPE>(isReply ? REPLY_TYPE : initialType);
   const [headline, setHeadline] = useState("");
   const [body, setBody] = useState("");
   const [step, setStep] = useState<"write" | "claims">("write");
   /** Marked claims, by the sentence's own words; each with its evidence. */
   const [marked, setMarked] = useState<Record<string, EvidenceRow[]>>({});
   const [place, setPlace] = useState(homePlace ?? "");
-  const [topic, setTopic] = useState("");
   const [eventAt, setEventAt] = useState("");
   const [exact, setExact] = useState<{ latitude: number; longitude: number } | null>(null);
   const [exactProblem, setExactProblem] = useState<string | null>(null);
@@ -148,7 +144,6 @@ export function Composer({ initialType, replyTo, challenge, places, topics, home
         setHeadline(post.headline ?? "");
         setBody(post.body);
         setPlace(post.place ?? "");
-        setTopic(post.topic ?? "");
         setEventAt(post.eventAt ? asLocalInput(post.eventAt) : "");
         setExact(post.precise ?? null);
         setAbout(post.links[0] ?? null);
@@ -256,7 +251,6 @@ export function Composer({ initialType, replyTo, challenge, places, topics, home
       eventAt: happened && !Number.isNaN(happened.getTime()) ? happened.toISOString() : undefined,
       place: !isReply && place.trim() ? place.trim() : undefined,
       precise: !isReply && exact ? exact : undefined,
-      topic: !isReply && type === "DEBATE" && topic.trim() ? topic.trim() : undefined,
       parentId: replyTo?.id,
       challenge: challenge ? { claimId: challenge.claimId, explanation: explanation.trim(), evidence: rows(counter) } : undefined,
       mediaIds: media.map((file) => file.id),
@@ -332,14 +326,15 @@ export function Composer({ initialType, replyTo, challenge, places, topics, home
           {!isReply ? (
             <fieldset>
               <legend className="label">What are you posting?</legend>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="grid grid-cols-3 gap-2">
                 {POST_TYPES.map((kind) => (
                   <button key={kind} type="button" className="button" aria-pressed={type === kind} onClick={() => setType(kind)}>
                     {POST_TYPE_LABEL[kind]}
                   </button>
                 ))}
               </div>
-              <p className="hint mt-2">{TYPE_HELP[type]}</p>
+              {/* (a post kept on this device from when there was a fourth kind has none chosen, until one is) */}
+              {type !== REPLY_TYPE ? <p className="hint mt-2">{TYPE_HELP[type]}</p> : null}
             </fieldset>
           ) : null}
 
@@ -488,18 +483,6 @@ export function Composer({ initialType, replyTo, challenge, places, topics, home
                 )}
                 {exactProblem ? <p role="alert" className="error mt-2">{exactProblem}</p> : null}
               </div>
-
-              {type === "DEBATE" ? (
-                <div>
-                  <label htmlFor="topic" className="label">Topic (optional)</label>
-                  <input id="topic" className="field" list="known-topics" maxLength={80} value={topic} onChange={(event) => setTopic(event.target.value)} />
-                  <datalist id="known-topics">
-                    {topics.map((name) => (
-                      <option key={name} value={name} />
-                    ))}
-                  </datalist>
-                </div>
-              ) : null}
             </>
           ) : null}
 

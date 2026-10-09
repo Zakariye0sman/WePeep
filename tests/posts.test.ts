@@ -177,7 +177,11 @@ describe("what is refused, with a reason", () => {
     await refused({ type: "REPORT", body: BODY }, /headline/i);
     await refused({ type: "LOCAL_ISSUE", headline: "Potholes on Fen Lane", body: "Three months and counting." }, /town, city or neighbourhood/);
     await refused({ type: "FOOTAGE", body: "What I filmed." }, /photo or video/);
-    await refused({ type: "DEBATE", body: "   " }, /Write something/);
+    await refused({ type: "REPORT", headline: "Nothing to say", body: "   " }, /Write something/);
+    // the Debate section is closed: a post of its own is a report, footage or a local issue (a reply is still a reply)
+    await refused({ type: "DEBATE", body: "An argument, with nothing it answers." }, /a report, footage or a local issue/);
+    await refused({ type: "DEBATE", headline: "An argument", body: "With a headline, and still not a kind of post.", topic: "Markets" }, /a report, footage or a local issue/);
+    expect(await db.topic.count()).toBe(0);   // (and no post makes a topic any more)
   });
 
   it("refuses claims that are not part of the text or that overlap", async () => {

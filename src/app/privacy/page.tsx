@@ -50,10 +50,10 @@ const sections: PolicySection[] = [
         </Points>
         <h3 className="pt-2 font-semibold">What you post</h3>
         <Points>
-          <li>Your posts and replies, the sentences you mark as claims, the evidence you attach to your own claims and to other people&apos;s, and your challenges.</li>
+          <li>Your posts, clips, comments and replies, the sentences you mark as claims, the evidence you attach to your own claims and to other people&apos;s, and your challenges.</li>
           <li>The place a post is tagged to, the time you posted it, and the time you say it happened.</li>
           <li>An exact position, <strong>only</strong> if you choose to share one for that post. By default a post carries the name of a town or neighbourhood and nothing more precise.</li>
-          <li>Your likes, what you repost, the evidence you marked as helpful, who and what you follow, and the flags you raise.</li>
+          <li>Your likes, what you repost, the evidence you marked as helpful, the people and places you follow, and the flags you raise.</li>
           <li>If you edit a post, its earlier wording is kept and stays public beside it, so that an edit never quietly changes what people answered.</li>
         </Points>
         <h3 className="pt-2 font-semibold">Notifications</h3>
@@ -93,6 +93,7 @@ const sections: PolicySection[] = [
           <li>If you publish a report, or write one on the &ldquo;You&apos;re offline&rdquo; page, while there is no connection, it is kept on your own device with the files you chose. We do not have it, and cannot see it, until it is sent.</li>
           <li>It is sent when Prosophic is next open with a connection and you are signed in. Once it is published it is removed from the device; a line saying it was published stays for a few days.</li>
           <li>Until then its files are on your device as you chose them. A photo whose faces you blurred is kept blurred; other files still carry their hidden details (location, device), which are removed when they reach us, as with every upload. Anyone who can open your browser on that device could open them.</li>
+          <li>A clip you record in the app is kept on your device in the same way, from the moment you press Post until it has been sent. With a connection that takes moments.</li>
           <li>You can see and delete what is kept on the <Link href="/outbox" className="link">On this device</Link> page. Clearing this site&apos;s data in your browser removes it too, for good.</li>
         </Points>
         <h3 className="pt-2 font-semibold">Feedback you send us</h3>
@@ -115,7 +116,7 @@ const sections: PolicySection[] = [
     body: (
       <Points>
         <li>A password, your date of birth, or any payment details. Prosophic is free.</li>
-        <li>Your IP address or browser details: the site does not store them in its database. The company that hosts the site handles IP addresses as traffic passes through it.</li>
+        <li>Your IP address or browser details: the site does not store them in its database. Cloudflare, which carries the traffic between you and the site, handles IP addresses as that traffic passes through it.</li>
         <li>Advertising or analytics data. The site loads no scripts, fonts or trackers from any other company, and it does not record which pages you read.</li>
         <li>Your position, unless you press the button that shares it for a post.</li>
       </Points>
@@ -141,11 +142,11 @@ const sections: PolicySection[] = [
     title: "Who can see what",
     body: (
       <Points>
-        <li><strong>Public, to anyone, without an account:</strong> your username, display name and bio; your place; your posts and replies, and the posts you reposted; your claims, their badges and analyses; evidence you attached, with your username beside it; the count of your followers; and your evidence record.</li>
+        <li><strong>Public, to anyone, without an account:</strong> your username, display name and bio; your place; your posts, clips, comments and replies, and the posts you reposted; your claims, their badges and analyses; evidence you attached, with your username beside it; the count of your followers; and your evidence record.</li>
         <li><strong>Public, with your username:</strong> a flag you raise saying a fact-check is wrong, with your reason and the moderator&apos;s decision.</li>
         <li><strong>Shown as a number only:</strong> likes, and “this evidence helped” marks. Who gave them is not shown.</li>
         <li><strong>Private messages</strong> are shown only to the people in the conversation. They are not public, they are not ranked or fact-checked, and they are never sent to the AI provider. Moderators cannot open a conversation. If someone in it reports a message, the moderators see that one message (and its photo, if it has one), and nothing else of the conversation.</li>
-        <li><strong>Not shown to other members:</strong> your email address, who and what you follow, who you have blocked, and that it was you who reported a post. Moderators see who reported a post while the report is open.</li>
+        <li><strong>Not shown to other members:</strong> your email address, the people and places you follow, who you have blocked, and that it was you who reported a post. Moderators see who reported a post while the report is open.</li>
         <li><strong>The person who runs Prosophic</strong> has access to the database and so to everything stored in it, including email addresses.</li>
       </Points>
     ),
@@ -158,10 +159,10 @@ const sections: PolicySection[] = [
         <p>Only these receive personal data, and only what their job needs:</p>
         <Points>
           <li><strong>Our AI provider</strong> (Groq today; Anthropic if we switch to it) writes the fact-check. It receives the text of a claim, the post it is in, and the text of the evidence attached to it, including any post cited as evidence. It does not receive your email address or your account. Everything it receives is already public on the site.</li>
-          <li><strong>An email delivery service</strong> receives your email address and the message, to deliver a sign-in link.</li>
+          <li><strong>An email delivery service</strong>, where signing in by an emailed link is offered: it receives your email address and the message, to deliver the link.</li>
           <li><strong>Google</strong>, if you choose to sign in with Google.</li>
           <li><strong>Apple</strong>, if you choose to sign in with Apple.</li>
-          <li><strong>Our hosting and file-storage providers</strong> run the servers and hold the data and the uploaded files.</li>
+          <li><strong>Cloudflare</strong> carries the traffic between you and Prosophic, so what you send and receive passes through it, with your IP address. The database and the uploaded files are not held by a hosting or storage company: they are on a server run by the person who runs Prosophic.</li>
         </Points>
         <p>
           When a link is attached as evidence, our server visits that address to read the page, so the site at that address sees a request from our server, not from you. To put a place on the map, our server sends its name (only its name: never who typed it) to OpenStreetMap&apos;s search service; to find your town when you use your location, it sends that position, rounded to about a kilometre and without anything about you; and the map pictures are fetched from OpenStreetMap by our server and shown to you from our own site. The News page&apos;s headlines and the pictures that come with them are fetched from news organisations and from GNews by our server in the same way, and the pictures are shown to you as small copies from our own site. Nothing about you is sent, and the publisher does not see that you looked.
@@ -186,7 +187,7 @@ const sections: PolicySection[] = [
         <li>A post removed by a moderator is no longer shown, but its text is kept with the record of the decision until its author&apos;s account is deleted.</li>
         <li>A private message: until you delete it, or delete your account, which deletes every message you sent. The other person&apos;s messages are theirs and stay until they delete them.</li>
         <li>Flags and moderation decisions are part of the public record. When an account is deleted, its posts and the flags it raised are deleted with it.</li>
-        <li>Our hosting provider may keep short-lived backups for recovery from failures; deleted data leaves them as they are replaced.</li>
+        <li>Backup copies of the database are made before changes to the site, for recovery from failures. They are kept on the same server, only as long as they are needed for that; what you delete leaves them as they are replaced.</li>
       </Points>
     ),
   },

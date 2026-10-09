@@ -1,7 +1,7 @@
-// Follow a person, a place or a topic. A plain form: it works without JavaScript.
+// Follow a person or a place. A plain form: it works without JavaScript.
 import { followAction } from "@/app/actions";
 
-export function FollowButton({ kind, id, following, returnTo, what }: { kind: "user" | "place" | "topic"; id: string; following: boolean; returnTo: string; what: string }) {
+export function FollowButton({ kind, id, following, returnTo, what }: { kind: "user" | "place"; id: string; following: boolean; returnTo: string; what: string }) {
   return (
     <form action={followAction} data-acts>
       <input type="hidden" name="kind" value={kind} />

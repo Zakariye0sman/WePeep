@@ -9,8 +9,12 @@ export const CONTACT_EMAIL = "contact@prosophic.com";
 export const OPERATOR_COUNTRY = "United States";
 /** The US state whose law governs the Terms. Null until it is decided; the Terms then name the country only. */
 export const GOVERNING_STATE: string | null = null;
-/** Where the site's servers are, once it is hosted. Null until it is: the Privacy Policy then says so plainly. */
-export const DATA_LOCATION: string | null = null;
+/**
+ * Where the site's server is: the Privacy Policy says so plainly. (Since 4 October 2026 the site is served from a
+ * computer run by the person who runs Prosophic, in the United States, with Cloudflare in front. Change this when the
+ * site moves to a server somewhere else.)
+ */
+export const DATA_LOCATION: string | null = "the United States";
 
 /**
  * The Terms of Service and Privacy Policy in force, by the date they took effect. A person's account records which

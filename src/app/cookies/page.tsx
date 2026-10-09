@@ -81,7 +81,10 @@ const sections: PolicySection[] = [
           ]}
         />
         <p>
-          <strong>Reports you write with no connection</strong> are kept on your device too (in the browser&apos;s database, under <Name>{OUTBOX_DB}</Name>), with the files you chose, until they are published or you delete them. Nothing is kept there unless you write a report while offline. You can see and delete what is there on the <a href="/outbox" className="link">On this device</a> page.
+          <strong>Clips on their way, and reports written with no connection,</strong> are kept on your device too (in the browser&apos;s database, under <Name>{OUTBOX_DB}</Name>), with their files, until they are published or you delete them. A clip is there from the moment you press Post until it has been sent; a written report only when there is no connection as you publish it. You can see and delete what is there on the <a href="/outbox" className="link">On this device</a> page.
+        </p>
+        <p>
+          The app installed on a computer notes one more thing, until its window is closed (<Name>prosophic.sized</Name>): that the window has been given a phone&apos;s shape, so that it is not resized again.
         </p>
         <p>
           One page is also kept: the &ldquo;You&apos;re offline&rdquo; page, so that it can be shown when there is no connection. A small program your browser keeps for this site (a service worker) does that and nothing else. It stores no posts, no messages and no pictures, and nothing about you.

@@ -17,7 +17,6 @@ const KINDS = [
   { key: "all", label: "Everything", types: null },
   { key: "issues", label: "Local issues", types: ["LOCAL_ISSUE"] },
   { key: "reports", label: "Reports and footage", types: ["REPORT", "FOOTAGE"] },
-  { key: "debate", label: "Debate", types: ["DEBATE"] },
 ] as const;
 
 export async function generateMetadata({ params }: PageProps<"/local/[place]">): Promise<Metadata> {

@@ -109,11 +109,14 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string; hom
   const setting = useRef(false);
   /** Ends the enlarged picture a recording is being made from (see enlargedBy). */
   const enlarged = useRef<(() => void) | null>(null);
+  /** How many times the camera has been asked for again after being taken away (see the camera's effect). */
+  const takenAway = useRef(0);
 
   const [facing, setFacing] = useState<Facing>("user");
   const [range, setRange] = useState<ZoomRange>(PICTURE_ZOOM);
   const [zoom, setZoom] = useState(1);
   const [shape, setShape] = useState({ width: 9, height: 16 });
+  const [again, setAgain] = useState(0);   // (goes up to ask for the camera once more)
   const [camera, setCamera] = useState<"starting" | "ready" | "refused" | "none">("starting");
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
@@ -154,6 +157,17 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string; hom
         setZoom(1);
         setCamera("ready");
         const track = found.getVideoTracks()[0];
+        // A phone can take the camera away while this screen is open (another app wants it, or the phone lets go of
+        // it): the picture then stops for good. A recording being made is ended there, with what it has. Otherwise
+        // the camera is asked for again, a few times at most, so that one that keeps going away is not asked for ever.
+        track?.addEventListener("ended", () => {
+          if (!live) return;
+          if (recorder.current?.state === "recording") return recorder.current.stop();
+          takenAway.current += 1;
+          if (takenAway.current > 3) return setCamera("none");
+          setCamera("starting");
+          setAgain((count) => count + 1);
+        });
         let known = false;
         const learn = () => {
           if (!live || known || !track || recorder.current?.state === "recording") return;
@@ -177,7 +191,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string; hom
       mine?.getTracks().forEach((track) => track.stop());   // (at once: the camera's light goes out as the screen does)
       if (stream.current === mine) stream.current = null;
     };
-  }, [facing, clip]);
+  }, [facing, clip, again]);
 
   // The camera's own zoom is set one change at a time, each time to the latest wish (a pinch makes many in a second).
   const setCameraZoom = useCallback((to: number) => {

@@ -81,7 +81,6 @@ export async function followAction(form: FormData): Promise<void> {
   const kind = text(form, "kind");
   if (kind === "user") await toggleFollow(viewer.id, { userId: id });
   else if (kind === "place") await toggleFollow(viewer.id, { locationId: id });
-  else if (kind === "topic") await toggleFollow(viewer.id, { topicId: id });
   refresh();
 }
 

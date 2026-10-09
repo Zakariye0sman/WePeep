@@ -25,7 +25,7 @@ function InTheApp({ signingIn }: { signingIn: boolean }) {
           words read out when a screen is opened are taken from the page's first <h1>, which must be the screen's own) */}
       <p id="in-the-app" role="heading" aria-level={1} className="headline mt-5 text-3xl">{signingIn ? "Signing in is in the app" : "This is in the Prosophic app"}</p>
       <p className="mt-3 text-ink-soft">
-        On the website you can look around: the reports, the news and the debates are all here to read. To sign in, report something, reply or send a message, get the app.
+        On the website you can look around: the reports, the clips and the news are all here to read. To sign in, report something, reply or send a message, get the app.
       </p>
       <p className="mt-6 flex flex-wrap justify-center gap-3">
         <Link href="/app" className="button button-primary min-h-12 px-6">Get the app</Link>

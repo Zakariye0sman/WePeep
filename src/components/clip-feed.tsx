@@ -3,28 +3,48 @@
 // The feed of clips: one short video to a screen, the next a swipe away, more fetched as the end comes near
 // (lib/clips.ts). The clip on the screen plays, without sound until the reader asks for it; the others wait.
 //
-// Beside each clip: like it, read and write its comments (a panel that comes in from the side), repost it, report it
-// (components/clip-panels.tsx). Anyone may watch and read the comments. Liking, commenting, reposting and reporting
+// Beside each clip: like it, read and write its comments, repost it, report it (components/clip-panels.tsx). On a wide
+// screen the comments open as a second column: the clip moves over, and the column follows the feed from clip to clip.
+// On a keyboard the space bar pauses and plays, and the arrows go to the clip before and the clip after. Anyone may watch and read the comments. Liking, commenting, reposting and reporting
 // are the app's (the website is for looking around: components/app-only.tsx). Its claims and their evidence are on
 // its own page, one tap away.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { ClipComments, ClipReport } from "@/components/clip-panels";
+import { ClipComments, ClipCommentsBeside, ClipReport } from "@/components/clip-panels";
 import { useOutbox } from "@/components/outbox";
 import type { ClipCard, ClipPage } from "@/lib/clips";
 import { timeAgo } from "@/lib/format";
 
 const shadow = { textShadow: "0 1px 3px rgba(0,0,0,0.8)" } as const;
 const SIGN_IN = "/signin?callbackUrl=%2Fclips";
+/** A screen wide enough for the comments to stand beside the clip, not over it. */
+const ROOM_BESIDE = "(min-width: 1024px)";
 
-type ClipProps = { clip: ClipCard; active: boolean; muted: boolean; onSound: () => void; onComments: () => void; onReport: () => void; signedIn: boolean };
+function watchWidth(changed: () => void) {
+  const query = window.matchMedia(ROOM_BESIDE);
+  query.addEventListener("change", changed);
+  return () => query.removeEventListener("change", changed);
+}
 
-function Clip({ clip, active, muted, onSound, onComments, onReport, signedIn }: ClipProps) {
+type ClipProps = {
+  clip: ClipCard;
+  active: boolean;
+  /** Stopped by the reader (a tap on it, or the space bar). Only the clip on the screen can be. */
+  paused: boolean;
+  muted: boolean;
+  commentsOpen: boolean;
+  onPause: () => void;
+  onSound: () => void;
+  onComments: () => void;
+  onReport: () => void;
+  signedIn: boolean;
+};
+
+function Clip({ clip, active, paused, muted, commentsOpen, onPause, onSound, onComments, onReport, signedIn }: ClipProps) {
   const router = useRouter();
   const video = useRef<HTMLVideoElement>(null);
-  const [paused, setPaused] = useState(false);
   const [liked, setLiked] = useState(clip.liked);
   const [likes, setLikes] = useState(clip.likes);
   const [reposted, setReposted] = useState(clip.reposted);
@@ -89,7 +109,7 @@ function Clip({ clip, active, muted, onSound, onComments, onReport, signedIn }: 
         loop
         muted={muted}
         preload={active ? "auto" : "metadata"}
-        onClick={() => setPaused((now) => !now)}
+        onClick={onPause}
         aria-label={clip.caption}
       />
       {paused && active ? (
@@ -135,7 +155,7 @@ function Clip({ clip, active, muted, onSound, onComments, onReport, signedIn }: 
           </span>
           {likes}
         </button>
-        <button type="button" className={counted} style={shadow} onClick={onComments} aria-label="Comments">
+        <button type="button" className={counted} style={shadow} onClick={onComments} aria-label="Comments" aria-expanded={commentsOpen}>
           <span className={pill}>
             <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
               <path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" />
@@ -173,12 +193,22 @@ export function ClipFeed({ initial, signedIn, place }: { initial: ClipPage; sign
   const [clips, setClips] = useState(initial.clips);
   const [next, setNext] = useState(initial.next);
   const [at, setAt] = useState(0);
+  const onScreen = useRef(0);   // (the same, for what is asked between one drawing of the page and the next)
+  const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(true);
   const [height, setHeight] = useState<string | undefined>(undefined);
   const [opened, setOpened] = useState<{ what: "comments" | "report"; id: string } | null>(null);
   const fetching = useRef(false);
+  const wide = useSyncExternalStore(watchWidth, () => window.matchMedia(ROOM_BESIDE).matches, () => false);
 
   const close = useCallback(() => setOpened(null), []);
+  /** The clip that has come onto the screen: it plays, whatever was paused before. */
+  const arrived = useCallback((index: number) => {
+    if (onScreen.current === index) return;
+    onScreen.current = index;
+    setAt(index);
+    setPaused(false);
+  }, []);
   // (the panel says how many comments there are each time it reads them: the number on the clip's button follows)
   const commentsCounted = useCallback((id: string, total: number) => {
     setClips((have) => (have.some((clip) => clip.id === id && clip.comments !== total) ? have.map((clip) => (clip.id === id ? { ...clip, comments: total } : clip)) : have));
@@ -235,7 +265,7 @@ export function ClipFeed({ initial, signedIn, place }: { initial: ClipPage; sign
           if (!entry.isIntersecting) continue;
           const index = Number((entry.target as HTMLElement).dataset.index);
           if (Number.isNaN(index)) continue;
-          setAt(index);
+          arrived(index);
           if (index >= count - 2) void more();
         }
       },
@@ -243,7 +273,52 @@ export function ClipFeed({ initial, signedIn, place }: { initial: ClipPage; sign
     );
     root.querySelectorAll("[data-index]").forEach((slot) => watcher.observe(slot));
     return () => watcher.disconnect();
-  }, [count, height, more]);
+  }, [count, height, more, arrived]);
+
+  // On a keyboard: the space bar pauses and plays the clip on the screen; the arrows go to the clip before and the
+  // clip after. Not while something is being typed, nor while a window is open over the feed.
+  useEffect(() => {
+    // (someone going from button to button with the Tab key uses the space bar to press them, as buttons are
+    // pressed: for them it is left alone. A button that was only clicked on does not hold on to it.)
+    let tabbing = false;
+    let taken = false;
+    const onPointer = () => {
+      tabbing = false;
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Tab") tabbing = true;
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
+      if (document.querySelector("dialog[open]")) return;
+      if (event.key === " ") {
+        if (tabbing && target && ["BUTTON", "A"].includes(target.tagName)) return;
+        event.preventDefault();
+        taken = true;
+        if (!event.repeat) setPaused((now) => !now);
+      } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        const root = scroller.current;
+        const to = onScreen.current + (event.key === "ArrowDown" ? 1 : -1);
+        if (!root || to < 0 || to >= count) return;
+        event.preventDefault();
+        root.scrollTo({ top: to * root.clientHeight, behavior: "smooth" });
+      }
+    };
+    // (some browsers press a button when the space bar comes UP: a press that paused the clip must not also do that)
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.key !== " " || !taken) return;
+      taken = false;
+      event.preventDefault();
+    };
+    window.addEventListener("pointerdown", onPointer);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("keyup", onKeyUp);
+    return () => {
+      window.removeEventListener("pointerdown", onPointer);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKeyUp);
+    };
+  }, [count]);
 
   // A clip this person just posted is sent in the background (lib/outbox): when it has been published, the feed is
   // read again from the top, and it is there.
@@ -259,6 +334,7 @@ export function ClipFeed({ initial, signedIn, place }: { initial: ClipPage; sign
           if (!page) return;
           setClips(page.clips);
           setNext(page.next);
+          onScreen.current = 0;
           setAt(0);
           scroller.current?.scrollTo({ top: 0 });
         })
@@ -275,24 +351,40 @@ export function ClipFeed({ initial, signedIn, place }: { initial: ClipPage; sign
       </div>
     );
   }
+  // The comments: beside the clip where there is room (they are then the comments of whichever clip is on the screen),
+  // over it where there is not (they are then the comments of the clip whose button was pressed).
+  const beside = wide && opened?.what === "comments";
+  const shown = clips[Math.min(at, clips.length - 1)];
+  const tall = height ?? "70dvh";
   return (
     <>
-      <div ref={scroller} data-clips className="clips-sweep -mx-4 -mb-24 snap-y snap-mandatory overflow-y-auto overscroll-contain bg-black app:-mb-32 md:mx-auto md:max-w-md md:rounded-xl" style={{ height: height ?? "70dvh" }}>
-        {clips.map((clip, index) => (
-          <div key={clip.id} data-index={index} className="h-full">
-            <Clip
-              clip={clip}
-              active={index === at}
-              muted={muted}
-              onSound={() => setMuted((now) => !now)}
-              onComments={() => setOpened({ what: "comments", id: clip.id })}
-              onReport={() => setOpened({ what: "report", id: clip.id })}
-              signedIn={signedIn}
-            />
-          </div>
-        ))}
+      <div className={beside ? "lg:flex lg:items-start lg:justify-center lg:gap-4" : undefined}>
+        <div
+          ref={scroller}
+          data-clips
+          className={`clips-sweep -mx-4 -mb-24 snap-y snap-mandatory overflow-y-auto overscroll-contain bg-black app:-mb-32 md:mx-auto md:max-w-md md:rounded-xl ${beside ? "lg:mx-0 lg:w-[28rem] lg:shrink-0" : ""}`}
+          style={{ height: tall }}
+        >
+          {clips.map((clip, index) => (
+            <div key={clip.id} data-index={index} className="h-full">
+              <Clip
+                clip={clip}
+                active={index === at}
+                paused={index === at && paused}
+                muted={muted}
+                commentsOpen={opened?.what === "comments" && (beside || opened.id === clip.id)}
+                onPause={() => setPaused((now) => !now)}
+                onSound={() => setMuted((now) => !now)}
+                onComments={() => setOpened((now) => (wide && now?.what === "comments" ? null : { what: "comments", id: clip.id }))}
+                onReport={() => setOpened({ what: "report", id: clip.id })}
+                signedIn={signedIn}
+              />
+            </div>
+          ))}
+        </div>
+        {beside ? <ClipCommentsBeside postId={shown.id} signedIn={signedIn} onClose={close} onCount={commentsCounted} height={tall} /> : null}
       </div>
-      {opened?.what === "comments" ? <ClipComments key={opened.id} postId={opened.id} signedIn={signedIn} onClose={close} onCount={commentsCounted} /> : null}
+      {!wide && opened?.what === "comments" ? <ClipComments key={opened.id} postId={opened.id} signedIn={signedIn} onClose={close} onCount={commentsCounted} /> : null}
       {opened?.what === "report" ? <ClipReport key={opened.id} postId={opened.id} onClose={close} /> : null}
     </>
   );

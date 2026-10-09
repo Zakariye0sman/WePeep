@@ -3,12 +3,12 @@
 A place to report what you saw and to argue about what is true. Three things hold it together:
 
 1. **Citizen journalism.** Anyone can post a report, footage or a local issue, tagged to a town or neighbourhood, with the time it was posted and the time it happened.
-2. **Debate weighted by evidence.** A post is made of claims. Each claim carries its evidence and one of five badges. Reach comes from the evidence behind a post's claims and never from likes, replies, shares or views.
+2. **Discussion weighted by evidence.** A post is made of claims. Each claim carries its evidence and one of five badges. Reach comes from the evidence behind a post's claims and never from likes, replies, shares or views.
 3. **A fact-check that shows its work.** Every claim has a Breakdown: the rating and why, how many sources are truly independent, what each piece of evidence does and does not show, where the claim came from, how its wording is framed, what would change the rating, and which AI model wrote it.
 
-These are one app with one data model: footage from a citizen's report can be cited as evidence for a claim in a debate, and every claim, wherever it was made, gets the same badge and the same Breakdown.
+These are one app with one data model: footage from a citizen's report can be cited as evidence for a claim in another post, and every claim, wherever it was made, gets the same badge and the same Breakdown.
 
-Beside them is the **News** page: what the newsrooms are reporting, in three columns by the lean of the outlet, each report with a reliability score and the reasons for it. A story there can be taken into a debate and cited as evidence.
+Beside them is the **News** page: what the newsrooms are reporting, in three columns by the lean of the outlet, each report with a reliability score and the reasons for it. A story there can be sent to someone in a private message; a link shared into the app from another one can be reported on and cited as evidence.
 
 ## Run it
 
@@ -52,6 +52,19 @@ C2PA is the open standard for saying where a picture or a video came from: a cam
 - **Never in the way of an upload.** A file that cannot be signed is published unsigned; on a server the library was not built for, uploads carry on without credentials.
 - Photos (JPEG, PNG, WebP, GIF, AVIF) and MP4 video. Not WebM or PDF, which the standard does not cover here.
 
+## The Debate section is closed
+
+The owner closed it on 8 October 2026 ("remove the debate feature on the site and the app"). What that means in the code:
+
+- **Gone:** the `/debate` page (an old link goes Home), "Debate" in the website's menu and the app's tabs (Clips has its tab), the fourth kind of post in the editor, topics (choosing one, following one, finding one in search, being offered one when setting up an account), the "Debate" filter on a place's page, and "Discuss this story" on the News page.
+- **Refused:** a new post of its own cannot be of that kind (`src/lib/posts/input.ts`): a post is a report, footage or a local issue.
+- **Kept:** replies, comments and challenges to a claim, which are the discussion under a post and were never the section. A reply is still stored under the old kind's name (`REPLY_TYPE = "DEBATE"`), so nothing in the database changed. The few posts made in the section while it was open are still on their authors' profiles, in search and in Following, labelled "Discussion". The `Topic` table and `Follow.topicId` are still in the data model, unused; nothing was deleted from anyone's account.
+
+## How a post is worded on a card
+
+- **What it is, from what it holds** (`postKind` in `src/lib/format.ts`): "Clip", "Picture", "Document" or "Footage" by its first file, "Report", "Local issue", "Reply". It is joined to its place as people say it: "Footage from Mill Street", "Local issue in Mill Street" (`placeWord`). It used to be a bare "Footage" followed by the place's name.
+- **A video is on the card itself** (`src/components/post-card.tsx`), whole, with its controls, to be played where it is. It used to be a square that only said "Video". Only its first moments are fetched until it is played.
+
 ## Clips, and the camera
 
 A clip is a short video of something happening where people live: a minute at most, with a line saying what it shows. It is the app's quickest way of reporting, and its feed is read like the short-video feeds people know: one clip to a screen, the next a swipe away.
@@ -59,6 +72,7 @@ A clip is a short video of something happening where people live: a minute at mo
 - **The app opens on the camera** (`/capture`, `src/components/capture.tsx`; the manifest's `start_url`), and its round button opens it. Tap to start and tap to stop, or hold and let go; it stops by itself at 60 seconds. A recording under a second is thrown away. Then: what it shows (required, 300 characters), where (the person's own place is filled in), optionally "Blur faces first" (the same step the editor has), and Post. A video already on the phone can be chosen instead, and a written report is one tap away.
 - **Which way it looks, and how close** (`src/lib/camera.ts` has the numbers). It opens on the camera facing the person holding it; two taps on the picture, or the button in the corner, turn it round (not while recording). The whole of what the camera sees is on the screen, in its own shape with nothing cut off, so what is seen is what is recorded; the camera facing the person is shown as a mirror would show them and recorded the right way round. Two fingers on the picture, or the two buttons above the record button, zoom. Where the browser gives a page the camera's own zoom (Chrome on Android does) that is what is used, also while recording. Where it does not, the middle of the picture is enlarged instead, up to four times, on the screen and in what is recorded (drawn through a canvas), and it stays as it is until the recording ends.
 - **The picture is asked for the long way round** (1280 by 720). A phone's camera is described lying on its side, and a phone held upright turns the picture itself. Asked for the tall way round, the browser cuts a tall strip out of the middle of the wide picture: that is what made the camera look far too close when the owner first tried it on a phone.
+- **If the camera is taken away** while the screen is open (another app wants it, or the phone lets go of it), the picture stops for good. A recording being made is ended there, with what it has; otherwise the camera is asked for again, three times at most, and then the screen says no camera could be used.
 - **Posted in the background.** Post hands the clip to the outbox (below) and goes straight to the feed; the clip is uploaded and published behind it, with a connection or once there is one, and published once. A line at the top says "1 report is being published"; when it is, the feed reads itself again and the clip is in it.
 - **A clip is a post** (`Post.clip`, `src/lib/clips.ts`): type Footage, one video, checked on the server against the file as it was stored (a video, with a known length of 60 seconds or less). It has a place, can carry claims and evidence, can be replied to, challenged, reported and removed under the same four rules, and goes through the same door as every upload: metadata stripped, Content Credentials read, the published copy signed.
 - **The feed** (`/clips`, `src/components/clip-feed.tsx`, `GET /api/clips`): newest first, six at a time, more fetched as the end comes near. The clip on the screen plays, muted until the reader turns the sound on; the others wait. For everywhere, or for one place. A like there (`POST /api/posts/[id]/like`) is shown and counted and moves nothing: the order is by time.
@@ -67,6 +81,8 @@ A clip is a short video of something happening where people live: a minute at mo
   - **Repost** (`toggleRepost` in `src/lib/votes.ts`, `POST /api/posts/[id]/repost`): of someone else's clip, never one's own. The clip is then listed on the reposter's profile and, in Following, for the people who follow them, saying who reposted it; its author is told once. It moves the clip in no other feed, and nothing that ranks posts reads it. It is kept beside likes, as a mark a person puts on a post (`VoteKind.REPOST`), so the database did not change shape.
   - **Report**: the same form and the same four rules as on a post's own page (`src/components/report-form.tsx`).
 - **On the website** clips are in the menu and can be watched, and their comments read; recording, liking, commenting, reposting and reporting are the app's, like everything else a person does.
+- **On a wide screen the comments stand beside the clip** (`ClipCommentsBeside`): pressing Comments moves the clip to the left and opens a second column on the right, covering nothing, and the column follows the feed, so scrolling to the next clip shows that clip's comments. On a phone they stay a panel over the clip (`ClipComments`); the same body (`Comments`) is inside both.
+- **On a keyboard** the space bar pauses and plays the clip on the screen, and the up and down arrows go to the clip before and the clip after. Not while something is being typed; and someone moving between buttons with the Tab key keeps the space bar for pressing them.
 - **The camera is asked for only in the installed app**, only while the camera screen is open, and it is let go of when the screen is left. `Permissions-Policy` allows the camera and the microphone to this site alone.
 - **Limits.** Recording is the browser's own (`MediaRecorder`): MP4 where the phone offers it, otherwise WebM, which older iPhones do not play. Nothing follows a moving face when blurring. Uploads go through the site's own server (and so through Cloudflare's 100 MB limit on the free plan; a 60-second clip at the recorder's 2.5 Mbit/s is about 20 MB). Sending straight to Cloudflare R2 from the phone is not built: it needs an R2 bucket, and a way of stripping metadata from a file the server never saw arrive. The owner tried the camera on a real phone on 8 October 2026 and found the picture far too close, with no zoom and the wrong camera first; all three are changed, and the changes have been run with a stand-in camera in a test browser, not yet on a phone again. In that test a camera's own zoom is stood in for: no real camera's zoom has been tried, on Android or on an iPhone.
 
@@ -147,7 +163,7 @@ claimScore = statusWeight × (0.4 + 0.6 × evidenceStrength)
 
 | Feed | Order |
 | --- | --- |
-| Most corroborated, Debate | Score, highest first. A post needs at least 0.3 to appear. |
+| Most corroborated | Score, highest first. A post needs at least 0.3 to appear. |
 | Breaking | `recency × (0.35 + 0.65 × score)`, where recency halves every 6 hours. A new report with no evidence still appears, lower than an evidenced one of the same age. |
 | Local, and a place's page | The same, with recency halving every 72 hours. |
 | Following | Newest first, whatever the score. |
@@ -181,7 +197,7 @@ Code in `src/lib/news/`, carried over from the earlier Prosophic site. `/news` s
 - **Reliability** (`scoring.ts`, `reliability.ts`). A percentage from 0 to 100 decided by the site's AI (the same service as the fact-check), with its reasons. It is given the headline, the publisher's summary and the other newsrooms' reports, and is told to judge the report and never the outlet's name or side. Its answer is checked before anything is kept. Until it answers, a report has no number. Opinion pieces are never scored. Scoring runs in the background, a few reports at a time, at most once every 30 seconds and 60 times an hour.
 - **Pictures.** The feeds and GNews give most stories a picture. A reader's browser is never sent to the publisher for it: the server fetches it the careful way (public addresses only, a size limit), makes a small copy, and serves that from `/news/image/<story id>` (`images.ts`). So the page still loads nothing from any other company, and a story without a usable picture simply has none.
 - **Reading.** A headline's title opens the publisher's own summary with a link to the full article on their site; the article itself is not copied. Its score opens the reliability: the number, the reasons, and who else reported it.
-- **Into the rest of the site.** "Discuss this story" starts a debate post that links the article and offers it as evidence for a claim, where it counts as one source under the usual rules. Home shows a few headlines, a turn from each column.
+- **Into the rest of the site.** A story can be sent to someone in a private message. A link shared into the app from another one opens a report about it, with the article offered as evidence for a claim, where it counts as one source under the usual rules. Home shows a few headlines, a turn from each column. ("Discuss this story" went with the Debate section.)
 
 A news report's score and a claim's badge are different things on purpose. A fresh report has no evidence attached to check, only other newsrooms' reports; a claim in a post is rated on the evidence attached to it.
 
@@ -199,7 +215,7 @@ A news report's score and a claim's badge are different things on purpose. A fre
 - **Editing** (`src/lib/posts/manage.ts`, `/post/[id]/edit`): an author can change a post's headline and text at any time. The post says it was edited, and every earlier wording is kept (`PostRevision`) and readable on the post. A claim stays marked while its sentence is still there word for word; a claim other people have attached evidence to or challenged cannot be edited away.
 - **Deleting**: a post without replies is removed; a post with replies leaves an empty place ("Deleted by its author") so the thread still makes sense. Its claims, files and links go, and evidence elsewhere that cited it is removed and those claims are re-rated. Author deletions are not listed as moderators' decisions.
 - **Notifications** (`src/lib/notifications.ts`, `/notifications`, the bell in the bar): a reply to your post, a challenge to your claim, evidence for or against it, a first or changed analysis of it, a new follower, a post of yours taken down, a decision on a flag you raised. Nobody is told about what they did themselves. Seen notifications are deleted after 90 days.
-- **Search** (`src/lib/search.ts`, `/search`): people (by username or display name, never email), live posts, places and topics.
+- **Search** (`src/lib/search.ts`, `/search`): people (by username or display name, never email), live posts and places.
 
 ## The map
 
@@ -248,7 +264,7 @@ Prosophic can be installed on a phone as an app: it is this site with its own ic
 - The logo is the owner's artwork, `assets/logo-source.png`. Every picture of it is made from that one file by `npx tsx scripts/make-icons.ts`: the logo on the pages (the mark alone), and the icon (the logo inside a white rounded square) for the browser tab, a phone's home screen and the app.
 - **The website is for looking around; signing in and everything a person does is in the app** (the owner's decision). In a browser tab the pages for acting (sign-in, the editor, messages, notifications, settings, feedback) say "This is in the Prosophic app", and the controls that act on public pages (Like, Reply, Follow, attach evidence) are not shown: `src/components/app-only.tsx`, `isAppOnly` in `src/lib/app.ts`, `data-acts` in `globals.css`. It is done in the page, because a server cannot tell the installed app from a browser tab at the same address: a rule of the product, not a lock (see `APP.md`).
 - The website leads to the app with one "Get the app" button in its bar, on every page and at every width; on a computer that page shows a code to scan with the phone.
-- **Home says each thing once.** Its tabs are Breaking, Most corroborated and (in the app) Following. Local and Debate are places of their own in the menu, so they are not Home tabs as well; a person's own place leads the Local page. No line under the tabs explains them: how ranking works is on "How it works".
+- **Home says each thing once.** Its tabs are Breaking, Most corroborated and (in the app) Following. Local and Clips are places of their own, in the menu and in the app's tabs, so they are not Home tabs as well; a person's own place leads the Local page. No line under the tabs explains them: how ranking works is on "How it works".
 - A phone will only offer to install it from an `https://` address, so this starts working for real once the site is online.
 
 ## The sign-in page
@@ -322,7 +338,7 @@ The schema uses no SQLite-only types, and the queries use nothing database-speci
 ```
 prisma/schema.prisma        the data model
 prisma/seed.ts              fictional demo data
-src/app/                    pages: / (feeds), /news, /post/[id], /new, /debate, /local, /local/[place],
+src/app/                    pages: / (feeds), /clips, /capture, /news, /post/[id], /new, /local, /local/[place],
                             /u/[username], /how-it-works, /rules, /flags, /moderation, sign-in,
                             /terms, /privacy, /cookies, /messages, /messages/[id], /messages/new
 src/app/actions.ts          everything a signed-in person can do, as server functions

@@ -2,7 +2,7 @@
 // skippable. Someone who leaves part-way through picks up where the steps begin again next time they sign in; whoever
 // finishes or skips the rest is not asked again (User.onboardedAt).
 //
-// Only what is really on the site is suggested: topics, places and reporters that have posts. Nothing is invented to
+// Only what is really on the site is suggested: places and reporters that have posts. Nothing is invented to
 // fill an empty site.
 import { db } from "@/lib/db";
 import { notify } from "@/lib/notifications";
@@ -41,18 +41,12 @@ export type Suggestion = { id: string; name: string; detail: string; following: 
 const postsLabel = (count: number) => `${count} ${count === 1 ? "post" : "posts"}`;
 
 /**
- * What there is to follow, most active first: topics and places that have posts, and people who have posted. Each says
- * whether the person already follows it. Empty lists on a site with nothing posted yet.
+ * What there is to follow, most active first: places that have posts, and people who have posted. Each says whether
+ * the person already follows it. Empty lists on a site with nothing posted yet.
  */
-export async function suggestionsToFollow(userId: string, limit = 8): Promise<{ topics: Suggestion[]; places: Suggestion[]; people: Suggestion[] }> {
+export async function suggestionsToFollow(userId: string, limit = 8): Promise<{ places: Suggestion[]; people: Suggestion[] }> {
   const live = { parentId: null, removedAt: null };
-  const [topics, places, people, follows] = await Promise.all([
-    db.topic.findMany({
-      where: { posts: { some: live } },
-      select: { id: true, name: true, _count: { select: { posts: { where: live } } } },
-      orderBy: { posts: { _count: "desc" } },
-      take: limit,
-    }),
+  const [places, people, follows] = await Promise.all([
     db.location.findMany({
       where: { posts: { some: live } },
       select: { id: true, name: true, region: true, _count: { select: { posts: { where: live } } } },
@@ -65,11 +59,10 @@ export async function suggestionsToFollow(userId: string, limit = 8): Promise<{ 
       orderBy: { posts: { _count: "desc" } },
       take: limit,
     }),
-    db.follow.findMany({ where: { followerId: userId }, select: { userId: true, locationId: true, topicId: true } }),
+    db.follow.findMany({ where: { followerId: userId }, select: { userId: true, locationId: true } }),
   ]);
-  const followed = new Set(follows.flatMap((follow) => [follow.userId, follow.locationId, follow.topicId].filter(Boolean)));
+  const followed = new Set(follows.flatMap((follow) => [follow.userId, follow.locationId].filter(Boolean)));
   return {
-    topics: topics.map((topic) => ({ id: topic.id, name: topic.name, detail: postsLabel(topic._count.posts), following: followed.has(topic.id) })),
     places: places.map((place) => ({ id: place.id, name: place.name, detail: [place.region, postsLabel(place._count.posts)].filter(Boolean).join(" · "), following: followed.has(place.id) })),
     people: people.map((person) => ({
       id: person.id,
@@ -81,20 +74,15 @@ export async function suggestionsToFollow(userId: string, limit = 8): Promise<{ 
 }
 
 /** Follows what was ticked. What is already followed stays followed; anything that does not exist is passed over. */
-export async function followChosen(userId: string, chosen: { topicIds: string[]; locationIds: string[]; userIds: string[] }): Promise<number> {
+export async function followChosen(userId: string, chosen: { locationIds: string[]; userIds: string[] }): Promise<number> {
   const unique = (ids: string[]) => [...new Set(ids.filter(Boolean))].slice(0, 100);
-  const [topics, places, people, existing] = await Promise.all([
-    db.topic.findMany({ where: { id: { in: unique(chosen.topicIds) } }, select: { id: true } }),
+  const [places, people, existing] = await Promise.all([
     db.location.findMany({ where: { id: { in: unique(chosen.locationIds) } }, select: { id: true } }),
     db.user.findMany({ where: { id: { in: unique(chosen.userIds).filter((id) => id !== userId) }, username: { not: null } }, select: { id: true } }),
-    db.follow.findMany({ where: { followerId: userId }, select: { userId: true, locationId: true, topicId: true } }),
+    db.follow.findMany({ where: { followerId: userId }, select: { userId: true, locationId: true } }),
   ]);
-  const already = new Set(existing.flatMap((follow) => [follow.userId, follow.locationId, follow.topicId].filter(Boolean)));
+  const already = new Set(existing.flatMap((follow) => [follow.userId, follow.locationId].filter(Boolean)));
   let added = 0;
-  for (const topic of topics.filter((item) => !already.has(item.id))) {
-    await db.follow.create({ data: { followerId: userId, topicId: topic.id } });
-    added += 1;
-  }
   for (const place of places.filter((item) => !already.has(item.id))) {
     await db.follow.create({ data: { followerId: userId, locationId: place.id } });
     added += 1;

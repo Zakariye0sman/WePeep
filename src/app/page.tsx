@@ -1,8 +1,8 @@
 // Home: the feeds. Which posts appear, and in what order, is decided by evidence and time (lib/ranking.ts).
 //
-// Home says each thing once (the owner's decision, 4 October 2026). Local and Debate are places of their own in the
-// menu, so they are not tabs here as well; no line under the tabs explains them (how ranking works is on "How it
-// works"); and "Get the app" is in the bar, not repeated down the page.
+// Home says each thing once (the owner's decision, 4 October 2026). Local and Clips are places of their own, in the
+// menu and in the app's tabs, so they are not tabs here as well; no line under the tabs explains them (how ranking
+// works is on "How it works"); and "Get the app" is in the bar, not repeated down the page.
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -30,9 +30,8 @@ const TABS: Record<HomeTab, { label: string; appOnly?: boolean }> = {
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   const query = await searchParams;
   const asked = Array.isArray(query.tab) ? query.tab[0] : query.tab;
-  // (Local and Debate used to be tabs here too: an old link to one goes to the place itself)
+  // (Local used to be a tab here too: an old link to it goes to the place itself)
   if (asked === "local") redirect("/local");
-  if (asked === "debate") redirect("/debate");
   const tab: HomeTab = HOME_TABS.includes(asked as HomeTab) ? (asked as HomeTab) : "breaking";
   const page = Math.max(0, Number(Array.isArray(query.page) ? query.page[0] : query.page) || 0);
   const viewer = await getViewer();
@@ -59,8 +58,6 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         </p>
       ) : null}
       <nav aria-label="Feeds" className="-mx-4 flex overflow-x-auto border-b border-rule px-4">
-        {/* (the clips: in the app they are reached from here; the website has them in its menu) */}
-        <Link href="/clips" className="tab hidden app:inline-flex">Clips</Link>
         {HOME_TABS.map((name) => (
           <Link key={name} href={href(name)} className={`tab ${TABS[name].appOnly ? "hidden app:inline-flex" : ""}`} aria-current={name === tab ? "page" : undefined}>
             {TABS[name].label}
@@ -71,14 +68,14 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       <div className="mt-4">
         {result.empty === "sign-in" ? (
           <div className="card p-6">
-            <p className="hidden app:block">Sign in to follow people, places and topics.</p>
-            <p className="app:hidden">In the app you can follow people, places and topics.</p>
+            <p className="hidden app:block">Sign in to follow people and places.</p>
+            <p className="app:hidden">In the app you can follow people and places.</p>
             <p className="mt-3 flex flex-wrap gap-3">
               <SignInOrGetApp returnTo={href(tab)} className="button button-primary" />
             </p>
           </div>
         ) : result.empty === "nothing-followed" ? (
-          <div className="card p-6 text-ink-soft">You are not following anyone yet. Follow a reporter from their profile, a place from its page, or a topic from Debate.</div>
+          <div className="card p-6 text-ink-soft">You are not following anyone yet. Follow a reporter from their profile, or a place from its page.</div>
         ) : (
           <PostList
             posts={result.posts}

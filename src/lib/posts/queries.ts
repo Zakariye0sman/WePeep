@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { breakdown as breakdownSchema, type Breakdown } from "@/lib/factcheck/schema";
 import { breakingScore, localScore, WIDE_FEED_THRESHOLD } from "@/lib/ranking";
 
-export const FEED_TABS = ["breaking", "local", "corroborated", "debate", "following"] as const;
+export const FEED_TABS = ["breaking", "local", "corroborated", "following"] as const;
 export type FeedTab = (typeof FEED_TABS)[number];
 
 export const PAGE_SIZE = 20;
@@ -18,6 +18,8 @@ const WINDOW = 300;
 const cardSelect = {
   id: true,
   type: true,
+  clip: true,
+  parentId: true,
   headline: true,
   body: true,
   createdAt: true,
@@ -25,7 +27,6 @@ const cardSelect = {
   visibilityScore: true,
   author: { select: { username: true, displayName: true } },
   location: { select: { slug: true, name: true } },
-  topic: { select: { slug: true, name: true } },
   claims: { select: { status: true } },
   media: { select: { id: true, kind: true, altText: true, width: true, height: true }, where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 1 },
   _count: { select: { replies: { where: { removedAt: null } }, votes: { where: { kind: "LIKE" } } } },
@@ -65,7 +66,7 @@ async function withReposts(where: Prisma.PostWhereInput, reposters: string[], pa
   return [...listed.values()].sort((a, b) => b.at - a.at || (a.card.id < b.card.id ? 1 : -1)).slice(page * PAGE_SIZE, upTo).map(({ card }) => card);
 }
 
-export type FeedRequest = { tab: FeedTab; viewerId?: string | null; placeId?: string | null; topicId?: string | null; page?: number; now?: Date };
+export type FeedRequest = { tab: FeedTab; viewerId?: string | null; placeId?: string | null; page?: number; now?: Date };
 export type Feed = { posts: PostCard[]; hasMore: boolean; empty: "sign-in" | "no-place" | "nothing-followed" | null };
 
 const paged = (posts: PostCard[], page: number): Feed => ({ posts: posts.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE), hasMore: posts.length > (page + 1) * PAGE_SIZE, empty: null });
@@ -101,18 +102,13 @@ export async function feed(request: FeedRequest): Promise<Feed> {
     return { posts: posts.slice(0, PAGE_SIZE), hasMore: posts.length > PAGE_SIZE, empty: null };
   }
 
-  if (request.tab === "debate") {
-    const posts = await debatePosts({ topicId: request.topicId ?? null, page });
-    return { posts: posts.slice(0, PAGE_SIZE), hasMore: posts.length > PAGE_SIZE, empty: null };
-  }
-
-  // Following: everything from the people, places and topics someone chose, and what those people reposted, newest
-  // first. What they chose to follow is shown whatever its score; this is the one feed that is not weighted.
+  // Following: everything from the people and places someone chose, and what those people reposted, newest first.
+  // What they chose to follow is shown whatever its score; this is the one feed that is not weighted.
   if (!request.viewerId) return { posts: [], hasMore: false, empty: "sign-in" };
-  const follows = await db.follow.findMany({ where: { followerId: request.viewerId }, select: { userId: true, locationId: true, topicId: true } });
-  const pick = (key: "userId" | "locationId" | "topicId") => follows.map((follow) => follow[key]).filter((id): id is string => Boolean(id));
+  const follows = await db.follow.findMany({ where: { followerId: request.viewerId, OR: [{ userId: { not: null } }, { locationId: { not: null } }] }, select: { userId: true, locationId: true } });
+  const pick = (key: "userId" | "locationId") => follows.map((follow) => follow[key]).filter((id): id is string => Boolean(id));
   if (follows.length === 0) return { posts: [], hasMore: false, empty: "nothing-followed" };
-  const posts = await withReposts({ ...live, OR: [{ authorId: { in: pick("userId") } }, { locationId: { in: pick("locationId") } }, { topicId: { in: pick("topicId") } }] }, pick("userId"), page);
+  const posts = await withReposts({ ...live, OR: [{ authorId: { in: pick("userId") } }, { locationId: { in: pick("locationId") } }] }, pick("userId"), page);
   return { posts: posts.slice(0, PAGE_SIZE), hasMore: posts.length > PAGE_SIZE, empty: null };
 }
 
@@ -123,18 +119,6 @@ export async function placePosts(placeId: string, now = new Date()): Promise<Pos
     .map((post) => ({ post, score: localScore(post.visibilityScore, post.createdAt, now) }))
     .sort((a, b) => b.score - a.score || b.post.createdAt.getTime() - a.post.createdAt.getTime())
     .map(({ post }) => post);
-}
-
-/** Debate posts, best evidenced first: an argument rises by what it can show, not by how many people reacted to it. */
-export async function debatePosts(options: { topicId: string | null; page?: number }): Promise<PostCard[]> {
-  const page = Math.max(0, Math.floor(options.page ?? 0));
-  return db.post.findMany({
-    where: { ...live, type: "DEBATE", ...(options.topicId ? { topicId: options.topicId } : { visibilityScore: { gte: WIDE_FEED_THRESHOLD } }) },
-    orderBy: [{ visibilityScore: "desc" }, { createdAt: "desc" }],
-    skip: page * PAGE_SIZE,
-    take: PAGE_SIZE + 1,
-    select: cardSelect,
-  });
 }
 
 // ---------------------------------------------------------------- one post
@@ -178,7 +162,6 @@ const claimInclude = {
 const postInclude = {
   author: { select: { id: true, username: true, displayName: true } },
   location: { select: { id: true, slug: true, name: true } },
-  topic: { select: { id: true, slug: true, name: true } },
   media: { where: { status: "READY" }, orderBy: { createdAt: "asc" }, select: { id: true, kind: true, mimeType: true, altText: true, width: true, height: true, capturedAt: true, faceBlurApplied: true, provenance: true, signedBySite: true } },
   links: { select: { id: true, url: true, title: true, source: { select: { name: true } } } },
   claims: { orderBy: { position: "asc" }, include: claimInclude },

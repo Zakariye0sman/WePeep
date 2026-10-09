@@ -39,7 +39,7 @@ export async function saveSafetyAction(form: FormData): Promise<void> {
 /** Step 5, the last: what they chose to follow. Setting up is then done. */
 export async function saveFollowsAction(form: FormData): Promise<void> {
   const { userId, next } = await signedIn(form);
-  await followChosen(userId, { topicIds: list(form, "topic"), locationIds: list(form, "place"), userIds: list(form, "person") });
+  await followChosen(userId, { locationIds: list(form, "place"), userIds: list(form, "person") });
   await finishOnboarding(userId);
   revalidatePath("/", "layout");
   redirect(afterStep("follow", next));

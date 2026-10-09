@@ -12,7 +12,7 @@ import { ClaimText } from "@/components/claim-text";
 import { Byline, Times } from "@/components/post-card";
 import { ReportForm } from "@/components/report-form";
 import { db } from "@/lib/db";
-import { dayOnly, excerpt, fullDate, plural, POST_TYPE_LABEL, timeAgo } from "@/lib/format";
+import { dayOnly, excerpt, fullDate, placeWord, plural, postKind, timeAgo } from "@/lib/format";
 import { asProvenance, describeProvenance } from "@/lib/media/credentials";
 import { REMOVAL_LABEL, type RemovalReason } from "@/lib/removal-reasons";
 import { getPost, viewerMarks, type FullPost } from "@/lib/posts/queries";
@@ -236,10 +236,15 @@ export default async function PostPage({ params }: PageProps<"/post/[id]">) {
       ) : null}
 
       <article>
-        <p className="kicker flex flex-wrap gap-x-2">
-          <span>{POST_TYPE_LABEL[post.type]}</span>
-          {post.location ? <Link href={`/local/${post.location.slug}`} className="hover:text-ink hover:underline">{post.location.name}</Link> : null}
-          {post.topic ? <Link href={`/debate?topic=${post.topic.slug}`} className="hover:text-ink hover:underline">{post.topic.name}</Link> : null}
+        <p className="kicker">
+          {postKind(post)}
+          {post.location ? (
+            <>
+              {" "}
+              {placeWord(post.type)}{" "}
+              <Link href={`/local/${post.location.slug}`} className="hover:text-ink hover:underline">{post.location.name}</Link>
+            </>
+          ) : null}
         </p>
         {post.removedAt ? (
           <div className="mt-3"><Removed post={post} /></div>

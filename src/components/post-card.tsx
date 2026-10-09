@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import { ClaimSummary } from "@/components/badge";
-import { excerpt, fullDate, plural, POST_TYPE_LABEL, timeAgo } from "@/lib/format";
+import { excerpt, fullDate, placeWord, plural, postKind, timeAgo } from "@/lib/format";
 import type { PostCard as Card } from "@/lib/posts/queries";
 
 export function Byline({ author }: { author: { username: string | null; displayName: string | null } }) {
@@ -42,17 +42,17 @@ export function PostCard({ post, now }: { post: Card; now: Date }) {
           Reposted by <Byline author={post.repostedBy} />
         </p>
       ) : null}
-      <p className="kicker flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span>{POST_TYPE_LABEL[post.type]}</span>
+      {/* What it is and where it is from, as people say it: "Footage from Mill Street", "Picture from the harbour". */}
+      <p className="kicker">
+        {postKind(post)}
         {post.location ? (
-          <Link href={`/local/${post.location.slug}`} className="hover:text-ink hover:underline">
-            {post.location.name}
-          </Link>
-        ) : null}
-        {post.topic ? (
-          <Link href={`/debate?topic=${post.topic.slug}`} className="hover:text-ink hover:underline">
-            {post.topic.name}
-          </Link>
+          <>
+            {" "}
+            {placeWord(post.type)}{" "}
+            <Link href={`/local/${post.location.slug}`} className="hover:text-ink hover:underline">
+              {post.location.name}
+            </Link>
+          </>
         ) : null}
       </p>
       <div className="mt-2 flex gap-4">
@@ -67,10 +67,22 @@ export function PostCard({ post, now }: { post: Card; now: Date }) {
         {picture?.kind === "IMAGE" ? (
           // eslint-disable-next-line @next/next/no-img-element -- an uploaded file served by this site, already sized and stripped
           <img src={`/media/${picture.id}`} alt={picture.altText ?? ""} loading="lazy" className="h-20 w-20 shrink-0 rounded-lg border border-rule object-cover sm:h-24 sm:w-32" />
-        ) : picture?.kind === "VIDEO" ? (
-          <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg border border-rule bg-raised text-sm font-semibold text-ink-soft sm:h-24 sm:w-32">Video</span>
         ) : null}
       </div>
+      {/* A video is on the card itself, whole, to be played where it is (the owner's decision: not a square that only
+          says "Video"). Nothing is fetched but its first moments until it is played. */}
+      {picture?.kind === "VIDEO" ? (
+        <video
+          src={`/media/${picture.id}#t=0.1`}
+          controls
+          playsInline
+          preload="metadata"
+          width={picture.width ?? undefined}
+          height={picture.height ?? undefined}
+          className="mt-3 h-auto max-h-[70vh] w-full rounded-lg border border-rule bg-black"
+          aria-label={picture.altText ?? "Video"}
+        />
+      ) : null}
       <div className="mt-3">
         <ClaimSummary claims={post.claims} />
       </div>

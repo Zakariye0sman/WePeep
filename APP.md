@@ -20,7 +20,7 @@ The owner's decisions (4 October 2026): Prosophic is made for the phone, the web
 
 | | On the website (a browser tab) | In the installed app |
 |---|---|---|
-| Reading: the feeds, News, Local, Debate, a post and its evidence, profiles, search, how it works, the rules, the policies | Yes | Yes |
+| Reading: the feeds, Clips, News, Local, a post and its evidence, profiles, search, how it works, the rules, the policies | Yes | Yes |
 | Signing in, creating an account | No: the page says it is in the app | Yes |
 | Reporting, replying, challenging a claim, attaching evidence, liking, following | No: the controls are not shown | Yes |
 | Messages, notifications, settings, feedback, reports saved on the device | No: the page says it is in the app | Yes |
@@ -62,7 +62,7 @@ differently from the website, from the same pages:
 
 | | In a browser (the website) | As the installed app |
 |---|---|---|
-| Getting around | A row of links under the logo | Tabs along the bottom: Home, News, a round "report" button (the camera), Debate, Local. |
+| Getting around | A row of links under the logo | Tabs along the bottom: Home, News, a round "report" button (the camera), Clips, Local. (Clips took Debate's place when that section was closed on 8 October 2026.) |
 | The top bar | Logo, links, light-or-dark, search, notifications, messages, Report, account menu | Logo (or a back arrow on any screen that is not a tab), the screen's name (none on Home: the logo alone), search, notifications, messages, "You" |
 | The foot of the page | Links to how it works, the rules, the policies | Nothing: those are on the "You" screen |
 | Your account | A drop-down menu | The "You" screen (`/you`): profile, Settings, messages, notifications, light or dark, about, the policies, sign out |

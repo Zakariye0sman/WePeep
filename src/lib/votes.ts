@@ -55,9 +55,9 @@ export async function toggleHelpful(userId: string, target: { evidenceId: string
   return !existing;
 }
 
-export type FollowTarget = { userId: string } | { locationId: string } | { topicId: string };
+export type FollowTarget = { userId: string } | { locationId: string };
 
-/** Follows or unfollows a person, a place or a topic. Returns whether it is now followed. */
+/** Follows or unfollows a person or a place. Returns whether it is now followed. */
 export async function toggleFollow(followerId: string, target: FollowTarget): Promise<boolean> {
   if ("userId" in target && target.userId === followerId) return false;
   const existing = await db.follow.findFirst({ where: { followerId, ...target }, select: { id: true } });
@@ -65,10 +65,7 @@ export async function toggleFollow(followerId: string, target: FollowTarget): Pr
     await db.follow.delete({ where: { id: existing.id } });
     return false;
   }
-  const exists =
-    "userId" in target ? await db.user.count({ where: { id: target.userId } })
-    : "locationId" in target ? await db.location.count({ where: { id: target.locationId } })
-    : await db.topic.count({ where: { id: target.topicId } });
+  const exists = "userId" in target ? await db.user.count({ where: { id: target.userId } }) : await db.location.count({ where: { id: target.locationId } });
   if (!exists) return false;
   await db.follow.create({ data: { followerId, ...target } });
   if ("userId" in target) await notify({ userId: target.userId, kind: "FOLLOW", actorId: followerId });

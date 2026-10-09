@@ -19,7 +19,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Prosophic", template: "%s - Prosophic" },
-  description: "Citizen journalism and debate where reach is earned by evidence. Every claim shows why it is rated the way it is.",
+  description: "Citizen journalism where reach is earned by evidence. Every claim shows why it is rated the way it is.",
   applicationName: APP_NAME,
   // (an iPhone's home screen: opens in a window of its own, under this name. The manifest, src/app/manifest.ts, says
   // the same to every other device, and Next links it and the icons from every page.)

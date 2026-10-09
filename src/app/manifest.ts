@@ -9,7 +9,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: APP_NAME,
     short_name: APP_NAME,
-    description: "Citizen journalism and debate where reach is earned by evidence. Every claim shows why it is rated the way it is.",
+    description: "Citizen journalism where reach is earned by evidence. Every claim shows why it is rated the way it is.",
     lang: "en",
     dir: "ltr",
     // (the app opens on the camera: someone not signed in is taken on to the clips)

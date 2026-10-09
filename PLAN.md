@@ -8,7 +8,7 @@ The brief, the decisions and the reasoning are in the reviewed plan, [`docs/revi
 - A new Next.js app that replaces the Python site. On 3 October 2026 the owner had the old site stopped and its files
   deleted from this PC, to keep only what belongs to the new site. See "The old Python site" below for what is left
   of it and where.
-- Scope is the brief: citizen reports, evidence-weighted debate, the transparent fact-check, plus the old site's News
+- Scope is the brief: citizen reports, evidence-weighted discussion, the transparent fact-check, plus the old site's News
   page and private messages (the owner asked for both on 2 October 2026). Networks and Ask AI are not being ported.
 - Start empty (no import of old accounts or posts yet). The site shows real information and real pictures only: no
   sample posts and no placeholder images anywhere a visitor can see.
@@ -34,15 +34,15 @@ The brief, the decisions and the reasoning are in the reviewed plan, [`docs/revi
 | Reporting with no connection | Done. A report published with no connection is kept on the device with its files and published, once, when the connection returns; the "You're offline" page has a form to write one, which is finished in the editor (face blur, claims) once online. `/outbox` shows what is waiting. Browser-tested with the network switched off; not yet on a real phone. Sent only while Prosophic is open. |
 | Content Credentials (C2PA) | Done. A file's own credentials are checked and shown with the post (what made it, who signed, capture or AI, whether the signature holds), keeping nothing about a person; the published copy is signed as Prosophic's. Signing uses a development certificate here: the live site needs one from an authority on the C2PA trust list. |
 | 3. Claims and evidence | Done. Sentences marked as claims, evidence for and against, badges on the sentence. Browser-tested. |
-| 4. Ranking in the feeds | Done. Home: Breaking, Most corroborated, Following. Local and Debate are their own pages (they were Home tabs too, until the owner asked for the repeats to go). |
+| 4. Ranking in the feeds | Done. Home: Breaking, Most corroborated, Following. Local is its own page (it was a Home tab too, until the owner asked for the repeats to go). The Debate page was closed on 8 October 2026 (see README, "The Debate section is closed"). |
 | 5. Fact-check pipeline | Done. Run end to end with Groq; Anthropic is supported but has not been run (no key yet). |
 | 6. Breakdown panel | Done, with public flags and version history. |
-| 7. Debate threads | Done. Replies, and challenges to one claim with counter-evidence. |
+| 7. Discussion under a post | Done. Replies, and challenges to one claim with counter-evidence. (The Debate section itself, with its topics, was closed on 8 October 2026 at the owner's request; replies and comments stay.) |
 | 8. Local view | Done: lists by place, and a map of places (and of reports whose reporters shared an exact position). |
 | Seed data, README, /how-it-works, /rules | Done. Also /flags (public record) and /moderation. |
 | Terms of Service, Privacy Policy, Cookie Policy | Done, with a one-time notice about cookies, links at the bottom of every page, agreement recorded at sign-up, account deletion and an hourly tidy-up. Two facts are still to be set before launch (governing state, where the servers are), and a lawyer should read them. |
 | Private messages, and sharing | Done. Two-person and group conversations, photos, sharing a news article or a post, a choice of who may write to you, blocking, reporting a message, deleting your own messages. |
-| Editing and deleting your own post, notifications, search | Done. An edited post shows its earlier wordings; search covers posts, people, places and topics. |
+| Editing and deleting your own post, notifications, search | Done. An edited post shows its earlier wordings; search covers posts, people and places. |
 | Setting up after joining | Done. Five steps: username and Terms, your place (typed, or from the device's position rounded to about a kilometre), how Prosophic works, staying safe, what to follow. Skippable after the first; picked up again if left part-way. Browser-tested. |
 | A back arrow on every page but Home | Done. Never takes anyone off the site. |
 | Settings | Done. One screen (`/settings`) for profile and place, who may message you and whom you have blocked, light or dark, signing out and deleting the account. Reached from the account menu, your own profile, and the You screen in the app. |

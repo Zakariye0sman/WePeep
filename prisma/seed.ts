@@ -22,7 +22,6 @@ import sharp from "sharp";
 
 const SEED_DOMAIN = "seed.prosophic.example";
 const SEED_PLACES = ["ashby-vale", "marlow-road", "holloway", "port-merrin"];
-const SEED_TOPICS = ["public-transport", "local-news"];
 const SEED_GROUPS = ["Northfield Media", "Coastal Wire ferry report"];
 
 type Answer = {
@@ -118,7 +117,7 @@ export async function seedDemoData(log: (line: string) => void = console.log): P
   const deals = (await person("bargain_deals_77", null, "")).id;
   const moderator = { id: (await person("desk_mod", "Moderation desk", "Moderator. Decisions and reasons are on the public record.", "MODERATOR")).id, role: "MODERATOR" };
 
-  // ---------------------------------------------------------------- places, topics, sources
+  // ---------------------------------------------------------------- places, sources
   const ashby = await db.location.create({ data: { slug: "ashby-vale", name: "Ashby Vale", region: "Wold County" } });
   await db.location.create({ data: { slug: "marlow-road", name: "Marlow Road", region: "Wold County", parentId: ashby.id } });
   const holloway = await db.location.create({ data: { slug: "holloway", name: "Holloway", region: "Wold County" } });
@@ -126,9 +125,6 @@ export async function seedDemoData(log: (line: string) => void = console.log): P
   await db.user.update({ where: { id: mara }, data: { homeLocationId: ashby.id } });
   await db.user.update({ where: { id: watch }, data: { homeLocationId: holloway.id } });
   await db.user.update({ where: { id: nurse }, data: { homeLocationId: merrin.id } });
-
-  const transport = await db.topic.create({ data: { slug: "public-transport", name: "Public transport", description: "Buses, ferries, fares and who pays for them." } });
-  await db.topic.create({ data: { slug: "local-news", name: "Local news", description: "How towns find out what is happening in them." } });
 
   // Sources that must count as one: two outlets with one owner, and two outlets repeating one wire story.
   const northfield = await db.sourceGroup.create({ data: { name: "Northfield Media", kind: "OWNER", note: "The Herald and the Echo have the same owner." } });
@@ -274,13 +270,12 @@ export async function seedDemoData(log: (line: string) => void = console.log): P
   await backdate(ferry.id, 2, 3);
   const [ferrySuspended, ferryEngine] = await claimIds(ferry.id);
 
-  // ---------------------------------------------------------------- 5. a debate: corroborated, and contradicted
+  // ---------------------------------------------------------------- 5. an argument made in a report: corroborated, and contradicted
   const busBody = "Free buses would pay for themselves in Ashby Vale. Bus use in Ashby Vale rose 31% during the free-fare trial. The trial cost the council nothing. More passengers means more people in the town centre, and that is worth paying for.";
   const buses = await createPost(lin, {
-    type: "DEBATE",
+    type: "REPORT",
     headline: "Free buses would pay for themselves",
     body: busBody,
-    topic: "Public transport",
     place: "Ashby Vale",
     claims: claims(busBody, [
       [
@@ -314,13 +309,12 @@ export async function seedDemoData(log: (line: string) => void = console.log): P
   const spam = await createPost(deals, { type: "DEBATE", body: "CHEAP COACH TICKETS!!! Best prices, all routes, message now for 70% off today only.", parentId: buses.id });
   await backdate(spam.id, 38);
 
-  // ---------------------------------------------------------------- 6. a debate that cites a citizen's footage as its evidence
+  // ---------------------------------------------------------------- 6. a report that cites a citizen's footage as its evidence
   const newsBody = "Residents filmed the barriers before any official notice was published. That is the argument for citizen reporting in one morning.";
   const citizen = await createPost(watch, {
-    type: "DEBATE",
+    type: "REPORT",
     headline: "The bridge closure shows why citizen footage matters",
     body: newsBody,
-    topic: "Local news",
     claims: claims(newsBody, [["Residents filmed the barriers before any official notice was published.", [{ type: "FOOTAGE", linkedPostId: footage.id, title: "Footage: barriers on the bridge at 6.40am" }]]]),
   });
   await backdate(citizen.id, 4);
@@ -529,7 +523,6 @@ export async function seedDemoData(log: (line: string) => void = console.log): P
   // ---------------------------------------------------------------- a little life: follows, likes (which rank nothing), helpful marks
   await toggleFollow(mara, { userId: tobias });
   await toggleFollow(mara, { locationId: ashby.id });
-  await toggleFollow(lin, { topicId: transport.id });
   await toggleFollow(tobias, { userId: mara });
   for (const fan of [tobias, lin, watch, nurse]) await toggleLike(fan, fog.id);   // the most-liked post has no claims: it is not boosted
   await toggleLike(lin, bridge.id);
@@ -546,7 +539,7 @@ export async function seedDemoData(log: (line: string) => void = console.log): P
 }
 
 /**
- * Takes the made-up data out again: the invented people and everything they made, and the invented places, topics and
+ * Takes the made-up data out again: the invented people and everything they made, and the invented places and
  * outlets, where nothing real has come to depend on them. Returns how many invented accounts were removed.
  */
 export async function removeDemoData(log: (line: string) => void = console.log): Promise<number> {
@@ -555,14 +548,13 @@ export async function removeDemoData(log: (line: string) => void = console.log):
   const people = await db.user.findMany({ where: { email: { endsWith: `@${SEED_DOMAIN}` } }, select: { id: true } });
   for (const person of people) await deleteAccount(person.id);
 
-  // (an invented place or topic that a real person has since used is left alone)
+  // (an invented place that a real person has since used is left alone)
   const unused = { posts: { none: {} }, followers: { none: {} } };
   const places = await db.location.deleteMany({ where: { slug: { in: SEED_PLACES }, residents: { none: {} }, children: { none: {} }, ...unused } });
   const parents = await db.location.deleteMany({ where: { slug: { in: SEED_PLACES }, residents: { none: {} }, children: { none: {} }, ...unused } });
-  const topics = await db.topic.deleteMany({ where: { slug: { in: SEED_TOPICS }, ...unused } });
   const outlets = await db.source.deleteMany({ where: { domain: { endsWith: ".example" }, evidence: { none: {} }, counterEvidence: { none: {} }, links: { none: {} } } });
   const groups = await db.sourceGroup.deleteMany({ where: { name: { in: SEED_GROUPS }, sources: { none: {} } } });
-  log(`Made-up data removed: ${people.length} invented accounts and what they posted, ${places.count + parents.count} places, ${topics.count} topics, ${outlets.count} outlets, ${groups.count} outlet groups.`);
+  log(`Made-up data removed: ${people.length} invented accounts and what they posted, ${places.count + parents.count} places, ${outlets.count} outlets, ${groups.count} outlet groups.`);
   return people.length;
 }
 

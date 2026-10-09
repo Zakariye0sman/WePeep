@@ -1,4 +1,4 @@
-// Searching the site: people, posts, places and topics. Only what is public: removed posts, email addresses and
+// Searching the site: people, posts and places. Only what is public: removed posts, email addresses and
 // private messages are never searched.
 import { db } from "@/lib/db";
 import type { PostCard } from "@/lib/posts/queries";
@@ -10,12 +10,13 @@ export type SearchResults = {
   people: { id: string; username: string; displayName: string | null; bio: string | null }[];
   posts: PostCard[];
   places: { slug: string; name: string; posts: number }[];
-  topics: { slug: string; name: string; posts: number }[];
 };
 
 const cardSelect = {
   id: true,
   type: true,
+  clip: true,
+  parentId: true,
   headline: true,
   body: true,
   createdAt: true,
@@ -23,7 +24,6 @@ const cardSelect = {
   visibilityScore: true,
   author: { select: { username: true, displayName: true } },
   location: { select: { slug: true, name: true } },
-  topic: { select: { slug: true, name: true } },
   claims: { select: { status: true } },
   media: { select: { id: true, kind: true, altText: true, width: true, height: true }, where: { status: "READY" as const }, orderBy: { createdAt: "asc" as const }, take: 1 },
   _count: { select: { replies: { where: { removedAt: null } }, votes: { where: { kind: "LIKE" as const } } } },
@@ -33,10 +33,10 @@ const cardSelect = {
 export async function search(raw: string): Promise<SearchResults> {
   const query = raw.replace(/\s+/g, " ").trim().slice(0, SEARCH_MAX);
   const words = query.split(" ").filter((word) => word.length > 0).slice(0, 8);
-  if (words.length === 0) return { query, people: [], posts: [], places: [], topics: [] };
+  if (words.length === 0) return { query, people: [], posts: [], places: [] };
   const handle = query.replace(/^@/, "").toLowerCase();
 
-  const [people, posts, places, topics] = await Promise.all([
+  const [people, posts, places] = await Promise.all([
     db.user.findMany({
       where: { username: { not: null }, OR: [{ username: { contains: handle } }, ...words.map((word) => ({ displayName: { contains: word } }))] },
       orderBy: { createdAt: "asc" },
@@ -54,17 +54,11 @@ export async function search(raw: string): Promise<SearchResults> {
       take: 10,
       select: { slug: true, name: true, _count: { select: { posts: { where: { removedAt: null, parentId: null } } } } },
     }),
-    db.topic.findMany({
-      where: { AND: words.map((word) => ({ name: { contains: word } })) },
-      take: 10,
-      select: { slug: true, name: true, _count: { select: { posts: { where: { removedAt: null, parentId: null } } } } },
-    }),
   ]);
   return {
     query,
     people: people.map((person) => ({ id: person.id, username: person.username!, displayName: person.displayName, bio: person.bio })),
     posts,
     places: places.map((place) => ({ slug: place.slug, name: place.name, posts: place._count.posts })),
-    topics: topics.map((topic) => ({ slug: topic.slug, name: topic.name, posts: topic._count.posts })),
   };
 }

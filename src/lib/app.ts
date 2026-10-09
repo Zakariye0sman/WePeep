@@ -64,13 +64,13 @@ export const APP_TABS = [
   { href: "/", label: "Home" },
   { href: "/news", label: "News" },
   { href: CAPTURE, label: "Report" },
-  { href: "/debate", label: "Debate" },
+  { href: "/clips", label: "Clips" },   // (where Debate was, until that section was closed on 8 October 2026)
   { href: "/local", label: "Local" },
 ] as const;
 
 /** The tab a page belongs to (the one lit in the bar), or null for a page that belongs to none. */
 export function appTabFor(path: string): string | null {
-  if (path === "/" || path === "/clips") return "/";   // (the clips are Home's)
+  if (path === "/") return "/";
   for (const { href } of APP_TABS) {
     if (href !== "/" && (path === href || path.startsWith(`${href}/`))) return href;
   }
@@ -79,15 +79,14 @@ export function appTabFor(path: string): string | null {
 
 /** The screens at the top of the app. The bar shows the logo on these; on every other screen it shows a back arrow. */
 export function isAppRoot(path: string): boolean {
-  return path === "/" || path === "/clips" || path === "/news" || path === "/debate" || path === "/local";
+  return path === "/" || path === "/clips" || path === "/news" || path === "/local";
 }
 
 const APP_TITLES: Record<string, string> = {
   "/": "",   // (Home: the logo alone. The owner asked for the name to go.)
   "/clips": "Clips",
   "/capture": "",
-  "/news": "News",
-  "/debate": "Debate",
+  "/news": "",   // (the page's own title, large, says it: "News Articles")
   "/local": "Local",
   "/new": "New post",
   "/messages": "Messages",

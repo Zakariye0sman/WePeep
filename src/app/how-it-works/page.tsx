@@ -96,7 +96,7 @@ export default function HowItWorksPage() {
         <h2 id="ranking" className="headline scroll-mt-20 text-2xl">3. Reach is earned by evidence, not engagement</h2>
         <div className="mt-3 space-y-3">
           <p><strong>Likes, replies, reposts, shares and views do not move a post.</strong> They are counted and shown, and that is all. A post&apos;s reach comes only from its claims.</p>
-          <p>A repost passes a post on to the people who chose to follow you: it is listed on your profile and in their Following feed, and nowhere else. It does not raise the post in Breaking, Local, Most corroborated, Debate or the clips.</p>
+          <p>A repost passes a post on to the people who chose to follow you: it is listed on your profile and in their Following feed, and nowhere else. It does not raise the post in Breaking, Local, Most corroborated or the clips.</p>
           <p>Each claim gets a score from 0 to 1, made of two things:</p>
           <ol className="list-decimal space-y-3 pl-5">
             <li>
@@ -128,7 +128,7 @@ export default function HowItWorksPage() {
           </p>
           <h3 className="pt-2 font-semibold">What each feed does with the score</h3>
           <ul className="list-disc space-y-1 pl-5">
-            <li><strong>Most corroborated</strong> and <strong>Debate</strong>: highest score first. A post needs a score of at least {WIDE_FEED_THRESHOLD} to appear.</li>
+            <li><strong>Most corroborated</strong>: highest score first. A post needs a score of at least {WIDE_FEED_THRESHOLD} to appear.</li>
             <li><strong>Breaking</strong>: newest first, and a report loses half its place every {BREAKING_HALF_LIFE_HOURS} hours. A brand-new report with no evidence still appears, at {percent(BREAKING_RECENCY_FLOOR)} of the place a fully evidenced one would have.</li>
             <li><strong>Local</strong>: the same rule on a slower clock (half every {LOCAL_HALF_LIFE_HOURS} hours).</li>
             <li><strong>Following</strong>: everything from who and what you follow, and what the people you follow reposted, newest first, whatever its score.</li>
@@ -180,7 +180,7 @@ export default function HowItWorksPage() {
             Newer headlines are added above the ones already there, not put in their place: a headline stays for a week after it was published, and &ldquo;Show older headlines&rdquo; at the foot of the page brings up the earlier ones. In every screenful each outlet has its turn, so no outlet fills a column however much it publishes.
           </p>
           <p>
-            You read the publisher&apos;s summary here and the article itself on their site. From any story you can start a discussion and attach the article as evidence for a claim, where it counts as one source like any other.
+            You read the publisher&apos;s summary here and the article itself on their site. You can send a story to someone in a private message. A news article attached to a claim as evidence counts as one source like any other.
           </p>
         </div>
       </section>
