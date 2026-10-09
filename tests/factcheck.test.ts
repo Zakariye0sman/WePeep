@@ -68,10 +68,13 @@ const readPage = async (url: string) => {
   return { title: null, text };
 };
 
+let reports = 0;
+/** (Each report has its own headline: the same words posted again and again by one person are refused, lib/spam.ts.) */
 async function claimWith(evidence: { url: string; type?: string }[]) {
+  reports += 1;
   const { id } = await createPost(ana, {
     type: "REPORT",
-    headline: "Tanner Street library to close",
+    headline: `Tanner Street library to close (report ${reports})`,
     body: BODY,
     place: "Holloway",
     claims: [{ start: 0, end: CLAIM.length, evidence: evidence.map((item) => ({ type: item.type ?? "NEWS_ARTICLE", url: item.url })) }],

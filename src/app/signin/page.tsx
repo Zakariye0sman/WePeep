@@ -5,6 +5,7 @@
 // headlines from the newsrooms with their scores, and photos members actually posted -- never a stock picture or an
 // invented example. When there is nothing real to show yet, nothing is shown there.
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -19,6 +20,7 @@ import { Logo } from "@/components/logo";
 import { emailSignInWorks } from "@/lib/dev-mail";
 import { db } from "@/lib/db";
 import { excerpt, POST_TYPE_LABEL } from "@/lib/format";
+import { addressKey, allowed } from "@/lib/limits";
 import { newsService } from "@/lib/news";
 import { safeReturnPath } from "@/lib/session";
 
@@ -29,6 +31,7 @@ const ERRORS: Record<string, string> = {
   Verification: "That sign-in link has expired or was already used. Ask for a new one.",
   Configuration: "Sign-in is not set up correctly on this server. Please try again later.",
   send: "The sign-in email could not be sent. Please try again in a minute.",
+  many: "A lot of sign-in links have been asked for in the last hour. Use the newest one in your inbox, or try again later.",
   AccessDenied: "Signing in with Google was cancelled. You can try again, or use your email instead.",
   OAuthSignin: "Google could not be reached just now. Please try again, or use your email instead.",
   OAuthCallbackError: "Signing in with Google did not work. Please try again, or use your email instead.",
@@ -60,6 +63,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
   const errorKey = Array.isArray(query.error) ? query.error[0] : query.error;
   const error = errorKey ? ERRORS[errorKey] ?? "Signing in did not work. Please try again." : null;
   const creating = (Array.isArray(query.new) ? query.new[0] : query.new) === "1";
+  const signedOutEverywhere = (Array.isArray(query.everywhere) ? query.everywhere[0] : query.everywhere) === "1";
   const { headlines, photos } = await realContent();
   // So that the headlines here are today's: whatever is due is fetched after this page has been sent, never while it
   // waits. (Nothing is asked of anyone when what is kept is still fresh.)
@@ -70,6 +74,11 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
     const parsed = z.email().max(254).safeParse(String(formData.get("email") ?? "").trim().toLowerCase());
     const back = safeReturnPath(String(formData.get("returnTo") ?? "/"));
     if (!parsed.success) redirect(`/signin?error=email&callbackUrl=${encodeURIComponent(back)}`);
+    // A field no person sees or fills: something that fills it is a program, and is told a link was sent when none was.
+    if (String(formData.get("website") ?? "").trim()) redirect(`/signin/check-email?email=${encodeURIComponent(parsed.data)}`);
+    // A brake on links asked for by the hundred (lib/limits.ts): so many to one address, so many from one connection.
+    const from = addressKey(await headers());
+    if (!allowed("signInLink", parsed.data) || (from && !allowed("signInFrom", from))) redirect(`/signin?error=many&callbackUrl=${encodeURIComponent(back)}`);
     try {
       await signIn("nodemailer", { email: parsed.data, redirect: false, redirectTo: viaWelcome(back) });
     } catch {
@@ -102,10 +111,16 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
           </Link>
           <h1 id="signin-title" className="text-xl font-bold">{creating ? "Create your Prosophic account" : "Sign in to Prosophic"}</h1>
           {error ? <p role="alert" className="error mt-4">{error}</p> : null}
+          {signedOutEverywhere ? <p role="status" className="mt-4 font-semibold text-brand-ink">You are signed out on every device.</p> : null}
           {emailWorks ? (
             <>
               <form action={requestLink} className="mt-4 space-y-3">
                 <input type="hidden" name="returnTo" value={returnTo} />
+                {/* (a field no person sees or fills: something that fills it is a program) */}
+                <div className="sr-only" aria-hidden="true">
+                  <label htmlFor="website">Leave this empty</label>
+                  <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+                </div>
                 <div>
                   <label htmlFor="email" className="sr-only">Email</label>
                   <input id="email" name="email" type="email" autoComplete="email" required maxLength={254} placeholder="Email address" className="field min-h-14 rounded-2xl px-4 text-lg" />

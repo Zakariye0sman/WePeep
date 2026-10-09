@@ -4,13 +4,19 @@
 // the reposter's profile and, in Following, for the people who follow them (lib/posts/queries.ts); nothing that ranks
 // posts reads it either. "This evidence helped" is a vote on one piece of evidence; it nudges that evidence's weight
 // within a small fixed range (lib/ranking.ts) and is the only vote that reaches a post's visibility.
+//
+// Each of these can be done and undone as often as a person likes, which is also how a program would flood someone
+// with notices: so each is counted (lib/limits.ts: a `LimitError` when someone is far past what a person does), and
+// a like, a repost or a follow is told to the person it concerns ONCE, however often it is taken back and made again.
 import { refreshPostScore } from "@/lib/claims/refresh";
 import { db } from "@/lib/db";
+import { take } from "@/lib/limits";
 import { notify } from "@/lib/notifications";
 
 /** Likes or unlikes a post. Returns whether it is now liked. No score is touched. */
 export async function toggleLike(userId: string, postId: string): Promise<boolean> {
-  const post = await db.post.findUnique({ where: { id: postId }, select: { removedAt: true } });
+  take("like", userId);
+  const post = await db.post.findUnique({ where: { id: postId }, select: { removedAt: true, authorId: true } });
   if (!post || post.removedAt) return false;
   const existing = await db.vote.findFirst({ where: { userId, kind: "LIKE", postId }, select: { id: true } });
   if (existing) {
@@ -18,6 +24,8 @@ export async function toggleLike(userId: string, postId: string): Promise<boolea
     return false;
   }
   await db.vote.create({ data: { userId, kind: "LIKE", postId } });
+  const told = await db.notification.findFirst({ where: { userId: post.authorId, kind: "LIKE", actorId: userId, postId }, select: { id: true } });
+  if (!told) await notify({ userId: post.authorId, kind: "LIKE", actorId: userId, postId });
   return true;
 }
 
@@ -26,6 +34,7 @@ export async function toggleLike(userId: string, postId: string): Promise<boolea
  * there, and somebody else's: nobody reposts what they wrote themselves. No score is touched.
  */
 export async function toggleRepost(userId: string, postId: string): Promise<boolean> {
+  take("repost", userId);
   const post = await db.post.findUnique({ where: { id: postId }, select: { removedAt: true, parentId: true, authorId: true } });
   if (!post || post.removedAt || post.parentId || post.authorId === userId) return false;
   const existing = await db.vote.findFirst({ where: { userId, kind: "REPOST", postId }, select: { id: true } });
@@ -42,6 +51,7 @@ export async function toggleRepost(userId: string, postId: string): Promise<bool
 
 /** Marks a piece of evidence (or counter-evidence) as having helped, or takes the mark back. Nobody marks their own. */
 export async function toggleHelpful(userId: string, target: { evidenceId: string } | { counterEvidenceId: string }): Promise<boolean> {
+  take("helpful", userId);
   const supporting = "evidenceId" in target;
   const row = supporting
     ? await db.evidence.findUnique({ where: { id: target.evidenceId }, select: { submittedById: true, claim: { select: { postId: true } } } })
@@ -60,6 +70,9 @@ export type FollowTarget = { userId: string } | { locationId: string };
 /** Follows or unfollows a person or a place. Returns whether it is now followed. */
 export async function toggleFollow(followerId: string, target: FollowTarget): Promise<boolean> {
   if ("userId" in target && target.userId === followerId) return false;
+  // (an account made today may follow a third as many in an hour: accounts made to follow are how follower counts are faked)
+  const follower = await db.user.findUnique({ where: { id: followerId }, select: { createdAt: true } });
+  take("follow", followerId, { createdAt: follower?.createdAt });
   const existing = await db.follow.findFirst({ where: { followerId, ...target }, select: { id: true } });
   if (existing) {
     await db.follow.delete({ where: { id: existing.id } });
@@ -68,6 +81,9 @@ export async function toggleFollow(followerId: string, target: FollowTarget): Pr
   const exists = "userId" in target ? await db.user.count({ where: { id: target.userId } }) : await db.location.count({ where: { id: target.locationId } });
   if (!exists) return false;
   await db.follow.create({ data: { followerId, ...target } });
-  if ("userId" in target) await notify({ userId: target.userId, kind: "FOLLOW", actorId: followerId });
+  if ("userId" in target) {
+    const told = await db.notification.findFirst({ where: { userId: target.userId, kind: "FOLLOW", actorId: followerId }, select: { id: true } });
+    if (!told) await notify({ userId: target.userId, kind: "FOLLOW", actorId: followerId });
+  }
   return true;
 }

@@ -7,8 +7,11 @@ import { claimChanged } from "@/lib/claims/changed";
 import { CLIP_MAX_SECONDS } from "@/lib/clips-rules";
 import { refreshPostScore } from "@/lib/claims/refresh";
 import { db } from "@/lib/db";
-import { notify } from "@/lib/notifications";
+import { RULES, allowed, limitFor } from "@/lib/limits";
+import { notify, notifyMentions } from "@/lib/notifications";
 import { postInput, type EvidenceInput } from "@/lib/posts/input";
+import { whyNotReply } from "@/lib/posts/replies";
+import { postedAlready } from "@/lib/spam";
 import { sourceForReporter, sourceForUrl } from "@/lib/sources";
 import { slugify } from "@/lib/text";
 
@@ -71,8 +74,15 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
     throw new PostError(issue?.message ?? "That post could not be saved.", issue?.path[0] ? String(issue.path[0]) : undefined);
   }
   const input = parsed.data;
-  const lastHour = await db.post.count({ where: { authorId, createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } } });
-  if (lastHour >= POSTS_PER_HOUR) throw new PostError("You have posted a lot in the last hour. Please try again a little later.");
+  // Brakes on flooding and on automated posting (lib/limits.ts, lib/spam.ts): not in a burst, not past the hour's
+  // allowance (a third of it for an account made today), and not the same words over and over.
+  if (!allowed("postBurst", authorId)) throw new PostError(RULES.postBurst.say);
+  const [lastHour, author] = await Promise.all([
+    db.post.count({ where: { authorId, createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } } }),
+    db.user.findUnique({ where: { id: authorId }, select: { createdAt: true } }),
+  ]);
+  if (lastHour >= limitFor(POSTS_PER_HOUR, author?.createdAt)) throw new PostError("You have posted a lot in the last hour. Please try again a little later.");
+  if (await postedAlready(authorId, { headline: input.headline, body: input.body, files: input.mediaIds.length })) throw new PostError("You have just posted this, more than once. Say it once.", "body");
 
   const created = await db
     .$transaction(async (tx) => {
@@ -81,10 +91,13 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
     let parentAuthorId: string | null = null;
     let challenged: { authorId: string; text: string } | null = null;
     if (input.parentId) {
-      const parent = await tx.post.findUnique({ where: { id: input.parentId }, select: { id: true, rootId: true, removedAt: true, authorId: true } });
+      const parent = await tx.post.findUnique({ where: { id: input.parentId }, select: { id: true, rootId: true, removedAt: true, authorId: true, root: { select: { authorId: true } } } });
       if (!parent || parent.removedAt) throw new PostError("The post you are replying to is no longer there.", "parentId");
       rootId = parent.rootId ?? parent.id;
       parentAuthorId = parent.authorId;
+      // (who may reply is the choice of whoever started the thread; a challenge with evidence is never shut out by it)
+      const shut = await whyNotReply({ replierId: authorId, parentAuthorId: parent.authorId, rootAuthorId: parent.root?.authorId ?? parent.authorId, challenge: Boolean(input.challenge) });
+      if (shut) throw new PostError(shut, "parentId");
       if (input.challenge) {
         // a claim of the post being answered, or of the post that started the thread
         const claim = await tx.claim.findUnique({ where: { id: input.challenge.claimId }, select: { id: true, postId: true, text: true, post: { select: { authorId: true } } } });
@@ -174,6 +187,8 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
   if (created.parentAuthorId && created.parentAuthorId !== created.challenged?.authorId) {
     await notify({ userId: created.parentAuthorId, kind: "REPLY", actorId: authorId, postId: created.id, detail: input.body });
   }
+  // Anyone mentioned (@their_username) is told, unless they have just been told of this post for another reason.
+  await notifyMentions(authorId, created.id, [input.headline ?? "", input.body].join(" "), [created.parentAuthorId, created.challenged?.authorId]);
 
   // Badges and visibility, then the analysis in the background.
   for (const claimId of [...created.claimIds, ...(created.challengedClaimId ? [created.challengedClaimId] : [])]) await claimChanged(claimId);

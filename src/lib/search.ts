@@ -1,5 +1,6 @@
 // Searching the site: people, posts and places. Only what is public: removed posts, email addresses and
-// private messages are never searched.
+// private messages are never searched, and someone who has chosen not to be found by a search for people (Settings,
+// "Privacy") is not among the people found. (Their posts are public like anyone's, and are found as posts.)
 import { db } from "@/lib/db";
 import type { PostCard } from "@/lib/posts/queries";
 
@@ -7,7 +8,7 @@ export const SEARCH_MAX = 100;
 
 export type SearchResults = {
   query: string;
-  people: { id: string; username: string; displayName: string | null; bio: string | null }[];
+  people: { id: string; username: string; displayName: string | null; bio: string | null; avatarId: string | null }[];
   posts: PostCard[];
   places: { slug: string; name: string; posts: number }[];
 };
@@ -38,10 +39,10 @@ export async function search(raw: string): Promise<SearchResults> {
 
   const [people, posts, places] = await Promise.all([
     db.user.findMany({
-      where: { username: { not: null }, OR: [{ username: { contains: handle } }, ...words.map((word) => ({ displayName: { contains: word } }))] },
+      where: { username: { not: null }, searchable: true, OR: [{ username: { contains: handle } }, ...words.map((word) => ({ displayName: { contains: word } }))] },
       orderBy: { createdAt: "asc" },
       take: 10,
-      select: { id: true, username: true, displayName: true, bio: true },
+      select: { id: true, username: true, displayName: true, bio: true, avatarId: true },
     }),
     db.post.findMany({
       where: { removedAt: null, AND: words.map((word) => ({ OR: [{ headline: { contains: word } }, { body: { contains: word } }] })) },
@@ -57,7 +58,7 @@ export async function search(raw: string): Promise<SearchResults> {
   ]);
   return {
     query,
-    people: people.map((person) => ({ id: person.id, username: person.username!, displayName: person.displayName, bio: person.bio })),
+    people: people.map((person) => ({ id: person.id, username: person.username!, displayName: person.displayName, bio: person.bio, avatarId: person.avatarId })),
     posts,
     places: places.map((place) => ({ slug: place.slug, name: place.name, posts: place._count.posts })),
   };

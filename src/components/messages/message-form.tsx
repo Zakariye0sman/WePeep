@@ -2,7 +2,9 @@
 
 // Writing a message. Enter sends it; Shift+Enter makes a new line. A photo can go with it: it is uploaded first (and
 // stripped of its hidden details, like any upload), and only the people in the conversation can see it. What was typed
-// is cleared once it has been sent.
+// is cleared once it has been sent. It can answer one earlier message in particular (`replyTo`: "Reply" under a
+// message), which is then shown above what is being written, with a way to answer nothing in particular after all.
+import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 
 import { sendMessageAction, type ActionResult } from "@/app/actions";
@@ -11,7 +13,9 @@ import { MESSAGE_MAX } from "@/lib/message-limits";
 
 type Photo = { id: string; name: string; preview: string };
 
-export function MessageForm({ conversationId, to, share, autoFocus = false }: { conversationId?: string; to?: string; share?: { url?: string; title?: string; source?: string; postId?: string }; autoFocus?: boolean }) {
+type Answered = { id: string; from: string; text: string; cancel: string };
+
+export function MessageForm({ conversationId, to, share, replyTo, autoFocus = false }: { conversationId?: string; to?: string; share?: { url?: string; title?: string; source?: string; postId?: string }; replyTo?: Answered; autoFocus?: boolean }) {
   const [state, run, pending] = useActionState<ActionResult, FormData>(sendMessageAction, {});
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -61,6 +65,15 @@ export function MessageForm({ conversationId, to, share, autoFocus = false }: { 
       {share?.source ? <input type="hidden" name="shareSource" value={share.source} /> : null}
       {share?.postId ? <input type="hidden" name="sharePostId" value={share.postId} /> : null}
       {photo ? <input type="hidden" name="mediaId" value={photo.id} /> : null}
+      {replyTo ? (
+        <div className="flex items-center gap-3 rounded-lg border border-rule bg-raised px-3 py-2 text-sm">
+          <input type="hidden" name="replyToId" value={replyTo.id} />
+          <span className="min-w-0 flex-1 truncate">
+            <span className="font-semibold">Answering {replyTo.from}:</span> {replyTo.text}
+          </span>
+          <Link href={replyTo.cancel} className="link shrink-0" scroll={false}>Cancel</Link>
+        </div>
+      ) : null}
       {photo ? (
         <div className="flex items-center gap-3 rounded-lg border border-rule bg-raised p-2">
           {/* eslint-disable-next-line @next/next/no-img-element -- a preview of the photo on this device */}

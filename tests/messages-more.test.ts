@@ -82,6 +82,7 @@ describe("a group", () => {
 describe("a photo in a message", () => {
   it("can be sent once, is seen only by the people in the conversation, and stays until the message goes", async () => {
     const picture = await saveUpload(ana, await photo());
+    await db.follow.upsert({ where: { followerId_userId: { followerId: ben, userId: ana } }, update: {}, create: { followerId: ben, userId: ana } });   // (ben follows ana: an inbox, not a request)
     await expect(sendMessage(ben, { toUserId: ana, mediaId: picture.id })).rejects.toThrow(/not available/);   // not his
     const { conversationId, messageId } = await sendMessage(ana, { toUserId: ben, mediaId: picture.id });
     await expect(sendMessage(ana, { toUserId: cara, mediaId: picture.id })).rejects.toThrow(/not available/);   // already used

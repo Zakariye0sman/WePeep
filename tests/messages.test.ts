@@ -39,6 +39,7 @@ describe("a conversation", () => {
 
   it("counts what has not been seen, until it is read", async () => {
     const dan = await person("dan"), eve = await person("eve");
+    await db.follow.create({ data: { followerId: eve, userId: dan } });   // (she follows him: his messages go to her inbox, not her requests)
     const { conversationId } = await sendMessage(dan, { toUserId: eve, body: "One." });
     await sendMessage(dan, { conversationId, body: "Two." });
     expect([await unreadCount(eve), await unreadCount(dan)]).toEqual([2, 0]);
@@ -99,6 +100,7 @@ describe("who may write to whom", () => {
 describe("sharing", () => {
   it("sends a news article as its address, headline and outlet, and a post as a post", async () => {
     const report = await createPost(ana, { type: "REPORT", headline: "Crossing closed", body: "The crossing is closed." });
+    await db.follow.upsert({ where: { followerId_userId: { followerId: cara, userId: ana } }, update: {}, create: { followerId: cara, userId: ana } });   // (cara follows ana: an inbox, not a request)
     const { conversationId } = await sendMessage(ana, { toUserId: cara, body: "Worth reading.", share: { kind: "article", url: "https://newsroom.example/story", title: "Harbour bridge reopens", source: "Example Newsroom" } });
     await sendMessage(ana, { conversationId, share: { kind: "post", postId: report.id } });   // a share needs no words
     const seen = (await thread(cara, conversationId))!.messages;

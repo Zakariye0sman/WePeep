@@ -2,6 +2,7 @@
 // reloads the page would lose the reader's place. Signed-in people only. (A like is shown and counted, and never
 // changes where a post appears.)
 import { db } from "@/lib/db";
+import { LimitError } from "@/lib/limits";
 import { getViewer } from "@/lib/session";
 import { toggleLike } from "@/lib/votes";
 
@@ -12,7 +13,13 @@ export async function POST(request: Request, { params }: RouteContext<"/api/post
   const viewer = await getViewer();
   if (!viewer) return Response.json({ error: "Sign in to like a post." }, { status: 401 });
   const { id } = await params;
-  const liked = await toggleLike(viewer.id, id);
+  let liked: boolean;
+  try {
+    liked = await toggleLike(viewer.id, id);
+  } catch (error) {
+    if (error instanceof LimitError) return Response.json({ error: error.message }, { status: 429 });
+    throw error;
+  }
   const likes = await db.vote.count({ where: { postId: id, kind: "LIKE" } });
   return Response.json({ liked, likes });
 }

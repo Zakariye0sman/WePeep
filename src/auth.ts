@@ -11,7 +11,9 @@ import { createTransport } from "nodemailer";
 
 import { appleIsConfigured as appleSettingsAreThere, currentAppleSecret } from "@/lib/apple";
 import { authAdapter } from "@/lib/auth-adapter";
+import { db } from "@/lib/db";
 import { mailIsConfigured, writeDevMail } from "@/lib/dev-mail";
+import { notify } from "@/lib/notifications";
 import { SESSION_DAYS, SIGNIN_LINK_MINUTES } from "@/lib/site";
 
 declare module "next-auth" {
@@ -97,6 +99,23 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           callbackUrl: { options: { sameSite: "none", secure: true } },
         }
       : undefined,
+  // Security notices (lib/notifications.ts; they cannot be switched off). A sign-in to an account that already
+  // existed is told to that account, so that a sign-in its owner did not make is seen; so is a new way of signing in
+  // being added to it. Nothing about the device or the connection is kept: only that it happened, and when.
+  events: {
+    async signIn({ user, isNewUser }) {
+      if (!user.id || isNewUser) return;
+      await notify({ userId: user.id, kind: "SIGN_IN" }).catch((error: unknown) => console.error("a sign-in could not be noted", error));
+    },
+    async linkAccount({ user, account }) {
+      if (!user.id) return;
+      // (an account being made with Google or Apple links it at once: that is not news to anyone)
+      const row = await db.user.findUnique({ where: { id: user.id }, select: { createdAt: true } }).catch(() => null);
+      if (!row || Date.now() - row.createdAt.getTime() < 5 * 60_000) return;
+      const name = account.provider === "google" ? "Google" : account.provider === "apple" ? "Apple" : account.provider;
+      await notify({ userId: user.id, kind: "ACCOUNT", detail: `Signing in with ${name} was added to your account` }).catch((error: unknown) => console.error("a linked account could not be noted", error));
+    },
+  },
   callbacks: {
     session({ session, user }) {
       const row = user as typeof user & { username?: string | null; displayName?: string | null; role?: "USER" | "MODERATOR" | "ADMIN" };

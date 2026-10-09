@@ -23,8 +23,11 @@ const CLOSED = "The Marlow Road bridge was closed at six this morning.";
 const KNOWN = "I think the council has known for months.";
 const link = (url: string, type: string = "NEWS_ARTICLE") => ({ type, url });
 
+let reports = 0;
+/** (Each report has its own headline: the same words posted again and again by one person are refused, lib/spam.ts.) */
 async function report(claims: unknown[], extra: Record<string, unknown> = {}, author = ana) {
-  const { id } = await createPost(author, { type: "REPORT", headline: "Marlow Road bridge closed", body: BODY, place: "Ashby Vale", claims, ...extra });
+  reports += 1;
+  const { id } = await createPost(author, { type: "REPORT", headline: `Marlow Road bridge closed (report ${reports})`, body: BODY, place: "Ashby Vale", claims, ...extra });
   return db.post.findUniqueOrThrow({ where: { id }, include: { claims: { orderBy: { position: "asc" }, include: { evidence: true, counterEvidence: true } }, location: true } });
 }
 

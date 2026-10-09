@@ -11,12 +11,15 @@ import { deleteAccount } from "@/lib/account";
 import { attachEvidence } from "@/lib/claims/attach";
 import { db } from "@/lib/db";
 import { FeedbackError, handleFeedback, sendFeedback } from "@/lib/feedback";
-import { MessageError, addToGroup, deleteMessage, leaveGroup, sendMessage, setBlocked, setMessagesFrom, startGroup } from "@/lib/messages";
+import { LimitError, take } from "@/lib/limits";
+import { MessageError, acceptRequest, addToGroup, clearConversation, declineRequest, deleteMessage, leaveGroup, sendMessage, setBlocked, setMessagesFrom, setMuted, startGroup } from "@/lib/messages";
 import { FlagError, raiseFlag, resolveFlag } from "@/lib/moderation";
+import { NOTIFICATION_CHOICES, setMutedNotifications } from "@/lib/notifications";
 import { nearestPlaceName } from "@/lib/places/geocode";
 import { setHomePlace } from "@/lib/places/home";
 import { PostError } from "@/lib/posts/create";
 import { deletePost, editPost } from "@/lib/posts/manage";
+import { ProfileError, removeAvatar, setAvatar, setPrivacy } from "@/lib/profile";
 import { getViewer, safeReturnPath, type Viewer } from "@/lib/session";
 import { ownPostId } from "@/lib/text";
 import { toggleFollow, toggleHelpful, toggleLike } from "@/lib/votes";
@@ -62,16 +65,25 @@ export async function attachEvidenceAction(_previous: ActionResult, form: FormDa
   return { ok: "Attached. The badge has been updated, and a fresh analysis is on its way." };
 }
 
+/** (Someone far past a person's pace is simply not counted again: lib/limits.ts. The page shows what stands.) */
+async function unlessFlooding(work: () => Promise<unknown>): Promise<void> {
+  try {
+    await work();
+  } catch (error) {
+    if (!(error instanceof LimitError)) throw error;
+  }
+}
+
 export async function likeAction(form: FormData): Promise<void> {
   const viewer = await viewerOrSignIn(text(form, "returnTo"));
-  await toggleLike(viewer.id, text(form, "postId"));
+  await unlessFlooding(() => toggleLike(viewer.id, text(form, "postId")));
   refresh();
 }
 
 export async function helpfulAction(form: FormData): Promise<void> {
   const viewer = await viewerOrSignIn(text(form, "returnTo"));
   const id = text(form, "id");
-  await toggleHelpful(viewer.id, text(form, "side") === "countering" ? { counterEvidenceId: id } : { evidenceId: id });
+  await unlessFlooding(() => toggleHelpful(viewer.id, text(form, "side") === "countering" ? { counterEvidenceId: id } : { evidenceId: id }));
   refresh();
 }
 
@@ -79,8 +91,8 @@ export async function followAction(form: FormData): Promise<void> {
   const viewer = await viewerOrSignIn(text(form, "returnTo"));
   const id = text(form, "id");
   const kind = text(form, "kind");
-  if (kind === "user") await toggleFollow(viewer.id, { userId: id });
-  else if (kind === "place") await toggleFollow(viewer.id, { locationId: id });
+  if (kind === "user") await unlessFlooding(() => toggleFollow(viewer.id, { userId: id }));
+  else if (kind === "place") await unlessFlooding(() => toggleFollow(viewer.id, { locationId: id }));
   refresh();
 }
 
@@ -170,10 +182,73 @@ export async function handleFeedbackAction(_previous: ActionResult, form: FormDa
 /** A person's own display name and bio. */
 export async function updateProfileAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
   const viewer = await viewerOrSignIn("/");
+  try {
+    take("settings", viewer.id);
+  } catch (error) {
+    return { error: (error as Error).message };
+  }
   await db.user.update({ where: { id: viewer.id }, data: { displayName: text(form, "displayName").slice(0, 60) || null, bio: text(form, "bio").slice(0, 500) || null } });
   if (form.has("place")) await setHomePlace(viewer.id, text(form, "place"));
   refresh();
   return { ok: "Saved." };
+}
+
+/** A person's own profile picture: one of their uploads (its id), or none. */
+export async function avatarAction(mediaId: string | null): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (!viewer) return { error: "Sign in first." };
+  try {
+    take("settings", viewer.id);
+    if (mediaId) await setAvatar(viewer.id, mediaId);
+    else await removeAvatar(viewer.id);
+  } catch (error) {
+    if (error instanceof ProfileError || error instanceof LimitError) return { error: error.message };
+    console.error("a profile picture could not be saved", error);
+    return { error: "That picture could not be saved. Please try again." };
+  }
+  refresh();
+  return { ok: mediaId ? "Saved." : "Removed." };
+}
+
+/** A person's own privacy choices, all of them as the Settings screen sends them (a box not ticked is "no"). */
+export async function privacyAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/settings");
+  try {
+    take("settings", viewer.id);
+    await setPrivacy(viewer.id, {
+      showPlace: form.has("showPlace"),
+      searchable: form.has("searchable"),
+      repliesFrom: text(form, "repliesFrom"),
+      mentionsFrom: text(form, "mentionsFrom"),
+      readReceipts: form.has("readReceipts"),
+      showActive: form.has("showActive"),
+    });
+  } catch (error) {
+    if (error instanceof ProfileError || error instanceof LimitError) return { error: error.message };
+    throw error;
+  }
+  refresh();
+  return { ok: "Saved." };
+}
+
+/** Which kinds of notification a person wants: every kind whose box is NOT ticked is switched off. */
+export async function notificationChoicesAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/settings");
+  try {
+    take("settings", viewer.id);
+  } catch (error) {
+    return { error: (error as Error).message };
+  }
+  await setMutedNotifications(viewer.id, NOTIFICATION_CHOICES.map((choice) => choice.key).filter((key) => !form.has(`tell-${key}`)));
+  refresh();
+  return { ok: "Saved." };
+}
+
+/** Signs the person out on every device: every sign-in session of theirs is ended, this one too. */
+export async function signOutEverywhereAction(): Promise<void> {
+  const viewer = await viewerOrSignIn("/settings");
+  await db.session.deleteMany({ where: { userId: viewer.id } });
+  redirect("/signin?everywhere=1");
 }
 
 /**
@@ -213,7 +288,7 @@ function shareFrom(form: FormData) {
 export async function sendMessageAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
   const viewer = await viewerOrSignIn(text(form, "returnTo") || "/messages");
   const conversationId = text(form, "conversationId");
-  const content = { body: text(form, "body"), share: shareFrom(form), mediaId: text(form, "mediaId") || undefined };
+  const content = { body: text(form, "body"), share: shareFrom(form), mediaId: text(form, "mediaId") || undefined, replyToId: text(form, "replyToId") || undefined };
   let sent: { conversationId: string };
   try {
     if (conversationId) {
@@ -235,9 +310,46 @@ export async function sendMessageAction(_previous: ActionResult, form: FormData)
     console.error("sending a message failed", error);
     return { error: "That message could not be sent. Please try again." };
   }
-  if (!conversationId) redirect(`/messages/${sent.conversationId}`);
+  // (a new conversation is opened; an answer to one message goes back to the conversation without the "answering" mark)
+  if (!conversationId || content.replyToId) redirect(`/messages/${sent.conversationId}`);
   refresh();
   return {};
+}
+
+/** A request, accepted (it joins the inbox) or declined (it goes, and its sender cannot write again). */
+export async function answerRequestAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn("/messages");
+  const conversationId = text(form, "conversationId");
+  const accept = text(form, "answer") === "accept";
+  try {
+    if (accept) await acceptRequest(viewer.id, conversationId);
+    else await declineRequest(viewer.id, conversationId);
+  } catch (error) {
+    if (!(error instanceof MessageError)) throw error;
+  }
+  redirect(accept ? `/messages/${conversationId}` : "/messages?box=requests");
+}
+
+/** Mutes a conversation or takes the mute off (form field "mute": "yes" or "no"). */
+export async function muteConversationAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn("/messages");
+  try {
+    await setMuted(viewer.id, text(form, "conversationId"), text(form, "mute") === "yes");
+  } catch (error) {
+    if (!(error instanceof MessageError)) throw error;
+  }
+  refresh();
+}
+
+/** Deletes a conversation from the person's own inbox (the others keep theirs). */
+export async function clearConversationAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn("/messages");
+  try {
+    await clearConversation(viewer.id, text(form, "conversationId"));
+  } catch (error) {
+    if (!(error instanceof MessageError)) throw error;
+  }
+  redirect("/messages");
 }
 
 export async function leaveGroupAction(form: FormData): Promise<void> {
@@ -283,10 +395,24 @@ export async function deleteMessageAction(form: FormData): Promise<void> {
   refresh();
 }
 
-/** Blocks or unblocks the other person in a conversation. */
+/**
+ * Blocks or unblocks a person (from a conversation, a request, their profile, or the list in Settings). Blocking
+ * whoever sent a request also declines it ("request": the conversation's id).
+ */
 export async function blockAction(form: FormData): Promise<void> {
-  const viewer = await viewerOrSignIn("/messages");
-  await setBlocked(viewer.id, text(form, "userId"), text(form, "block") === "yes");
+  const viewer = await viewerOrSignIn(text(form, "returnTo") || "/messages");
+  const blocking = text(form, "block") === "yes";
+  await unlessFlooding(async () => {
+    take("block", viewer.id);
+    await setBlocked(viewer.id, text(form, "userId"), blocking);
+  });
+  const request = text(form, "request");
+  if (blocking && request) {
+    await declineRequest(viewer.id, request).catch((error: unknown) => {
+      if (!(error instanceof MessageError)) throw error;
+    });
+    redirect("/messages?box=requests");
+  }
   refresh();
 }
 

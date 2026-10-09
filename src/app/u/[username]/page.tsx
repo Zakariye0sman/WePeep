@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { blockAction } from "@/app/actions";
+import { Avatar } from "@/components/avatar";
 import { StatusBadge } from "@/components/badge";
 import { FollowButton } from "@/components/follow-button";
 import { PostList } from "@/components/post-card";
@@ -28,33 +30,39 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   const page = Math.max(0, Number(Array.isArray(query.page) ? query.page[0] : query.page) || 0);
   const person = await db.user.findUnique({
     where: { username: decodeURIComponent(username).toLowerCase() },
-    select: { id: true, username: true, displayName: true, bio: true, role: true, createdAt: true, homeLocation: { select: { slug: true, name: true } }, _count: { select: { followers: true } } },
+    select: { id: true, username: true, displayName: true, bio: true, role: true, createdAt: true, avatarId: true, showPlace: true, homeLocation: { select: { slug: true, name: true } }, _count: { select: { followers: true } } },
   });
   if (!person || !person.username) notFound();
   const viewer = await getViewer();
   const now = new Date();
-  const [record, found, follow] = await Promise.all([
+  const [record, found, follow, block] = await Promise.all([
     trackRecord(person.id),
     postsBy(person.id, page),
     viewer ? db.follow.findFirst({ where: { followerId: viewer.id, userId: person.id }, select: { id: true } }) : null,
+    viewer ? db.block.findUnique({ where: { blockerId_blockedId: { blockerId: viewer.id, blockedId: person.id } }, select: { blockerId: true } }) : null,
   ]);
   const own = viewer?.id === person.id;
+  // (their place is on their profile only if they chose to show it; they always see it themselves)
+  const place = person.showPlace || own ? person.homeLocation : null;
   const here = `/u/${person.username}`;
 
   return (
     <div className="max-w-3xl">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="headline text-3xl">{person.displayName || `@${person.username}`}</h1>
-          <p className="text-ink-soft">
-            @{person.username}
-            {person.role !== "USER" ? ` · ${person.role === "ADMIN" ? "Administrator" : "Moderator"}` : ""} · joined {dayOnly(person.createdAt)} · {plural(person._count.followers, "follower")}
-          </p>
-          {person.homeLocation ? (
-            <p className="text-sm text-ink-soft">
-              Reports from <Link href={`/local/${person.homeLocation.slug}`} className="link">{person.homeLocation.name}</Link>
+        <div className="flex min-w-0 items-center gap-4">
+          <Avatar person={person} size={72} />
+          <div className="min-w-0">
+            <h1 className="headline text-3xl">{person.displayName || `@${person.username}`}</h1>
+            <p className="text-ink-soft">
+              @{person.username}
+              {person.role !== "USER" ? ` · ${person.role === "ADMIN" ? "Administrator" : "Moderator"}` : ""} · joined {dayOnly(person.createdAt)} · {plural(person._count.followers, "follower")}
             </p>
-          ) : null}
+            {place ? (
+              <p className="text-sm text-ink-soft">
+                Reports from <Link href={`/local/${place.slug}`} className="link">{place.name}</Link>
+              </p>
+            ) : null}
+          </div>
         </div>
         {own ? (
           // (your own profile: changing your name, a line about you, your place, and the rest is on the Settings screen)
@@ -63,6 +71,14 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
           <div className="flex flex-wrap gap-2">
             <FollowButton kind="user" id={person.id} following={Boolean(follow)} returnTo={here} what={`@${person.username}`} />
             <Link href={`/messages/new?to=${person.username}`} className="button button-small" data-acts>Message</Link>
+            {viewer ? (
+              <form action={blockAction} data-acts>
+                <input type="hidden" name="userId" value={person.id} />
+                <input type="hidden" name="block" value={block ? "no" : "yes"} />
+                <input type="hidden" name="returnTo" value={here} />
+                <button type="submit" className="button button-small button-quiet" aria-pressed={Boolean(block)}>{block ? "Unblock" : "Block"}</button>
+              </form>
+            ) : null}
           </div>
         )}
       </div>

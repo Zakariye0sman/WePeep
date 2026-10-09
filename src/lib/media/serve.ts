@@ -1,6 +1,6 @@
 // Who may be shown an uploaded file. A file is public once it is part of a post (or cited as evidence) that has not
-// been taken down; before that, only the person who uploaded it can see it (and a moderator looking at a reported
-// message, and the people a photo was sent to). One place decides, for the file itself (app/media/[id]) and for the
+// been taken down, or is someone's profile picture; before that, only the person who uploaded it can see it (and a
+// moderator looking at a reported message, and the people a photo was sent to). One place decides, for the file itself (app/media/[id]) and for the
 // small picture of it (app/media/[id]/small).
 import { db } from "@/lib/db";
 import { mayViewMessagePhoto } from "@/lib/messages";
@@ -18,6 +18,7 @@ export async function mediaFor(id: string): Promise<ServedMedia | null> {
       mimeType: true,
       kind: true,
       uploaderId: true,
+      avatarOf: { select: { id: true } },
       post: { select: { removedAt: true } },
       evidence: { select: { claim: { select: { post: { select: { removedAt: true } } } } }, take: 5 },
       counterEvidence: { select: { claim: { select: { post: { select: { removedAt: true } } } } }, take: 5 },
@@ -25,7 +26,7 @@ export async function mediaFor(id: string): Promise<ServedMedia | null> {
   });
   if (!asset || asset.status !== "READY") return null;
   const published =
-    Boolean(asset.post && !asset.post.removedAt) || [...asset.evidence, ...asset.counterEvidence].some((cited) => !cited.claim.post.removedAt);
+    Boolean(asset.avatarOf) || Boolean(asset.post && !asset.post.removedAt) || [...asset.evidence, ...asset.counterEvidence].some((cited) => !cited.claim.post.removedAt);
   if (!published) {
     const viewer = await getViewer();
     const moderatorLooking = viewer && (viewer.role === "MODERATOR" || viewer.role === "ADMIN") && (await db.flag.count({ where: { status: "OPEN", message: { mediaId: id } } })) > 0;

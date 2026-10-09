@@ -46,6 +46,23 @@ model User {
   onboardedAt     DateTime?
   /// Who may start a conversation with this person.
   messagesFrom    MessagesFrom @default(EVERYONE)
+  /// A picture the person chose for their profile: an upload of theirs, stripped of its hidden details like any other.
+  avatarId        String?      @unique
+  avatar          MediaAsset?  @relation("Avatar", fields: [avatarId], references: [id], onDelete: SetNull)
+  /// Their own choices about what others see and may do (Settings, "Privacy"). Each one changes something real:
+  /// whether their place is on their profile; whether they are found by a search for people; who may reply to their
+  /// posts; who may mention them (and so have them told); whether others see that they have read a message, and
+  /// when they were last here (each of those two works both ways: someone who hides theirs does not see others').
+  showPlace       Boolean      @default(true)
+  searchable      Boolean      @default(true)
+  repliesFrom     Audience     @default(EVERYONE)
+  mentionsFrom    Audience     @default(EVERYONE)
+  readReceipts    Boolean      @default(true)
+  showActive      Boolean      @default(true)
+  /// When they were last using Prosophic, to the minute. Shown (to people they are talking with) only if they allow it.
+  lastActiveAt    DateTime?
+  /// The kinds of notification they have switched off, by name, separated by commas (lib/notifications.ts).
+  mutedNotifications String    @default("")
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
@@ -75,6 +92,14 @@ model User {
 
 /// Who may START a conversation with someone. (Once two people are talking, either can write.)
 enum MessagesFrom {
+  EVERYONE
+  /// Only people this person follows.
+  FOLLOWING
+  NOBODY
+}
+
+/// Who may do something that reaches a person (reply to their posts, mention them).
+enum Audience {
   EVERYONE
   /// Only people this person follows.
   FOLLOWING
@@ -319,6 +344,8 @@ model MediaAsset {
   createdAt         DateTime    @default(now())
 
   uploader        User              @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+  /// The person whose profile picture this is, if it is one.
+  avatarOf        User?             @relation("Avatar")
   post            Post?             @relation(fields: [postId], references: [id], onDelete: Cascade)
   evidence        Evidence[]
   counterEvidence CounterEvidence[]
@@ -700,6 +727,16 @@ model ConversationMember {
   userId         String
   /// Everything up to this moment has been seen by this person.
   lastReadAt     DateTime?
+  /// When this person took the conversation into their inbox. Null: it is a REQUEST, from someone they do not follow,
+  /// waiting for them to accept or decline it (whoever starts a conversation has accepted it by starting it).
+  acceptedAt     DateTime?
+  /// They declined the request: the other person cannot write to them again unless they write first.
+  declinedAt     DateTime?
+  /// They muted it: it no longer counts among their unread messages.
+  mutedAt        DateTime?
+  /// They deleted it from their own inbox: what was said up to this moment is no longer shown to THEM (the others
+  /// still have it), and the conversation stays out of their inbox until something new is said.
+  clearedAt      DateTime?
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -721,6 +758,8 @@ model Message {
   sharedPostId   String?
   /// A photo sent with the message (uploaded, and stripped of its hidden details, like any other).
   mediaId        String?
+  /// The earlier message in the same conversation that this one answers, if it answers one in particular.
+  replyToId      String?
   /// Taken down by a moderator after someone in the conversation reported it: its content is gone, its place stays.
   removedAt      DateTime?
   createdAt      DateTime @default(now())
@@ -729,6 +768,8 @@ model Message {
   sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
   sharedPost   Post?        @relation(fields: [sharedPostId], references: [id], onDelete: SetNull)
   media        MediaAsset?  @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+  replyTo      Message?     @relation("MessageReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  answers      Message[]    @relation("MessageReply")
   flags        Flag[]
 
   @@index([conversationId, createdAt])
@@ -779,6 +820,15 @@ enum NotificationKind {
   FOLLOW
   /// Someone reposted one of your posts.
   REPOST
+  /// Someone liked one of your posts.
+  LIKE
+  /// Someone mentioned you (@your_username) in a post or a reply.
+  MENTION
+  /// Your account was signed in to. (Always told: it cannot be switched off.)
+  SIGN_IN
+  /// Something about your account changed or was done with it: a new way of signing in was added, a copy of your
+  /// data was downloaded. (Always told.)
+  ACCOUNT
   /// A moderator took down one of your posts.
   POST_REMOVED
   /// A moderator decided on a flag you raised.

@@ -1,0 +1,128 @@
+// A copy of everything Prosophic holds about a person, for that person (Settings, "Download your data"): their
+// account and choices, what they posted, the evidence they attached, the messages THEY sent, whom they follow and
+// have blocked, what they liked and reposted, the flags they raised and the feedback they sent, and the list of their
+// uploaded files with the address of each.
+//
+// Only what is theirs. Other people's posts, and the messages other people sent them, are those people's: a
+// conversation is named by who was in it and carries only the asker's own side.
+import { db } from "@/lib/db";
+
+export const EXPORT_FORMAT = 1;
+
+const iso = (date: Date | null | undefined) => (date ? date.toISOString() : null);
+const handle = (person: { username: string | null } | null | undefined) => (person?.username ? `@${person.username}` : null);
+
+export async function exportData(userId: string, site: string) {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: {
+      email: true, username: true, displayName: true, bio: true, role: true, createdAt: true, termsVersion: true, termsAcceptedAt: true,
+      messagesFrom: true, showPlace: true, searchable: true, repliesFrom: true, mentionsFrom: true, readReceipts: true, showActive: true, mutedNotifications: true, lastActiveAt: true,
+      homeLocation: { select: { name: true } },
+      avatarId: true,
+      accounts: { select: { provider: true, createdAt: true } },
+    },
+  });
+  if (!user) return null;
+  const [posts, evidence, counterEvidence, media, messages, follows, followers, blocks, votes, flags, feedback, notifications] = await Promise.all([
+    db.post.findMany({
+      where: { authorId: userId },
+      orderBy: { createdAt: "asc" },
+      select: {
+        id: true, type: true, clip: true, headline: true, body: true, createdAt: true, eventAt: true, editedAt: true, removedAt: true, removalReason: true, parentId: true,
+        preciseLocationOptIn: true, preciseLatitude: true, preciseLongitude: true,
+        location: { select: { name: true } },
+        claims: { orderBy: { position: "asc" }, select: { text: true, status: true } },
+        links: { select: { url: true, title: true } },
+        media: { select: { id: true } },
+        revisions: { orderBy: { replacedAt: "asc" }, select: { headline: true, body: true, replacedAt: true } },
+      },
+    }),
+    db.evidence.findMany({ where: { submittedById: userId }, orderBy: { createdAt: "asc" }, select: { type: true, url: true, title: true, note: true, createdAt: true, mediaId: true, linkedPostId: true, claim: { select: { text: true, postId: true } } } }),
+    db.counterEvidence.findMany({ where: { submittedById: userId }, orderBy: { createdAt: "asc" }, select: { type: true, url: true, title: true, explanation: true, createdAt: true, mediaId: true, linkedPostId: true, claim: { select: { text: true, postId: true } } } }),
+    db.mediaAsset.findMany({ where: { uploaderId: userId }, orderBy: { createdAt: "asc" }, select: { id: true, kind: true, mimeType: true, bytes: true, altText: true, createdAt: true, capturedAt: true, postId: true, faceBlurApplied: true } }),
+    db.message.findMany({
+      where: { senderId: userId },
+      orderBy: { createdAt: "asc" },
+      select: { body: true, createdAt: true, sharedUrl: true, sharedTitle: true, sharedPostId: true, mediaId: true, removedAt: true, conversation: { select: { id: true, isGroup: true, title: true, members: { where: { userId: { not: userId } }, select: { user: { select: { username: true } } } } } } },
+    }),
+    db.follow.findMany({ where: { followerId: userId }, orderBy: { createdAt: "asc" }, select: { createdAt: true, user: { select: { username: true } }, location: { select: { name: true } } } }),
+    db.follow.count({ where: { userId } }),
+    db.block.findMany({ where: { blockerId: userId }, orderBy: { createdAt: "asc" }, select: { createdAt: true, blocked: { select: { username: true } } } }),
+    db.vote.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { kind: true, postId: true, evidenceId: true, counterEvidenceId: true, createdAt: true } }),
+    db.flag.findMany({ where: { raisedById: userId }, orderBy: { createdAt: "asc" }, select: { kind: true, reason: true, status: true, resolution: true, createdAt: true, postId: true } }),
+    db.feedback.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { kind: true, message: true, page: true, createdAt: true } }),
+    db.notification.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { kind: true, detail: true, createdAt: true, readAt: true, postId: true, actor: { select: { username: true } } } }),
+  ]);
+  const file = (id: string | null) => (id ? `${site}/media/${id}` : null);
+  const page = (id: string | null) => (id ? `${site}/post/${id}` : null);
+
+  return {
+    about: {
+      what: "A copy of what Prosophic holds about you.",
+      format: EXPORT_FORMAT,
+      madeAt: new Date().toISOString(),
+      notIncluded: "Other people's posts, and the messages other people sent you, are theirs and are not in this copy. Your sign-in sessions are not listed. Files are named by their address: open each address while signed in to save the file.",
+    },
+    account: {
+      email: user.email,
+      username: user.username,
+      displayName: user.displayName,
+      about: user.bio,
+      place: user.homeLocation?.name ?? null,
+      profilePicture: file(user.avatarId),
+      role: user.role,
+      joined: iso(user.createdAt),
+      termsAgreed: user.termsVersion ? { version: user.termsVersion, at: iso(user.termsAcceptedAt) } : null,
+      signsInWith: ["a link sent to your email address", ...user.accounts.map((account) => account.provider)],
+      lastHere: iso(user.lastActiveAt),
+    },
+    choices: {
+      whoMayMessageYou: user.messagesFrom,
+      whoMayReplyToYourPosts: user.repliesFrom,
+      whoMayMentionYou: user.mentionsFrom,
+      placeShownOnProfile: user.showPlace,
+      foundBySearch: user.searchable,
+      othersSeeWhenYouHaveReadAMessage: user.readReceipts,
+      othersSeeWhenYouWereLastHere: user.showActive,
+      notificationsSwitchedOff: user.mutedNotifications ? user.mutedNotifications.split(",") : [],
+    },
+    posts: posts.map((post) => ({
+      address: page(post.id),
+      kind: post.parentId ? "REPLY" : post.clip ? "CLIP" : post.type,
+      replyTo: page(post.parentId),
+      headline: post.headline,
+      text: post.body,
+      posted: iso(post.createdAt),
+      happened: iso(post.eventAt),
+      edited: iso(post.editedAt),
+      earlierWordings: post.revisions.map((revision) => ({ headline: revision.headline, text: revision.body, until: iso(revision.replacedAt) })),
+      place: post.location?.name ?? null,
+      exactPosition: post.preciseLocationOptIn && post.preciseLatitude !== null && post.preciseLongitude !== null ? { latitude: post.preciseLatitude, longitude: post.preciseLongitude } : null,
+      claims: post.claims.map((claim) => ({ text: claim.text, standing: claim.status })),
+      links: post.links,
+      files: post.media.map((item) => file(item.id)),
+      takenDown: post.removedAt ? { at: iso(post.removedAt), reason: post.removalReason } : null,
+    })),
+    evidenceYouAttached: [
+      ...evidence.map((item) => ({ side: "for", claim: item.claim.text, onPost: page(item.claim.postId), type: item.type, address: item.url, title: item.title, note: item.note, file: file(item.mediaId), citedPost: page(item.linkedPostId), at: iso(item.createdAt) })),
+      ...counterEvidence.map((item) => ({ side: "against", claim: item.claim.text, onPost: page(item.claim.postId), type: item.type, address: item.url, title: item.title, note: item.explanation, file: file(item.mediaId), citedPost: page(item.linkedPostId), at: iso(item.createdAt) })),
+    ],
+    files: media.map((item) => ({ address: file(item.id), kind: item.kind, type: item.mimeType, bytes: item.bytes, description: item.altText, uploaded: iso(item.createdAt), taken: iso(item.capturedAt), facesBlurred: item.faceBlurApplied, usedInPost: page(item.postId) })),
+    messagesYouSent: messages.map((message) => ({
+      to: message.conversation.isGroup ? { group: message.conversation.title, people: message.conversation.members.map((member) => handle(member.user)) } : handle(message.conversation.members[0]?.user) ?? "someone who has left Prosophic",
+      text: message.removedAt ? null : message.body,
+      at: iso(message.createdAt),
+      shared: message.sharedUrl ? { address: message.sharedUrl, title: message.sharedTitle } : message.sharedPostId ? { post: page(message.sharedPostId) } : null,
+      photo: file(message.mediaId),
+      takenDownByAModerator: Boolean(message.removedAt),
+    })),
+    following: follows.map((follow) => ({ person: handle(follow.user), place: follow.location?.name ?? null, since: iso(follow.createdAt) })),
+    followers: followers,
+    blocked: blocks.map((block) => ({ person: handle(block.blocked), since: iso(block.createdAt) })),
+    likesRepostsAndMarks: votes.map((vote) => ({ what: vote.kind, post: page(vote.postId), evidence: vote.evidenceId ?? vote.counterEvidenceId, at: iso(vote.createdAt) })),
+    flagsYouRaised: flags.map((flag) => ({ about: flag.kind, post: page(flag.postId), reason: flag.reason, state: flag.status, decision: flag.resolution, at: iso(flag.createdAt) })),
+    feedbackYouSent: feedback.map((item) => ({ kind: item.kind, message: item.message, page: item.page, at: iso(item.createdAt) })),
+    notifications: notifications.map((note) => ({ kind: note.kind, from: handle(note.actor), about: note.detail, post: page(note.postId), at: iso(note.createdAt), seen: iso(note.readAt) })),
+  };
+}
