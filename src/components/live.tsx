@@ -12,8 +12,14 @@ import { useEffect, useRef } from "react";
 
 /** Screens that are left alone while they are open. */
 const LEFT_ALONE = [/^\/capture/, /^\/new/, /^\/post\/[^/]+\/edit/, /^\/welcome/, /^\/signin/];
-/** If the connection cannot be had (a network that will not carry it), the page looks for itself this often instead. */
-const LOOK_EVERY_MS = 30_000;
+/**
+ * The page also looks for itself now and then: everywhere when the connection cannot be had (a network that will not
+ * carry it), and on the Messages screens whatever the connection says, because something between the server and the
+ * phone can hold a connection open and still keep back what is sent down it. A conversation is then never more than
+ * this far behind.
+ */
+const LOOK_EVERY_MS = 20_000;
+const ALWAYS_LOOKED_AT = /^\/messages/;
 
 export function LiveRefresh() {
   const router = useRouter();
@@ -58,7 +64,7 @@ export function LiveRefresh() {
     open();
     document.addEventListener("visibilitychange", onVisible);
     looking = setInterval(() => {
-      if (!source || source.readyState !== EventSource.OPEN) again();
+      if (!source || source.readyState !== EventSource.OPEN || ALWAYS_LOOKED_AT.test(here.current)) again();
     }, LOOK_EVERY_MS);
     return () => {
       document.removeEventListener("visibilitychange", onVisible);

@@ -86,7 +86,8 @@ const sections: PolicySection[] = [
           <li>break the law, or help anyone else to;</li>
           <li>try to get into someone else&apos;s account, or into parts of Prosophic you are not allowed in;</li>
           <li>interfere with the service, overload it, or use it to attack another website (for example through evidence links);</li>
-          <li>collect information about members with automated tools.</li>
+          <li>collect information about members with automated tools;</li>
+          <li>use a program to post, reply, like, follow or send messages for you, post or send the same thing over and over, or get round the limits the site sets on how much one account may do.</li>
         </Points>
       </>
     ),
@@ -150,7 +151,7 @@ const sections: PolicySection[] = [
     body: (
       <>
         <p>You can write privately to another member, or to a group of up to twenty, and share a news article, a post or a photo. The same four rules apply to messages as to posts, and so does the law: do not use messages to threaten, to harass, or to send advertising nobody asked for.</p>
-        <p>You choose who may start a conversation with you or add you to a group, and you can block anyone. Moderators cannot open a private conversation. If a message breaks the rules, report it: a moderator then sees that message, and only that one, and can remove it. You can also block the person.</p>
+        <p>You choose who may start a conversation with you or add you to a group, and you can block anyone. A message from someone you do not follow waits as a request: you accept it, decline it, or block the sender, and until you accept they can send only a few messages and are not told you have read them. Moderators cannot open a private conversation. If a message breaks the rules, report it: a moderator then sees that message, and only that one, and can remove it. You can also block the person.</p>
       </>
     ),
   },

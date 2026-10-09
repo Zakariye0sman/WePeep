@@ -216,8 +216,8 @@ A news report's score and a claim's badge are different things on purpose. A fre
 
 - **Editing** (`src/lib/posts/manage.ts`, `/post/[id]/edit`): an author can change a post's headline and text at any time. The post says it was edited, and every earlier wording is kept (`PostRevision`) and readable on the post. A claim stays marked while its sentence is still there word for word; a claim other people have attached evidence to or challenged cannot be edited away.
 - **Deleting**: a post without replies is removed; a post with replies leaves an empty place ("Deleted by its author") so the thread still makes sense. Its claims, files and links go, and evidence elsewhere that cited it is removed and those claims are re-rated. Author deletions are not listed as moderators' decisions.
-- **Notifications** (`src/lib/notifications.ts`, `/notifications`, the bell in the bar): a reply to your post, a challenge to your claim, evidence for or against it, a first or changed analysis of it, a new follower, a post of yours taken down, a decision on a flag you raised. Nobody is told about what they did themselves. Seen notifications are deleted after 90 days.
-- **Search** (`src/lib/search.ts`, `/search`): people (by username or display name, never email), live posts and places.
+- **Notifications** (`src/lib/notifications.ts`, `/notifications`, the bell in the bar): a reply to your post, a like or a repost of it, a mention of you (`@username` in a post or a reply; it is also a link to the profile), a challenge to your claim, evidence for or against it, a first or changed analysis of it, a new follower, a post of yours taken down, a decision on a flag you raised, and two notices about the account itself (below). Nobody is told about what they did themselves, or about what someone they blocked did. A like, a repost and a follow are told once, however often they are taken back and made again. Each kind can be switched off in Settings ("Notifications"; `NOTIFICATION_CHOICES`), except the four about the account and about moderators' decisions (`ALWAYS_TOLD`). Seen notifications are deleted after 90 days.
+- **Search** (`src/lib/search.ts`, `/search`): people (by username or display name, never email; not someone who chose in Settings not to be found), live posts and places.
 
 ## The map
 
@@ -244,10 +244,14 @@ Code in `src/lib/messages.ts`; pages under `/messages`.
 - A conversation is between two people, or a group of up to 20 (started by typing several usernames; members can add people and leave). Only its members can read it. Messages are not public, not ranked, not fact-checked, and never sent to the AI provider. Moderators cannot open a conversation.
 - A message can carry something shared: a news article (from the News page's "send it to someone": its address, headline and outlet, as plain text), a post ("Send to someone" on a post), or a photo (uploaded and stripped like any other; served only to the conversation's members).
 - **Reporting**: anyone in a conversation can report someone else's message under one of the four rules. The moderators' queue then shows that message (and its photo) and nothing else of the conversation. Upheld, the message's content is removed and its place says so. Reports of messages are not on the public record.
-- Each person chooses who may start a conversation with them: anyone, only people they follow, or nobody. Someone they have written to can always answer. Either person can block the other, which stops messages both ways without telling the other who did it.
+- Each person chooses who may start a conversation with them: anyone, only people they follow, or nobody. Someone they have written to can always answer. Either person can block the other (from a conversation, a request, or a profile), which stops messages both ways without telling the other who did it; it also stops the blocked person replying under the blocker's posts, and the blocker being told of anything they do.
 - A sender can delete their own message. Deleting an account deletes the messages it sent.
-- Brakes: 120 messages an hour, 30 new conversations a day, 2,000 characters a message.
-- The bar shows how many messages are waiting. An open conversation asks the server for new messages every few seconds.
+- Brakes: 120 messages an hour and 30 in a minute, 30 new conversations a day (10 for an account made today), 2,000 characters a message, and the same words are not sent to more than five conversations in an hour.
+- **Requests.** A conversation started by someone its other member does not follow is not put in that member's inbox: it waits under "Requests" (`ConversationMember.acceptedAt` is empty). They read it without the sender being told, and what came with it (a photo, a link, a shared post) is held back until they accept. Accept moves it to the inbox; Decline removes it for them and the sender cannot write again unless written to (the sender is told only that the person "is not taking messages"); Block does both. Until it is accepted the sender can send three messages (`REQUEST_MESSAGES_MAX`). Writing back accepts. Being added to a group by someone you do not follow is a request in the same way, and declining it is leaving the group.
+- **Each member's own view** (`ConversationMember`): mute (it stops counting among their unread messages), and "Delete conversation" (`clearedAt`: what was said so far is no longer shown to them, and it stays out of their inbox until something new is said; the others keep theirs). The inbox can be searched, by who a conversation is with or by what was said in it.
+- **A message can answer one earlier message** ("Reply" under it; `Message.replyToId`), which is then quoted above it. Web addresses in a message are links (not in a request).
+- **Seen, and Active.** Under the last message someone sent, "Sent" becomes "Seen" when the other person has read it; the conversation's heading says "Active now" or when they were last here. Each is shown only when BOTH people allow it (Settings, "Privacy"), and never in a request.
+- **As it happens** (`src/lib/live.ts`, `GET /api/live`, `src/components/live.tsx`): a signed-in person's page keeps one connection open (server-sent events) and is told at once of a message, a message read, a request or a notification; it then asks the server for itself again, so nothing private travels on that connection. The connection is closed while the page is not being looked at; a page that cannot have one looks every 20 seconds instead, and the Messages screens look that often whatever the connection says (something between the server and a phone can hold a connection open and keep back what is sent down it). It is this one server's memory: with several servers it would need a shared channel between them. The bar shows how many messages are waiting (requests and muted conversations are not counted).
 
 ## Feedback
 
@@ -261,11 +265,28 @@ Anyone, signed in or not, can tell the people who run Prosophic what is broken, 
 
 ## Settings
 
-`/settings` is the one place for everything a person can change about their own account: display name, a line about
-themselves and their place; who may message them, and the people they have blocked (with Unblock); light or dark;
-their sign-in email (shown to them only), signing out, and deleting the account. It is reached
-from the account menu, from the Settings button on one's own profile, and from the You screen in the app. Every control
-on it changes something real.
+`/settings` is the one place for everything a person can change about their own account. Every control on it changes
+something real. It is reached from the account menu, from the Settings button on one's own profile, and from the You
+screen in the app.
+
+- **Profile**: a picture (`src/lib/profile.ts`: an upload of theirs, stripped like any other and shown as the small picture the site makes of it; choosing another or removing it deletes the old one), display name, a line about themselves, their place.
+- **Privacy**: whether their place is on their profile; whether they are found by a search for people; who may reply to their posts and who may mention them (anyone, only people they follow, nobody); whether others see that they have read a message, and when they were last here. A claim can always be challenged with evidence, whoever may reply (`src/lib/posts/replies.ts`): a person decides who talks under their posts, not whether their claims go unanswered.
+- **Notifications**: which kinds they are told about.
+- **Messages**: who may start a conversation with them, and the people they have blocked (with Unblock).
+- **Appearance**: light or dark.
+- **Account**: their sign-in email (shown to them only), sign out, **sign out everywhere** (every session of theirs is ended), **download your data** (`src/lib/export.ts`, `GET /api/account/export`: one JSON file with everything held about them and nothing that is someone else's; three times a day at most, and the account is told each time), and deleting the account.
+
+## Brakes on flooding and on automation
+
+`src/lib/limits.ts` and `src/lib/spam.ts`. Every limit is far above what a person does by hand.
+
+- **Counted from the database** (they survive a restart): 60 posts and replies an hour, 120 messages an hour, 30 new conversations a day, 40 uploads an hour, 20 flags a day.
+- **Counted in the server's memory** (nothing is written anywhere; forgotten on restart): 15 posts or replies in a minute, 30 messages in a minute, 300 likes, 60 reposts, 100 follows and 60 blocks an hour, 60 settings changes an hour, 3 data downloads a day, 5 sign-in links an hour to one address and 20 from one connection.
+- **An account made today** may post, follow and start conversations a third as much.
+- **The same words again and again**: a third identical post in ten minutes is refused (a few short words, such as "Thanks", may repeat six times; a post with a file is never "the same" as another, since three clips of one event may share a caption).
+- **Before sign-in** there is no person to count, so a connection is. Its address is never stored: it is turned into a key with a secret made when the server starts, and only that key is held, in memory, for at most an hour. The sign-in form also has a field no person sees or fills.
+- **Once, not over and over**: a like, a repost and a follow tell the person they concern once.
+- Not used: a CAPTCHA. The ones that work are another company's script on every sign-in, which the site's "no trackers" promise rules out.
 
 ## The app
 

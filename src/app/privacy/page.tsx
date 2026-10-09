@@ -39,12 +39,14 @@ const sections: PolicySection[] = [
         <h3 className="font-semibold">Your account</h3>
         <Points>
           <li>Your email address. It is how you sign in, and it is never shown to anyone on the site. There is no password.</li>
-          <li>Your username, and a display name and a short bio if you add them. None of them has to be your real name.</li>
+          <li>Your username, and a display name, a short bio and a profile picture if you add them. None of them has to be your real name or your face. A profile picture is stripped of its hidden details like any upload; when you change it or take it off, the old one is deleted.</li>
           <li>
             The town or neighbourhood you choose as your place, if you choose one. If you tap &ldquo;Use my current location&rdquo; to fill it in, your device asks you first; then its position is sent to our server rounded to about a kilometre, used once to find the name of the town, and not stored. Only the place name you save is kept.
           </li>
           <li>Which version of the Terms and this policy you agreed to, and when.</li>
           <li>Your sign-in sessions, and whether you are a moderator.</li>
+          <li>The choices you make in Settings: who may message you, reply to your posts and mention you; whether your place is on your profile and whether you are found by a search for people; whether others see that you have read their message and when you were last here; and which kinds of notification you have switched off.</li>
+          <li>When you were last using Prosophic, to the minute. Only the latest time is kept. It is shown only to someone you are in a conversation with, and only if you and they both allow it.</li>
           <li>If you sign in with Google: the account identifier, name, email address and picture Google sends us. We use the email address; the name and picture are not displayed.</li>
           <li>If you sign in with Apple: the account identifier and the email address Apple sends us. We do not ask Apple for your name. If you choose Apple&apos;s &ldquo;Hide My Email&rdquo;, the address we get is the private one Apple makes for you, and that is all we know.</li>
         </Points>
@@ -58,11 +60,13 @@ const sections: PolicySection[] = [
         </Points>
         <h3 className="pt-2 font-semibold">Notifications</h3>
         <Points>
-          <li>What you are told about (a reply, a challenge, evidence on your claim, a new analysis, a new follower, a repost of your post, a moderator&apos;s decision), who it was from, and whether you have seen it. Only you can see your notifications.</li>
+          <li>What you are told about (a reply, a like, a repost, a mention of you, a challenge, evidence on your claim, a new analysis, a new follower, a moderator&apos;s decision), who it was from, and whether you have seen it. Only you can see your notifications.</li>
+          <li>A notice when your account is signed in to, when a new way of signing in is added to it, and when a copy of your data is downloaded. It says that it happened and when: nothing about the device or the connection is kept.</li>
         </Points>
         <h3 className="pt-2 font-semibold">Private messages</h3>
         <Points>
-          <li>The messages you send, with anything you share in them (a news article&apos;s address and headline, a post, or a photo), who is in the conversation, a group&apos;s name, and when each person last read it.</li>
+          <li>The messages you send, with anything you share in them (a news article&apos;s address and headline, a post, or a photo), which earlier message one answers, who is in the conversation, a group&apos;s name, and when each person last read it.</li>
+          <li>For each person in a conversation: whether they have accepted it or it is still a request to them, whether they declined it, whether they have muted it, and whether they deleted it from their own inbox (and when).</li>
           <li>A photo sent in a message is stripped of its hidden details like any upload, and only the people in that conversation can open it.</li>
           <li>Your choice of who may start a conversation with you, and who you have blocked.</li>
           <li>Messages are stored on our servers so that the people in the conversation can read them. They are not end-to-end encrypted.</li>
@@ -117,6 +121,7 @@ const sections: PolicySection[] = [
       <Points>
         <li>A password, your date of birth, or any payment details. Prosophic is free.</li>
         <li>Your IP address or browser details: the site does not store them in its database. Cloudflare, which carries the traffic between you and the site, handles IP addresses as that traffic passes through it.</li>
+        <li>One use is made of an address, and nothing is written down: to slow a program that asks for sign-in links by the hundred, the server counts how many have been asked for from one connection in the last hour. It counts under a key that cannot be turned back into the address, in its memory only, and the count is gone within the hour or when the server restarts.</li>
         <li>Advertising or analytics data. The site loads no scripts, fonts or trackers from any other company, and it does not record which pages you read.</li>
         <li>Your position, unless you press the button that shares it for a post.</li>
       </Points>
@@ -130,7 +135,8 @@ const sections: PolicySection[] = [
         <Points>
           <li><strong>To run Prosophic</strong>: signing you in, publishing what you post, and showing each claim with its evidence (legal basis where the GDPR applies: our agreement with you, the Terms).</li>
           <li><strong>To help people judge what they read</strong>: working out badges, writing the fact-check, and ordering the feeds by evidence (our legitimate interest in a trustworthy service).</li>
-          <li><strong>To keep it safe</strong>: limiting how fast posts, uploads and flags can be made, and acting on reports under the four published rules (our legitimate interest in a safe service).</li>
+          <li><strong>To keep it safe</strong>: limiting how fast posts, uploads, messages, likes, follows and flags can be made (and holding an account made today to less), refusing the same words posted or sent over and over, keeping a message from someone you do not follow as a request until you accept it, and acting on reports under the four published rules (our legitimate interest in a safe service). These checks count what was done; they do not judge what a post says.</li>
+          <li><strong>To tell you about your own account</strong>: a notice when it is signed in to or changed, so that something you did not do is seen.</li>
           <li><strong>To send one kind of email</strong>: the sign-in link you ask for.</li>
         </Points>
         <p>We do not use your data for advertising, we do not sell it, and we do not “share” it for cross-context advertising as California law uses that word.</p>
@@ -142,11 +148,12 @@ const sections: PolicySection[] = [
     title: "Who can see what",
     body: (
       <Points>
-        <li><strong>Public, to anyone, without an account:</strong> your username, display name and bio; your place; your posts, clips, comments and replies, and the posts you reposted; your claims, their badges and analyses; evidence you attached, with your username beside it; the count of your followers; and your evidence record.</li>
+        <li><strong>Public, to anyone, without an account:</strong> your username, display name, bio and profile picture; your place, unless you choose not to show it; your posts, clips, comments and replies, and the posts you reposted; your claims, their badges and analyses; evidence you attached, with your username beside it; the count of your followers; and your evidence record.</li>
+        <li><strong>Shown to someone you are in a conversation with, only if you and they both allow it:</strong> that you have seen their message, and when you were last here. Never in a request you have not accepted: the sender is not told you have read it.</li>
         <li><strong>Public, with your username:</strong> a flag you raise saying a fact-check is wrong, with your reason and the moderator&apos;s decision.</li>
         <li><strong>Shown as a number only:</strong> likes, and “this evidence helped” marks. Who gave them is not shown.</li>
         <li><strong>Private messages</strong> are shown only to the people in the conversation. They are not public, they are not ranked or fact-checked, and they are never sent to the AI provider. Moderators cannot open a conversation. If someone in it reports a message, the moderators see that one message (and its photo, if it has one), and nothing else of the conversation.</li>
-        <li><strong>Not shown to other members:</strong> your email address, the people and places you follow, who you have blocked, and that it was you who reported a post. Moderators see who reported a post while the report is open.</li>
+        <li><strong>Not shown to other members:</strong> your email address, the people and places you follow, who you have blocked, that you declined someone&apos;s request or muted or deleted a conversation, and that it was you who reported a post. Moderators see who reported a post while the report is open.</li>
         <li><strong>The person who runs Prosophic</strong> has access to the database and so to everything stored in it, including email addresses.</li>
       </Points>
     ),
@@ -185,7 +192,8 @@ const sections: PolicySection[] = [
         <li>A post you delete: its words, claims, files and links go at once. If others replied to it, an empty place saying you deleted it stays, so their replies still make sense.</li>
         <li>Analyses of a claim, including earlier versions: kept with the claim, and deleted with it.</li>
         <li>A post removed by a moderator is no longer shown, but its text is kept with the record of the decision until its author&apos;s account is deleted.</li>
-        <li>A private message: until you delete it, or delete your account, which deletes every message you sent. The other person&apos;s messages are theirs and stay until they delete them.</li>
+        <li>A private message: until you delete it, or delete your account, which deletes every message you sent. The other person&apos;s messages are theirs and stay until they delete them. Deleting a conversation from your inbox hides it from you at once; the other people in it keep theirs.</li>
+        <li>A profile picture you replace or take off: deleted at once.</li>
         <li>Flags and moderation decisions are part of the public record. When an account is deleted, its posts and the flags it raised are deleted with it.</li>
         <li>Backup copies of the database are made before changes to the site, for recovery from failures. They are kept on the same server, only as long as they are needed for that; what you delete leaves them as they are replaced.</li>
       </Points>
@@ -197,13 +205,14 @@ const sections: PolicySection[] = [
     body: (
       <>
         <Points>
-          <li><strong>See and correct</strong> your display name, bio and place in Settings at any time.</li>
+          <li><strong>See and correct</strong> your display name, bio, picture and place in Settings at any time.</li>
           <li>
             <strong>Delete your account</strong> from Settings (“Delete your account”). This permanently removes your account and what you made: your posts and replies and the discussion under them, your claims and their analyses, evidence you attached anywhere, your uploaded files, the private messages you sent, your likes, reposts, follows and flags. It cannot be undone. You can also ask us by email and we will do it for you.
           </li>
-          <li><strong>Get a copy of your data</strong>, or ask us to restrict or stop a use of it, by emailing <ContactLink />. We answer within 30 days.</li>
-          <li><strong>Control your messages</strong>: choose who may start a conversation with you, block a person, and delete any message you sent.</li>
-          <li><strong>Control what is public</strong>: use a pseudonym, leave your place empty, keep to a town or neighbourhood, and blur faces before you upload.</li>
+          <li><strong>Get a copy of your data</strong> from Settings (&ldquo;Download your data&rdquo;): one file with everything we hold about you. Other people&apos;s posts, and the messages they sent you, are theirs and are not in it. Your account is told each time a copy is made. To ask us to restrict or stop a use of your data, email <ContactLink />. We answer within 30 days.</li>
+          <li><strong>Control your messages</strong>: choose who may start a conversation with you; accept or decline a request from someone you do not follow; mute a conversation or delete it from your inbox; block a person; delete any message you sent; and choose whether others see that you have read a message, and when you were last here.</li>
+          <li><strong>Control what is public and who reaches you</strong>: use a pseudonym, leave your place empty or keep it off your profile, keep to a town or neighbourhood, blur faces before you upload, keep yourself out of the search for people, and choose who may reply to your posts and mention you. (A claim you make can always be challenged with evidence.)</li>
+          <li><strong>Control what you are told</strong>: switch kinds of notification off in Settings. Notices about your account itself, and moderators&apos; decisions about your posts and flags, are always sent.</li>
           <li><strong>Challenge a fact-check</strong> you think is wrong, from the Breakdown itself. A person reviews it.</li>
         </Points>
         <p>These choices are open to everyone, wherever you live. If you are in the European Economic Area or the United Kingdom, you also have the right to complain to your data-protection authority. We will never treat you differently for using any of these rights.</p>
@@ -231,6 +240,7 @@ const sections: PolicySection[] = [
       <>
         <Points>
           <li>There are no passwords to leak: you sign in with a link sent to your email, or with Google or Apple.</li>
+          <li>Your account is told when it is signed in to, and Settings can sign you out on every device at once.</li>
           <li>The sign-in cookie cannot be read by scripts, and on the live site it is only sent over HTTPS.</li>
           <li>Uploaded files are served in a way that stops a document from running scripts on the site.</li>
         </Points>
