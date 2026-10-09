@@ -38,14 +38,32 @@ export async function capturedAtOf(input: Buffer): Promise<Date | null> {
 
 export type SavedUpload = { id: string; kind: "IMAGE" | "VIDEO" | "DOCUMENT"; status: "READY" | "PROCESSING"; mimeType: string; width: number | null; height: number | null };
 
+/**
+ * The upload a person's device sent under this key, if it reached the site and is still good (not one whose faces
+ * could not be blurred). A device asks this before it sends a file a second time (lib/outbox/send.ts): an upload cut
+ * short on the device's side has often arrived all the same.
+ */
+export async function uploadByKey(uploaderId: string, clientKey: string): Promise<SavedUpload | null> {
+  const row = await db.mediaAsset.findFirst({
+    where: { uploaderId, clientKey, status: { in: ["READY", "PROCESSING"] } },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, kind: true, status: true, mimeType: true, width: true, height: true },
+  });
+  return row ? { ...row, status: row.status === "READY" ? "READY" : "PROCESSING" } : null;
+}
+
 const storageKeyFor = (extension: string, now = new Date()) =>
   `media/${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}/${randomUUID().replace(/-/g, "")}.${extension}`;
 
 /**
  * Stores an upload. `faceBlurApplied`: a photo whose faces were blurred in the browser. `blurBoxes`: the areas of a
  * video to blur; the video is then PROCESSING, not shown, until the background job has made the blurred copy.
+ * `clientKey`: the key the person's device made for this file; sent again under the same key, it is the upload
+ * already here, and nothing is stored a second time.
  */
-export async function saveUpload(uploaderId: string, input: Buffer, options: { altText?: string; faceBlurApplied?: boolean; blurBoxes?: BlurBox[] } = {}): Promise<SavedUpload> {
+export async function saveUpload(uploaderId: string, input: Buffer, options: { altText?: string; faceBlurApplied?: boolean; blurBoxes?: BlurBox[]; clientKey?: string } = {}): Promise<SavedUpload> {
+  const already = options.clientKey ? await uploadByKey(uploaderId, options.clientKey) : null;
+  if (already) return already;
   const recent = await db.mediaAsset.count({ where: { uploaderId, createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } } });
   if (recent >= UPLOADS_PER_HOUR) throw new MediaError("You have uploaded a lot in the last hour. Please try again a little later.");
 
@@ -89,6 +107,7 @@ export async function saveUpload(uploaderId: string, input: Buffer, options: { a
         metadataStripped: true,
         faceBlurRequested: blurring || Boolean(options.faceBlurApplied),
         faceBlurApplied: !blurring && Boolean(options.faceBlurApplied),
+        clientKey: options.clientKey ?? null,
       },
       select: { id: true, kind: true, mimeType: true, width: true, height: true },
     });

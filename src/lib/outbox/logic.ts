@@ -32,6 +32,8 @@ export type OutboxFile = {
   blurred: boolean;
   /** The areas of a video the site is to blur before it is shown. */
   blurAreas?: OutboxArea[];
+  /** A try at sending it has begun. Before another, the site is asked whether the first arrived (send.ts). */
+  tried?: boolean;
   /** Once the site has the file: its id there, and whether it is ready to be published. */
   uploadedId?: string;
   ready?: boolean;

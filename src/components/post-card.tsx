@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { ClaimSummary } from "@/components/badge";
+import { FeedVideos } from "@/components/feed-videos";
 import { excerpt, fullDate, placeWord, plural, postKind, timeAgo } from "@/lib/format";
 import type { PostCard as Card } from "@/lib/posts/queries";
 
@@ -69,12 +70,16 @@ export function PostCard({ post, now }: { post: Card; now: Date }) {
           <img src={`/media/${picture.id}`} alt={picture.altText ?? ""} loading="lazy" className="h-20 w-20 shrink-0 rounded-lg border border-rule object-cover sm:h-24 sm:w-32" />
         ) : null}
       </div>
-      {/* A video is on the card itself, whole, to be played where it is (the owner's decision: not a square that only
-          says "Video"). Nothing is fetched but its first moments until it is played. */}
+      {/* A video is on the card itself, whole (the owner's decision: not a square that only says "Video"). In front
+          of the reader it plays by itself, without sound, as in the feeds people know (components/feed-videos.tsx);
+          nothing is fetched but its first moments until then. */}
       {picture?.kind === "VIDEO" ? (
         <video
+          data-feed-video
           src={`/media/${picture.id}#t=0.1`}
           controls
+          muted
+          loop
           playsInline
           preload="metadata"
           width={picture.width ?? undefined}
@@ -99,12 +104,14 @@ export function PostCard({ post, now }: { post: Card; now: Date }) {
 export function PostList({ posts, now, empty }: { posts: Card[]; now: Date; empty: React.ReactNode }) {
   if (posts.length === 0) return <div className="card p-6 text-ink-soft">{empty}</div>;
   return (
-    <ol className="space-y-3">
-      {posts.map((post) => (
-        <li key={post.id}>
-          <PostCard post={post} now={now} />
-        </li>
-      ))}
-    </ol>
+    <FeedVideos watch={posts.map((post) => post.id).join(" ")}>
+      <ol className="space-y-3">
+        {posts.map((post) => (
+          <li key={post.id}>
+            <PostCard post={post} now={now} />
+          </li>
+        ))}
+      </ol>
+    </FeedVideos>
   );
 }

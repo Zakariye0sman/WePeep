@@ -1,11 +1,24 @@
 // Uploading a photo, a video or a document. Signed-in people only. What is stored is the rewritten file, without its
 // metadata (lib/media/process.ts).
+//
+// A device sending a file from its outbox gives it a key. Sent again under that key, the file is not stored twice; and
+// the device can ask (GET ?key=) whether a file it sent has arrived, before it sends it again.
 import { readBlurBoxes } from "@/lib/media/blur-video";
 import { MediaError, MAX_BYTES } from "@/lib/media/process";
-import { saveUpload } from "@/lib/media/upload";
+import { saveUpload, uploadByKey } from "@/lib/media/upload";
+import { clientIdOk } from "@/lib/outbox/logic";
 import { getViewer } from "@/lib/session";
 
 const LARGEST = Math.max(...Object.values(MAX_BYTES));
+
+/** Whether a file this person's device sent under a key has arrived. Only the person who sent it is told anything. */
+export async function GET(request: Request) {
+  const viewer = await getViewer();
+  const key = new URL(request.url).searchParams.get("key");
+  const found = viewer && clientIdOk(key) ? await uploadByKey(viewer.id, key) : null;
+  if (!found) return Response.json({ error: "Not found" }, { status: 404, headers: { "Cache-Control": "no-store" } });
+  return Response.json({ ...found, url: `/media/${found.id}` }, { headers: { "Cache-Control": "no-store" } });
+}
 
 export async function POST(request: Request) {
   const viewer = await getViewer();
@@ -26,11 +39,13 @@ export async function POST(request: Request) {
   const sentBoxes = form.get("blurBoxes");
   const blurBoxes = typeof sentBoxes === "string" && sentBoxes ? readBlurBoxes(sentBoxes) : undefined;
   if (blurBoxes === null) return Response.json({ error: "The areas to blur did not arrive properly. Please try again." }, { status: 400 });
+  const key = form.get("clientKey");
   try {
     const saved = await saveUpload(viewer.id, Buffer.from(await file.arrayBuffer()), {
       altText: String(form.get("altText") ?? ""),
       faceBlurApplied: form.get("faceBlurApplied") === "1",
       blurBoxes,
+      clientKey: clientIdOk(key) ? key : undefined,
     });
     return Response.json({ ...saved, url: `/media/${saved.id}` }, { status: 201 });
   } catch (error) {

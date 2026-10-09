@@ -113,6 +113,19 @@ test("the app's round button opens the camera: a clip is recorded, posted in the
   const elsewhere = await browser.newContext({ baseURL: new URL(page.url()).origin, viewport: { width: 1280, height: 800 } });
   const visitor = await elsewhere.newPage();
   await visitor.goto("/");
+  // on Home the clip's card has the video itself, and it behaves as in the feeds people know: in front of the reader
+  // it plays by itself, without sound, and the space bar pauses it and plays it again
+  const onCard = visitor.locator("main article video");
+  await expect(onCard).toHaveCount(1);
+  const cardPlaying = () => onCard.evaluate((video: HTMLVideoElement) => !video.paused);
+  await expect.poll(cardPlaying, { timeout: 60_000 }).toBe(true);
+  expect(await onCard.evaluate((video: HTMLVideoElement) => video.muted)).toBe(true);
+  await visitor.keyboard.press("Space");
+  await expect.poll(cardPlaying).toBe(false);
+  await visitor.waitForTimeout(1200);
+  expect(await cardPlaying()).toBe(false);   // (stopped by the reader, it stays stopped)
+  await visitor.keyboard.press("Space");
+  await expect.poll(cardPlaying).toBe(true);
   await visitor.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Clips" }).click();
   await expect(visitor.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Clips" })).toHaveAttribute("aria-current", "page");
   const seen = visitor.locator("[data-clip]").filter({ hasText: "The bus shelter on Mill Street is down." });

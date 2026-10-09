@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { ClipComments, ClipCommentsBeside, ClipReport } from "@/components/clip-panels";
+import { watchFeedKeys } from "@/components/feed-keys";
 import { useOutbox } from "@/components/outbox";
 import type { ClipCard, ClipPage } from "@/lib/clips";
 import { timeAgo } from "@/lib/format";
@@ -276,49 +277,24 @@ export function ClipFeed({ initial, signedIn, place }: { initial: ClipPage; sign
   }, [count, height, more, arrived]);
 
   // On a keyboard: the space bar pauses and plays the clip on the screen; the arrows go to the clip before and the
-  // clip after. Not while something is being typed, nor while a window is open over the feed.
-  useEffect(() => {
-    // (someone going from button to button with the Tab key uses the space bar to press them, as buttons are
-    // pressed: for them it is left alone. A button that was only clicked on does not hold on to it.)
-    let tabbing = false;
-    let taken = false;
-    const onPointer = () => {
-      tabbing = false;
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Tab") tabbing = true;
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
-      const target = event.target instanceof HTMLElement ? event.target : null;
-      if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
-      if (document.querySelector("dialog[open]")) return;
-      if (event.key === " ") {
-        if (tabbing && target && ["BUTTON", "A"].includes(target.tagName)) return;
-        event.preventDefault();
-        taken = true;
-        if (!event.repeat) setPaused((now) => !now);
-      } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-        const root = scroller.current;
-        const to = onScreen.current + (event.key === "ArrowDown" ? 1 : -1);
-        if (!root || to < 0 || to >= count) return;
-        event.preventDefault();
-        root.scrollTo({ top: to * root.clientHeight, behavior: "smooth" });
-      }
-    };
-    // (some browsers press a button when the space bar comes UP: a press that paused the clip must not also do that)
-    const onKeyUp = (event: KeyboardEvent) => {
-      if (event.key !== " " || !taken) return;
-      taken = false;
-      event.preventDefault();
-    };
-    window.addEventListener("pointerdown", onPointer);
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("keyup", onKeyUp);
-    return () => {
-      window.removeEventListener("pointerdown", onPointer);
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("keyup", onKeyUp);
-    };
-  }, [count]);
+  // clip after (components/feed-keys.ts has what is left alone: typing, a window open over the feed, and so on).
+  useEffect(
+    () =>
+      watchFeedKeys({
+        space: () => {
+          setPaused((now) => !now);
+          return true;
+        },
+        arrow: (down) => {
+          const root = scroller.current;
+          const to = onScreen.current + (down ? 1 : -1);
+          if (!root || to < 0 || to >= count) return false;
+          root.scrollTo({ top: to * root.clientHeight, behavior: "smooth" });
+          return true;
+        },
+      }),
+    [count],
+  );
 
   // A clip this person just posted is sent in the background (lib/outbox): when it has been published, the feed is
   // read again from the top, and it is there.

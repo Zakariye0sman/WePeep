@@ -2,7 +2,7 @@
 //
 // The outbox is sent while Prosophic is open (a page of it, or the app): when it is opened, when the connection
 // returns, and every so often in between. Nothing sends it while Prosophic is closed.
-import { UploadError, uploadFile, uploadStatus } from "@/components/composer/upload";
+import { UploadError, uploadFile, uploadStatus, uploadedUnder } from "@/components/composer/upload";
 import { dueNow, forgettable, retryDelay, titleOf, type OutboxItem } from "@/lib/outbox/logic";
 import { allItems, getItem, outboxSupported, putItem, removeItem } from "@/lib/outbox/store";
 
@@ -35,6 +35,8 @@ export async function submitPost(clientId: string, post: unknown): Promise<Submi
 
 /** How often a video whose faces the site is blurring is asked after. */
 const BLUR_POLL_MS = 5000;
+/** A file that may have arrived may still be passing through the site's hands: asked after once more, this much later. */
+const ARRIVED_RECHECK_MS = 2500;
 
 /** One waiting post: its files, then the post. "stop": nothing more can be sent just now (no connection, or signed out). */
 async function sendItem(item: OutboxItem): Promise<"done" | "stop"> {
@@ -52,7 +54,22 @@ async function sendItem(item: OutboxItem): Promise<"done" | "stop"> {
   for (const file of item.files) {
     if (file.uploadedId) continue;
     try {
-      const saved = await uploadFile(file.blob, { name: file.name, faceBlurApplied: file.blurred && !file.blurAreas?.length, blurAreas: file.blurAreas });
+      // A try that was cut short on this side (the app was closed, or the page loaded again, while the file was going
+      // up; or the answer never came back) has often reached the site all the same. So before a file is sent a second
+      // time the site is asked whether it has it, and once more a moment later: a clip is too large to send twice
+      // for nothing.
+      let saved = file.tried ? await uploadedUnder(file.key) : null;
+      if (!saved && file.tried) {
+        await new Promise((resolve) => setTimeout(resolve, ARRIVED_RECHECK_MS));
+        saved = await uploadedUnder(file.key);
+      }
+      if (!saved) {
+        if (!file.tried) {
+          file.tried = true;
+          await putItem(item);   // (kept before the file goes: whatever happens next, this try is known to have begun)
+        }
+        saved = await uploadFile(file.blob, { name: file.name, faceBlurApplied: file.blurred && !file.blurAreas?.length, blurAreas: file.blurAreas, key: file.key });
+      }
       file.uploadedId = saved.id;
       file.ready = saved.status === "READY";
       await putItem(item);   // (kept at once: if the next step fails, this file is not sent a second time)

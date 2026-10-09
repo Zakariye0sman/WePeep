@@ -313,6 +313,9 @@ model MediaAsset {
   provenance        Json?
   /// The stored copy carries Prosophic's own Content Credentials (what was done to it before it was published).
   signedBySite      Boolean     @default(false)
+  /// Made up by the uploader's device for a file sent from its outbox. A file whose upload was cut short (the app was
+  /// closed or loaded again while it was going up, or the answer was lost) is found again by it, and not stored twice.
+  clientKey         String?
   createdAt         DateTime    @default(now())
 
   uploader        User              @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
@@ -323,6 +326,7 @@ model MediaAsset {
 
   @@index([postId])
   @@index([sha256])
+  @@index([uploaderId, clientKey])
 }
 
 // ============================================================ claims and evidence

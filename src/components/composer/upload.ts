@@ -19,9 +19,14 @@ export class UploadError extends Error {
   }
 }
 
-export async function uploadFile(file: Blob, options: { altText?: string; faceBlurApplied?: boolean; blurAreas?: BlurArea[]; name?: string } = {}): Promise<Uploaded> {
+/**
+ * `key`: an identifier this device made for the file (the outbox's). Sent again under the same key, the site gives
+ * back the upload it already has.
+ */
+export async function uploadFile(file: Blob, options: { altText?: string; faceBlurApplied?: boolean; blurAreas?: BlurArea[]; name?: string; key?: string } = {}): Promise<Uploaded> {
   const form = new FormData();
   form.set("file", file, options.name ?? "upload");
+  if (options.key) form.set("clientKey", options.key);
   if (options.altText) form.set("altText", options.altText);
   if (options.faceBlurApplied) form.set("faceBlurApplied", "1");
   if (options.blurAreas?.length) form.set("blurBoxes", JSON.stringify(options.blurAreas));
@@ -37,6 +42,16 @@ export async function uploadFile(file: Blob, options: { altText?: string; faceBl
     throw new UploadError(data?.error ?? "The upload could not be saved. Please try again.", kind);
   }
   return data;
+}
+
+/** The upload the site already has under a key this device made, or null (it has none, or could not be asked). */
+export async function uploadedUnder(key: string): Promise<Uploaded | null> {
+  try {
+    const response = await fetch(`/api/media?key=${encodeURIComponent(key)}`, { cache: "no-store" });
+    return response.ok ? ((await response.json()) as Uploaded) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Where the site is with an upload: READY, PROCESSING, FAILED, or GONE (deleted, or not this person's). */

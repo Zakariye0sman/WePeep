@@ -139,3 +139,50 @@ test("a report written on the offline page waits on the device, and is finished 
   expect(await kept(page)).toBe(0);
   await expect(page.locator("[data-outbox-notice]")).toHaveCount(0);
 });
+
+test("a file that reached the site, though the device never heard so, is not sent a second time", async ({ page, context }) => {
+  test.setTimeout(420_000);
+  await signInAsNewPerson(page, "retrier");
+  await page.goto("/new");
+  await page.getByLabel("Headline").fill("Bridge lights out");
+  await page.getByLabel("What happened?").fill("The lights on the footbridge were out last night.");
+  await context.setOffline(true);
+  await page.locator('input[type="file"]').setInputFiles({ name: "bridge.png", mimeType: "image/png", buffer: await photo() });
+  await page.getByRole("button", { name: "Upload without blurring" }).click();
+  await expect(page.locator("[data-held-file]")).toContainText("bridge.png (kept on this device");
+  await page.getByRole("button", { name: "Next: mark claims" }).click();
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page.locator("[data-outbox-receipt]").getByRole("heading", { name: "Saved on this device" })).toBeVisible();
+
+  // The connection returns. The file goes up and the site stores it, but the answer is lost on its way back: what
+  // happens when the app is closed, or the page loaded again, while a clip is still going up.
+  const seen = { sent: 0, asked: 0 };
+  await page.route(
+    (url) => url.pathname === "/api/media",
+    async (route) => {
+      if (route.request().method() === "GET") {
+        seen.asked += 1;
+        return route.fallback();
+      }
+      seen.sent += 1;
+      if (seen.sent > 1) return route.fallback();
+      await route.fetch();           // (the site has the file now)
+      await route.abort("failed");   // (and the device is told nothing)
+    },
+  );
+  await context.setOffline(false);
+  await expect.poll(() => seen.sent, { timeout: 90_000 }).toBe(1);
+  await page.waitForTimeout(3000);   // (the device has noted that the try did not come back)
+
+  // Tried again, the device asks first whether the file arrived. It did: the report is published with it, and the
+  // file is not sent again.
+  await page.goto("/outbox");
+  await page.locator('[data-outbox-item="waiting"]').getByRole("button", { name: "Send now" }).click();
+  const line = page.locator('[data-outbox-item="sent"]');
+  await expect(line).toContainText("Bridge lights out", { timeout: 120_000 });
+  expect(seen.sent).toBe(1);
+  expect(seen.asked).toBeGreaterThan(0);
+  await line.getByRole("link", { name: "See it" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Bridge lights out" })).toBeVisible();
+  await expect(page.locator('main img:not([src^="/logo"])')).toHaveCount(1);   // its photo, the one that went up the first time
+});
