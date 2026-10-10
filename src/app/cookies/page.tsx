@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { ContactLink, Points, Policy, type PolicySection } from "@/components/policy";
 import { OUTBOX_DB, OUTBOX_OWNER_KEY } from "@/lib/outbox/logic";
 import { COOKIE_NOTICE_KEY, SESSION_DAYS, THEME_KEY } from "@/lib/site";
+import { googleMaps } from "@/lib/map-provider";
 
 export const metadata: Metadata = { title: "Cookie Policy", description: "Every cookie Prosophic sets and everything it keeps in your browser." };
 
@@ -92,6 +93,20 @@ const sections: PolicySection[] = [
       </>
     ),
   },
+  // (only while the maps are Google's: what it was seen to leave in a browser, which is nothing)
+  ...(googleMaps
+    ? [
+        {
+          id: "maps",
+          title: "The maps",
+          body: (
+            <p>
+              The maps are Google&apos;s, fetched from Google by your browser when you open a page with a map. They set no cookie on Prosophic and keep nothing in your browser for it. What your browser sends Google to draw them is handled under <a href="https://policies.google.com/privacy" className="link" target="_blank" rel="noopener noreferrer">Google&apos;s Privacy Policy</a>.
+            </p>
+          ),
+        },
+      ]
+    : []),
   {
     id: "notice",
     title: "The notice about cookies",

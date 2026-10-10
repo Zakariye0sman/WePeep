@@ -87,7 +87,8 @@ describe("the credit on the map", () => {
 
   it("is on every map, in place of Leaflet's own corner, and opens as the map does", async () => {
     const { readFile } = await import("node:fs/promises");
-    for (const file of ["src/components/news-map.tsx", "src/components/places-map.tsx"]) {
+    // (every OpenStreetMap map: the Local page's, drawn by maps/leaflet-engine.ts, and a place's own)
+    for (const file of ["src/components/maps/leaflet-engine.ts", "src/components/places-map.tsx"]) {
       const source = await readFile(file, "utf8");
       expect(source, file).toMatch(/addMapCredit\(L, map\);/);
       expect(source.match(/L\.map\(/g), file).toHaveLength(1);   // (one map in the file, and it has the credit)

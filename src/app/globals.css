@@ -200,6 +200,11 @@ html:not([data-app]) [data-acts] { display: none !important; }
 }
 .map-credit-button svg { width: 1rem; height: 1rem; }
 
+/* A place's own small map, when it is Google's (components/places-map.tsx): the place as a circle, a post with an
+   exact position as a dot. (On the other map Leaflet draws the same with its own circles.) */
+.place-area { border: 2px solid var(--brand); border-radius: 9999px; background: color-mix(in srgb, var(--brand) 25%, transparent); }
+.place-point { border: 2px solid var(--brand); border-radius: 9999px; background: #ffffff; cursor: pointer; }
+
 /* ---- The map of news on the Local page (components/news-map.tsx) ----
    A bubble: a round picture of the newest post at that spot, ringed in the logo's green; how many posts are there, at
    its corner; the place's name under it. (Leaflet draws these, so they are plain classes and not written in the page.) */

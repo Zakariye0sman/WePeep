@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ContactLink, Points, Policy, type PolicySection } from "@/components/policy";
 import { REMOVAL_LABEL, REMOVAL_REASONS } from "@/lib/moderation";
 import { governingLaw } from "@/lib/site";
+import { googleMaps } from "@/lib/map-provider";
 
 export const metadata: Metadata = { title: "Terms of Service", description: "The agreement between you and Prosophic." };
 
@@ -155,6 +156,10 @@ const sections: PolicySection[] = [
       </>
     ),
   },
+  // (only while the maps are Google's: Google asks that a site using its maps says so in its terms)
+  ...(googleMaps
+    ? [{ id: "maps", title: "Maps", body: <p>The maps on Prosophic are Google Maps. By using them you also agree to the <a href="https://maps.google.com/help/terms_maps/" className="link" target="_blank" rel="noopener noreferrer">Google Maps Additional Terms of Service</a>, and Google handles what your browser sends it under <a href="https://policies.google.com/privacy" className="link" target="_blank" rel="noopener noreferrer">Google&apos;s Privacy Policy</a>.</p> }]
+    : []),
   { id: "price", title: "Price", body: <p>Prosophic is free. There are no fees, hidden or otherwise. If that ever changes you will be told in advance, and nothing will be charged without your explicit agreement.</p> },
   { id: "emails", title: "Emails", body: <p>We send one kind of email: the sign-in link you ask for. We send no newsletters or marketing.</p> },
   {

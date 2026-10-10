@@ -237,6 +237,18 @@ A news report's score and a claim's badge are different things on purpose. A fre
 - **Coordinates** (`src/lib/places/geocode.ts`): a place is created from a typed name. The background worker then looks the name up with OpenStreetMap's search service (Nominatim), one place every two seconds at most, and keeps the centre it finds. Only the name is sent. A name that finds nothing is tried again after 30 days.
 - **Map pictures** (`src/lib/places/tiles.ts`, `/map/tiles/...`): fetched from OpenStreetMap by this server (six at a time at most) and passed on, so readers' browsers talk to nobody else. Recent tiles are kept in memory and browsers keep them a week. The map is drawn with Leaflet, bundled with the site. A map that can be moved anywhere asks for far more of them than the small fixed one did: see the note on OpenStreetMap's rules under "Known limits".
 
+### Google Maps, once there is a key
+
+The owner asked (9 October 2026) for "a customized map using google maps api". It is built and switches on by itself when the site has a key; until then the map is the one above.
+
+- **The switch**: `NEXT_PUBLIC_GOOGLE_MAPS_KEY` in `.env.production.local`, then `npm run live:build` and `npm run live:restart` (the key is built into the pages, so a restart alone does not do it). Remove it, build and restart, and it is OpenStreetMap again. `NEXT_PUBLIC_GOOGLE_MAP_ID` (optional) uses a style made in Google Cloud's own style editor instead of the one here.
+- **Its look** (`src/lib/map-style.ts`): the site's cream, or dark when the reader chose dark; Google's own pins for shops and businesses, its transit lines and its little icons are left out, parks kept. The code is `src/components/maps/google.ts`; both maps do what `src/components/maps/engine.ts` lists, and the Local page and a place's page pick one (`googleMaps`, `src/lib/map-provider.ts`).
+- **Google's rules, and how they are kept**: its logo and its credit stay on the map, never covered or hidden. The news opens beside the map, which is made smaller to make room, and the radius slider sits above the credit. None of Google's own buttons are shown. While it is on, the Terms, the Privacy Policy and the Cookie Policy each gain a part about Google with links to its terms and privacy policy, and the footer says "No ads." without "No trackers".
+- **What it leaves in a browser**, seen in a test copy (10 October 2026): no cookie and nothing kept. The browser asks maps.googleapis.com, maps.gstatic.com and Google's fonts for the map; Google receives the reader's address and browser details, not who they are on Prosophic, and not the news on the map, which is drawn in the browser.
+- **Getting a key** (the owner, in Google Cloud): a project, the "Maps JavaScript API" enabled, a billing account (a card), then an API key restricted to the website `https://prosophic.com/*` and to the Maps JavaScript API alone, and a daily cap on map loads under Quotas. Google's price list (checked 9 October 2026): 10,000 map loads a month free, then $7 per 1,000.
+- **Not decided or built**: whether visitors in the EU or UK must agree before Google's map loads. No such step exists.
+- **Trying it without a key**: `NEXT_PUBLIC_GOOGLE_MAPS_KEY=keyless` on a development copy draws Google's map dimmed, marked "For development purposes only", with Google's "can't load correctly" box. Its colours are not the site's in that mode. Never online.
+
 ## Private messages
 
 Code in `src/lib/messages.ts`; pages under `/messages`.

@@ -7,39 +7,22 @@
 // wheel, do the same and the slider follows).
 //
 // Where a bubble sits is decided on the server (lib/places/map-news.ts): the centre of the post's place, unless its
-// reporter shared exactly where it was. The numbers are in lib/news-map.ts. The map is drawn with Leaflet over
-// OpenStreetMap tiles that this site serves itself (app/map/tiles), so the reader's browser talks to nobody else,
-// and in Prosophic's own colours (globals.css: "Maps").
+// reporter shared exactly where it was. The numbers are in lib/news-map.ts. What draws the map is one of two: Google
+// Maps once the site has a key for it, otherwise Leaflet over OpenStreetMap served from this site (maps/engine.ts).
+// Either way the news, when it opens, takes part of the screen and the map is made smaller beside it, never covered:
+// so the map's own credit (Google's logo and terms, or OpenStreetMap's) is never laid over.
 import "leaflet/dist/leaflet.css";
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { FeedVideos } from "@/components/feed-videos";
-import { addMapCredit } from "@/components/map-credit";
+import type { Engine } from "@/components/maps/engine";
 import { plural, timeAgo } from "@/lib/format";
-import { bubbleName, bubblesAt, onePlace, radiusAt, radiusLabel, radiusShown, SLIDER_STEPS, startView, stepFor, usesMiles, zoomFor, type Bubble, type MapNews, type Position } from "@/lib/news-map";
+import { googleMaps } from "@/lib/map-provider";
+import { bubblesAt, onePlace, radiusAt, radiusLabel, radiusShown, SLIDER_STEPS, startView, stepFor, usesMiles, zoomFor, type MapNews, type Position } from "@/lib/news-map";
 
-/** How wide a bubble is on the screen, in pixels. */
-const BUBBLE = 56;
-/** From this width the news opens beside the map; on anything narrower, over its foot. */
-const BESIDE = "(min-width: 768px)";
-
-const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
 const never = () => () => {};
-
-/** A post with no picture: a sheet of writing. */
-const WRITING = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/></svg>';
-
-/** What is inside a bubble's marker (Leaflet draws it, so it is written out and not React's). */
-function bubbleHtml(bubble: Bubble): string {
-  const [first] = bubble.news;
-  // (a small picture made by the site, of a picture or of a video's first moment: app/media/[id]/small)
-  const face = first.media ? `<img src="/media/${encodeURIComponent(first.media.id)}/small" alt="" draggable="false">` : WRITING;
-  const count = bubble.news.length > 1 ? `<span class="news-bubble-count">${bubble.news.length > 99 ? "99+" : bubble.news.length}</span>` : "";
-  const place = onePlace(bubble.news);
-  return `<span class="news-bubble-face">${face}</span>${count}${place ? `<span class="news-bubble-name">${escapeHtml(place.name)}</span>` : ""}`;
-}
 
 /**
  * `home`: the place of the person looking, where the map then starts. `above`: what is shown along the top of the
@@ -48,7 +31,7 @@ function bubbleHtml(bubble: Bubble): string {
 export function NewsMap({ news, home, label, above }: { news: MapNews[]; home: Position | null; label: string; above?: React.ReactNode }) {
   const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  const held = useRef<{ L: typeof import("leaflet"); map: import("leaflet").Map; layer: import("leaflet").LayerGroup } | null>(null);
+  const held = useRef<Engine | null>(null);
   /** Which posts are in which bubbles as they are drawn now: they are drawn again only when that changes. */
   const drawn = useRef("");
   /** The reader has moved the map themselves: it is no longer put back where it started when its size changes. */
@@ -58,7 +41,9 @@ export function NewsMap({ news, home, label, above }: { news: MapNews[]; home: P
   const [step, setStep] = useState(() => stepFor(start?.radiusKm ?? 0));
   /** The zoom the map came to rest at (a new one each time it does, so that the bubbles are looked at again). */
   const [view, setView] = useState<{ zoom: number } | null>(null);
-  const [open, setOpen] = useState<{ news: MapNews[]; now: number } | null>(null);
+  const [open, setOpen] = useState<{ news: MapNews[]; now: number; at: Position } | null>(null);
+  /** The map could not be shown (Google refused the key, say). */
+  const [broken, setBroken] = useState(false);
   const miles = useSyncExternalStore(never, () => usesMiles(navigator.language), () => false);
 
   // The map fills the screen from where it starts to the foot (or, in the app, to the tabs along the bottom).
@@ -87,50 +72,54 @@ export function NewsMap({ news, home, label, above }: { news: MapNews[]; home: P
   // The map itself, made once for a starting place.
   const [latitude, longitude, radius] = start ? [start.latitude, start.longitude, start.radiusKm] : [null, null, null];
   useEffect(() => {
-    if (latitude === null || longitude === null || radius === null) return;
+    const element = box.current;
+    if (latitude === null || longitude === null || radius === null || !element) return;
     let gone = false;
     let undo = () => {};
-    void import("leaflet").then((L) => {
-      const element = box.current;
-      if (gone || !element) return;
-      const map = L.map(element, { zoomControl: false, attributionControl: false, zoomSnap: 0, minZoom: 2, maxZoom: 18, worldCopyJump: true });
-      L.tileLayer("/map/tiles/{z}/{x}/{y}.png", { maxZoom: 18 }).addTo(map);
-      // (whose data the map is drawn from, in its corner: components/map-credit.ts has the rules it keeps to)
-      const dropCredit = addMapCredit(L, map);
-      const layer = L.layerGroup().addTo(map);
-      const across = () => Math.max(1, Math.min(map.getSize().x, map.getSize().y));
-      const begin = () => map.setView([latitude, longitude], zoomFor(radius, latitude, across()), { animate: false });
-      begin();
-      const moved = () => {
-        setStep(stepFor(radiusShown(map.getZoom(), map.getCenter().lat, across())));
-        setView({ zoom: map.getZoom() });
-      };
-      map.on("moveend", moved);   // (the end of a zoom is one too)
-      map.on("click", () => setOpen(null));
-      const touch = () => {
-        touched.current = true;
-      };
-      const touches = ["pointerdown", "wheel", "keydown"] as const;
-      for (const name of touches) element.addEventListener(name, touch, { passive: true });
-      // (the map is given its height a moment after the page is drawn: it is told, and until the reader has moved it
-      // it is put back where it starts, so that the radius is right for the size it ends up with)
-      const sized = new ResizeObserver(() => {
-        map.invalidateSize({ pan: false });
-        if (!touched.current) begin();
+    const engine = held;
+    const moved = () => {
+      const now = engine.current;
+      if (!now) return;
+      const { zoom, latitude: middle, across } = now.state();
+      setStep(stepFor(radiusShown(zoom, middle, across)));
+      setView({ zoom });
+    };
+    const opening = googleMaps ? import("@/components/maps/google").then((module) => module.openGoogleNewsMap) : import("@/components/maps/leaflet-engine").then((module) => module.openLeafletMap);
+    void opening
+      // (not made at all if the page has already moved on: React, while the site is being worked on, sets things up
+      // twice, and two maps in one box is an error)
+      .then((open) => (gone ? null : open(element, { moved, pressed: () => setOpen(null), failed: () => setBroken(true) })))
+      .then((map) => {
+        if (!map) return;
+        if (gone) return map.destroy();
+        const begin = () => map.setView({ latitude, longitude }, zoomFor(radius, latitude, map.state().across));
+        const touch = () => {
+          touched.current = true;
+        };
+        const touches = ["pointerdown", "wheel", "keydown"] as const;
+        for (const name of touches) element.addEventListener(name, touch, { passive: true });
+        // (the map is given its height a moment after the page is drawn, and made smaller when the news opens: it is
+        // told, and until the reader has moved it it is put back where it starts, so the radius fits the size it has)
+        const sized = new ResizeObserver(() => {
+          map.resized();
+          if (!touched.current) begin();
+        });
+        sized.observe(element);
+        engine.current = map;
+        drawn.current = "";
+        touched.current = false;
+        begin();
+        moved();
+        undo = () => {
+          sized.disconnect();
+          for (const name of touches) element.removeEventListener(name, touch);
+          engine.current = null;
+          map.destroy();
+        };
+      })
+      .catch(() => {
+        if (!gone) setBroken(true);
       });
-      sized.observe(element);
-      held.current = { L, map, layer };
-      drawn.current = "";
-      touched.current = false;
-      moved();
-      undo = () => {
-        dropCredit();
-        sized.disconnect();
-        for (const name of touches) element.removeEventListener(name, touch);
-        held.current = null;
-        map.remove();
-      };
-    });
     return () => {
       gone = true;
       undo();
@@ -139,33 +128,34 @@ export function NewsMap({ news, home, label, above }: { news: MapNews[]; home: P
 
   // The bubbles, for the zoom the map is at.
   useEffect(() => {
-    const now = held.current;
-    if (!now || !view) return;
+    const map = held.current;
+    if (!map || !view) return;
     const bubbles = bubblesAt(news, view.zoom);
     const which = bubbles.map((bubble) => bubble.news.map((item) => item.id).join(",")).join(" ");
     if (which === drawn.current) return;
     drawn.current = which;
-    now.layer.clearLayers();
-    for (const bubble of bubbles) {
-      const name = bubbleName(bubble);
-      const marker = now.L.marker([bubble.latitude, bubble.longitude], {
-        icon: now.L.divIcon({ className: "news-bubble", html: bubbleHtml(bubble), iconSize: [BUBBLE, BUBBLE], iconAnchor: [BUBBLE / 2, BUBBLE / 2] }),
-        keyboard: true,
-        title: name,
-        riseOnHover: true,
-      });
-      marker.on("click", () => {
-        setOpen({ news: bubble.news, now: Date.now() });
-        // (the news opens over part of the map: the bubble that was touched is kept clear of it)
-        const size = now.map.getSize();
-        const beside = window.matchMedia(BESIDE).matches;
-        touched.current = true;
-        now.map.panInside([bubble.latitude, bubble.longitude], { paddingTopLeft: [48, 72], paddingBottomRight: beside ? [384 + 48, 96] : [48, Math.round(size.y * 0.65) + 48] });
-      });
-      marker.addTo(now.layer);
-      marker.getElement()?.setAttribute("aria-label", name);
-    }
+    map.draw(bubbles, (bubble) => {
+      touched.current = true;
+      setOpen({ news: bubble.news, now: Date.now(), at: { latitude: bubble.latitude, longitude: bubble.longitude } });
+    });
   }, [news, view]);
+
+  // When the news opens the map is made smaller: the bubble that was pressed is kept on what is left of it.
+  const pressedAt = open?.at ?? null;
+  useEffect(() => {
+    if (!pressedAt) return;
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => {
+        held.current?.resized();
+        held.current?.keepInView(pressedAt);
+      });
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, [pressedAt]);
 
   // (the Escape key closes the news that is open)
   const showing = open !== null;
@@ -183,30 +173,37 @@ export function NewsMap({ news, home, label, above }: { news: MapNews[]; home: P
   const slide = (to: number) => {
     touched.current = true;
     setStep(to);
-    const map = held.current?.map;
-    if (map) map.setZoom(zoomFor(radiusAt(to), map.getCenter().lat, Math.max(1, Math.min(map.getSize().x, map.getSize().y))), { animate: false });
+    const map = held.current;
+    if (map) {
+      const { latitude: middle, across } = map.state();
+      map.zoomTo(zoomFor(radiusAt(to), middle, across));
+    }
   };
   const reach = radiusLabel(radiusAt(step), miles);
   const place = open ? onePlace(open.news) : null;
 
   return (
     <div ref={frame} className="relative z-0 h-[70dvh] overflow-hidden rounded-xl border border-rule app:-mx-4 app:-mt-5 app:rounded-none app:border-x-0 app:border-t-0" style={height ? { height } : undefined}>
-      <div ref={box} role="region" aria-label={label} className="h-full w-full" />
+      <div className={`absolute inset-x-0 top-0 ${open ? "bottom-[58%] md:bottom-0 md:right-96" : "bottom-0"}`}>
+        <div ref={box} role="region" aria-label={label} className="h-full w-full" />
 
-      {above ? <div className="pointer-events-none absolute inset-x-0 top-0 z-[1000] flex gap-2 overflow-x-auto p-3 [&>*]:pointer-events-auto [&>*]:shrink-0">{above}</div> : null}
+        {above ? <div className="pointer-events-none absolute inset-x-0 top-0 z-[1000] flex gap-2 overflow-x-auto p-3 [&>*]:pointer-events-auto [&>*]:shrink-0">{above}</div> : null}
+        {broken ? <p role="status" className="absolute inset-x-3 top-16 z-[1000] rounded-lg border border-rule bg-paper p-3 text-sm">The map cannot be shown just now.</p> : null}
 
-      <div className={`pointer-events-none absolute inset-x-0 bottom-7 z-[1000] flex justify-center px-3 ${open ? "md:pr-[25rem]" : ""}`}>
+        {/* (clear of the foot of the map, where its credit is) */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-9 z-[1000] flex justify-center px-3">
         <label className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-full border border-rule bg-paper/95 px-4 py-1.5 shadow-lg backdrop-blur">
           <span className="text-sm font-semibold">Radius</span>
           <input type="range" min={0} max={SLIDER_STEPS} step={1} value={step} onChange={(event) => slide(Number(event.target.value))} aria-valuetext={reach} className="h-8 min-w-0 flex-1 accent-brand" />
           <output className="w-16 shrink-0 text-right text-sm font-semibold tabular-nums">{reach}</output>
         </label>
+        </div>
       </div>
 
       {open ? (
         <section
           aria-label="News here"
-          className="rise-in absolute inset-x-0 bottom-0 z-[1100] flex max-h-[65%] flex-col rounded-t-2xl border-t border-rule bg-paper shadow-[0_-8px_30px_rgb(0_0_0/0.25)] md:inset-y-0 md:left-auto md:w-96 md:max-h-none md:rounded-none md:border-l md:border-t-0"
+          className="rise-in absolute inset-x-0 bottom-0 z-[1100] flex h-[58%] flex-col border-t border-rule bg-paper md:inset-y-0 md:left-auto md:h-auto md:w-96 md:border-l md:border-t-0"
         >
           <div className="flex items-center justify-between gap-3 border-b border-rule py-2 pl-4 pr-2">
             <h2 className="headline min-w-0 truncate text-xl">

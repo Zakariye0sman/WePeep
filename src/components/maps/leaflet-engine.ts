@@ -1,0 +1,45 @@
+// The map drawn with Leaflet, over OpenStreetMap tiles that this site serves itself (app/map/tiles), so the reader's
+// browser talks to nobody else; in Prosophic's own colours (globals.css: "Maps"), with OpenStreetMap's credit in its
+// corner (components/map-credit.ts has the rules it keeps to). What the Local page needs of it: maps/engine.ts.
+import { BUBBLE, bubbleHtml } from "@/components/maps/bubble";
+import type { OpenEngine } from "@/components/maps/engine";
+import { addMapCredit } from "@/components/map-credit";
+import { bubbleName } from "@/lib/news-map";
+
+export const openLeafletMap: OpenEngine = async (element, events) => {
+  const L = await import("leaflet");
+  // (somewhere to start, so that it can be asked where it is before the page puts it where it belongs)
+  const map = L.map(element, { zoomControl: false, attributionControl: false, zoomSnap: 0, minZoom: 2, maxZoom: 18, worldCopyJump: true, center: [0, 0], zoom: 2 });
+  L.tileLayer("/map/tiles/{z}/{x}/{y}.png", { maxZoom: 18 }).addTo(map);
+  const dropCredit = addMapCredit(L, map);
+  const layer = L.layerGroup().addTo(map);
+  map.on("moveend", () => events.moved());   // (the end of a zoom is one too)
+  map.on("click", () => events.pressed());
+
+  return {
+    setView: (center, zoom) => void map.setView([center.latitude, center.longitude], zoom, { animate: false }),
+    zoomTo: (zoom) => void map.setZoom(zoom, { animate: false }),
+    state: () => ({ zoom: map.getZoom(), latitude: map.getCenter().lat, across: Math.max(1, Math.min(map.getSize().x, map.getSize().y)) }),
+    draw(bubbles, onPress) {
+      layer.clearLayers();
+      for (const bubble of bubbles) {
+        const name = bubbleName(bubble);
+        const marker = L.marker([bubble.latitude, bubble.longitude], {
+          icon: L.divIcon({ className: "news-bubble", html: bubbleHtml(bubble), iconSize: [BUBBLE, BUBBLE], iconAnchor: [BUBBLE / 2, BUBBLE / 2] }),
+          keyboard: true,
+          title: name,
+          riseOnHover: true,
+        });
+        marker.on("click", () => onPress(bubble));
+        marker.addTo(layer);
+        marker.getElement()?.setAttribute("aria-label", name);
+      }
+    },
+    keepInView: (position) => void map.panInside([position.latitude, position.longitude], { padding: [48, 72] }),
+    resized: () => void map.invalidateSize({ pan: false }),
+    destroy() {
+      dropCredit();
+      map.remove();
+    },
+  };
+};

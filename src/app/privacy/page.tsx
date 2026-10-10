@@ -8,11 +8,13 @@ import { ContactLink, Points, Policy, type PolicySection } from "@/components/po
 import { FEEDBACK_KEPT_DAYS, HANDLED_FEEDBACK_KEPT_DAYS } from "@/lib/feedback";
 import { UNPOSTED_UPLOAD_HOURS } from "@/lib/housekeeping";
 import { DATA_LOCATION, OPERATOR_COUNTRY, SESSION_DAYS, SIGNIN_LINK_MINUTES } from "@/lib/site";
+import { googleMaps } from "@/lib/map-provider";
 
 export const metadata: Metadata = { title: "Privacy Policy", description: "What Prosophic collects, why, who else sees it, how long it is kept, and what you can do about it." };
 
 const GLANCE = [
-  "No ads, no trackers, and your data is never sold.",
+  // (with Google's map, Google sees that a map was opened: "no trackers" would no longer be the whole truth)
+  googleMaps ? "No ads, and your data is never sold." : "No ads, no trackers, and your data is never sold.",
   "Your email signs you in and is never shown. You can post under a pseudonym.",
   "What you post is public. Location is a town or neighbourhood unless you choose to share more.",
   "Location, time and device details are removed from every file you upload.",
@@ -122,7 +124,11 @@ const sections: PolicySection[] = [
         <li>A password, your date of birth, or any payment details. Prosophic is free.</li>
         <li>Your IP address or browser details: the site does not store them in its database. Cloudflare, which carries the traffic between you and the site, handles IP addresses as that traffic passes through it.</li>
         <li>One use is made of an address, and nothing is written down: to slow a program that asks for sign-in links by the hundred, the server counts how many have been asked for from one connection in the last hour. It counts under a key that cannot be turned back into the address, in its memory only, and the count is gone within the hour or when the server restarts.</li>
-        <li>Advertising or analytics data. The site loads no scripts, fonts or trackers from any other company, and it does not record which pages you read.</li>
+        {googleMaps ? (
+          <li>Advertising or analytics data. The site itself loads no advertising, analytics or tracking scripts, and it does not record which pages you read. The one thing that comes from another company is the map (see &ldquo;Who we share it with&rdquo;).</li>
+        ) : (
+          <li>Advertising or analytics data. The site loads no scripts, fonts or trackers from any other company, and it does not record which pages you read.</li>
+        )}
         <li>Your position, unless you press the button that shares it for a post.</li>
       </Points>
     ),
@@ -169,10 +175,15 @@ const sections: PolicySection[] = [
           <li><strong>An email delivery service</strong>, where signing in by an emailed link is offered: it receives your email address and the message, to deliver the link.</li>
           <li><strong>Google</strong>, if you choose to sign in with Google.</li>
           <li><strong>Apple</strong>, if you choose to sign in with Apple.</li>
+          {googleMaps ? (
+            <li>
+              <strong>Google</strong> draws the maps (on the Local page and on a place&apos;s page). When you open one of those pages, your browser fetches the map from Google, so Google receives your IP address, details of your browser, the address of the page, and the part of the map you look at, and handles them under <a href="https://policies.google.com/privacy" className="link" target="_blank" rel="noopener noreferrer">Google&apos;s Privacy Policy</a>. Nothing else is sent to it: not who you are on Prosophic, and not the news shown on the map, which Prosophic draws on it in your browser. Using the map you are also bound by the <a href="https://maps.google.com/help/terms_maps/" className="link" target="_blank" rel="noopener noreferrer">Google Maps Additional Terms of Service</a>.
+            </li>
+          ) : null}
           <li><strong>Cloudflare</strong> carries the traffic between you and Prosophic, so what you send and receive passes through it, with your IP address. The database and the uploaded files are not held by a hosting or storage company: they are on a server run by the person who runs Prosophic.</li>
         </Points>
         <p>
-          When a link is attached as evidence, our server visits that address to read the page, so the site at that address sees a request from our server, not from you. To put a place on the map, our server sends its name (only its name: never who typed it) to OpenStreetMap&apos;s search service; to find your town when you use your location, it sends that position, rounded to about a kilometre and without anything about you; and the map pictures are fetched from OpenStreetMap by our server and shown to you from our own site. The News page&apos;s headlines and the pictures that come with them are fetched from news organisations and from GNews by our server in the same way, and the pictures are shown to you as small copies from our own site. Nothing about you is sent, and the publisher does not see that you looked.
+          When a link is attached as evidence, our server visits that address to read the page, so the site at that address sees a request from our server, not from you. To put a place on the map, our server sends its name (only its name: never who typed it) to OpenStreetMap&apos;s search service; to find your town when you use your location, it sends that position, rounded to about a kilometre and without anything about you{googleMaps ? "." : "; and the map pictures are fetched from OpenStreetMap by our server and shown to you from our own site."} The News page&apos;s headlines and the pictures that come with them are fetched from news organisations and from GNews by our server in the same way, and the pictures are shown to you as small copies from our own site. Nothing about you is sent, and the publisher does not see that you looked.
         </p>
         <p>We may also disclose information if the law requires it, or to protect someone&apos;s safety.</p>
       </>

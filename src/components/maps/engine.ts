@@ -1,0 +1,31 @@
+// What the Local page's map needs from whatever draws the map: Leaflet over OpenStreetMap (maps/leaflet-engine.ts),
+// or Google Maps (maps/google.ts). The page itself (components/news-map.tsx) is the same for both: the bubbles,
+// the radius slider, the news that opens. (lib/map-provider.ts says which one the site uses.)
+import type { Bubble, Position } from "@/lib/news-map";
+
+export type EngineEvents = {
+  /** The map came to rest (after being moved or zoomed, by the reader or by the page). */
+  moved(): void;
+  /** The reader pressed the map itself (not a bubble). */
+  pressed(): void;
+  /** The map could not be shown at all (Google refused the key, say). */
+  failed(): void;
+};
+
+export type Engine = {
+  /** Puts the middle of the map here, at this zoom, at once. */
+  setView(center: Position, zoom: number): void;
+  /** Changes the zoom at once, about the middle. */
+  zoomTo(zoom: number): void;
+  /** Where the map is: its zoom, the latitude of its middle, and the smaller of its width and height in pixels. */
+  state(): { zoom: number; latitude: number; across: number };
+  /** Draws these bubbles in place of the ones before. `onPress`: what pressing one does. */
+  draw(bubbles: readonly Bubble[], onPress: (bubble: Bubble) => void): void;
+  /** Moves the map, if need be, so that this spot is on the screen with a little room round it. */
+  keepInView(position: Position): void;
+  /** The map's box has changed size. */
+  resized(): void;
+  destroy(): void;
+};
+
+export type OpenEngine = (element: HTMLElement, events: EngineEvents) => Promise<Engine>;
