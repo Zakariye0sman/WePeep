@@ -2,7 +2,7 @@
 // browser talks to nobody else; in Prosophic's own colours (globals.css: "Maps"), with OpenStreetMap's credit in its
 // corner (components/map-credit.ts has the rules it keeps to). What the Local page needs of it: maps/engine.ts.
 import { BUBBLE, bubbleHtml } from "@/components/maps/bubble";
-import type { OpenEngine } from "@/components/maps/engine";
+import { nudgeFor, type OpenEngine } from "@/components/maps/engine";
 import { addMapCredit } from "@/components/map-credit";
 import { bubbleName } from "@/lib/news-map";
 
@@ -35,7 +35,11 @@ export const openLeafletMap: OpenEngine = async (element, events) => {
         marker.getElement()?.setAttribute("aria-label", name);
       }
     },
-    keepInView: (position) => void map.panInside([position.latitude, position.longitude], { padding: [48, 72] }),
+    keepInView(position) {
+      const size = map.getSize();
+      const by = nudgeFor(map.latLngToContainerPoint([position.latitude, position.longitude]), size.x, size.y);
+      if (by.x || by.y) map.panBy([by.x, by.y]);
+    },
     resized: () => void map.invalidateSize({ pan: false }),
     destroy() {
       dropCredit();

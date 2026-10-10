@@ -8,7 +8,7 @@
 //   - the site's Terms and Privacy Policy say that Google Maps is used, and point to Google's own.
 // The bubbles are the site's own, drawn on the map in the reader's browser: what they show is never sent to Google.
 import { BUBBLE, bubbleHtml } from "@/components/maps/bubble";
-import type { OpenEngine } from "@/components/maps/engine";
+import { nudgeFor, type OpenEngine } from "@/components/maps/engine";
 import { GOOGLE_KEYLESS, GOOGLE_MAPS_KEY, GOOGLE_MAP_ID } from "@/lib/map-provider";
 import { mapBackground, mapStyle } from "@/lib/map-style";
 import { bubbleName, type Position } from "@/lib/news-map";
@@ -191,10 +191,9 @@ export const openGoogleNewsMap: OpenEngine = async (element, events) => {
     },
     keepInView(position) {
       const point = layer.pointOf(position);
-      const room = 60;
-      if (!point || point.x < room || point.y < room || point.x > element.clientWidth - room || point.y > element.clientHeight - room) {
-        map.panTo({ lat: position.latitude, lng: position.longitude });
-      }
+      if (!point) return map.panTo({ lat: position.latitude, lng: position.longitude });
+      const by = nudgeFor(point, element.clientWidth, element.clientHeight);
+      if (by.x || by.y) map.panBy(by.x, by.y);
     },
     resized() {
       /* Google watches its box itself */

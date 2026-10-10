@@ -21,7 +21,7 @@ export type Engine = {
   state(): { zoom: number; latitude: number; across: number };
   /** Draws these bubbles in place of the ones before. `onPress`: what pressing one does. */
   draw(bubbles: readonly Bubble[], onPress: (bubble: Bubble) => void): void;
-  /** Moves the map, if need be, so that this spot is on the screen with a little room round it. */
+  /** Moves the map, if need be, so that this spot is clear of what lies over the map's edges (`nudgeFor`). */
   keepInView(position: Position): void;
   /** The map's box has changed size. */
   resized(): void;
@@ -29,3 +29,22 @@ export type Engine = {
 };
 
 export type OpenEngine = (element: HTMLElement, events: EngineEvents) => Promise<Engine>;
+
+/** What lies over the map's edges, in pixels: the names of places along the top; the radius slider, and the map's own
+ *  credit under it, along the foot (with room for a bubble's half and its name under it). */
+const CLEAR = { top: 72, side: 48, bottom: 150 };
+
+/**
+ * How far to move the map (as its middle moves: Leaflet's and Google's `panBy`) so that a point on it, in pixels from
+ * its top left, is clear of what lies over its edges. Nothing, if it already is; on a map too small for that, to the
+ * middle.
+ */
+export function nudgeFor(point: { x: number; y: number }, width: number, height: number) {
+  const along = (at: number, size: number, before: number, after: number) => {
+    if (size < before + after) return at - size / 2;
+    if (at < before) return at - before;
+    if (at > size - after) return at - (size - after);
+    return 0;
+  };
+  return { x: along(point.x, width, CLEAR.side, CLEAR.side), y: along(point.y, height, CLEAR.top, CLEAR.bottom) };
+}

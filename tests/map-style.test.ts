@@ -54,3 +54,13 @@ describe("a Google map taken away", () => {
     expect(google).not.toContain("element.replaceChildren");
   });
 });
+
+describe("the bubble that was pressed, when the news opens and the map is made smaller", () => {
+  it("is moved clear of the place names along the top and of the slider and credit along the foot, and only if need be", async () => {
+    const { nudgeFor } = await import("@/components/maps/engine");
+    expect(nudgeFor({ x: 200, y: 150 }, 390, 301)).toEqual({ x: 0, y: 0 });                 // already clear: left alone
+    expect(nudgeFor({ x: 200, y: 229 }, 390, 301)).toEqual({ x: 0, y: 229 - (301 - 150) }); // under the slider: brought up
+    expect(nudgeFor({ x: 10, y: 20 }, 390, 301)).toEqual({ x: 10 - 48, y: 20 - 72 });        // in the top corner: brought in
+    expect(nudgeFor({ x: 200, y: 170 }, 390, 180)).toEqual({ x: 0, y: 170 - 90 });          // a map too small: to the middle
+  });
+});
