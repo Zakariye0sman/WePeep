@@ -126,8 +126,23 @@ Reading needs a connection; reporting does not. A reporter's own unsent work is 
 
 Checked against the stores' rules on 3 October 2026. They change: check again before starting.
 
-Neither store can be started until the site is online at its real `https://` address, because the app in either
-store is that site. Hosting comes first, with a mail service so sign-in links are really sent.
+The app in either store is the site, so the site has to be there whenever someone opens the app. It is online at
+https://prosophic.com since 4 October 2026, but from the owner's computer: while that computer is off, asleep or
+restarting, the app does not work, and the stores' reviewers try it at any hour. Before either store (checked again
+on 10 October 2026):
+
+- **A server that is always on**, in place of the owner's computer (a monthly cost: the owner's decision).
+- **A mail service**, so that emailed sign-in links are really sent (today only Google sign-in works).
+- **A way in for the reviewers**: both stores ask for a ready account that shows everything behind sign-in. Sign-in
+  here has no password (an emailed link, Google or Apple), so a review account, and a way for a reviewer to use it,
+  has to be made.
+- **A blocked person's posts out of the feeds of whoever blocked them.** Blocking (from a profile, a conversation or
+  Settings) stops that person's messages and replies, but their posts still show; Apple's reviewers look for this
+  under their rule for apps where people post (1.2).
+- **The two facts the policies still lack**: the governing state, and where the servers are.
+- **If there are ads in the apps**: each store has its own rules for them (Google's for ads in an app, AdMob or ads
+  in a web page shown by an app; on an iPhone, Apple's permission prompt before anything tracks a person across apps),
+  and the store forms must declare what the ad service collects.
 
 ### Google Play (stage 3)
 
@@ -165,7 +180,10 @@ it turns away apps that are only that.
 1. **An Apple Developer account** (the owner's, US$99 a year).
 2. **A Mac, or a cloud service that builds on one.** The app is built and sent to Apple with Xcode, which runs only on a
    Mac. This PC cannot do it.
-3. **A wrapper app** (Capacitor is the usual tool): a small project, kept in this repository, that opens the site.
+3. **A wrapper app** (Capacitor is the usual tool): a small project, kept in this repository, that opens the site,
+   with the phone's own texts asking for the camera, the microphone, photos and the position (Apple requires them),
+   and a file on the site (`/.well-known/apple-app-site-association`) so that a prosophic.com link opens the app.
+   Notifications there come through Apple's own service (an iPhone app cannot use the website's).
 4. **What has to be built first, or Apple will refuse it:**
    - *More than a website* (their rule 4.2). Notifications on the phone (stage 2) are the usual answer, with the
      camera for reports and sharing into the app.
@@ -176,7 +194,9 @@ it turns away apps that are only that.
    - *Google sign-in itself* does not work inside such an app as it stands: Google refuses to sign people in from a
      page embedded in an app. It needs the phone's own sign-in sheet.
    - Reporting, blocking and deleting your account, as for Google.
-5. The store page (screenshots at Apple's sizes, the privacy answers), a test through TestFlight, then Apple's review.
+5. The store page (screenshots at Apple's sizes, a support address, the privacy answers, the age-rating questions,
+   and the export question: only the ordinary encryption of https, which is exempt), a test through TestFlight, then
+   Apple's review. Afterwards: the yearly fee, and a new build whenever Apple requires a newer Xcode.
 
 Until then, iPhone users add the app from Safari: Share, then Add to Home Screen. That needs only the hosting.
 
