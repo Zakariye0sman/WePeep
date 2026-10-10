@@ -149,7 +149,8 @@ the manifest, not written by hand.
    answers with an empty list.
 4. **The store page**: name, short and full description, the 512 icon (`public/icons/icon-512.png`), a 1024 by 500
    picture for the top of the page, at least two phone screenshots, the Privacy Policy's address, a content rating,
-   and the "data safety" form (what is collected: an email address, what people post; nothing sold, no advertising).
+   and the "data safety" form (what is collected: an email address, what people post; nothing sold; and, once there are ads, what the ad
+   service collects).
 5. **What Google asks of an app where people post**, and where Prosophic has it:
    - reporting what someone posted: flags on posts and analyses, "Report" on a message;
    - blocking a person: from a conversation (there is no block that hides someone's posts: a likely question);

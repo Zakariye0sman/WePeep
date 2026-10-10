@@ -67,8 +67,10 @@ that failed when the browser still held the cookie of a session already ended), 
 - Asked for on 8 October 2026 and not built, each waiting on the owner:
   - **Ads (Google AdMob).** AdMob is for apps built with Android's or Apple's own tools; this app is the website
     installed, where Google's ads are AdSense. Either needs the owner's own Google account and Google's approval of
-    the site, a consent screen for visitors in Europe and the UK, and the site's promise of "No ads. No trackers." to
-    be taken back in the footer, the Privacy Policy, the Cookie Policy and the cookie notice.
+    the site, and a consent screen for visitors in Europe and the UK. The site's "No ads. No trackers." lines were
+    taken out on 10 October 2026, the owner having decided to run ads ("we will be running ads"); the Privacy Policy
+    and the Cookie Policy still say what the site does today (no advertising or tracking cookies), and are rewritten
+    in the same change that adds the ads.
   - **Sending clips straight to Cloudflare R2.** Needs an R2 bucket and its keys, and a step that strips a file's
     hidden details after it has landed in the bucket (today that happens as the file passes through the server).
 - Not carried over from the Python site, and not decided: communities, Ask AI, the other languages, the help pages.

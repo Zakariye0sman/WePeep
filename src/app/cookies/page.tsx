@@ -12,7 +12,6 @@ export const metadata: Metadata = { title: "Cookie Policy", description: "Every 
 
 const GLANCE = [
   "Cookies are used for one thing: signing you in.",
-  "No tracking, advertising or third-party analytics cookies.",
   "If you only read, and never sign in, no cookie is set at all.",
   "Two of your own choices are remembered in your browser.",
 ];

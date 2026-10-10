@@ -13,8 +13,7 @@ import { googleMaps } from "@/lib/map-provider";
 export const metadata: Metadata = { title: "Privacy Policy", description: "What Prosophic collects, why, who else sees it, how long it is kept, and what you can do about it." };
 
 const GLANCE = [
-  // (with Google's map, Google sees that a map was opened: "no trackers" would no longer be the whole truth)
-  googleMaps ? "No ads, and your data is never sold." : "No ads, no trackers, and your data is never sold.",
+  "We don't sell your data.",
   "Your email signs you in and is never shown. You can post under a pseudonym.",
   "What you post is public. Location is a town or neighbourhood unless you choose to share more.",
   "Location, time and device details are removed from every file you upload.",

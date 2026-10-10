@@ -44,7 +44,7 @@ test("the bottom of every page leads to the terms, the privacy policy and the co
 
   await page.getByRole("navigation", { name: "Legal" }).getByRole("link", { name: "Privacy Policy" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Privacy Policy" })).toBeVisible();
-  await expect(page.getByText("No ads, no trackers, and your data is never sold.")).toBeVisible();
+  await expect(page.getByText("We don't sell your data.")).toBeVisible();
 
   await page.getByRole("navigation", { name: "Legal" }).getByRole("link", { name: "Cookie Policy" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Cookie Policy" })).toBeVisible();

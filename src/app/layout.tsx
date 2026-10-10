@@ -19,7 +19,6 @@ import { getViewer } from "@/lib/session";
 import { CONTACT_EMAIL, THEME_BOOT } from "@/lib/site";
 
 import "./globals.css";
-import { googleMaps } from "@/lib/map-provider";
 
 export const metadata: Metadata = {
   title: { default: "Prosophic", template: "%s - Prosophic" },
@@ -83,7 +82,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/cookies" className="hover:text-ink">Cookie Policy</Link>
               <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-ink">Contact</a>
             </nav>
-            <p className="mt-3">{googleMaps ? "No ads. Reach is earned by evidence." : "No ads. No trackers. Reach is earned by evidence."}</p>
+            <p className="mt-3">Reach is earned by evidence.</p>
             {/* (the name, at the very foot: the owner's lettering, with the logo as its P) */}
             <Wordmark className="mt-8 w-48 sm:w-56" />
           </div>

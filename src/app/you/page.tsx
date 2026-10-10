@@ -11,7 +11,6 @@ import { unreadCount } from "@/lib/messages";
 import { unreadNotificationCount } from "@/lib/notifications";
 import { getViewer } from "@/lib/session";
 import { CONTACT_EMAIL } from "@/lib/site";
-import { googleMaps } from "@/lib/map-provider";
 
 export const metadata: Metadata = { title: "You" };
 export const dynamic = "force-dynamic";
@@ -124,7 +123,7 @@ export default async function YouPage() {
           <button type="submit" className="button w-full">Sign out</button>
         </form>
       ) : null}
-      <p className="mt-6 text-center text-sm text-ink-soft">{googleMaps ? "No ads. Reach is earned by evidence." : "No ads. No trackers. Reach is earned by evidence."}</p>
+      <p className="mt-6 text-center text-sm text-ink-soft">Reach is earned by evidence.</p>
     </div>
   );
 }
