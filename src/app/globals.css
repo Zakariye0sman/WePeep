@@ -163,6 +163,33 @@ html:not([data-app]) [data-acts] { display: none !important; }
 @keyframes panel-in { from { transform: translateX(100%); } to { transform: none; } }
 .panel-in { animation: panel-in 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 
+/* ---- The app's opening (components/app-opening.tsx) ----
+   As the installed app is opened: the logo, the letters of the name coming out of it while the name moves to the
+   middle, a moment to read it, then all of it fading away over the app (about two seconds). Only on a page APP_BOOT
+   has marked (data-opening): once each time the app is opened, never in a browser tab, and never for someone whose
+   device asks for less motion. */
+.app-opening { display: none; }
+:root[data-opening] .app-opening {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+  animation: opening-away 0.45s ease-in 1.65s both;
+}
+.app-opening-name { display: flex; width: min(80vw, 24rem); animation: opening-to-middle 0.8s cubic-bezier(0.65, 0, 0.35, 1) 0.45s both; }
+.app-opening-logo, .app-opening-letters, .app-opening-letters > span { display: block; flex: none; height: 100%; }
+.app-opening-logo { animation: opening-logo 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+/* the letters are drawn in a window that starts where the logo ends, and slide out from under its edge */
+.app-opening-letters { overflow: hidden; }
+.app-opening-letters > span { width: 100%; animation: opening-letters 0.8s cubic-bezier(0.65, 0, 0.35, 1) 0.45s both; }
+:root[data-opening] .app-opening-logo, :root[data-opening] .app-opening-letters > span { background: var(--picture) left top / 100% 100% no-repeat; }
+@keyframes opening-logo { from { opacity: 0; transform: scale(0.9); } }
+@keyframes opening-to-middle { from { transform: translateX(var(--to-middle)); } }
+@keyframes opening-letters { from { transform: translateX(-100%); } }
+@keyframes opening-away { to { opacity: 0; visibility: hidden; } }
+
 /* ---- Maps (components/news-map.tsx, components/places-map.tsx) ----
    The map is drawn from OpenStreetMap's data, in Prosophic's own colours: calm and warm on a cream page, dark on a dark
    one, so that what is put on the map stands out from it. (The colours are laid over the map's pictures as they are

@@ -1,14 +1,28 @@
 import { expect, test as base, type BrowserContext, type Page } from "@playwright/test";
 
+import { OPENING_KEY } from "../src/lib/app";
+
 /**
  * From here on, pages in this browser are told they were opened from a phone's home screen. That is how an iPhone
  * says it; the page answers to it exactly as it answers to an installed window elsewhere (lib/app.ts: APP_BOOT), which
- * a test browser cannot be put into.
+ * a test browser cannot be put into. As if the app had been opened already in this visit, so that its opening (the
+ * logo and the name over the screen for a moment, components/app-opening.tsx) is not in front of every test;
+ * `justOpened` for a test of the opening itself.
  */
-export const openedAsTheApp = (context: BrowserContext) =>
-  context.addInitScript(() => {
-    Object.defineProperty(Navigator.prototype, "standalone", { get: () => true, configurable: true });
-  });
+export const openedAsTheApp = (context: BrowserContext, { justOpened = false } = {}) =>
+  context.addInitScript(
+    ({ justOpened, key }) => {
+      Object.defineProperty(Navigator.prototype, "standalone", { get: () => true, configurable: true });
+      if (!justOpened) {
+        try {
+          sessionStorage.setItem(key, "1");
+        } catch {
+          // (a page with nowhere to keep it shows no opening anyway)
+        }
+      }
+    },
+    { justOpened, key: OPENING_KEY },
+  );
 
 /**
  * The tests run as the installed app unless one says otherwise: signing in and everything a person does is in the

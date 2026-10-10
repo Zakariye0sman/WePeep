@@ -1,6 +1,7 @@
 // Makes every picture of the logo from one source, `assets/logo-source.png` (the owner's own artwork: a green P that
 // grows like a shoot, in one flat green, on cream): the logo on the pages, the browser-tab icon, a phone's home-screen
-// icons, the app manifest's icons, and the one inside the offline page. Run again if the artwork changes:
+// icons, the app manifest's icons, and the one inside the offline page. And the name, from the owner's lettering of
+// it, `assets/wordmark-source.png`, with the logo as its P (see wordmark()). Run again if either artwork changes:
 //   npx tsx scripts/make-icons.ts
 //
 // Two forms of it (the owner's decision, 4 October 2026):
@@ -11,6 +12,7 @@
 // The artwork arrives on a cream square. The logo is cut out of it first, so that it sits on any page (cream or
 // dark) with nothing behind it: the cream goes, including the two openings inside the letter, and the shape keeps
 // its soft edge. This works for artwork in one flat colour on a plain background, which the logo is.
+import { createHash } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -21,8 +23,21 @@ const PLATE = { r: 0xff, g: 0xff, b: 0xff };
 /** How round the square's corners are, as a share of its width. */
 const ROUNDING = 0.22;
 
-/** The logo alone, on nothing: a square picture `size` pixels across, the mark filling `fill` of it. */
-async function cutOut(source: string): Promise<{ data: Buffer; side: number }> {
+/**
+ * The browser-tab icon, at the sizes a tab, a bookmark and a shortcut use: the smaller the picture, the more of the
+ * square the logo takes and the bolder its lines (see bolder()).
+ */
+const TAB_SIZES = [{ size: 16, fill: 0.82, by: 0.02 }, { size: 32, fill: 0.76, by: 0.008 }, { size: 48, fill: 0.72, by: 0 }];
+
+/** How wide the picture of the name is made, in pixels: three times the widest it is shown (24rem, as the app opens). */
+const WORDMARK_WIDTH = 1200;
+
+/**
+ * How solid each pixel of an artwork is, from 0 (its paper) to 1 (its ink), and the ink's colour. The artwork is one
+ * flat colour on plain paper, so every pixel is the ink seen through some amount of paper (the soft edge of a shape
+ * is a blend of the two): how far along the way from paper to ink it is, is how solid it is.
+ */
+async function solidness(source: string): Promise<{ solid: Float64Array; width: number; height: number; ink: number[] }> {
   const { data, info } = await sharp(source).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const { width, height } = info;
   // the artwork's own background: what its corners are
@@ -45,18 +60,27 @@ async function cutOut(source: string): Promise<{ data: Buffer; side: number }> {
   const ink = sum.map((total) => Math.round(total / counted));
   const span = [ink[0] - corner[0], ink[1] - corner[1], ink[2] - corner[2]];
   const length = span[0] ** 2 + span[1] ** 2 + span[2] ** 2;
+  const solid = new Float64Array(width * height);
+  for (let at = 0; at < width * height; at += 1) {
+    const from = at * 3;
+    const along = ((data[from] - corner[0]) * span[0] + (data[from + 1] - corner[1]) * span[1] + (data[from + 2] - corner[2]) * span[2]) / length;
+    // (a little slack at each end, so the paper's grain is fully clear and the ink fully solid)
+    solid[at] = Math.min(1, Math.max(0, (along - 0.04) / 0.92));
+  }
+  return { solid, width, height, ink };
+}
 
-  // Every pixel is the logo's green seen through some amount of cream (the soft edge of a shape is a blend of the
-  // two). How far along the way from cream to green it is, is how solid it is; its colour is the green itself. So
-  // no pale fringe is left around the shape when it sits on a dark page.
+/**
+ * The logo alone, on nothing, in the middle of a square as wide as it is tall; and its green. However solid a pixel
+ * is, its colour is the green itself, so no pale fringe is left around the shape when it sits on a dark page.
+ */
+async function cutOut(source: string): Promise<{ data: Buffer; side: number; ink: number[] }> {
+  const { solid, width, height, ink } = await solidness(source);
   const out = Buffer.alloc(width * height * 4);
   let left = width, right = 0, top = height, bottom = 0;
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
-      const at = (y * width + x) * 3;
-      const along = ((data[at] - corner[0]) * span[0] + (data[at + 1] - corner[1]) * span[1] + (data[at + 2] - corner[2]) * span[2]) / length;
-      // (a little slack at each end, so the paper's grain is fully clear and the green fully solid)
-      const alpha = Math.min(1, Math.max(0, (along - 0.04) / 0.92));
+      const alpha = solid[y * width + x];
       const to = (y * width + x) * 4;
       out[to] = ink[0];
       out[to + 1] = ink[1];
@@ -79,7 +103,7 @@ async function cutOut(source: string): Promise<{ data: Buffer; side: number }> {
     .composite([{ input: mark, left: Math.round((side - markWidth) / 2), top: Math.round((side - markHeight) / 2) }])
     .png()
     .toBuffer();
-  return { data: square, side };
+  return { data: square, side, ink };
 }
 
 /**
@@ -144,6 +168,224 @@ async function bolder(logo: Buffer, by: number): Promise<Buffer> {
   return sharp(out, { raw: { width: side, height: side, channels: 4 } }).png().toBuffer();
 }
 
+type Shape = { id: number; area: number; left: number; right: number; top: number; bottom: number; middle: number };
+
+/**
+ * The separate shapes in an artwork (its pixels that are more solid than not, where they touch), from left to right,
+ * and which shape each pixel is part of. Specks of the paper's grain are not shapes.
+ */
+function shapesIn(solid: Float64Array, width: number, height: number): { shapes: Shape[]; owner: Int32Array } {
+  const owner = new Int32Array(width * height);
+  const found: Shape[] = [];
+  const waiting: number[] = [];
+  for (let start = 0; start < width * height; start += 1) {
+    if (solid[start] <= 0.5 || owner[start]) continue;
+    const shape: Shape = { id: found.length + 1, area: 0, left: width, right: 0, top: height, bottom: 0, middle: 0 };
+    let across = 0;
+    owner[start] = shape.id;
+    waiting.push(start);
+    while (waiting.length) {
+      const at = waiting.pop()!;
+      const x = at % width;
+      const y = Math.floor(at / width);
+      shape.area += 1;
+      across += x;
+      shape.left = Math.min(shape.left, x);
+      shape.right = Math.max(shape.right, x);
+      shape.top = Math.min(shape.top, y);
+      shape.bottom = Math.max(shape.bottom, y);
+      for (let dy = -1; dy <= 1; dy += 1) {
+        for (let dx = -1; dx <= 1; dx += 1) {
+          const [nx, ny] = [x + dx, y + dy];
+          if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+          const next = ny * width + nx;
+          if (solid[next] > 0.5 && !owner[next]) {
+            owner[next] = shape.id;
+            waiting.push(next);
+          }
+        }
+      }
+    }
+    shape.middle = across / shape.area;
+    found.push(shape);
+  }
+  const least = (width * height) / 20000;
+  return { shapes: found.filter((shape) => shape.area > least).sort((a, b) => a.left - b.left), owner };
+}
+
+/**
+ * The name, from the owner's lettering of it (`assets/wordmark-source.png`, 10 October 2026: "Prosophic" in one flat
+ * green on cream, its P drawn like the logo), with two things changed, as the owner asked:
+ *   - its P is the site's own logo, the one at the top of the page and in the browser tab: as tall as the P it
+ *     replaces and ending where that ended, as bold as the logo is in the 32-pixel tab icon (which is as bold as the
+ *     letters are; the logo as drawn on the pages is a little lighter than them);
+ *   - each dot is set over the middle of its stem (the i's was a few pixels to the left).
+ * Written: the name whole (public/wordmark.png, for the foot of the website), and the same picture in two parts, the
+ * logo and the letters after it (public/wordmark-mark.png, public/wordmark-name.png, for the app's opening, where the
+ * letters come out of the logo), all in the logo's green; and their measurements, src/lib/wordmark.ts.
+ */
+async function wordmark(root: string, logo: Buffer, ink: number[]) {
+  const source = path.join(root, "assets", "wordmark-source.png");
+  const { solid, width, height } = await solidness(source);
+  const { shapes, owner } = shapesIn(solid, width, height);
+  if (shapes.length < 2) throw new Error(`${source}: no letters found`);
+  const [letterP, next] = shapes;
+
+  // Only the letters are kept, with their soft edges: what is not within a few pixels of one goes (the paper's grain).
+  const edge = 3;
+  const kept = new Set(shapes.map((shape) => shape.id));
+  const near = new Uint8Array(width * height);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (!kept.has(owner[y * width + x])) continue;
+      for (let dy = -edge; dy <= edge; dy += 1) {
+        if (y + dy < 0 || y + dy >= height) continue;
+        near.fill(1, (y + dy) * width + Math.max(0, x - edge), (y + dy) * width + Math.min(width, x + edge + 1));
+      }
+    }
+  }
+  for (let at = 0; at < width * height; at += 1) if (!near[at]) solid[at] = 0;
+
+  // Each dot over the middle of its stem: a small shape with a taller one under it, overlapping it across. Where each
+  // is, is the middle of its ink, its soft edge counted for as much ink as it has: to a fraction of a pixel, as whole
+  // pixels of the lettering are a fraction of one where the name is shown.
+  const inkMiddle = (fromX: number, toX: number, fromY: number, toY: number) => {
+    let [weighted, ink] = [0, 0];
+    for (let y = fromY; y <= toY; y += 1) {
+      for (let x = fromX; x <= toX; x += 1) {
+        weighted += solid[y * width + x] * x;
+        ink += solid[y * width + x];
+      }
+    }
+    return weighted / ink;
+  };
+  for (const dot of shapes) {
+    const stem = shapes.find((shape) => shape.top > dot.bottom && shape.left <= dot.right && shape.right >= dot.left && shape.bottom - shape.top > 2 * (dot.bottom - dot.top) && shape.area > dot.area);
+    if (!stem) continue;
+    // (the stem just under the dot: from a twentieth to a fifth of the way down it, its run of ink nearest the dot)
+    const [fromY, toY] = [stem.top + Math.round((stem.bottom - stem.top) / 20), stem.top + Math.round((stem.bottom - stem.top) / 5)];
+    const row = Math.round((fromY + toY) / 2) * width;
+    const dotMiddle = inkMiddle(dot.left - edge, dot.right + edge, dot.top - edge, dot.bottom + edge);
+    let middle: number | null = null;
+    for (let x = stem.left; x <= stem.right; x += 1) {
+      if (owner[row + x] !== stem.id || owner[row + x - 1] === stem.id) continue;
+      let end = x;
+      while (end < stem.right && owner[row + end + 1] === stem.id) end += 1;
+      const runMiddle = inkMiddle(x - edge, end + edge, fromY, toY);
+      if (middle === null || Math.abs(runMiddle - dotMiddle) < Math.abs(middle - dotMiddle)) middle = runMiddle;
+    }
+    const by = middle === null ? 0 : middle - dotMiddle;
+    if (Math.abs(by) < 0.05) continue;
+    const [whole, part] = [Math.floor(by), by - Math.floor(by)];
+    // moved with its soft edge, into paper that belongs to no other shape
+    const [left, right, top, bottom] = [dot.left - edge, dot.right + edge, dot.top - edge, dot.bottom + edge];
+    for (let y = top; y <= bottom; y += 1) {
+      for (let x = Math.min(left, left + whole); x <= Math.max(right, right + whole + 1); x += 1) {
+        if (owner[y * width + x] && owner[y * width + x] !== dot.id) throw new Error(`${source}: the dot at ${dot.left},${dot.top} is too close to another shape to be moved`);
+      }
+    }
+    const across = right - left + 1;
+    const piece = new Float64Array(across * (bottom - top + 1));
+    for (let y = top; y <= bottom; y += 1) {
+      for (let x = left; x <= right; x += 1) {
+        piece[(y - top) * across + (x - left)] = solid[y * width + x];
+        solid[y * width + x] = 0;
+      }
+    }
+    // (each pixel where it lands is a blend of the two it falls between)
+    const at = (y: number, x: number) => (x < left || x > right ? 0 : piece[(y - top) * across + (x - left)]);
+    for (let y = top; y <= bottom; y += 1) {
+      for (let x = left; x <= right + 1; x += 1) solid[y * width + x + whole] = (1 - part) * at(y, x) + part * at(y, x - 1);
+    }
+  }
+
+  // The P goes, and the logo takes its place.
+  const cut = Math.floor((letterP.right + next.left) / 2);
+  for (let y = 0; y < height; y += 1) solid.fill(0, y * width, y * width + cut);
+  const bold = await bolder(logo, TAB_SIZES.find((tab) => tab.size === 32)!.by);
+  const shape = await sharp(bold).ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
+  let [boxLeft, boxRight, boxTop, boxBottom] = [shape.info.width, 0, shape.info.height, 0];
+  for (let y = 0; y < shape.info.height; y += 1) {
+    for (let x = 0; x < shape.info.width; x += 1) {
+      if (!shape.data[y * shape.info.width + x]) continue;
+      [boxLeft, boxRight, boxTop, boxBottom] = [Math.min(boxLeft, x), Math.max(boxRight, x), Math.min(boxTop, y), Math.max(boxBottom, y)];
+    }
+  }
+  const tall = letterP.bottom - letterP.top + 1;
+  const mark = await sharp(shape.data, { raw: { width: shape.info.width, height: shape.info.height, channels: 1 } })
+    .extract({ left: boxLeft, top: boxTop, width: boxRight - boxLeft + 1, height: boxBottom - boxTop + 1 })
+    .resize({ height: tall })
+    .extractChannel(0)
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const markLeft = letterP.right - mark.info.width + 1;
+  for (let y = 0; y < tall; y += 1) {
+    for (let x = 0; x < mark.info.width; x += 1) {
+      const at = (letterP.top + y) * width + markLeft + x;
+      solid[at] = Math.max(solid[at], mark.data[y * mark.info.width + x] / 255);
+    }
+  }
+
+  // The name alone, with room for its soft edges, in the logo's green, at the width it is made.
+  let [left, right, top, bottom] = [width, 0, height, 0];
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (solid[y * width + x] <= 0) continue;
+      [left, right, top, bottom] = [Math.min(left, x), Math.max(right, x), Math.min(top, y), Math.max(bottom, y)];
+    }
+  }
+  // (only how solid it is is made smaller; the colour is the green everywhere, so it stays exactly the green)
+  const [cropWidth, cropHeight] = [right - left + 1, bottom - top + 1];
+  const shapeOnly = Buffer.alloc(cropWidth * cropHeight);
+  for (let y = 0; y < cropHeight; y += 1) {
+    for (let x = 0; x < cropWidth; x += 1) shapeOnly[y * cropWidth + x] = Math.round(solid[(top + y) * width + left + x] * 255);
+  }
+  const small = await sharp(shapeOnly, { raw: { width: cropWidth, height: cropHeight, channels: 1 } }).resize({ width: WORDMARK_WIDTH }).extractChannel(0).raw().toBuffer({ resolveWithObject: true });
+  const [W, H] = [small.info.width, small.info.height];
+  const whole = { data: Buffer.alloc(W * H * 4) };
+  for (let pixel = 0; pixel < W * H; pixel += 1) {
+    [whole.data[pixel * 4], whole.data[pixel * 4 + 1], whole.data[pixel * 4 + 2]] = ink;
+    whole.data[pixel * 4 + 3] = small.data[pixel];
+  }
+  const scale = W / cropWidth;
+  // the logo's part ends half way between it and the next letter, where there is only paper
+  const split = Math.round(((letterP.right + next.left) / 2 - left) * scale);
+  // (with a palette, as the logo's pictures have, and an exact one: every pixel is the one green, only more or less
+  // see-through, so there are fewer colours than a palette holds and each is kept as it is, with nothing mixed in.
+  // The two parts are cut from the finished whole, so that side by side they are it.)
+  const exact = { palette: true, quality: 100, dither: 0, colours: 256, effort: 10 } as const;
+  const wholePng = await sharp(whole.data, { raw: { width: W, height: H, channels: 4 } }).png(exact).toBuffer();
+  const finished = await sharp(wholePng).ensureAlpha().raw().toBuffer();
+  const part = (from: number, to: number) => sharp(finished, { raw: { width: W, height: H, channels: 4 } }).extract({ left: from, top: 0, width: to - from, height: H }).png(exact).toBuffer();
+  const [logoPng, lettersPng] = await Promise.all([part(0, split), part(split, W)]);
+  await writeFile(path.join(root, "public", "wordmark.png"), wholePng);
+  await writeFile(path.join(root, "public", "wordmark-mark.png"), logoPng);
+  await writeFile(path.join(root, "public", "wordmark-name.png"), lettersPng);
+  const share = (pixels: number) => Number((pixels / W).toFixed(4));
+  const measured = {
+    width: W,
+    height: H,
+    split: share(split),
+    markMiddle: share(((markLeft + letterP.right) / 2 - left) * scale),
+    version: createHash("sha256").update(wholePng).update(logoPng).update(lettersPng).digest("hex").slice(0, 8),
+  };
+  const fields = Object.entries(measured).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join(", ");
+  await writeFile(
+    path.join(root, "src", "lib", "wordmark.ts"),
+    `// Written by scripts/make-icons.ts (npx tsx scripts/make-icons.ts) from assets/wordmark-source.png: not edited by hand.
+
+/**
+ * The name as a picture, the logo as its P: whole (public/wordmark.png), and the same picture in two parts side by
+ * side, the logo (public/wordmark-mark.png) and the letters after it (public/wordmark-name.png). \`width\`, \`height\`:
+ * the whole picture's, in pixels. \`split\`: where the logo's part ends, as a share of the width. \`markMiddle\`: the
+ * middle of the logo, likewise. \`version\`: changes whenever the pictures do; it is in their addresses, so that a
+ * browser may keep them for good (next.config.ts).
+ */
+export const WORDMARK = { ${fields} } as const;
+`,
+  );
+}
+
 /**
  * A favicon.ico: the file a browser asks for by name when a page names no icon, and the one it keeps longest. It
  * holds the icon at the sizes a tab, a bookmark and a shortcut use, each as a PNG.
@@ -169,7 +411,7 @@ function ico(pictures: { size: number; png: Buffer }[]): Buffer {
 
 async function main() {
   const root = process.cwd();
-  const { data: logo } = await cutOut(path.join(root, "assets", "logo-source.png"));
+  const { data: logo, ink } = await cutOut(path.join(root, "assets", "logo-source.png"));
   await mkdir(path.join(root, "public", "icons"), { recursive: true });
 
   // the logo on the pages (the bar at the top, the sign-in page), and a larger one for where it is shown big
@@ -178,9 +420,7 @@ async function main() {
   // the browser tab: the icon, the logo inside a white rounded square (the old drawn icon goes)
   await writeFile(path.join(root, "src", "app", "icon.png"), await icon(logo, 96, 0.72, "rounded"));
   await rm(path.join(root, "src", "app", "icon.svg"), { force: true });
-  // (the smaller the picture, the more of the square the logo takes and the bolder its lines: see bolder())
-  const tabSizes = [{ size: 16, fill: 0.82, by: 0.02 }, { size: 32, fill: 0.76, by: 0.008 }, { size: 48, fill: 0.72, by: 0 }];
-  await writeFile(path.join(root, "src", "app", "favicon.ico"), ico(await Promise.all(tabSizes.map(async ({ size, fill, by }) => ({ size, png: await icon(await bolder(logo, by), size, fill, "rounded") })))));
+  await writeFile(path.join(root, "src", "app", "favicon.ico"), ico(await Promise.all(TAB_SIZES.map(async ({ size, fill, by }) => ({ size, png: await icon(await bolder(logo, by), size, fill, "rounded") })))));
   // an iPhone's home screen (it rounds the corners itself, and shows no see-through)
   await writeFile(path.join(root, "src", "app", "apple-icon.png"), await icon(logo, 180, 0.7, "square"));
   // the app's icons (the manifest's): the white rounded square, and "maskable" (Android cuts a circle or a squircle
@@ -196,7 +436,10 @@ async function main() {
   const withLogo = page.replace(/<!-- logo -->[\s\S]*?<!-- \/logo -->/, `<!-- logo --><img alt="" width="64" height="64" src="data:image/png;base64,${small}"><!-- /logo -->`);
   if (withLogo === page && !page.includes(small)) throw new Error("offline.html has no <!-- logo --> ... <!-- /logo --> to put the logo in");
   await writeFile(offline, withLogo);
-  console.log("logo and icons written");
+
+  // the name, with the logo as its P
+  await wordmark(root, logo, ink);
+  console.log("logo, icons and the name written");
 }
 
 void main();

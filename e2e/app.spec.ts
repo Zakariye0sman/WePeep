@@ -92,7 +92,8 @@ test("opened as the installed app it has an app's tabs and top bar, and none of 
   await openedAsTheApp(context);
   await page.goto("/");
   await expect(page.locator("[data-get-app]")).toBeHidden();   // (the app does not lead to itself)
-  // opened for the first time on this device, it is straight on Home: nothing stands in front of it
+  // opened for the first time on this device, it is on Home: nothing to go through (its opening, the logo and the
+  // name for a moment, goes by itself: the test after this one)
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(tabs).toBeVisible();
   await expect(tabs).toBeVisible();
@@ -132,6 +133,44 @@ test("opened as the installed app it has an app's tabs and top bar, and none of 
   await bar.getByRole("button", { name: "Go back" }).click();
   await expect(page).toHaveURL(/\/news$/);
 
+  expect(errors).toEqual([]);
+});
+
+test("opened as the app, it shows its logo and the name drawn out of it, then the app, once until it is closed; the website never does", async ({ page, context }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  const fetched: string[] = [];
+  page.on("response", (response) => {
+    if (/\/wordmark-(mark|name)\.png\?v=/.test(response.url())) fetched.push(`${response.status()} ${new URL(response.url()).pathname} ${response.headers()["cache-control"]}`);
+  });
+  const opening = page.locator(".app-opening");
+
+  // in a browser tab: never, and its pictures are not even fetched
+  await page.goto("/news");
+  await expect(page.locator("html")).not.toHaveAttribute("data-opening");
+  await expect(opening).toBeHidden();
+  // (at the foot of the website, the name)
+  await expect(page.getByRole("contentinfo").getByRole("img", { name: "Prosophic" })).toBeVisible();
+
+  // opened as the app: the logo and the name, over everything, from the moment the page is drawn...
+  await openedAsTheApp(context, { justOpened: true });
+  await page.goto("/news", { waitUntil: "commit" });
+  await expect(page.locator("html")).toHaveAttribute("data-opening", "1");
+  await expect(opening).toBeVisible();
+  // ...in its two parts, from the address with their version, which a browser may keep for good
+  await expect.poll(() => fetched.length).toBe(2);
+  expect(fetched.sort()).toEqual(["200 /wordmark-mark.png public, max-age=31536000, immutable", "200 /wordmark-name.png public, max-age=31536000, immutable"]);
+  // ...then it goes by itself, and the app is there to use
+  await expect(opening).toBeHidden({ timeout: 6_000 });
+  const tabs = page.getByRole("navigation", { name: "App" });
+  await tabs.getByRole("link", { name: "Local" }).click();
+  await expect(page).toHaveURL(/\/local$/);
+
+  // a page loaded afresh before the app is closed: straight on
+  await page.goto("/news");
+  await expect(page.locator("html")).toHaveAttribute("data-app", "1");
+  await expect(page.locator("html")).not.toHaveAttribute("data-opening");
+  await expect(opening).toBeHidden();
   expect(errors).toEqual([]);
 });
 

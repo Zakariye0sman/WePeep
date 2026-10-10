@@ -23,10 +23,17 @@ export const SHARE_PARAMS = { title: "title", text: "text", url: "link" } as con
 
 /**
  * What the app used to remember on a device once its introduction had been seen. There is no introduction any more
- * (the owner took it out on 4 October 2026: the app opens straight on Home); the name is kept only so that what an
- * earlier version left on a device can be removed (components/app-install.tsx).
+ * (the owner took out its five screens on 4 October 2026); the name is kept only so that what an earlier version left
+ * on a device can be removed (components/app-install.tsx).
  */
 export const OLD_INTRO_KEY = "prosophic.intro";
+
+/**
+ * What the app notes, until it is closed, once its opening has been shown (components/app-opening.tsx: the logo, the
+ * name drawn out of it, the app; the owner asked for it on 10 October 2026). Kept in the browser's storage for the
+ * one visit (sessionStorage), so the opening is shown once each time the app is opened and not at every page.
+ */
+export const OPENING_KEY = "prosophic.opened";
 
 /**
  * What the website used to remember on a device once the line across the top ("Get the app") had been put away.
@@ -36,9 +43,10 @@ export const OLD_APP_BANNER_KEY = "prosophic.app-banner";
 
 /**
  * Run before the page is drawn (app/layout.tsx). It marks the page when it is running as the installed app
- * (data-app).
+ * (data-app), and when the app has just been opened (data-opening: the opening is shown, once until the app is closed,
+ * and never to someone whose device asks for less motion).
  */
-export const APP_BOOT = `(function(){try{var d=document.documentElement,a=navigator.standalone===true,m=["standalone","fullscreen","minimal-ui","window-controls-overlay"];for(var i=0;i<m.length&&!a;i++)a=window.matchMedia("(display-mode: "+m[i]+")").matches;if(a)d.dataset.app="1"}catch(e){}})();`;
+export const APP_BOOT = `(function(){try{var d=document.documentElement,a=navigator.standalone===true,m=["standalone","fullscreen","minimal-ui","window-controls-overlay"];for(var i=0;i<m.length&&!a;i++)a=window.matchMedia("(display-mode: "+m[i]+")").matches;if(a){d.dataset.app="1";try{if(!sessionStorage.getItem(${JSON.stringify(OPENING_KEY)})&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches)d.dataset.opening="1";sessionStorage.setItem(${JSON.stringify(OPENING_KEY)},"1")}catch(e){}}}catch(e){}})();`;
 
 // ---------------------------------------------------------------- what is in the app only
 //

@@ -1,8 +1,10 @@
 // Prosophic as an installed app: what the manifest promises a phone is really there, a link shared from another app
 // becomes the story a post is about, the offline page needs nothing it cannot have offline, and the Android link file
 // says nothing until there is an Android app.
-// And its own look: the page is told before it is drawn whether it is the installed app, and the tabs, the top bar's
-// back arrow and its title follow from where the person is.
+// And its own look: the page is told before it is drawn whether it is the installed app (and whether it has just been
+// opened, for the opening), and the tabs, the top bar's back arrow and its title follow from where the person is. And
+// the name, as the owner lettered it, with the logo as its P.
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -10,8 +12,9 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 import manifest from "@/app/manifest";
-import { APP_BOOT, APP_TABS, SHARE_PARAMS, appTabFor, appTitle, assetLinks, isAppOnly, isAppRoot, phoneAddress, sharedStory } from "@/lib/app";
+import { APP_BOOT, APP_TABS, OPENING_KEY, SHARE_PARAMS, appTabFor, appTitle, assetLinks, isAppOnly, isAppRoot, phoneAddress, sharedStory } from "@/lib/app";
 import { THEME_BOOT, THEME_KEY } from "@/lib/site";
+import { WORDMARK } from "@/lib/wordmark";
 
 const env = (values: Record<string, string>) => values as unknown as NodeJS.ProcessEnv;
 
@@ -122,6 +125,132 @@ describe("the manifest", () => {
     expect((app.shortcuts ?? []).map((shortcut) => shortcut.url)).toEqual(["/capture", "/news", "/local", "/messages"]);
     expect(app.share_target).toMatchObject({ action: "/new", method: "GET", params: { title: "title", text: "text", url: "link" } });
     expect(SHARE_PARAMS.url).toBe("link");   // (the composer reads the address from `link`)
+  });
+});
+
+describe("the name, as the owner lettered it", () => {
+  const at = (...parts: string[]) => path.join(process.cwd(), ...parts);
+
+  /** How solid each pixel of a picture is (0 to 1): by its see-through, or, for one on paper, by how dark it is. */
+  async function inkOf(file: string) {
+    const { hasAlpha } = await sharp(file).metadata();
+    const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const ink = new Float64Array(info.width * info.height);
+    for (let pixel = 0; pixel < ink.length; pixel += 1) ink[pixel] = hasAlpha ? data[pixel * 4 + 3] / 255 : Math.min(1, Math.max(0, (250 - data[pixel * 4]) / 240));
+    return { ink, width: info.width, height: info.height };
+  }
+
+  /** A picture's shapes (where its more-than-half-solid pixels touch), left to right, and which pixel is in which. */
+  function shapesOf({ ink, width, height }: { ink: Float64Array; width: number; height: number }) {
+    const owner = new Int32Array(width * height);
+    const found: { id: number; left: number; right: number; top: number; bottom: number; area: number }[] = [];
+    for (let start = 0; start < ink.length; start += 1) {
+      if (ink[start] <= 0.5 || owner[start]) continue;
+      const shape = { id: found.length + 1, left: width, right: 0, top: height, bottom: 0, area: 0 };
+      const waiting = [start];
+      owner[start] = shape.id;
+      while (waiting.length) {
+        const pixel = waiting.pop()!;
+        const [x, y] = [pixel % width, Math.floor(pixel / width)];
+        shape.area += 1;
+        [shape.left, shape.right, shape.top, shape.bottom] = [Math.min(shape.left, x), Math.max(shape.right, x), Math.min(shape.top, y), Math.max(shape.bottom, y)];
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+          const [nx, ny] = [x + dx, y + dy];
+          if (nx < 0 || ny < 0 || nx >= width || ny >= height || owner[ny * width + nx] || ink[ny * width + nx] <= 0.5) continue;
+          owner[ny * width + nx] = shape.id;
+          waiting.push(ny * width + nx);
+        }
+      }
+      found.push(shape);
+    }
+    return { owner, shapes: found.filter((shape) => shape.area > 20).sort((a, b) => a.left - b.left) };
+  }
+
+  /** How far the dot of the i is from the middle of its stem, in pixels, by where their ink is (soft edges and all). */
+  async function dotOffMiddle(file: string) {
+    const picture = await inkOf(file);
+    const { ink, width, height } = picture;
+    const { shapes } = shapesOf(picture);
+    const under = (dot: (typeof shapes)[number]) => shapes.find((stem) => stem.top > dot.bottom && stem.left <= dot.right && stem.right >= dot.left && stem.bottom - stem.top > 2 * (dot.bottom - dot.top) && stem.area > dot.area);
+    const dot = shapes.find((shape) => under(shape));
+    const stem = dot && under(dot);
+    if (!dot || !stem) throw new Error(`${file}: no i found`);
+    const middle = (left: number, right: number, top: number, bottom: number) => {
+      let [weighted, total] = [0, 0];
+      for (let y = Math.max(0, top); y <= Math.min(height - 1, bottom); y += 1) {
+        for (let x = Math.max(0, left); x <= Math.min(width - 1, right); x += 1) {
+          weighted += ink[y * width + x] * x;
+          total += ink[y * width + x];
+        }
+      }
+      return weighted / total;
+    };
+    const tall = stem.bottom - stem.top;
+    return middle(dot.left - 3, dot.right + 3, dot.top - 3, dot.bottom + 3) - middle(stem.left - 3, stem.right + 3, stem.top + Math.round(tall / 20), stem.top + Math.round(tall / 5));
+  }
+
+  it("has the site's own logo as its P: the logo, made the size of the P, covers the same ground", async () => {
+    const coverage = async (file: string) => {
+      const name = await inkOf(file);
+      const { owner, shapes } = shapesOf(name);
+      const letterP = shapes[0];
+      const [width, height] = [letterP.right - letterP.left + 1, letterP.bottom - letterP.top + 1];
+      const logo = await inkOf(at("public", "logo-512.png"));
+      const mark = shapesOf(logo).shapes[0];
+      const { data } = await sharp(at("public", "logo-512.png"))
+        .extract({ left: mark.left, top: mark.top, width: mark.right - mark.left + 1, height: mark.bottom - mark.top + 1 })
+        .resize(width, height, { fit: "fill" })
+        .ensureAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      let [both, either] = [0, 0];
+      for (let y = 0; y < height; y += 1) {
+        for (let x = 0; x < width; x += 1) {
+          const inName = owner[(letterP.top + y) * name.width + letterP.left + x] === letterP.id;
+          const inLogo = data[(y * width + x) * 4 + 3] > 127;
+          if (inName && inLogo) both += 1;
+          if (inName || inLogo) either += 1;
+        }
+      }
+      return both / either;
+    };
+    // (the owner's own P was drawn a little differently: it is the one that was replaced)
+    expect(await coverage(at("public", "wordmark.png"))).toBeGreaterThan(0.9);
+    expect(await coverage(at("assets", "wordmark-source.png"))).toBeLessThan(0.8);
+  });
+
+  it("has the dot of its i over the middle of the stem (in the lettering it was off to the left)", async () => {
+    expect(Math.abs(await dotOffMiddle(at("public", "wordmark.png")))).toBeLessThan(0.25);
+    expect(await dotOffMiddle(at("assets", "wordmark-source.png"))).toBeLessThan(-3);
+  });
+
+  it("is in the logo's green, the size its measurements say, and in two parts that make up the whole", async () => {
+    const [whole, logoPart, letters] = await Promise.all(["wordmark.png", "wordmark-mark.png", "wordmark-name.png"].map(async (file) => sharp(at("public", file)).ensureAlpha().raw().toBuffer({ resolveWithObject: true })));
+    expect([whole.info.width, whole.info.height]).toEqual([WORDMARK.width, WORDMARK.height]);
+    expect([logoPart.info.height, letters.info.height]).toEqual([WORDMARK.height, WORDMARK.height]);
+    expect(logoPart.info.width + letters.info.width).toBe(WORDMARK.width);
+    expect(Math.abs(logoPart.info.width / WORDMARK.width - WORDMARK.split)).toBeLessThan(0.001);
+    // side by side, the two parts are the whole, pixel for pixel; and the cut runs through paper, not through a letter
+    for (let y = 0; y < WORDMARK.height; y += 1) {
+      const row = whole.data.subarray(y * WORDMARK.width * 4, (y + 1) * WORDMARK.width * 4);
+      const joined = Buffer.concat([logoPart.data.subarray(y * logoPart.info.width * 4, (y + 1) * logoPart.info.width * 4), letters.data.subarray(y * letters.info.width * 4, (y + 1) * letters.info.width * 4)]);
+      expect(joined.equals(row), `row ${y}`).toBe(true);
+      expect(row[logoPart.info.width * 4 + 3], `row ${y} at the cut`).toBe(0);
+    }
+    expect(WORDMARK.markMiddle).toBeLessThan(WORDMARK.split);
+    // the version in the pictures' addresses is that of these very pictures
+    const files = await Promise.all(["wordmark.png", "wordmark-mark.png", "wordmark-name.png"].map((file) => readFile(at("public", file))));
+    expect(createHash("sha256").update(files[0]).update(files[1]).update(files[2]).digest("hex").slice(0, 8)).toBe(WORDMARK.version);
+    // its solid pixels are the logo's green
+    const colours = new Set<string>();
+    for (let pixel = 0; pixel < whole.data.length; pixel += 4) if (whole.data[pixel + 3] === 255) colours.add(whole.data.subarray(pixel, pixel + 3).toString("hex"));
+    expect([...colours]).toEqual(["038245"]);
+  });
+
+  it("stands at the very foot of the website, after everything else there", async () => {
+    const layout = await readFile(at("src", "app", "layout.tsx"), "utf8");
+    const footer = layout.slice(layout.indexOf("<footer"), layout.indexOf("</footer>"));
+    expect(footer.trim().split("\n").slice(-3).join("\n")).toContain("<Wordmark ");
   });
 });
 
@@ -251,34 +380,64 @@ describe("the link between this site and an Android app", () => {
 });
 
 describe("the scripts that run before the page is drawn", () => {
-  /** Runs one as the browser would, with stand-ins for what it reads; gives back what it set on <html>. */
-  function run(script: string, has: { stored?: Record<string, string>; standalone?: boolean; displayMode?: string } = {}): Record<string, string> {
+  /**
+   * Runs one as the browser would, with stand-ins for what it reads; gives back what it set on <html>. `visit`: what
+   * the browser keeps for this one visit (sessionStorage), which the script may add to; null, a browser that refuses.
+   * `lessMotion`: the device asks for less motion.
+   */
+  function run(script: string, has: { stored?: Record<string, string>; visit?: Record<string, string> | null; standalone?: boolean; displayMode?: string; lessMotion?: boolean } = {}): Record<string, string> {
     const dataset: Record<string, string> = {};
+    const visit = has.visit === undefined ? {} : has.visit;
+    const refused = () => {
+      throw new Error("The browser keeps nothing for this site.");
+    };
     const fakes = {
       document: { documentElement: { dataset } },
       localStorage: { getItem: (key: string) => has.stored?.[key] ?? null },
+      sessionStorage: visit ? { getItem: (key: string) => visit[key] ?? null, setItem: (key: string, value: string) => void (visit[key] = value) } : { getItem: refused, setItem: refused },
       navigator: { standalone: has.standalone },
-      window: { matchMedia: (query: string) => ({ matches: query === `(display-mode: ${has.displayMode})` }) },
+      window: { matchMedia: (query: string) => ({ matches: query === `(display-mode: ${has.displayMode})` || (query === "(prefers-reduced-motion: reduce)" && has.lessMotion === true) }) },
     };
     new Function(...Object.keys(fakes), script)(...Object.values(fakes));
     return dataset;
   }
+  /** A visit in which the app has already been opened (and its opening shown). */
+  const openedAlready = () => ({ [OPENING_KEY]: "1" });
 
   it("mark the page as the installed app when it is one, however the device says so, and never in a browser tab", () => {
     expect(run(APP_BOOT)).toEqual({});
     expect(run(APP_BOOT, { displayMode: "browser" })).toEqual({});
-    expect(run(APP_BOOT, { displayMode: "standalone" })).toEqual({ app: "1" });
-    expect(run(APP_BOOT, { displayMode: "window-controls-overlay" })).toEqual({ app: "1" });
-    expect(run(APP_BOOT, { standalone: true })).toEqual({ app: "1" });   // an iPhone's home screen
+    expect(run(APP_BOOT, { displayMode: "standalone", visit: openedAlready() })).toEqual({ app: "1" });
+    expect(run(APP_BOOT, { displayMode: "window-controls-overlay", visit: openedAlready() })).toEqual({ app: "1" });
+    expect(run(APP_BOOT, { standalone: true, visit: openedAlready() })).toEqual({ app: "1" });   // an iPhone's home screen
   });
 
-  it("call for no introduction: the app opens straight on its first screen, the first time and every time", async () => {
-    // (there was one, five screens long; the owner took it out)
-    expect(run(APP_BOOT, { standalone: true })).toEqual({ app: "1" });
-    expect(run(APP_BOOT, { standalone: true, stored: { "prosophic.intro": "seen" } })).toEqual({ app: "1" });
+  it("show the app's name as it is opened, once until it is closed, and nothing to go through", async () => {
+    // just opened: the opening, and that it has been shown is noted for the rest of the visit
+    const visit: Record<string, string> = {};
+    expect(run(APP_BOOT, { standalone: true, visit })).toEqual({ app: "1", opening: "1" });
+    expect(visit).toEqual({ [OPENING_KEY]: "1" });
+    // every page after that, until the app is closed: straight on
+    expect(run(APP_BOOT, { standalone: true, visit })).toEqual({ app: "1" });
+    expect(run(APP_BOOT, { displayMode: "standalone", visit })).toEqual({ app: "1" });
+    // never in a browser tab, never to a device that asks for less motion, and not at every page in a browser that
+    // keeps nothing for the visit
+    expect(run(APP_BOOT, { displayMode: "browser" })).toEqual({});
+    expect(run(APP_BOOT, { standalone: true, lessMotion: true })).toEqual({ app: "1" });
+    expect(run(APP_BOOT, { standalone: true, visit: null })).toEqual({ app: "1" });
+    // over in a moment: it is gone in under two and a half seconds, and takes no press to go
+    const css = await readFile(path.join(process.cwd(), "src", "app", "globals.css"), "utf8");
+    const away = /animation: opening-away ([\d.]+)s [a-z-]+ ([\d.]+)s/.exec(css);
+    expect(away).not.toBeNull();
+    expect(Number(away![1]) + Number(away![2])).toBeLessThan(2.5);
+    expect(/@keyframes opening-away \{ to \{ opacity: 0; visibility: hidden; \} \}/.test(css)).toBe(true);
+    // and on every page, so that it is there from the first moment (it shows nothing where it is not called for)
     const layout = await readFile(path.join(process.cwd(), "src", "app", "layout.tsx"), "utf8");
+    expect(layout).toContain("<AppOpening />");
+    expect(css).toContain(".app-opening { display: none; }");
+    // (the introduction it once had, five screens to go through, stays out: the owner took it out)
     expect(layout).not.toMatch(/AppIntro|app-intro/);
-    expect(APP_BOOT).not.toContain("intro");
+    expect(APP_BOOT).not.toContain("prosophic.intro");
   });
 
   it("apply the look someone chose, and nothing else", () => {
@@ -286,7 +445,7 @@ describe("the scripts that run before the page is drawn", () => {
     expect(run(THEME_BOOT, { stored: { [THEME_KEY]: "light" } })).toEqual({ theme: "light" });
     expect(run(THEME_BOOT, { stored: { [THEME_KEY]: "purple" } })).toEqual({});
     expect(run(THEME_BOOT)).toEqual({});
-    expect(run(THEME_BOOT + APP_BOOT, { stored: { [THEME_KEY]: "dark" }, standalone: true })).toEqual({ theme: "dark", app: "1" });   // as the page runs them
+    expect(run(THEME_BOOT + APP_BOOT, { stored: { [THEME_KEY]: "dark" }, standalone: true, visit: openedAlready() })).toEqual({ theme: "dark", app: "1" });   // as the page runs them
   });
 
   it("come from files the server can read: one exported from a browser-only file reaches the page as broken code", async () => {

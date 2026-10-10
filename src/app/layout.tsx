@@ -2,12 +2,14 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 
 import { AppOnlyGate } from "@/components/app-only";
+import { AppOpening } from "@/components/app-opening";
 import { RegisterApp } from "@/components/app-install";
 import { AppTabs } from "@/components/app-shell";
 import { BackButton } from "@/components/back-button";
 import { CookieNotice } from "@/components/cookie-notice";
 import { ExceptOn } from "@/components/except-on";
 import { LiveRefresh } from "@/components/live";
+import { Wordmark } from "@/components/logo";
 import { OutboxRunner } from "@/components/outbox";
 import { SiteHeader } from "@/components/site-header";
 import { APP_BACKGROUND, APP_BOOT, APP_NAME } from "@/lib/app";
@@ -48,6 +50,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       {/* (suppressHydrationWarning: browser extensions, Grammarly for one, add attributes of their own to <body>
           before the page starts; they are not a fault in the page and must not be reported as one) */}
       <body className="bg-paper text-ink antialiased" suppressHydrationWarning>
+        {/* As the installed app is opened: the logo and the name, over everything, for a moment (it shows nothing anywhere else). */}
+        <AppOpening />
         {/* (the sign-in pages have the logo and the form, and no bar above them) */}
         <ExceptOn prefixes={["/signin", "/welcome"]}>
           <SiteHeader viewer={viewer} unread={unread} notices={notices} />
@@ -80,6 +84,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-ink">Contact</a>
             </nav>
             <p className="mt-3">{googleMaps ? "No ads. Reach is earned by evidence." : "No ads. No trackers. Reach is earned by evidence."}</p>
+            {/* (the name, at the very foot: the owner's lettering, with the logo as its P) */}
+            <Wordmark className="mt-8 w-48 sm:w-56" />
           </div>
         </footer>
         <CookieNotice />

@@ -6,6 +6,7 @@ import { ContactLink, Points, Policy, type PolicySection } from "@/components/po
 import { OUTBOX_DB, OUTBOX_OWNER_KEY } from "@/lib/outbox/logic";
 import { COOKIE_NOTICE_KEY, SESSION_DAYS, THEME_KEY } from "@/lib/site";
 import { googleMaps } from "@/lib/map-provider";
+import { OPENING_KEY } from "@/lib/app";
 
 export const metadata: Metadata = { title: "Cookie Policy", description: "Every cookie Prosophic sets and everything it keeps in your browser." };
 
@@ -86,6 +87,9 @@ const sections: PolicySection[] = [
         </p>
         <p>
           The app installed on a computer notes one more thing, until its window is closed (<Name>prosophic.sized</Name>): that the window has been given a phone&apos;s shape, so that it is not resized again.
+        </p>
+        <p>
+          And the app, wherever it is installed, notes until it is closed (<Name>{OPENING_KEY}</Name>) that it has shown its name as it opened, so that the name is shown once each time the app is opened and not at every page.
         </p>
         <p>
           One page is also kept: the &ldquo;You&apos;re offline&rdquo; page, so that it can be shown when there is no connection. A small program your browser keeps for this site (a service worker) does that and nothing else. It stores no posts, no messages and no pictures, and nothing about you.
