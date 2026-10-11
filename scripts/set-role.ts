@@ -6,7 +6,8 @@
 //   npm run account:role -- <username or email> USER            takes either away
 //
 // A moderator works the moderation queue (/moderation). An administrator can do that too, and reads the feedback
-// people send (/feedback/inbox). There is no page for this on the site, on purpose: it is done from the server.
+// people send (/feedback/inbox). There is no page for this on the site, on purpose: it is done from the server, here
+// or in the admin portal (admin/, README.md "The admin portal").
 import "dotenv/config";
 
 const ROLES = ["USER", "MODERATOR", "ADMIN"] as const;

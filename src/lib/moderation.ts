@@ -1,4 +1,4 @@
-// Flags, and the only ways anything is taken down.
+// Flags, and the only ways anything is taken down (or put back up).
 //
 // Two kinds of flag:
 //   - on a Breakdown: "this analysis is wrong". Public, with its reason and how it was resolved. If upheld, that
@@ -6,6 +6,9 @@
 //   - on a post: it breaks the baseline on /rules. There are four reasons a post can be removed -- illegal content,
 //     doxxing, a credible threat, spam -- and no fifth. A post is never removed for the view it takes, and no reason
 //     exists here that could be used for that.
+// A moderator can also take a post down that nobody flagged (the admin portal, admin/), for the same four reasons:
+// it goes on the record as a flag raised and upheld by that moderator. And a post taken down by mistake can be put
+// back up, with the reason added to the moderators' record (the public list shows only what is down now).
 import { z } from "zod";
 
 import { refreshClaimAndPost } from "@/lib/claims/refresh";
@@ -116,4 +119,63 @@ export async function resolveFlag(moderator: { id: string; role: string }, raw: 
     await refreshClaimAndPost(flag.factCheck.claimId);
     await enqueue(FACTCHECK_JOB, { claimId: flag.factCheck.claimId }, { dedupeKey: `${flag.factCheck.claimId}:after-flag:${flagId}` });
   }
+}
+
+const takeDownInput = z.object({
+  postId: z.string().min(1).max(64),
+  kind: z.enum(REMOVAL_REASONS),
+  resolution: z.string().trim().min(10, "Say why, in a sentence or two: the decision is public.").max(1000),
+});
+
+/**
+ * A moderator takes down a post nobody has flagged (or that was reported some other way), for one of the four reasons,
+ * with a public reason. It is on the record like any other decision: a flag raised and upheld by that moderator. Flags
+ * already open on the post are decided with it, and the people who raised them are told; so is the post's author.
+ */
+export async function takeDown(moderator: { id: string; role: string }, raw: unknown): Promise<void> {
+  if (moderator.role !== "MODERATOR" && moderator.role !== "ADMIN") throw new FlagError("Only a moderator can take a post down.");
+  const parsed = takeDownInput.safeParse(raw);
+  if (!parsed.success) throw new FlagError(parsed.error.issues[0]?.message ?? "That decision could not be saved.");
+  const { postId, kind, resolution } = parsed.data;
+  const post = await db.post.findUnique({ where: { id: postId }, select: { authorId: true, removedAt: true } });
+  if (!post || post.removedAt) throw new FlagError("That post is no longer there.");
+  const open = await db.flag.findMany({ where: { postId, status: "OPEN" }, select: { id: true, raisedById: true } });
+
+  const now = new Date();
+  await db.$transaction(async (tx) => {
+    await tx.flag.create({ data: { kind, reason: resolution, postId, raisedById: moderator.id, status: "UPHELD", resolution, resolvedById: moderator.id, resolvedAt: now } });
+    if (open.length > 0) await tx.flag.updateMany({ where: { id: { in: open.map((flag) => flag.id) } }, data: { status: "UPHELD", resolution, resolvedById: moderator.id, resolvedAt: now } });
+    await tx.post.update({ where: { id: postId }, data: { removedAt: now, removalReason: kind, removalNote: resolution, removedById: moderator.id } });
+  });
+  for (const flag of open) await notify({ userId: flag.raisedById, kind: "FLAG_DECIDED", actorId: moderator.id, postId, detail: `Upheld: ${resolution}` });
+  await notify({ userId: post.authorId, kind: "POST_REMOVED", actorId: moderator.id, postId, detail: resolution });
+}
+
+const restoreInput = z.object({
+  postId: z.string().min(1).max(64),
+  resolution: z.string().trim().min(10, "Say why, in a sentence or two: its author is told.").max(1000),
+});
+
+/**
+ * Puts back up a post a moderator took down (a mistake, or a second look). Only a post taken down: one its author
+ * deleted stays deleted. Each decision that took it down is marked as reversed, with the reason; the post leaves the
+ * public list of posts taken down (/flags), and its author is told.
+ */
+export async function restorePost(moderator: { id: string; role: string }, raw: unknown): Promise<void> {
+  if (moderator.role !== "MODERATOR" && moderator.role !== "ADMIN") throw new FlagError("Only a moderator can put a post back up.");
+  const parsed = restoreInput.safeParse(raw);
+  if (!parsed.success) throw new FlagError(parsed.error.issues[0]?.message ?? "That could not be saved.");
+  const { postId, resolution } = parsed.data;
+  const post = await db.post.findUnique({ where: { id: postId }, select: { authorId: true, removedAt: true, removalReason: true } });
+  if (!post || !post.removedAt || !post.removalReason) throw new FlagError("That post was not taken down by a moderator.");
+  const upheld = await db.flag.findMany({ where: { postId, status: "UPHELD" }, select: { id: true, resolution: true } });
+
+  const day = new Date().toISOString().slice(0, 10);
+  await db.$transaction(async (tx) => {
+    for (const flag of upheld) {
+      await tx.flag.update({ where: { id: flag.id }, data: { status: "REJECTED", resolution: `${flag.resolution ?? ""} (Reversed on ${day}: ${resolution})`.trim() } });
+    }
+    await tx.post.update({ where: { id: postId }, data: { removedAt: null, removalReason: null, removalNote: null, removedById: null } });
+  });
+  await notify({ userId: post.authorId, kind: "POST_RESTORED", actorId: moderator.id, postId, detail: resolution });
 }

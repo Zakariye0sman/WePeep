@@ -3,9 +3,9 @@
 // change to it, and moderators' decisions that concern them. Notifications are private to the person they are for.
 // Nobody is ever told about something they did themselves.
 //
-// A person chooses which kinds they are told about (Settings, "Notifications"). Four kinds cannot be switched off,
+// A person chooses which kinds they are told about (Settings, "Notifications"). Five kinds cannot be switched off,
 // because they are about the account itself or about what was done to the person's own posts: a sign-in, a change to
-// the account, a post of theirs taken down, and the decision on a flag they raised.
+// the account, a post of theirs taken down or put back up, and the decision on a flag they raised.
 import type { NotificationKind } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { tell } from "@/lib/live";
@@ -29,14 +29,14 @@ export type NotificationChoice = (typeof NOTIFICATION_CHOICES)[number]["key"];
 const CHOICE_KEYS = NOTIFICATION_CHOICES.map((choice) => choice.key) as readonly string[];
 
 /** Always told, whatever the person has switched off. */
-export const ALWAYS_TOLD: readonly NotificationKind[] = ["SIGN_IN", "ACCOUNT", "POST_REMOVED", "FLAG_DECIDED"];
+export const ALWAYS_TOLD: readonly NotificationKind[] = ["SIGN_IN", "ACCOUNT", "POST_REMOVED", "POST_RESTORED", "FLAG_DECIDED"];
 
 /** The choices a person has switched off, from how they are stored (names separated by commas). */
 export function mutedChoices(stored: string | null | undefined): NotificationChoice[] {
   return (stored ?? "").split(",").filter((key): key is NotificationChoice => CHOICE_KEYS.includes(key));
 }
 
-/** Whether a kind of notification is switched off by these choices. (The four that are always told never are.) */
+/** Whether a kind of notification is switched off by these choices. (Those that are always told never are.) */
 export function isMuted(kind: NotificationKind, stored: string | null | undefined): boolean {
   if (ALWAYS_TOLD.includes(kind)) return false;
   const muted = mutedChoices(stored);
@@ -146,6 +146,8 @@ function sentence(kind: NotificationKind, who: string, detail: string | null): s
       return detail ?? "Something about your account changed";
     case "POST_REMOVED":
       return "A moderator took down your post";
+    case "POST_RESTORED":
+      return "A moderator put your post back up";
     case "FLAG_DECIDED":
       return "A moderator decided on a flag you raised";
   }

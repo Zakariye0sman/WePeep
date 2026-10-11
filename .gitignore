@@ -65,3 +65,6 @@ next-env.d.ts
 # end-to-end test uploads
 /.e2e-storage/
 /.next-e2e/
+
+# the admin portal's key (admin/security.ts): made on its first start, kept on this computer only
+/.admin-key

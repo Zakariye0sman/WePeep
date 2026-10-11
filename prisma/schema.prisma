@@ -831,6 +831,8 @@ enum NotificationKind {
   ACCOUNT
   /// A moderator took down one of your posts.
   POST_REMOVED
+  /// A moderator put back up a post of yours that had been taken down.
+  POST_RESTORED
   /// A moderator decided on a flag you raised.
   FLAG_DECIDED
 }
