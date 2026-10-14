@@ -97,7 +97,7 @@ test("opened as the installed app it has an app's tabs and top bar, and none of 
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(tabs).toBeVisible();
   await expect(tabs).toBeVisible();
-  await expect(tabs.getByRole("link")).toHaveText(["Home", "News", "Report", "Clips", "Local"]);
+  await expect(tabs.getByRole("link")).toHaveText(["Home", "Clips", "Report", "News", "Local"]);
   await expect(tabs.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
   await expect(page.getByRole("contentinfo")).toBeHidden();

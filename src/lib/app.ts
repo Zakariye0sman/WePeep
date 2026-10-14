@@ -70,9 +70,9 @@ export const CAPTURE = "/capture";
  */
 export const APP_TABS = [
   { href: "/", label: "Home" },
-  { href: "/news", label: "News" },
+  { href: "/clips", label: "Clips" },   // (Clips and News changed places on 14 October 2026, the owner's choice)
   { href: CAPTURE, label: "Report" },
-  { href: "/clips", label: "Clips" },   // (where Debate was, until that section was closed on 8 October 2026)
+  { href: "/news", label: "News" },
   { href: "/local", label: "Local" },
 ] as const;
 

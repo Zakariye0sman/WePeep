@@ -467,7 +467,7 @@ describe("the scripts that run before the page is drawn", () => {
 
 describe("the app's tabs and top bar", () => {
   it("light the tab a screen belongs to, and none for a screen that belongs to none", () => {
-    expect(APP_TABS.map((tab) => tab.href)).toEqual(["/", "/news", "/capture", "/clips", "/local"]);   // (the round one is the camera; Clips is where Debate was)
+    expect(APP_TABS.map((tab) => tab.href)).toEqual(["/", "/clips", "/capture", "/news", "/local"]);   // (the round one is the camera)
     expect([appTabFor("/"), appTabFor("/clips"), appTabFor("/news"), appTabFor("/capture"), appTabFor("/local"), appTabFor("/local/ashby-vale")]).toEqual(["/", "/clips", "/news", "/capture", "/local", "/local"]);
     for (const path of ["/post/abc", "/u/someone", "/messages", "/you", "/new", "/newsroom", "/locals", "/debate"]) expect(appTabFor(path), path).toBeNull();
   });
