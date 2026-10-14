@@ -23,7 +23,7 @@ describe("the manifest", () => {
   const app = manifest();
 
   it("makes the site installable: a name, its own window, a start page, and icons that exist at the sizes it says", async () => {
-    expect([app.name, app.display, app.start_url, app.scope]).toEqual(["Prosophic", "standalone", "/capture", "/"]);   // (it opens on the camera)
+    expect([app.name, app.display, app.start_url, app.scope]).toEqual(["Prosophic", "standalone", "/", "/"]);   // (it opens on Home; the camera is the round button)
     const icons = app.icons ?? [];
     expect(icons.map((icon) => icon.sizes)).toEqual(expect.arrayContaining(["192x192", "512x512"]));
     expect(icons.some((icon) => icon.purpose === "maskable")).toBe(true);

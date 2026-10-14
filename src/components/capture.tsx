@@ -10,7 +10,7 @@
 // The camera is asked for only in the installed app. The website is for looking around: this screen is not shown
 // there, and it must not switch a visitor's camera on behind a page that says "get the app".
 //
-// Someone not signed in sees the camera all the same (it is what the app opens on); recording, choosing a video and
+// Someone not signed in who taps the round button sees the camera all the same; recording, choosing a video and
 // writing a report ask them to sign in first, and bring them back here.
 //
 // It opens looking at the person holding it; two taps on the picture (or the button in the corner) turn it round.

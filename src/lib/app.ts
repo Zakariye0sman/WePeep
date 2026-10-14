@@ -61,7 +61,7 @@ export function isAppOnly(path: string): boolean {
   return APP_ONLY.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 }
 
-/** Where the app's round button goes, and what the app opens on: the camera (components/capture.tsx). */
+/** Where the app's round button goes: the camera (components/capture.tsx). The app itself opens on Home. */
 export const CAPTURE = "/capture";
 
 /**

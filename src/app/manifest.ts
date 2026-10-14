@@ -12,8 +12,9 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Citizen journalism where reach is earned by evidence. Every claim shows why it is rated the way it is.",
     lang: "en",
     dir: "ltr",
-    // (the app opens on the camera, for everyone: someone not signed in is asked to sign in when they go to record)
-    start_url: CAPTURE,
+    // (the app opens on Home, not the camera: the owner, 14 October 2026, "it shouldnt be camera first". The camera is
+    // the round button in the tabs, and the "Report" shortcut below.)
+    start_url: "/",
     scope: "/",
     display: "standalone",
     background_color: APP_BACKGROUND,

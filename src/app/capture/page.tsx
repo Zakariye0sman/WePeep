@@ -1,6 +1,6 @@
-// The camera: what the app opens on, for everyone (the owner, 14 October 2026: "the first that pops up should be the
-// camera"), and what its round button opens (components/capture.tsx). Someone not signed in sees the camera too, and is
-// asked to sign in the moment they go to record. In the app only: on the website this page says so.
+// The camera: what the app's round button opens (components/capture.tsx). Someone not signed in sees the camera too,
+// and is asked to sign in the moment they go to record. In the app only: on the website this page says so. (The app
+// opens on Home: the owner, 14 October 2026, "it shouldnt be camera first".)
 import type { Metadata } from "next";
 
 import { Capture } from "@/components/capture";

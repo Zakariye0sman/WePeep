@@ -85,14 +85,13 @@ and on the main screens the screen's name is shown twice, in the bar and as the 
 
 There is no introduction to go through in front of the app. There was one (five short animated screens on the first
 opening); the owner took it out on 4 October 2026. The app shows its name for a moment as it opens (the opening, since
-10 October 2026), then the camera, for everyone (14 October 2026): someone not signed in is asked to sign in when they
-go to record. A new account sets up its profile, its news topics and its place in the steps after signing up (README,
+10 October 2026), then Home (not the camera: the owner, 14 October 2026). A new account sets up its profile, its news topics and its place in the steps after signing up (README,
 "Setting up a new account"), which move a little: each step rises into place, and the line at the top fills as far as
 the step you are on (`globals.css`, under "Movement"; still for a device set to reduce motion).
 
-### It opens on the camera
+### The camera
 
-The owner's flow (8 October 2026): the app opens, the camera is on; record up to a minute; Post; the clip is sent in the background while the feed of clips sweeps in. So the manifest's `start_url` is `/capture`, the round button opens the same screen, and Post hands the clip to the outbox and goes to `/clips`. Someone not signed in is taken straight to the clips. After the owner's first try on a phone the same day: the camera opens facing the person, two taps on the picture turn it round, and two fingers zoom. Beside each clip in the feed: like, comments (a panel from the side), repost and report. See README, "Clips, and the camera".
+The owner's flow (8 October 2026): open the camera, record up to a minute, Post; the clip is sent in the background while the feed of clips sweeps in. The round button opens it, and Post hands the clip to the outbox and goes to `/clips`. The app opened on the camera from 8 October; on 14 October the owner said "it shouldnt be camera first", so the manifest's `start_url` is Home (`/`) again. Someone not signed in who opens the camera is asked to sign in when they go to record. After the owner's first try on a phone the same day: the camera opens facing the person, two taps on the picture turn it round, and two fingers zoom. Beside each clip in the feed: like, comments (a panel from the side), repost and report. See README, "Clips, and the camera".
 
 ### The rest
 

@@ -36,7 +36,7 @@ export default function HowItWorksPage() {
         <h2 id="reporting" className="headline scroll-mt-20 text-2xl">1. Anyone can report</h2>
         <div className="mt-3 space-y-3">
           <p>Reporting is done in the Prosophic app; the website is for reading.</p>
-          <p>The app opens on its camera: record up to a minute, say in a line what it shows, and post. That is a clip. Clips are read one after another, newest first, and each is a post like any other, with a place, and room for claims, evidence and replies. Beside each clip you can like it, read and write its comments, repost it and report it.</p>
+          <p>The round button in the app opens its camera: record up to a minute, say in a line what it shows, and post. That is a clip. Clips are read one after another, newest first, and each is a post like any other, with a place, and room for claims, evidence and replies. Beside each clip you can like it, read and write its comments, repost it and report it.</p>
           <p>You can post a report, footage, or a local issue from your phone. A post says where it happened (the town or neighbourhood) and shows two times: when it was posted, and when you say it happened.</p>
           <p><strong>Your safety comes first.</strong></p>
           <ul className="list-disc space-y-1 pl-5">
