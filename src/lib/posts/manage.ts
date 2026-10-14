@@ -128,7 +128,7 @@ export async function deletePost(userId: string, postId: string): Promise<{ root
       db.notification.deleteMany({ where: { postId } }),
       db.post.update({
         where: { id: postId },
-        data: { headline: null, body: "", removedAt: new Date(), removedById: userId, removalReason: null, removalNote: null, challengesClaimId: null, preciseLatitude: null, preciseLongitude: null, preciseLocationOptIn: false },
+        data: { headline: null, body: "", removedAt: new Date(), removedById: userId, removalReason: null, removalNote: null, challengesClaimId: null, preciseLatitude: null, preciseLongitude: null, preciseLabel: null, preciseLocationOptIn: false },
       }),
     ]);
   } else {

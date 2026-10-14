@@ -163,6 +163,7 @@ export async function post(id: string) {
       preciseLocationOptIn: true,
       preciseLatitude: true,
       preciseLongitude: true,
+      preciseLabel: true,
       author: person,
       removedBy: person,
       location: { select: { name: true, region: true, country: true } },
@@ -204,7 +205,7 @@ export async function personDetail(id: string) {
       searchable: true,
       homeLocation: { select: { name: true } },
       accounts: { select: { provider: true } },
-      _count: { select: { posts: true, sessions: true, followers: true, following: true, flagsRaised: true, messagesSent: true, blockedBy: true } },
+      _count: { select: { posts: true, sessions: true, followers: true, following: { where: { topicId: null } }, flagsRaised: true, messagesSent: true, blockedBy: true } },
     },
   });
   if (!user) return null;

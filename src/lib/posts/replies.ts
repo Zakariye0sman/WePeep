@@ -22,10 +22,3 @@ export async function whyNotReply({ replierId, parentAuthorId, rootAuthorId, cha
   const followed = await db.follow.findFirst({ where: { followerId: rootAuthorId, userId: replierId }, select: { id: true } });
   return followed ? null : `${who} only takes replies from people they follow. ${still}`;
 }
-
-/** The same question for a post someone is looking at (to say so before they write): may this person reply to it? */
-export async function whyNotReplyTo(replierId: string, postId: string): Promise<string | null> {
-  const post = await db.post.findUnique({ where: { id: postId }, select: { authorId: true, root: { select: { authorId: true } } } });
-  if (!post) return null;
-  return whyNotReply({ replierId, parentAuthorId: post.authorId, rootAuthorId: post.root?.authorId ?? post.authorId, challenge: false });
-}

@@ -45,7 +45,13 @@ const nextConfig: NextConfig = {
   async redirects() {
     const site = siteName();
     // (the Debate section was closed on 8 October 2026: an old link to it goes Home)
-    const closed = [{ source: "/debate", destination: "/", permanent: false }];
+    const closed = [
+      { source: "/debate", destination: "/", permanent: false },
+      // (setting up lost its "How Prosophic works" and "Staying safe" steps on 14 October 2026: what they said is on
+      // How it works, and the choice the second offered is on the profile step)
+      { source: "/welcome/how", destination: "/welcome/profile", permanent: false },
+      { source: "/welcome/safety", destination: "/welcome/profile", permanent: false },
+    ];
     return site ? [{ source: "/:path*", has: [{ type: "host" as const, value: `www.${site}` }], destination: `https://${site}/:path*`, permanent: true }, ...closed] : closed;
   },
 };

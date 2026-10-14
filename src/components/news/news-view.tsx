@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NewsPicture } from "@/components/news/news-picture";
 import { NewsScore, scoreWords } from "@/components/news/news-score";
 import { COLUMN_LABELS, COLUMNS, type Column } from "@/lib/news/lean";
+import { topicsInOrder } from "@/lib/news/topics";
 import type { AlsoReported, NewsPage, ShownArticle } from "@/lib/news/types";
 
 const COLUMN_WORDS: Record<Column, string> = { left: "left", center: "unbiased", right: "right" };
@@ -73,7 +74,8 @@ function Card({ article, now, open }: { article: ShownArticle; now: number; open
   );
 }
 
-export function NewsView({ initial, renderedAt, read, show }: { initial: NewsPage; renderedAt: number; read: string | null; show: Mode }) {
+/** `chosen`: the news topics the reader chose (while setting up, or in Settings), shown first after the front page. */
+export function NewsView({ initial, chosen = [], renderedAt, read, show }: { initial: NewsPage; chosen?: readonly string[]; renderedAt: number; read: string | null; show: Mode }) {
   const [data, setData] = useState(initial);
   const [topic, setTopic] = useState(initial.topic);
   const [words, setWords] = useState("");
@@ -285,8 +287,9 @@ export function NewsView({ initial, renderedAt, read, show }: { initial: NewsPag
       </header>
 
       <div role="tablist" aria-label="Topic" className="-mx-4 mt-5 flex overflow-x-auto border-b border-rule px-4">
-        {data.topics.map((item) => (
+        {topicsInOrder(data.topics, chosen).map((item) => (
           <button key={item.id} type="button" role="tab" aria-selected={!data.query && item.id === topic} className="tab" aria-current={!data.query && item.id === topic ? "page" : undefined} onClick={() => choose(item.id)}>
+            <span aria-hidden="true" className="mr-1.5">{item.emoji}</span>
             {item.label}
           </button>
         ))}

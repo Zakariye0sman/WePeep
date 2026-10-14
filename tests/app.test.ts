@@ -12,7 +12,8 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 import manifest from "@/app/manifest";
-import { APP_BOOT, APP_TABS, OPENING_KEY, SHARE_PARAMS, appTabFor, appTitle, assetLinks, isAppOnly, isAppRoot, phoneAddress, sharedStory } from "@/lib/app";
+import { APP_BOOT, APP_TABS, OPENING_KEY, SHARE_PARAMS, appTabFor, appTitle, assetLinks, barTitle, isAppOnly, isAppRoot, phoneAddress, sharedStory } from "@/lib/app";
+import { CHOOSABLE_TOPICS, DEFAULT_TOPIC, TOPICS, topicsInOrder } from "@/lib/news/topics";
 import { THEME_BOOT, THEME_KEY } from "@/lib/site";
 import { WORDMARK } from "@/lib/wordmark";
 
@@ -480,12 +481,39 @@ describe("the app's tabs and top bar", () => {
     expect([appTitle("/clips"), appTitle("/messages"), appTitle("/you"), appTitle("/settings")]).toEqual(["Clips", "Messages", "You", "Settings"]);
     expect(appTitle("/clips", "Something else - Prosophic")).toBe("Clips");
     expect(appTitle("/news", "News - Prosophic")).toBe("");   // (the News page says its own name, large: "News Articles")
-    expect(appTitle("/post/abc", "Footbridge closed - Prosophic")).toBe("Footbridge closed");
+    expect(appTitle("/post/abc", "Footbridge closed - Prosophic")).toBe("");   // (a post says its own words, under the bar)
     expect(appTitle("/u/someone", "someone - Prosophic")).toBe("someone");
     // Home shows the logo alone, and the app's own name is never used as a screen's name
     expect(appTitle("/")).toBe("");
     expect(appTitle("/", "Prosophic")).toBe("");
     expect(appTitle("/post/abc")).toBe("");          // (until the page has said what it is)
     expect(appTitle("/flags", "Prosophic")).toBe("");
+  });
+
+  it("say nothing in the bar that the page already says in its own large heading", () => {
+    expect(barTitle("/messages", "Messages - Prosophic", "Messages")).toBe("");
+    expect(barTitle("/search", "Search - Prosophic", "  Search ")).toBe("");
+    expect(barTitle("/notifications", "Notifications - Prosophic", "notifications")).toBe("");
+    // a page whose heading is something else, or that shows none: the bar names it
+    expect(barTitle("/u/someone", "@someone - Prosophic", "Someone Else")).toBe("@someone");
+    expect(barTitle("/settings", "Settings - Prosophic", "")).toBe("Settings");
+    expect(barTitle("/you", "You - Prosophic", "")).toBe("You");
+  });
+});
+
+describe("the News page's topics", () => {
+  it("each have an emoji, and the front page is not one to choose", () => {
+    for (const topic of TOPICS) expect(topic.emoji.length, topic.id).toBeGreaterThan(0);
+    expect(new Set(TOPICS.map((topic) => topic.emoji)).size).toBe(TOPICS.length);
+    expect(CHOOSABLE_TOPICS.map((topic) => topic.id)).not.toContain(DEFAULT_TOPIC);
+    expect(CHOOSABLE_TOPICS.map((topic) => topic.id)).toEqual(expect.arrayContaining(["sports", "entertainment", "science"]));
+  });
+
+  it("come in the reader's order: the front page, then the ones they chose, then the rest as they were", () => {
+    const ids = (chosen: string[]) => topicsInOrder(TOPICS, chosen).map((topic) => topic.id);
+    expect(ids([])).toEqual(TOPICS.map((topic) => topic.id));
+    expect(ids(["sports", "science"]).slice(0, 3)).toEqual(["top", "sports", "science"]);
+    expect(ids(["sports", "science"]).slice(3)).toEqual(TOPICS.map((topic) => topic.id).filter((id) => !["top", "sports", "science"].includes(id)));
+    expect(ids(["top"])[0]).toBe("top");
   });
 });

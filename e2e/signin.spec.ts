@@ -36,16 +36,22 @@ test("a new person goes through every step of setting up, and is not asked again
   // leaving part-way: Home reminds them, and brings them back to where the steps begin again
   await page.goto("/");
   await page.getByRole("link", { name: "Finish setting up" }).click();
-  await expect(page.getByText("Step 2 of 5 · Your place")).toBeVisible();
-  await page.getByRole("combobox", { name: "Your place (optional)" }).fill("Harbour Row");
+  await expect(page.getByText("Step 2 of 5 · Your profile")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add a picture" })).toBeVisible();
+  await page.getByRole("textbox", { name: /About you/ }).fill("I report on the harbour.");
+  await page.getByRole("radio", { name: "Only people I follow" }).check();
   await page.getByRole("button", { name: "Continue" }).click();
 
-  await expect(page.getByRole("heading", { name: "How Prosophic works" })).toBeVisible();
-  await expect(page.getByText("Corroborated", { exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Next", exact: true }).click();
+  // the news topics, each with its emoji, tapped like pills
+  await expect(page.getByText("Step 3 of 5 · Your topics")).toBeVisible();
+  await expect(page.getByRole("checkbox")).toHaveCount(8);
+  await page.locator("label").filter({ hasText: "Science" }).click();
+  await page.locator("label").filter({ hasText: "Sports" }).click();
+  await expect(page.getByRole("checkbox", { name: "Sports" })).toBeChecked();
+  await page.getByRole("button", { name: "Continue" }).click();
 
-  await expect(page.getByRole("heading", { name: "Staying safe" })).toBeVisible();
-  await page.getByRole("radio", { name: "Only people I follow" }).check();
+  await expect(page.getByText("Step 4 of 5 · Your place")).toBeVisible();
+  await page.getByRole("combobox", { name: "Your place (optional)" }).fill("Harbour Row");
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(page.getByRole("heading", { name: "Follow what you care about" })).toBeVisible();
@@ -54,8 +60,13 @@ test("a new person goes through every step of setting up, and is not asked again
   await expect(page.getByRole("heading", { name: /You're all set/ })).toBeVisible();
   await expect(page.getByRole("link", { name: "Harbour Row" })).toBeVisible();
   await expect(page.getByText("Only people I follow")).toBeVisible();
+  await expect(page.getByText("🔬 Science ⚽ Sports")).toBeVisible();
   await page.getByRole("link", { name: "Go to Home" }).click();
   await expect(page.getByRole("link", { name: "Finish setting up" })).toHaveCount(0);
+
+  // the News page puts their topics first, after its front page
+  await page.goto("/news");
+  await expect(page.getByRole("tab")).toHaveText(["📰Top stories", "🔬Science", "⚽Sports", "🗽U.S.", "🌍World", "💼Business", "💻Technology", "🩺Health", "🎬Entertainment"]);
 
   // signing in again goes straight to the site
   await signOut(page);   // (signed out, before going anywhere)

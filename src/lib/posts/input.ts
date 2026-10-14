@@ -109,5 +109,3 @@ export const postInput = z
       }
     });
   });
-
-export type PostInput = z.infer<typeof postInput>;

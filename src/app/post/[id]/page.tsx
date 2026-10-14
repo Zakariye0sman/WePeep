@@ -257,7 +257,7 @@ export default async function PostPage({ params }: PageProps<"/post/[id]">) {
             <Edited post={post} revisions={revisionsOf(post.id)} now={now} />
             {post.preciseLocationOptIn && post.preciseLatitude !== null && post.preciseLongitude !== null ? (
               <p className="mt-1 text-sm text-ink-soft">
-                The reporter chose to share where this was: {post.preciseLatitude.toFixed(4)}, {post.preciseLongitude.toFixed(4)}.
+                {post.preciseLabel ? <>Where: {post.preciseLabel} (the reporter shared the exact spot).</> : <>The reporter shared the exact spot: it is on the <Link href="/local" className="link">map</Link>.</>}
               </p>
             ) : null}
             {post.challengesClaim ? (

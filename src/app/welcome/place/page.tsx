@@ -1,4 +1,4 @@
-// Setting up, step 2: your place. Optional. Local shows it first, and it is named on your profile;
+// Setting up, step 4: your place. Optional. Local shows it first, and it is named on your profile;
 // only the place's name is kept.
 import type { Metadata } from "next";
 

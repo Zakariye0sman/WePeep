@@ -113,8 +113,21 @@ const APP_TITLES: Record<string, string> = {
 export function appTitle(path: string, pageTitle = ""): string {
   const own = APP_TITLES[path];
   if (own !== undefined) return own;
+  // (a post says its own words right under the bar, its headline or its text: the bar does not say them first)
+  if (path.startsWith("/post/")) return "";
   const title = pageTitle.replace(/\s+-\s+Prosophic$/, "").trim();
   return title === APP_NAME ? "" : title;
+}
+
+/**
+ * What the top bar says on a screen: its name (appTitle), unless the page already says it in its own large heading
+ * (a post, Messages, Notifications, Search...), where it would be said twice. `pageHeading`: the heading the page
+ * shows, if any.
+ */
+export function barTitle(path: string, pageTitle: string, pageHeading: string): string {
+  const title = appTitle(path, pageTitle);
+  const plain = (text: string) => text.replace(/\s+/g, " ").trim().toLowerCase();
+  return title && plain(title) === plain(pageHeading) ? "" : title;
 }
 
 /**

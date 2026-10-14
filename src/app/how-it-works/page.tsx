@@ -30,15 +30,12 @@ export default function HowItWorksPage() {
     <article className="max-w-3xl space-y-10">
       <header>
         <h1 className="headline text-4xl">How it works</h1>
-        <p className="mt-3 text-lg text-ink-soft">
-          Prosophic is a place to report what you saw and to argue about what is true. Three rules hold it together: anyone can report, reach is earned by evidence rather than by attention, and every rating shows its reasons.
-        </p>
       </header>
 
       <section aria-labelledby="reporting">
         <h2 id="reporting" className="headline scroll-mt-20 text-2xl">1. Anyone can report</h2>
         <div className="mt-3 space-y-3">
-          <p>Reporting is done in the Prosophic app; the website is for reading. <Link href="/app" className="link">Get the app</Link>.</p>
+          <p>Reporting is done in the Prosophic app; the website is for reading.</p>
           <p>The app opens on its camera: record up to a minute, say in a line what it shows, and post. That is a clip. Clips are read one after another, newest first, and each is a post like any other, with a place, and room for claims, evidence and replies. Beside each clip you can like it, read and write its comments, repost it and report it.</p>
           <p>You can post a report, footage, or a local issue from your phone. A post says where it happened (the town or neighbourhood) and shows two times: when it was posted, and when you say it happened.</p>
           <p><strong>Your safety comes first.</strong></p>

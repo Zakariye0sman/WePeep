@@ -7,17 +7,18 @@ import { withTestDatabase } from "./helpers/test-db";
 withTestDatabase();
 const { db } = await import("@/lib/db");
 const { afterStep, finishOnboarding, followChosen, stepHref, suggestionsToFollow } = await import("@/lib/onboarding");
+const { newsTopicsOf, setNewsTopics } = await import("@/lib/interests");
 
 let made = 0;
 const person = async (name: string) => (await db.user.create({ data: { email: `${name}-${(made += 1)}@example.test`, username: `${name}_${made}` }, select: { id: true } })).id;
 
 describe("the steps", () => {
-  it("go name, place, how it works, staying safe, follow, then the closing page, carrying where the person was going", () => {
-    expect(stepHref("place", "/")).toBe("/welcome/place");
-    expect(stepHref("place", "/news")).toBe("/welcome/place?next=%2Fnews");
-    expect(afterStep("place", "/news")).toBe("/welcome/how?next=%2Fnews");
-    expect(afterStep("how", "/")).toBe("/welcome/safety");
-    expect(afterStep("safety", "/")).toBe("/welcome/follow");
+  it("go name, profile, topics, place, follow, then the closing page, carrying where the person was going", () => {
+    expect(afterStep("name", "/")).toBe("/welcome/profile");
+    expect(stepHref("profile", "/news")).toBe("/welcome/profile?next=%2Fnews");
+    expect(afterStep("profile", "/news")).toBe("/welcome/topics?next=%2Fnews");
+    expect(afterStep("topics", "/")).toBe("/welcome/place");
+    expect(afterStep("place", "/")).toBe("/welcome/follow");
     expect(afterStep("follow", "/news")).toBe("/welcome/done?next=%2Fnews");
   });
 
@@ -67,5 +68,26 @@ describe("what is offered to follow", () => {
     expect(again.places.find((place) => place.id === vale.id)?.following).toBe(true);
     expect(again.places.find((place) => place.id === quay.id)?.following).toBe(false);
     expect(again.people.find((someone) => someone.id === busy)?.following).toBe(true);
+  });
+});
+
+describe("the news topics a person chooses", () => {
+  it("are kept, changed and cleared; only the page's own topics, in its order; and they follow nobody", async () => {
+    const id = await person("reader");
+    expect(await newsTopicsOf(id)).toEqual([]);
+    await setNewsTopics(id, ["sports", "science", "not-a-topic", "top"]);
+    expect(await newsTopicsOf(id)).toEqual(["science", "sports"]);
+    await setNewsTopics(id, ["health"]);
+    expect(await newsTopicsOf(id)).toEqual(["health"]);
+    // (another person's choice is their own, and the same topic row serves both)
+    const other = await person("other");
+    await setNewsTopics(other, ["health", "world"]);
+    expect(await newsTopicsOf(id)).toEqual(["health"]);
+    expect(await db.topic.count({ where: { slug: "news-health" } })).toBe(1);
+    // following a topic is not following a person or a place
+    expect(await db.follow.count({ where: { followerId: id, OR: [{ userId: { not: null } }, { locationId: { not: null } }] } })).toBe(0);
+    await setNewsTopics(id, []);
+    expect(await newsTopicsOf(id)).toEqual([]);
+    expect(await newsTopicsOf(other)).toEqual(["world", "health"]);   // (in the News page's own order)
   });
 });

@@ -31,19 +31,11 @@ import { COLUMN_OF, COLUMNS, LEAN_LABELS, domainOf, leanOf, type Column } from "
 import { basis as basisOf, describe, forTheAi, isOpinion, type ReportForTheAi } from "@/lib/news/reliability";
 import { SYSTEM, readReply, requestFor } from "@/lib/news/scoring";
 import type { Held, NewsStore, Score, SourceEntry } from "@/lib/news/store";
+import { DEFAULT_TOPIC, TOPICS } from "@/lib/news/topics";
 import type { Article, Headline, NewsPage, ShownArticle } from "@/lib/news/types";
 
-/** The page's topics: what the tab says, and the GNews categories it is made of. An outlet's feed is found by the id. */
-export const TOPICS: readonly { id: string; label: string; categories: readonly string[] }[] = [
-  { id: "top", label: "Top stories", categories: ["general", "nation", "world"] },
-  { id: "us", label: "U.S.", categories: ["nation"] },
-  { id: "world", label: "World", categories: ["world"] },
-  { id: "business", label: "Business", categories: ["business"] },
-  { id: "technology", label: "Technology", categories: ["technology"] },
-  { id: "science", label: "Science", categories: ["science"] },
-  { id: "health", label: "Health", categories: ["health"] },
-];
-export const DEFAULT_TOPIC = "top";
+// (the page's topics, with what each tab says: lib/news/topics.ts)
+export { DEFAULT_TOPIC, TOPICS };
 export const REFRESH_SECONDS = 3 * 60 * 60;
 export const FEED_REFRESH_SECONDS = 30 * 60;
 /** Under GNews's 100, leaving room for a clock that disagrees with theirs. */
@@ -460,7 +452,7 @@ export class NewsService {
   }
 
   private pageOf(topic: string, found: { columns: Record<Column, ShownArticle[]>; unrated: ShownArticle[]; older: boolean }, updatedAt: string | null, notice: string | null, query = ""): NewsPage {
-    return this.withScoring({ topic, topics: TOPICS.map(({ id, label }) => ({ id, label })), query, ...found, updatedAt, notice, scoring: false });
+    return this.withScoring({ topic, topics: TOPICS.map(({ id, label, emoji }) => ({ id, label, emoji })), query, ...found, updatedAt, notice, scoring: false });
   }
 
   /**

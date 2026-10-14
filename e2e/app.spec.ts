@@ -111,6 +111,12 @@ test("opened as the installed app it has an app's tabs and top bar, and none of 
   expect(where.y).toBeGreaterThan(700);
   await page.setViewportSize({ width: 390, height: 800 });
 
+  // what the app opens on is the camera, for someone not signed in too: recording asks them to sign in first
+  await page.goto("/capture");
+  await expect(page.getByRole("link", { name: "Sign in to record" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in to record" })).toHaveAttribute("href", "/signin?callbackUrl=%2Fcapture");
+  await page.goto("/");
+
   // a tab: a main screen, so the logo stays and there is no back arrow
   await tabs.getByRole("link", { name: "News" }).click();
   await expect(page).toHaveURL(/\/news$/);
@@ -198,7 +204,8 @@ test("signed in, the app's top bar leads to messages, notifications and You, whe
 
   await bar.getByRole("link", { name: "You", exact: true }).click();
   await expect(page.getByRole("main").getByText(`@${username}`).first()).toBeVisible();
-  await expect(page.getByRole("main").getByRole("link", { name: "Messages" })).toBeVisible();
+  // (messages, notifications and search are in the bar on every screen: You does not list them again)
+  for (const name of ["Messages", "Notifications", "Search"]) await expect(page.getByRole("main").getByRole("link", { name, exact: true }), name).toHaveCount(0);
 
   // Settings is one tap from You
   await page.getByRole("main").getByRole("link", { name: "Settings" }).click();

@@ -28,14 +28,19 @@ describe("the site on the open internet", () => {
   const headersNow = async () => Object.fromEntries(((await config.headers!())[0]?.headers ?? []).map((header) => [header.key, header.value]));
 
   it("lives at its bare name: www is sent there, with the page that was asked for", async () => {
-    // (everywhere, an old link to the Debate section, closed on 8 October 2026, goes Home)
-    const closed = { source: "/debate", destination: "/", permanent: false };
+    // (everywhere, an old link to the Debate section, closed on 8 October 2026, goes Home; and one to a step of setting
+    // up that was taken out on 14 October 2026 goes to the profile step)
+    const closed = [
+      { source: "/debate", destination: "/", permanent: false },
+      { source: "/welcome/how", destination: "/welcome/profile", permanent: false },
+      { source: "/welcome/safety", destination: "/welcome/profile", permanent: false },
+    ];
     vi.stubEnv("AUTH_URL", "https://prosophic.com");
-    expect(await config.redirects!()).toEqual([{ source: "/:path*", has: [{ type: "host", value: "www.prosophic.com" }], destination: "https://prosophic.com/:path*", permanent: true }, closed]);
+    expect(await config.redirects!()).toEqual([{ source: "/:path*", has: [{ type: "host", value: "www.prosophic.com" }], destination: "https://prosophic.com/:path*", permanent: true }, ...closed]);
     // on a developer's machine there is no other name to be sent from
     for (const local of ["http://localhost:3000", "http://127.0.0.1:3200", "", "not an address"]) {
       vi.stubEnv("AUTH_URL", local);
-      expect(await config.redirects!(), local).toEqual([closed]);
+      expect(await config.redirects!(), local).toEqual(closed);
     }
   });
 

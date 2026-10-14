@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { auth } from "@/auth";
+import { db } from "@/lib/db";
+import { setNewsTopics } from "@/lib/interests";
 import { setMessagesFrom } from "@/lib/messages";
 import { afterStep, finishOnboarding, followChosen } from "@/lib/onboarding";
 import { setHomePlace } from "@/lib/places/home";
@@ -20,20 +22,28 @@ async function signedIn(form: FormData): Promise<{ userId: string; next: string 
 
 const list = (form: FormData, name: string) => form.getAll(name).map(String);
 
-/** Step 2: the person's place (left as it was when the field is empty). */
+/** Step 2: a line about themselves, and who may start a private conversation with them. (Their picture is saved as it is chosen.) */
+export async function saveProfileAction(form: FormData): Promise<void> {
+  const { userId, next } = await signedIn(form);
+  await db.user.update({ where: { id: userId }, data: { bio: String(form.get("bio") ?? "").trim().slice(0, 500) || null } });
+  const choice = String(form.get("messagesFrom") ?? "");
+  if (choice) await setMessagesFrom(userId, choice);
+  redirect(afterStep("profile", next));
+}
+
+/** Step 3: the news topics they want to see first. */
+export async function saveTopicsAction(form: FormData): Promise<void> {
+  const { userId, next } = await signedIn(form);
+  await setNewsTopics(userId, list(form, "topic"));
+  redirect(afterStep("topics", next));
+}
+
+/** Step 4: the person's place (left as it was when the field is empty). */
 export async function savePlaceAction(form: FormData): Promise<void> {
   const { userId, next } = await signedIn(form);
   const name = String(form.get("place") ?? "").trim();
   if (name) await setHomePlace(userId, name);
   redirect(afterStep("place", next));
-}
-
-/** Step 4: who may start a private conversation with them. */
-export async function saveSafetyAction(form: FormData): Promise<void> {
-  const { userId, next } = await signedIn(form);
-  const choice = String(form.get("messagesFrom") ?? "");
-  if (choice) await setMessagesFrom(userId, choice);
-  redirect(afterStep("safety", next));
 }
 
 /** Step 5, the last: what they chose to follow. Setting up is then done. */

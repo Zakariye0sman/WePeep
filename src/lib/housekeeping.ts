@@ -8,6 +8,7 @@
 import { db } from "@/lib/db";
 import { forgetOldFeedback } from "@/lib/feedback";
 import { getStorage } from "@/lib/storage";
+import { queueUnnamedSpots } from "@/lib/places/spot";
 
 /** A file uploaded but not posted, or cited as evidence, within this long is deleted. */
 export const UNPOSTED_UPLOAD_HOURS = 24;
@@ -32,5 +33,6 @@ export async function housekeeping(now = new Date()): Promise<{ sessions: number
   await db.notification.deleteMany({ where: { readAt: { lt: new Date(now.getTime() - READ_NOTIFICATIONS_KEPT_DAYS * 86_400_000) } } });
   const jobs = await db.job.deleteMany({ where: { status: { in: ["DONE", "FAILED"] }, finishedAt: { lt: new Date(now.getTime() - FINISHED_JOBS_KEPT_DAYS * 86_400_000) } } });
   const feedback = await forgetOldFeedback(now);
+  await queueUnnamedSpots();   // (exact positions not yet put into words, a few an hour)
   return { sessions: sessions.count, links: links.count, uploads: stale.length, jobs: jobs.count, feedback };
 }

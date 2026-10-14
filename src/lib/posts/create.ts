@@ -14,6 +14,7 @@ import { whyNotReply } from "@/lib/posts/replies";
 import { postedAlready } from "@/lib/spam";
 import { sourceForReporter, sourceForUrl } from "@/lib/sources";
 import { slugify } from "@/lib/text";
+import { queueSpotName } from "@/lib/places/spot";
 
 type Tx = Prisma.TransactionClient;
 
@@ -189,6 +190,9 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
   }
   // Anyone mentioned (@their_username) is told, unless they have just been told of this post for another reason.
   await notifyMentions(authorId, created.id, [input.headline ?? "", input.body].join(" "), [created.parentAuthorId, created.challenged?.authorId]);
+
+  // An exact position is put into words in the background (lib/places/spot.ts).
+  if (input.precise) await queueSpotName(created.id);
 
   // Badges and visibility, then the analysis in the background.
   for (const claimId of [...created.claimIds, ...(created.challengedClaimId ? [created.challengedClaimId] : [])]) await claimChanged(claimId);

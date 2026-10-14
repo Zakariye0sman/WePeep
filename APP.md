@@ -83,11 +83,12 @@ and on the main screens the screen's name is shown twice, in the bar and as the 
 
 ### It opens straight on Home
 
-There is no introduction in front of the app. There was one (five short animated screens on the first opening); the
-owner took it out on 4 October 2026. The first time and every time, the app opens on Home, and someone who is not
-signed in can look around or sign in from there. What a new account is told about how Prosophic works is in the steps
-of setting up after signing up, which move a little: each step rises into place, and the line at the top fills as far
-as the step you are on (`globals.css`, under "Movement"; still for a device set to reduce motion).
+There is no introduction to go through in front of the app. There was one (five short animated screens on the first
+opening); the owner took it out on 4 October 2026. The app shows its name for a moment as it opens (the opening, since
+10 October 2026), then the camera, for everyone (14 October 2026): someone not signed in is asked to sign in when they
+go to record. A new account sets up its profile, its news topics and its place in the steps after signing up (README,
+"Setting up a new account"), which move a little: each step rises into place, and the line at the top fills as far as
+the step you are on (`globals.css`, under "Movement"; still for a device set to reduce motion).
 
 ### It opens on the camera
 

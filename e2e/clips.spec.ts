@@ -177,7 +177,8 @@ test("the app's round button opens the camera: a clip is recorded, posted in the
   await expect(read).toBeHidden();
   // ...and the camera is the app's: the website does not open it
   await visitor.goto("/capture");
-  await expect(visitor).toHaveURL(/\/clips$/);
+  await expect(visitor.locator("[data-in-the-app]")).toBeVisible();
+  await expect(visitor.getByRole("button", { name: "Record" })).toBeHidden();
   await elsewhere.close();
 
   // someone else, in the app: they repost it, like the first person's comment, and answer it

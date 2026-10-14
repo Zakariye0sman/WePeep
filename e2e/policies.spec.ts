@@ -8,7 +8,7 @@ test.describe("someone visiting for the first time", () => {
     await page.goto("/");
     const notice = page.getByRole("complementary", { name: "Cookies" });
     await expect(notice).toBeVisible();
-    await expect(notice).toContainText("We only use the cookies needed to sign you in.");
+    await expect(notice).toContainText("We only use the cookies needed to sign you in, and nothing is set while you just read.");
     await expect(notice.getByRole("button")).toHaveText(["OK"]);   // nothing to accept or refuse: there is nothing optional
     await expect(notice.getByRole("link", { name: "Cookie Policy" })).toHaveAttribute("href", "/cookies");
 
@@ -72,7 +72,7 @@ test("creating an account means agreeing to the terms, and an account can be del
   await agree.check();
   await page.getByRole("button", { name: "Continue" }).click();
   // (the steps after the username can be skipped)
-  await expect(page.getByRole("heading", { name: "Where are you?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your profile" })).toBeVisible();
   await page.getByRole("button", { name: "Skip the rest of setup" }).click();
   await expect(signedIn(page)).toBeVisible();
   expect((await context.cookies()).map((cookie) => cookie.name)).toContain("authjs.session-token");
@@ -114,7 +114,7 @@ test("Settings: a person changes their name and who may message them in one plac
   await page.getByRole("radio", { name: "Nobody" }).check();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Saved." })).toHaveCount(2);
-  await expect(page.getByText("Nobody. You can block a person from inside a conversation with them.")).toBeVisible();   // nobody blocked
+  await expect(page.getByText("Nobody.", { exact: true })).toBeVisible();   // nobody blocked
 
   await page.goto(`/u/${username}`);
   await expect(page.getByRole("heading", { level: 1, name: "Sam of Quarry Lane" })).toBeVisible();

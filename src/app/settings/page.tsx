@@ -5,13 +5,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { blockAction, deleteAccountAction, messagesFromAction, notificationChoicesAction, privacyAction, signOutEverywhereAction, updateProfileAction } from "@/app/actions";
+import { blockAction, deleteAccountAction, messagesFromAction, newsTopicsAction, notificationChoicesAction, privacyAction, signOutEverywhereAction, updateProfileAction } from "@/app/actions";
 import { signOut } from "@/auth";
 import { ActionForm } from "@/components/action-form";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { PlaceField } from "@/components/place-field";
+import { TopicChoices } from "@/components/topic-choices";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { db } from "@/lib/db";
+import { newsTopicsOf } from "@/lib/interests";
 import { MESSAGES_FROM, MESSAGES_FROM_LABEL } from "@/lib/messages";
 import { NOTIFICATION_CHOICES, mutedChoices } from "@/lib/notifications";
 import { knownPlaceNames } from "@/lib/places/home";
@@ -55,13 +57,14 @@ function Choice({ name, legend, value, options }: { name: string; legend: string
 
 export default async function SettingsPage() {
   const viewer = await requireViewer("/settings");
-  const [me, places, blocked] = await Promise.all([
+  const [me, places, blocked, topics] = await Promise.all([
     db.user.findUnique({
       where: { id: viewer.id },
       select: { email: true, username: true, displayName: true, bio: true, avatarId: true, messagesFrom: true, mutedNotifications: true, homeLocation: { select: { name: true } }, ...privacySelect },
     }),
     knownPlaceNames(),
     db.block.findMany({ where: { blockerId: viewer.id }, orderBy: { createdAt: "desc" }, select: { blocked: { select: { id: true, username: true, displayName: true } } } }),
+    newsTopicsOf(viewer.id),
   ]);
   if (!me) return null;
   const muted = mutedChoices(me.mutedNotifications);
@@ -95,6 +98,12 @@ export default async function SettingsPage() {
             defaultValue={me.homeLocation?.name ?? ""}
             hint="Local opens on it. Empty it to remove it. Only the place's name is kept, never where you are."
           />
+        </ActionForm>
+      </Part>
+
+      <Part id="settings-topics" title="News topics">
+        <ActionForm action={newsTopicsAction} submitLabel="Save topics" resetOnSuccess={false}>
+          <TopicChoices chosen={topics} legend="Shown first on the News page" />
         </ActionForm>
       </Part>
 

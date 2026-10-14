@@ -7,7 +7,8 @@ import { withTestDatabase } from "./helpers/test-db";
 
 withTestDatabase();
 const { db } = await import("@/lib/db");
-const { nearestPlaceName, readNominatimReverse, roughPosition } = await import("@/lib/places/geocode");
+const { closePosition, nearestPlaceName, readNominatimReverse, readNominatimSpot, roughPosition, spotName } = await import("@/lib/places/geocode");
+const { nameTheSpot, queueUnnamedSpots, SPOT_JOB } = await import("@/lib/places/spot");
 const { setHomePlace } = await import("@/lib/places/home");
 
 describe("a position from a device", () => {
@@ -47,5 +48,42 @@ describe("a person's place", () => {
 
     expect(await setHomePlace(id, "   ")).toBeNull();
     expect((await db.user.findUniqueOrThrow({ where: { id } })).homeLocationId).toBeNull();
+  });
+});
+
+describe("a post's exact position", () => {
+  it("is put into words: the street, the neighbourhood, the town, never a house number or a building", () => {
+    const answer = (address: Record<string, string>) => readNominatimSpot({ address });
+    expect(answer({ house_number: "12", road: "Hennepin Avenue", neighbourhood: "Downtown West", city: "Minneapolis", building: "Foshay Tower" })).toBe("Hennepin Avenue, Downtown West, Minneapolis");
+    expect(answer({ park: "Loring Park", city: "Minneapolis" })).toBe("Loring Park, Minneapolis");
+    expect(answer({ village: "Quarry Vale" })).toBe("Quarry Vale");
+    expect(readNominatimSpot({ error: "Unable to geocode" })).toBeNull();
+    expect(readNominatimSpot({ address: {} })).toBeNull();
+    expect(closePosition(44.977812, -93.265011)).toEqual({ latitude: 44.9778, longitude: -93.265 });
+  });
+
+  it("is looked up to about ten metres, and a failure is a failure (to try again), not a name", async () => {
+    const asked: number[][] = [];
+    expect(await spotName(44.977812, -93.265011, async (latitude, longitude) => (asked.push([latitude, longitude]), "Hennepin Avenue, Minneapolis"))).toBe("Hennepin Avenue, Minneapolis");
+    expect(asked).toEqual([[44.9778, -93.265]]);
+    await expect(spotName(44.97, -93.26, async () => { throw new Error("the map search answered 503"); })).rejects.toThrow("503");
+  });
+
+  it("is named in the background once, kept with the post, and only for a post whose reporter shared it", async () => {
+    const author = await db.user.create({ data: { email: `spotter-${Date.now()}@example.test`, username: `spotter_${Date.now() % 100000}` }, select: { id: true } });
+    const shared = await db.post.create({ data: { type: "REPORT", authorId: author.id, body: "The footbridge is closed.", preciseLocationOptIn: true, preciseLatitude: 44.9778, preciseLongitude: -93.265 }, select: { id: true } });
+    const unnamed = await db.post.create({ data: { type: "REPORT", authorId: author.id, body: "A street with no name.", preciseLocationOptIn: true, preciseLatitude: 0, preciseLongitude: 0 }, select: { id: true } });
+    const plain = await db.post.create({ data: { type: "REPORT", authorId: author.id, body: "No exact position." }, select: { id: true } });
+    // the posts made before this existed are queued, a few at a time, once
+    expect(await queueUnnamedSpots()).toBe(2);
+    expect(await queueUnnamedSpots()).toBe(0);
+    expect(await db.job.count({ where: { type: SPOT_JOB } })).toBe(2);
+    await nameTheSpot(shared.id, async () => "Hennepin Avenue, Minneapolis");
+    await nameTheSpot(unnamed.id, async () => null);
+    await nameTheSpot(plain.id, async () => "Should not be asked");
+    const label = async (id: string) => (await db.post.findUniqueOrThrow({ where: { id }, select: { preciseLabel: true } })).preciseLabel;
+    expect([await label(shared.id), await label(unnamed.id), await label(plain.id)]).toEqual(["Hennepin Avenue, Minneapolis", "", null]);
+    // (asked again, a named spot is not looked up twice)
+    await nameTheSpot(shared.id, async () => { throw new Error("asked twice"); });
   });
 });

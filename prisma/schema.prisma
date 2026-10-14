@@ -230,6 +230,9 @@ model Post {
   preciseLocationOptIn Boolean @default(false)
   preciseLatitude      Float?
   preciseLongitude     Float?
+  /// The exact position in words: the street, the neighbourhood, the town (lib/places/spot.ts). Pages show these,
+  /// never the numbers. Null until looked up; empty when nothing is named there.
+  preciseLabel         String?
 
   topicId           String?
   parentId          String?

@@ -3,9 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { settingUp } from "@/app/welcome/guard";
+import { Avatar } from "@/components/avatar";
 import { Logo } from "@/components/logo";
 import { db } from "@/lib/db";
+import { newsTopicsOf } from "@/lib/interests";
 import { MESSAGES_FROM_LABEL } from "@/lib/messages";
+import { TOPICS } from "@/lib/news/topics";
 import { finishOnboarding } from "@/lib/onboarding";
 
 export const metadata: Metadata = { title: "You're all set" };
@@ -13,11 +16,16 @@ export const metadata: Metadata = { title: "You're all set" };
 export default async function WelcomeDonePage({ searchParams }: PageProps<"/welcome/done">) {
   const { userId, username, displayName, next } = await settingUp((await searchParams).next);
   await finishOnboarding(userId);   // (already done by the last step; this covers arriving here another way)
-  const me = await db.user.findUnique({
-    where: { id: userId },
-    select: { messagesFrom: true, homeLocation: { select: { name: true, slug: true } }, _count: { select: { following: true } } },
-  });
+  const [me, topics] = await Promise.all([
+    db.user.findUnique({
+      where: { id: userId },
+      // (following: people and places; the news topics are listed on their own)
+      select: { avatarId: true, bio: true, messagesFrom: true, homeLocation: { select: { name: true, slug: true } }, _count: { select: { following: { where: { topicId: null } } } } },
+    }),
+    newsTopicsOf(userId),
+  ]);
   const follows = me?._count.following ?? 0;
+  const topicWords = TOPICS.filter((topic) => topics.includes(topic.id)).map((topic) => `${topic.emoji} ${topic.label}`).join("  ");
 
   return (
     <section className="rise-in max-w-xl" aria-labelledby="done-title">
@@ -28,6 +36,14 @@ export default async function WelcomeDonePage({ searchParams }: PageProps<"/welc
       <h1 id="done-title" className="headline text-3xl">You&apos;re all set, {displayName || `@${username}`}.</h1>
 
       <dl className="card mt-6 divide-y divide-rule">
+        <div className="flex flex-wrap items-center justify-between gap-2 p-4">
+          <dt className="text-ink-soft">Your picture</dt>
+          <dd>{me?.avatarId ? <Avatar person={{ avatarId: me.avatarId, username, displayName }} size={40} /> : "Not chosen"}</dd>
+        </div>
+        <div className="flex flex-wrap justify-between gap-2 p-4">
+          <dt className="text-ink-soft">News topics</dt>
+          <dd>{topicWords || "Not chosen"}</dd>
+        </div>
         <div className="flex flex-wrap justify-between gap-2 p-4">
           <dt className="text-ink-soft">Your place</dt>
           <dd>{me?.homeLocation ? <Link href={`/local/${me.homeLocation.slug}`} className="link">{me.homeLocation.name}</Link> : "Not chosen"}</dd>

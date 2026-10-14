@@ -84,12 +84,22 @@ export function resetGeocodePacing(): void {
 
 export type NearestLookup = (latitude: number, longitude: number) => Promise<string | null>;
 
-/** A position rounded to two decimal places (about a kilometre): all that ever leaves this server. Null if it is not one. */
-export function roughPosition(latitude: unknown, longitude: unknown): { latitude: number; longitude: number } | null {
+/** A position rounded to `places` decimal places, or null if it is not one. */
+function roundedPosition(latitude: unknown, longitude: unknown, places: number): { latitude: number; longitude: number } | null {
   if (typeof latitude !== "number" || typeof longitude !== "number" || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
   if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null;
-  const round = (value: number) => Math.round(value * 100) / 100;
+  const round = (value: number) => Math.round(value * 10 ** places) / 10 ** places;
   return { latitude: round(latitude), longitude: round(longitude) };
+}
+
+/** A position rounded to two decimal places (about a kilometre): all that leaves this server to find a town. Null if it is not one. */
+export function roughPosition(latitude: unknown, longitude: unknown): { latitude: number; longitude: number } | null {
+  return roundedPosition(latitude, longitude, 2);
+}
+
+/** A position rounded to four decimal places (about ten metres): what is sent to name the street a post was on. */
+export function closePosition(latitude: unknown, longitude: unknown): { latitude: number; longitude: number } | null {
+  return roundedPosition(latitude, longitude, 4);
 }
 
 /** The town or city the search service says a position is in (the most local named settlement it gives). */
@@ -102,6 +112,33 @@ export function readNominatimReverse(data: unknown): string | null {
   }
   return null;
 }
+
+/**
+ * Where an exact position is, in the words people use: its street (or square, or park), its neighbourhood, its town.
+ * Never a house number or a building's name.
+ */
+export function readNominatimSpot(data: unknown): string | null {
+  if (!data || typeof data !== "object" || "error" in data) return null;
+  const address = ((data as Record<string, unknown>).address ?? {}) as Record<string, unknown>;
+  const first = (keys: string[]) => {
+    for (const key of keys) {
+      const value = address[key];
+      if (typeof value === "string" && value.trim()) return value.trim();
+    }
+    return null;
+  };
+  const parts = [first(["road", "pedestrian", "square", "park"]), first(["neighbourhood", "quarter", "suburb", "city_district"]), first(["city", "town", "village", "municipality", "county"])];
+  const words = [...new Set(parts.filter((part): part is string => part !== null))];
+  return words.length ? words.join(", ").slice(0, 120) : null;
+}
+
+/** One reverse search, at the level of streets. Throws when the service could not be asked. */
+export const nominatimSpot: NearestLookup = async (latitude, longitude) => {
+  const query = new URLSearchParams({ lat: String(latitude), lon: String(longitude), format: "jsonv2", zoom: "17", addressdetails: "1" });
+  const response = await fetch(`${REVERSE_URL}?${query}`, { headers: { "User-Agent": USER_AGENT, Accept: "application/json", "Accept-Language": "en" }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (!response.ok) throw new Error(`the map search answered ${response.status}`);
+  return readNominatimSpot(await response.json());
+};
 
 /** One reverse search, at the level of towns and cities. Throws when the service could not be asked. */
 export const nominatimReverse: NearestLookup = async (latitude, longitude) => {
@@ -117,15 +154,12 @@ let reverseTurn: Promise<void> = Promise.resolve();
 let reverseAskedAt = 0;
 let reverseWaiting = 0;
 
-/**
- * The name of the town or city at a position a device gave, or null when none was found (or too many people are
- * asking at once). The position is rounded before it is sent, one request at a time for the whole site, as the
- * service's rules ask; it is not stored or logged. Throws when the position is not one.
- */
-export async function nearestPlaceName(latitude: unknown, longitude: unknown, lookup: NearestLookup = nominatimReverse): Promise<string | null> {
-  const rough = roughPosition(latitude, longitude);
-  if (!rough) throw new Error("not a position");
-  if (reverseWaiting >= REVERSE_MAX_WAITING) return null;
+/** Too many reverse searches are waiting their turn: try again later. */
+export class SearchBusy extends Error {}
+
+/** A reverse search in its turn: one at a time for the whole site, a little over a second apart, as the service asks. */
+async function inTurn(ask: () => Promise<string | null>): Promise<string | null> {
+  if (reverseWaiting >= REVERSE_MAX_WAITING) throw new SearchBusy("the map search is busy");
   reverseWaiting += 1;
   const turn = reverseTurn.then(async () => {
     const wait = reverseAskedAt + REVERSE_GAP_MS - Date.now();
@@ -135,10 +169,34 @@ export async function nearestPlaceName(latitude: unknown, longitude: unknown, lo
   reverseTurn = turn;
   try {
     await turn;
-    return await lookup(rough.latitude, rough.longitude);
-  } catch {
-    return null;
+    return await ask();
   } finally {
     reverseWaiting -= 1;
   }
+}
+
+/**
+ * The name of the town or city at a position a device gave, or null when none was found (or too many people are
+ * asking at once). The position is rounded before it is sent, in its turn; it is not stored or logged. Throws when
+ * the position is not one.
+ */
+export async function nearestPlaceName(latitude: unknown, longitude: unknown, lookup: NearestLookup = nominatimReverse): Promise<string | null> {
+  const rough = roughPosition(latitude, longitude);
+  if (!rough) throw new Error("not a position");
+  try {
+    return await inTurn(() => lookup(rough.latitude, rough.longitude));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The words for a post's exact position (the street, the neighbourhood, the town), for a reporter who chose to share
+ * it: the post shows that position anyway. Sent to about ten metres, in its turn. Null when nothing is named there;
+ * throws when the service could not be asked or is busy, so the asking can be tried again.
+ */
+export async function spotName(latitude: unknown, longitude: unknown, lookup: NearestLookup = nominatimSpot): Promise<string | null> {
+  const close = closePosition(latitude, longitude);
+  if (!close) throw new Error("not a position");
+  return inTurn(() => lookup(close.latitude, close.longitude));
 }

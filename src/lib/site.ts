@@ -4,7 +4,6 @@
 // The operator's own name is not shown on these pages: they say "the person who runs Prosophic" and give the site's
 // address to write to, never a personal inbox.
 
-export const SITE_NAME = "Prosophic";
 export const CONTACT_EMAIL = "contact@prosophic.com";
 export const OPERATOR_COUNTRY = "United States";
 /** The US state whose law governs the Terms. Null until it is decided; the Terms then name the country only. */

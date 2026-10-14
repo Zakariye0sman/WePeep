@@ -15,6 +15,7 @@ export const MAX_FEED_BYTES = 4_000_000;
 const USER_AGENT = "Prosophic/1.0 (+https://prosophic.com)";
 
 const GUARDIAN = "https://www.theguardian.com", NPR = "https://feeds.npr.org", NYT = "https://rss.nytimes.com/services/xml/rss/nyt";
+const BBC_SPORT = "https://feeds.bbci.co.uk/sport/rss.xml";
 const BBC = "https://feeds.bbci.co.uk/news", HILL = "https://thehill.com", WSJ = "https://feeds.a.dj.com/rss", CNBC = "https://www.cnbc.com/id";
 const FOX = "https://moxie.foxnews.com/google-publisher", POST = "https://nypost.com", TIMES = "https://www.washingtontimes.com/rss/headlines/news";
 
@@ -22,16 +23,19 @@ const FOX = "https://moxie.foxnews.com/google-publisher", POST = "https://nypost
 export const OUTLETS: readonly { domain: string; name: string; feeds: Readonly<Record<string, string>> }[] = [
   { domain: "theguardian.com", name: "The Guardian", feeds: {
     top: `${GUARDIAN}/us/rss`, us: `${GUARDIAN}/us-news/rss`, world: `${GUARDIAN}/world/rss`, business: `${GUARDIAN}/business/rss`,
-    technology: `${GUARDIAN}/technology/rss`, science: `${GUARDIAN}/science/rss`, health: `${GUARDIAN}/society/health/rss` } },
+    technology: `${GUARDIAN}/technology/rss`, science: `${GUARDIAN}/science/rss`, health: `${GUARDIAN}/society/health/rss`,
+    sports: `${GUARDIAN}/us/sport/rss`, entertainment: `${GUARDIAN}/us/culture/rss` } },
   { domain: "npr.org", name: "NPR", feeds: {
     top: `${NPR}/1001/rss.xml`, us: `${NPR}/1003/rss.xml`, world: `${NPR}/1004/rss.xml`, business: `${NPR}/1006/rss.xml`,
-    technology: `${NPR}/1019/rss.xml`, science: `${NPR}/1007/rss.xml`, health: `${NPR}/1128/rss.xml` } },
+    technology: `${NPR}/1019/rss.xml`, science: `${NPR}/1007/rss.xml`, health: `${NPR}/1128/rss.xml`,
+    sports: `${NPR}/1055/rss.xml`, entertainment: `${NPR}/1008/rss.xml` } },
   { domain: "nytimes.com", name: "The New York Times", feeds: {
     top: `${NYT}/HomePage.xml`, us: `${NYT}/US.xml`, world: `${NYT}/World.xml`, business: `${NYT}/Business.xml`,
-    technology: `${NYT}/Technology.xml`, science: `${NYT}/Science.xml`, health: `${NYT}/Health.xml` } },
+    technology: `${NYT}/Technology.xml`, science: `${NYT}/Science.xml`, health: `${NYT}/Health.xml`, entertainment: `${NYT}/Arts.xml` } },
   { domain: "bbc.com", name: "BBC News", feeds: {
     top: `${BBC}/rss.xml`, us: `${BBC}/world/us_and_canada/rss.xml`, world: `${BBC}/world/rss.xml`, business: `${BBC}/business/rss.xml`,
-    technology: `${BBC}/technology/rss.xml`, science: `${BBC}/science_and_environment/rss.xml`, health: `${BBC}/health/rss.xml` } },
+    technology: `${BBC}/technology/rss.xml`, science: `${BBC}/science_and_environment/rss.xml`, health: `${BBC}/health/rss.xml`,
+    sports: BBC_SPORT, entertainment: `${BBC}/entertainment_and_arts/rss.xml` } },
   { domain: "thehill.com", name: "The Hill", feeds: {
     top: `${HILL}/feed/`, us: `${HILL}/homenews/feed/`, world: `${HILL}/policy/international/feed/`, business: `${HILL}/business/feed/`,
     technology: `${HILL}/policy/technology/feed/`, health: `${HILL}/policy/healthcare/feed/` } },
@@ -42,11 +46,12 @@ export const OUTLETS: readonly { domain: string; name: string; feeds: Readonly<R
     technology: `${CNBC}/19854910/device/rss/rss.html`, health: `${CNBC}/10000108/device/rss/rss.html` } },
   { domain: "foxnews.com", name: "Fox News", feeds: {
     top: `${FOX}/latest.xml`, us: `${FOX}/us.xml`, world: `${FOX}/world.xml`, technology: `${FOX}/tech.xml`,
-    science: `${FOX}/science.xml`, health: `${FOX}/health.xml` } },
+    science: `${FOX}/science.xml`, health: `${FOX}/health.xml`, sports: `${FOX}/sports.xml`, entertainment: `${FOX}/entertainment.xml` } },
   { domain: "foxbusiness.com", name: "Fox Business", feeds: { business: "https://moxie.foxbusiness.com/google-publisher/latest.xml" } },
   { domain: "nypost.com", name: "New York Post", feeds: {
     top: `${POST}/feed/`, us: `${POST}/us-news/feed/`, world: `${POST}/world-news/feed/`, business: `${POST}/business/feed/`,
-    technology: `${POST}/tech/feed/`, science: `${POST}/science/feed/`, health: `${POST}/health/feed/` } },
+    technology: `${POST}/tech/feed/`, science: `${POST}/science/feed/`, health: `${POST}/health/feed/`,
+    sports: `${POST}/sports/feed/`, entertainment: `${POST}/entertainment/feed/` } },
   { domain: "washingtontimes.com", name: "The Washington Times", feeds: { top: `${TIMES}/`, us: `${TIMES}/national/`, world: `${TIMES}/world/` } },
   { domain: "washingtonexaminer.com", name: "Washington Examiner", feeds: { top: "https://www.washingtonexaminer.com/feed/" } },
 ];

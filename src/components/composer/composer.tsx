@@ -25,6 +25,7 @@ import { submitPost } from "@/lib/outbox/send";
 import { askToKeep, getItem, kickOutbox, putItem, removeItem } from "@/lib/outbox/store";
 import { LIMITS, POST_TYPES, REPLY_TYPE, type PostType } from "@/lib/posts/input";
 import { splitSentences } from "@/lib/text";
+import { spotNameAction } from "@/app/actions";
 
 type Attached = Uploaded & { name: string; blurred: boolean };
 
@@ -99,6 +100,8 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   const [eventAt, setEventAt] = useState("");
   const [exact, setExact] = useState<{ latitude: number; longitude: number } | null>(null);
   const [exactProblem, setExactProblem] = useState<string | null>(null);
+  /** The exact position in words, for the position it was looked up for (null words: none could be found). */
+  const [spot, setSpot] = useState<{ at: string; words: string | null } | null>(null);
   const [media, setMedia] = useState<Attached[]>([]);
   /** A photo or a video picked, waiting at the face-blur step before it is uploaded. */
   const [pending, setPending] = useState<{ file: File; kind: "photo" | "video" } | null>(null);
@@ -223,6 +226,21 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
     }, 3000);
     return () => clearInterval(timer);
   }, [blurring]);
+
+  // The exact position, once there is one, in words (the street, the neighbourhood, the town), never the numbers.
+  useEffect(() => {
+    if (!exact) return;
+    let live = true;
+    const at = `${exact.latitude},${exact.longitude}`;
+    spotNameAction(exact.latitude, exact.longitude)
+      .then((found) => live && setSpot({ at, words: found.name ?? null }))
+      .catch(() => live && setSpot({ at, words: null }));
+    return () => {
+      live = false;
+    };
+  }, [exact]);
+  // ("" while the words for this position are still being looked up)
+  const exactWords = exact && spot?.at === `${exact.latitude},${exact.longitude}` ? spot.words : "";
 
   function askForPosition() {
     setExactProblem(null);
@@ -475,7 +493,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                 <p className="hint">By default a post says only the town or neighbourhood. Share an exact position only if it is safe for you to do so.</p>
                 {exact ? (
                   <p className="mt-2 text-sm">
-                    {exact.latitude.toFixed(4)}, {exact.longitude.toFixed(4)}{" "}
+                    {exactWords === "" ? "Finding the street…" : exactWords ? `Near ${exactWords}` : "Shared: it will be on the map."}{" "}
                     <button type="button" className="link" onClick={() => setExact(null)}>Do not share it</button>
                   </p>
                 ) : (

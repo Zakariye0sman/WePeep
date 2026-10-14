@@ -1,14 +1,13 @@
 // "You": the app's account screen. In the installed app there is no website footer and no drop-down account menu;
-// what they hold is here, as a list to tap: your profile, messages and notifications, light or dark, how the site
-// works, the rules, the policies, and signing out. (It works in a browser too, but nothing there leads to it.)
+// what they hold is here, as a list to tap: your profile and settings, light or dark, how the site works, the rules,
+// the policies, and signing out. (Messages, notifications and search are not listed: they are in the top bar of every
+// screen.) It works in a browser too, but nothing there leads to it.
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { signOut } from "@/auth";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { newFeedbackCount } from "@/lib/feedback";
-import { unreadCount } from "@/lib/messages";
-import { unreadNotificationCount } from "@/lib/notifications";
 import { getViewer } from "@/lib/session";
 import { CONTACT_EMAIL } from "@/lib/site";
 
@@ -50,7 +49,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 
 export default async function YouPage() {
   const viewer = await getViewer();
-  const [unread, notices, feedback] = viewer ? await Promise.all([unreadCount(viewer.id), unreadNotificationCount(viewer.id), newFeedbackCount(viewer)]) : [0, 0, 0];
+  const feedback = viewer ? await newFeedbackCount(viewer) : 0;
 
   return (
     <div className="mx-auto max-w-xl">
@@ -77,9 +76,6 @@ export default async function YouPage() {
       {viewer ? (
         <Group title="Yours">
           <Row href="/settings">Settings</Row>
-          <Row href="/messages" count={unread}>Messages</Row>
-          <Row href="/notifications" count={notices}>Notifications</Row>
-          <Row href="/search">Search</Row>
           <Row href="/outbox">Saved on this device</Row>
           {viewer.role === "MODERATOR" || viewer.role === "ADMIN" ? <Row href="/moderation">Moderation</Row> : null}
           {viewer.role === "ADMIN" ? <Row href="/feedback/inbox" count={feedback}>Feedback inbox</Row> : null}

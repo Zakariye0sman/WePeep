@@ -15,7 +15,7 @@ export default async function OutboxPage() {
     <div className="max-w-2xl">
       <h1 className="headline text-3xl">On this device</h1>
       <p className="mt-3 text-ink-soft">
-        A report you write with no connection is kept here, on this device, with its files. It is published as soon as Prosophic is open and there is a connection, and then it is no longer kept here.
+        What you wrote with no connection waits here, and is published once there is one.
       </p>
       {viewer ? null : (
         <p className="mt-3 rounded-lg border border-rule-strong bg-raised p-3">

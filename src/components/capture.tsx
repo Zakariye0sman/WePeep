@@ -10,6 +10,9 @@
 // The camera is asked for only in the installed app. The website is for looking around: this screen is not shown
 // there, and it must not switch a visitor's camera on behind a page that says "get the app".
 //
+// Someone not signed in sees the camera all the same (it is what the app opens on); recording, choosing a video and
+// writing a report ask them to sign in first, and bring them back here.
+//
 // It opens looking at the person holding it; two taps on the picture (or the button in the corner) turn it round.
 // The whole of what the camera sees is on the screen, nothing cut off, so what is seen is what is recorded. Two
 // fingers, or the two buttons, zoom: with the camera's own zoom where the phone gives the page one, and otherwise by
@@ -94,7 +97,10 @@ function lengthOf(url: string): Promise<number | null> {
   });
 }
 
-export function Capture({ viewerId, homePlace, places }: { viewerId: string; homePlace: string | null; places: string[] }) {
+/** Where someone not signed in goes to sign in, and comes back to the camera from. */
+const SIGN_IN = "/signin?callbackUrl=%2Fcapture";
+
+export function Capture({ viewerId, homePlace, places }: { viewerId: string | null; homePlace: string | null; places: string[] }) {
   const router = useRouter();
   const preview = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
@@ -306,6 +312,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string; hom
 
   async function post() {
     if (!clip || posting) return;
+    if (!viewerId) return router.push(SIGN_IN);
     const words = caption.trim();
     if (!words) return setProblem("Say in a line what this shows.");
     setPosting(true);
@@ -514,6 +521,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string; hom
           </div>
         ) : null}
         <div className="flex w-full items-center justify-around px-6">
+          {viewerId ? (
           <button type="button" className="pointer-events-auto flex w-20 flex-col items-center gap-1 text-xs font-semibold" onClick={() => picker.current?.click()} disabled={recording}>
             <span className={round}>
               <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -523,6 +531,18 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string; hom
             </span>
             Choose a video
           </button>
+          ) : (
+            <Link href={SIGN_IN} className="pointer-events-auto flex w-20 flex-col items-center gap-1 text-center text-xs font-semibold">
+              <span className={round}>
+                <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="5" width="18" height="14" rx="2" />
+                  <path d="M3 16l5-5 4 4 3-3 6 6" />
+                </svg>
+              </span>
+              Choose a video
+            </Link>
+          )}
+          {viewerId ? (
           <button
             type="button"
             aria-label={recording ? "Stop recording" : "Record"}
@@ -548,6 +568,14 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string; hom
           >
             <span className={recording ? "h-7 w-7 rounded-md bg-red-600" : "h-14 w-14 rounded-full bg-red-600"} />
           </button>
+          ) : (
+            <Link href={SIGN_IN} className="pointer-events-auto flex flex-col items-center gap-1 text-xs font-semibold">
+              <span className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-white">
+                <span className="h-14 w-14 rounded-full bg-red-600" />
+              </span>
+              Sign in to record
+            </Link>
+          )}
           <Link href="/new" className="pointer-events-auto flex w-20 flex-col items-center gap-1 text-center text-xs font-semibold">
             <span className={round}>
               <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

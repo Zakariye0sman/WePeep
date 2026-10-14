@@ -53,7 +53,7 @@ export type ShownArticle = {
 
 export type NewsPage = {
   topic: string;
-  topics: { id: string; label: string }[];
+  topics: { id: string; label: string; emoji: string }[];
   query: string;
   columns: Record<Column, ShownArticle[]>;
   unrated: ShownArticle[];

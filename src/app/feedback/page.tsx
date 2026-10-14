@@ -26,7 +26,7 @@ export default async function FeedbackPage() {
     <div className="max-w-2xl">
       <h1 className="headline text-3xl">Feedback</h1>
       <p className="mt-2 text-ink-soft">
-        Tell us what is not working, what is missing, and what you would change. It goes to the people who run Prosophic. It is not published, and it is read by a person.
+        What is not working, what is missing, what you would change. It is read by the people who run Prosophic, and never published.
       </p>
       {viewer?.role === "ADMIN" ? (
         <p className="mt-3 rounded-lg border border-rule-strong bg-raised p-3 text-sm">

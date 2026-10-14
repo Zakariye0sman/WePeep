@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 
 import { BackButton } from "@/components/back-button";
-import { APP_TABS, appTabFor, appTitle, CAPTURE, isAppRoot } from "@/lib/app";
+import { APP_TABS, appTabFor, barTitle, CAPTURE, isAppRoot } from "@/lib/app";
 
 const ICON = "h-6 w-6";
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
@@ -91,11 +91,23 @@ function subscribeToTitle(changed: () => void) {
   return () => observer.disconnect();
 }
 
+// The page's own large heading, as it is shown (one hidden from the eye does not count): the bar does not say it again.
+function subscribeToHeading(changed: () => void) {
+  const observer = new MutationObserver(changed);
+  observer.observe(document.body, { subtree: true, childList: true, characterData: true });
+  return () => observer.disconnect();
+}
+function shownHeading(): string {
+  const heading = document.querySelector("main h1");
+  return heading && heading.getClientRects().length > 0 && heading.getBoundingClientRect().width > 1 ? (heading.textContent ?? "") : "";
+}
+
 /** The screen's name, in the app's top bar. (For the eye: a screen reader already has the page's own heading.) */
 export function AppBarTitle() {
   const path = usePathname();
   const pageTitle = useSyncExternalStore(subscribeToTitle, () => document.title, () => "");
-  return <p id="app-bar-title" aria-hidden="true" className="hidden min-w-0 flex-1 truncate text-lg font-semibold app:block">{appTitle(path, pageTitle)}</p>;
+  const pageHeading = useSyncExternalStore(subscribeToHeading, shownHeading, () => "");
+  return <p id="app-bar-title" aria-hidden="true" className="hidden min-w-0 flex-1 truncate text-lg font-semibold app:block">{barTitle(path, pageTitle, pageHeading)}</p>;
 }
 
 /**

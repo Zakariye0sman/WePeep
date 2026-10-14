@@ -23,6 +23,8 @@ import { ProfileError, removeAvatar, setAvatar, setPrivacy } from "@/lib/profile
 import { getViewer, safeReturnPath, type Viewer } from "@/lib/session";
 import { ownPostId } from "@/lib/text";
 import { toggleFollow, toggleHelpful, toggleLike } from "@/lib/votes";
+import { setNewsTopics } from "@/lib/interests";
+import { spotName } from "@/lib/places/geocode";
 
 export type ActionResult = { error?: string; field?: string; ok?: string };
 
@@ -240,6 +242,34 @@ export async function notificationChoicesAction(_previous: ActionResult, form: F
     return { error: (error as Error).message };
   }
   await setMutedNotifications(viewer.id, NOTIFICATION_CHOICES.map((choice) => choice.key).filter((key) => !form.has(`tell-${key}`)));
+  refresh();
+  return { ok: "Saved." };
+}
+
+/**
+ * The words for an exact position the person is about to share with a post (the street, the neighbourhood, the
+ * town), shown in the editor instead of the numbers. Empty when they could not be found just now.
+ */
+export async function spotNameAction(latitude: number, longitude: number): Promise<{ name?: string }> {
+  const viewer = await getViewer();
+  if (!viewer) return {};
+  try {
+    const name = await spotName(latitude, longitude);
+    return name ? { name } : {};
+  } catch {
+    return {};
+  }
+}
+
+/** The news topics a person wants to see first (Settings). */
+export async function newsTopicsAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/settings");
+  try {
+    take("settings", viewer.id);
+  } catch (error) {
+    return { error: (error as Error).message };
+  }
+  await setNewsTopics(viewer.id, form.getAll("topic").map(String));
   refresh();
   return { ok: "Saved." };
 }

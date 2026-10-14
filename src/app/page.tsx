@@ -54,7 +54,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       {unfinished ? (
         <p className="card mb-4 flex flex-wrap items-center justify-between gap-3 p-4">
           <span>Finish setting up your account: your place, staying safe, and what to follow. It takes a minute.</span>
-          <Link href={stepHref("place", "/")} className="button button-small button-primary">Finish setting up</Link>
+          <Link href={stepHref("profile", "/")} className="button button-small button-primary">Finish setting up</Link>
         </p>
       ) : null}
       <nav aria-label="Feeds" className="-mx-4 flex overflow-x-auto border-b border-rule px-4">
@@ -103,7 +103,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 
     <aside aria-labelledby="home-news" className="lg:sticky lg:top-20 lg:self-start">
       <h2 id="home-news" className="kicker border-b-2 border-ink pb-2">
-        <Link href="/news" className="hover:text-ink">News from the newsrooms</Link>
+        News from the newsrooms
       </h2>
       {news.headlines.length ? (
         <ul>

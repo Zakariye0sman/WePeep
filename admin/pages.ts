@@ -232,7 +232,7 @@ ${post.revisions.length > 0 ? html`<details><summary>Earlier wordings (${post.re
 ${post.eventAt ? html`<dt>Happened</dt><dd>${post.eventAt}</dd>` : ""}
 ${post.editedAt ? html`<dt>Edited</dt><dd>${post.editedAt}</dd>` : ""}
 ${place ? html`<dt>Place</dt><dd>${place}</dd>` : ""}
-${post.preciseLocationOptIn && post.preciseLatitude !== null && post.preciseLongitude !== null ? html`<dt>Exact spot</dt><dd>${post.preciseLatitude.toFixed(5)}, ${post.preciseLongitude.toFixed(5)} <span class="muted small">(the reporter chose to share it)</span></dd>` : ""}
+${post.preciseLocationOptIn && post.preciseLatitude !== null ? html`<dt>Exact spot</dt><dd>${post.preciseLabel || html`<span class="muted">not yet put into words</span>`} <span class="muted small">(the reporter chose to share it)</span></dd>` : ""}
 <dt>Replies</dt><dd>${post._count.replies}</dd>
 ${post.parentId ? html`<dt>In reply to</dt><dd><a href="/posts/${post.parentId}">the post above it</a></dd>` : ""}
 <dt>State</dt><dd>${postState(post)}</dd>
