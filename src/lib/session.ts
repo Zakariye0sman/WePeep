@@ -7,6 +7,8 @@ export type Viewer = {
   id: string;
   username: string;
   displayName: string | null;
+  /** Their profile picture (components/avatar.tsx), if they chose one. */
+  avatarId?: string | null;
   role: "USER" | "MODERATOR" | "ADMIN";
 };
 
@@ -15,7 +17,7 @@ export async function getViewer(): Promise<Viewer | null> {
   const session = await auth();
   const user = session?.user;
   if (!user?.id || !user.username) return null;
-  return { id: user.id, username: user.username, displayName: user.displayName, role: user.role };
+  return { id: user.id, username: user.username, displayName: user.displayName, avatarId: user.avatarId, role: user.role };
 }
 
 /** The signed-in person; otherwise the browser is sent to sign in (or to choose a username) and back here after. */
@@ -23,7 +25,7 @@ export async function requireViewer(returnTo: string): Promise<Viewer> {
   const session = await auth();
   if (!session?.user?.id) redirect(`/signin?callbackUrl=${encodeURIComponent(returnTo)}`);
   if (!session.user.username) redirect(`/welcome?next=${encodeURIComponent(returnTo)}`);
-  return { id: session.user.id, username: session.user.username, displayName: session.user.displayName, role: session.user.role };
+  return { id: session.user.id, username: session.user.username, displayName: session.user.displayName, avatarId: session.user.avatarId, role: session.user.role };
 }
 
 /** Only a path on this site may be returned to: never another site's address. */

@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import { InlineAvatar } from "@/components/avatar";
 import { ClipComments, ClipCommentsBeside, ClipReport } from "@/components/clip-panels";
 import { watchFeedKeys } from "@/components/feed-keys";
 import { useOutbox } from "@/components/outbox";
@@ -124,7 +125,7 @@ function Clip({ clip, active, paused, muted, commentsOpen, onPause, onSound, onC
       <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-4 pb-4 pt-16">
         <div className="pointer-events-auto max-w-[calc(100%-4.5rem)]" style={shadow}>
           <p className="text-sm font-semibold">
-            {clip.author.username ? <Link href={`/u/${clip.author.username}`} className="hover:underline">{name}</Link> : name}
+            {clip.author.username ? <Link href={`/u/${clip.author.username}`} className="hover:underline"><InlineAvatar person={clip.author} size={28} />{name}</Link> : <><InlineAvatar person={clip.author} size={28} />{name}</>}
             {clip.place ? (
               <>
                 {" · "}

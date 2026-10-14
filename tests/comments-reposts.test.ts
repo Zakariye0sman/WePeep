@@ -67,7 +67,7 @@ describe("the comments on a post", () => {
       ["The council said two weeks.", clip, 1, false],
       ["Thanks.", answer, 0, false],
     ]);
-    expect(forBen.comments[0].author).toEqual({ username: "ben_comments", displayName: null });
+    expect(forBen.comments[0].author).toEqual({ username: "ben_comments", displayName: null, avatarId: null });
     // a visitor reads the same, and has liked nothing
     const forVisitor = (await commentsOn(clip, null))!;
     expect(forVisitor.comments.map((one) => [one.likes, one.liked])).toEqual([[2, false], [0, false], [1, false], [0, false]]);
@@ -138,7 +138,7 @@ describe("the comments on a post", () => {
 });
 
 describe("the panel's arrangement", () => {
-  const one = (id: string, parentId: string, username: string) => ({ id, parentId, body: id, createdAt: "2031-01-01T12:00:00.000Z", edited: false, challenges: false, author: { username, displayName: null }, likes: 0, liked: false, gone: null });
+  const one = (id: string, parentId: string, username: string) => ({ id, parentId, body: id, createdAt: "2031-01-01T12:00:00.000Z", edited: false, challenges: false, author: { username, displayName: null, avatarId: null }, likes: 0, liked: false, gone: null });
 
   it("keeps a comment whose parent is not among those shown, standing by itself", () => {
     const threads = threadsOf([one("a", "clip", "ana"), one("b", "not-shown", "ben"), one("c", "b", "cara")], "clip");

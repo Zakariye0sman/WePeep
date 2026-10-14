@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
+import { InlineAvatar } from "@/components/avatar";
 import { ReportForm } from "@/components/report-form";
 import { COMMENT_MAX, COMMENTS_SHOWN, nameOf, threadsOf, type Comment, type CommentList } from "@/lib/comments-rules";
 import { timeAgo } from "@/lib/format";
@@ -68,7 +69,7 @@ function OneComment({ comment, to, postId, signedIn, onAnswer }: { comment: Comm
   return (
     <div data-comment={comment.id}>
       <p className="text-sm text-ink-soft">
-        {comment.author.username ? <Link href={`/u/${comment.author.username}`} className="font-semibold text-ink hover:underline">{name}</Link> : <span className="font-semibold text-ink">{name}</span>}
+        {comment.author.username ? <Link href={`/u/${comment.author.username}`} className="font-semibold text-ink hover:underline"><InlineAvatar person={comment.author} />{name}</Link> : <span className="font-semibold text-ink"><InlineAvatar person={comment.author} />{name}</span>}
         {" · "}
         {timeAgo(new Date(comment.createdAt))}
         {comment.edited ? " · edited" : ""}

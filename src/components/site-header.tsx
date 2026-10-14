@@ -8,6 +8,7 @@
 import Link from "next/link";
 
 import { AppBarLead, AppBarTitle } from "@/components/app-shell";
+import { Avatar } from "@/components/avatar";
 import { Logo } from "@/components/logo";
 import { MainNav } from "@/components/main-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -61,9 +62,10 @@ export function SiteHeader({ viewer, unread = 0, notices = 0 }: { viewer: Viewer
               </svg>
               <Count n={unread} />
             </Link>
-            {/* (in the app: the "You" screen, which has all of this and what the website keeps at the foot of the page) */}
+            {/* (in the app: the "You" screen, which has all of this and what the website keeps at the foot of the page. It
+                shows their picture, or the first letter of their name.) */}
             <Link href="/you" aria-label="You" title="You" className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-brand bg-raised font-bold text-brand-ink app:flex">
-              {(viewer.displayName || viewer.username).slice(0, 1).toUpperCase()}
+              {viewer.avatarId ? <Avatar person={viewer} size={32} /> : (viewer.displayName || viewer.username).slice(0, 1).toUpperCase()}
             </Link>
           </>
         ) : (

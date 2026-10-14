@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { signOut } from "@/auth";
+import { Avatar } from "@/components/avatar";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { newFeedbackCount } from "@/lib/feedback";
 import { getViewer } from "@/lib/session";
@@ -57,7 +58,7 @@ export default async function YouPage() {
       {viewer ? (
         <Link href={`/u/${viewer.username}`} className="card flex items-center gap-4 p-4 hover:border-rule-strong">
           <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 border-brand bg-raised text-xl font-bold text-brand-ink" aria-hidden="true">
-            {(viewer.displayName || viewer.username).slice(0, 1).toUpperCase()}
+            {viewer.avatarId ? <Avatar person={viewer} size={48} /> : (viewer.displayName || viewer.username).slice(0, 1).toUpperCase()}
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-lg font-semibold">{viewer.displayName || `@${viewer.username}`}</span>

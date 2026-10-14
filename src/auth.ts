@@ -22,6 +22,7 @@ declare module "next-auth" {
       id: string;
       username: string | null;
       displayName: string | null;
+      avatarId: string | null;
       role: "USER" | "MODERATOR" | "ADMIN";
     } & DefaultSession["user"];
   }
@@ -118,10 +119,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   callbacks: {
     session({ session, user }) {
-      const row = user as typeof user & { username?: string | null; displayName?: string | null; role?: "USER" | "MODERATOR" | "ADMIN" };
+      const row = user as typeof user & { username?: string | null; displayName?: string | null; avatarId?: string | null; role?: "USER" | "MODERATOR" | "ADMIN" };
       session.user.id = user.id;
       session.user.username = row.username ?? null;
       session.user.displayName = row.displayName ?? null;
+      session.user.avatarId = row.avatarId ?? null;   // (their picture: shown in the top bar and on the You screen)
       session.user.role = row.role ?? "USER";
       return session;
     },

@@ -25,7 +25,7 @@ const cardSelect = {
   createdAt: true,
   eventAt: true,
   visibilityScore: true,
-  author: { select: { username: true, displayName: true } },
+  author: { select: { username: true, displayName: true, avatarId: true } },
   location: { select: { slug: true, name: true } },
   claims: { select: { status: true } },
   media: { select: { id: true, kind: true, altText: true, width: true, height: true }, where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 1 },
@@ -160,7 +160,7 @@ const claimInclude = {
 } satisfies Prisma.ClaimInclude;
 
 const postInclude = {
-  author: { select: { id: true, username: true, displayName: true } },
+  author: { select: { id: true, username: true, displayName: true, avatarId: true } },
   location: { select: { id: true, slug: true, name: true } },
   media: { where: { status: "READY" }, orderBy: { createdAt: "asc" }, select: { id: true, kind: true, mimeType: true, altText: true, width: true, height: true, capturedAt: true, faceBlurApplied: true, provenance: true, signedBySite: true } },
   links: { select: { id: true, url: true, title: true, source: { select: { name: true } } } },

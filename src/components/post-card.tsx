@@ -2,15 +2,18 @@
 // play no part in where the card sits.
 import Link from "next/link";
 
+import { InlineAvatar } from "@/components/avatar";
 import { ClaimSummary } from "@/components/badge";
 import { FeedVideos } from "@/components/feed-videos";
 import { excerpt, fullDate, placeWord, plural, postKind, timeAgo } from "@/lib/format";
 import type { PostCard as Card } from "@/lib/posts/queries";
 
-export function Byline({ author }: { author: { username: string | null; displayName: string | null } }) {
+/** Who wrote it; with `picture`, their profile picture before the name. */
+export function Byline({ author, picture = false }: { author: { username: string | null; displayName: string | null; avatarId?: string | null }; picture?: boolean }) {
   if (!author.username) return <span>A reporter</span>;
   return (
     <Link href={`/u/${author.username}`} className="font-semibold text-ink hover:underline">
+      {picture ? <InlineAvatar person={author} /> : null}
       {author.displayName || `@${author.username}`}
     </Link>
   );
@@ -92,7 +95,7 @@ export function PostCard({ post, now }: { post: Card; now: Date }) {
         <ClaimSummary claims={post.claims} />
       </div>
       <p className="mt-3 text-sm text-ink-soft">
-        <Byline author={post.author} /> · <Times createdAt={post.createdAt} eventAt={post.eventAt} now={now} />
+        <Byline author={post.author} picture /> · <Times createdAt={post.createdAt} eventAt={post.eventAt} now={now} />
       </p>
       <p className="mt-1 text-xs text-ink-soft">
         {plural(post._count.replies, "reply", "replies")} · {plural(post._count.votes, "like")}

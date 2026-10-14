@@ -14,7 +14,7 @@ export type ClipCard = {
   id: string;
   caption: string;
   createdAt: string;
-  author: { username: string | null; displayName: string | null };
+  author: { username: string | null; displayName: string | null; avatarId: string | null };
   place: { slug: string; name: string } | null;
   video: { id: string; mimeType: string; width: number | null; height: number | null; durationSeconds: number | null; facesBlurred: boolean };
   likes: number;
@@ -54,7 +54,7 @@ export async function clipFeed(request: { after?: string | null; placeSlug?: str
       body: true,
       createdAt: true,
       authorId: true,
-      author: { select: { username: true, displayName: true } },
+      author: { select: { username: true, displayName: true, avatarId: true } },
       location: { select: { slug: true, name: true } },
       media: { where: { kind: "VIDEO", status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, mimeType: true, width: true, height: true, durationSeconds: true, faceBlurApplied: true } },
       _count: { select: { votes: { where: { kind: "LIKE" } }, thread: { where: { removedAt: null } }, claims: true } },

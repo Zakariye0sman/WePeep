@@ -19,7 +19,7 @@ export type Comment = {
   edited: boolean;
   /** Whether it challenges one of the post's claims, with counter-evidence (which is read on the post's page). */
   challenges: boolean;
-  author: { username: string | null; displayName: string | null };
+  author: { username: string | null; displayName: string | null; avatarId: string | null };
   likes: number;
   /** Whether the person looking has liked it (always false for a visitor). */
   liked: boolean;

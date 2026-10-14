@@ -160,7 +160,7 @@ function Reply({ post, children, now, viewer, helped, returnTo, revisions }: { p
     <li id={`post-${post.id}`} className="scroll-mt-20">
       <article className="rounded-lg border border-rule bg-surface p-4">
         <p className="text-sm text-ink-soft">
-          <Byline author={post.author} /> · <Times createdAt={post.createdAt} eventAt={null} now={now} />
+          <Byline author={post.author} picture /> · <Times createdAt={post.createdAt} eventAt={null} now={now} />
         </p>
         {post.removedAt ? (
           <div className="mt-2"><Removed post={post} /></div>
@@ -252,7 +252,7 @@ export default async function PostPage({ params }: PageProps<"/post/[id]">) {
           <>
             {post.headline ? <h1 className="headline mt-2 text-3xl sm:text-4xl">{post.headline}</h1> : <h1 className="sr-only">{excerpt(post.body, 80)}</h1>}
             <p className="mt-3 text-sm text-ink-soft">
-              <Byline author={post.author} /> · <Times createdAt={post.createdAt} eventAt={post.eventAt} now={now} />
+              <Byline author={post.author} picture /> · <Times createdAt={post.createdAt} eventAt={post.eventAt} now={now} />
             </p>
             <Edited post={post} revisions={revisionsOf(post.id)} now={now} />
             {post.preciseLocationOptIn && post.preciseLatitude !== null && post.preciseLongitude !== null ? (

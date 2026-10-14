@@ -23,7 +23,7 @@ export async function commentsOn(postId: string, viewerId: string | null): Promi
         challengesClaimId: true,
         removedAt: true,
         removalReason: true,
-        author: { select: { username: true, displayName: true } },
+        author: { select: { username: true, displayName: true, avatarId: true } },
         _count: { select: { votes: { where: { kind: "LIKE" } } } },
       },
     }),
