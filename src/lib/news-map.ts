@@ -1,4 +1,4 @@
-// The map of news on the Local page, in numbers: how far the slider reaches and what zoom that is, which posts share
+// The map of news on the Discover page, in numbers: how far the slider reaches and what zoom that is, which posts share
 // a bubble, and where the map starts. (In a file of its own, with nothing from the browser or the database in it, so
 // that it can be tested and used on both sides.)
 

@@ -35,7 +35,7 @@ function openLeaflet(element: HTMLElement, places: MapPlace[], points: MapPoint[
     const bounds: [number, number][] = [];
     for (const place of places) {
       L.circleMarker([place.latitude, place.longitude], { radius: circleOf(place.posts) / 2, color: brand, weight: 2, fillColor: brand, fillOpacity: 0.25 })
-        .bindPopup(`<a href="/local/${encodeURIComponent(place.slug)}"><strong>${escapeHtml(place.name)}</strong></a><br>${place.posts} ${place.posts === 1 ? "post" : "posts"}`)
+        .bindPopup(`<a href="/discover/${encodeURIComponent(place.slug)}"><strong>${escapeHtml(place.name)}</strong></a><br>${place.posts} ${place.posts === 1 ? "post" : "posts"}`)
         .addTo(map);
       bounds.push([place.latitude, place.longitude]);
     }

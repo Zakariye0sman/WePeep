@@ -242,7 +242,7 @@ export default async function PostPage({ params }: PageProps<"/post/[id]">) {
             <>
               {" "}
               {placeWord(post.type)}{" "}
-              <Link href={`/local/${post.location.slug}`} className="hover:text-ink hover:underline">{post.location.name}</Link>
+              <Link href={`/discover/${post.location.slug}`} className="hover:text-ink hover:underline">{post.location.name}</Link>
             </>
           ) : null}
         </p>
@@ -257,7 +257,7 @@ export default async function PostPage({ params }: PageProps<"/post/[id]">) {
             <Edited post={post} revisions={revisionsOf(post.id)} now={now} />
             {post.preciseLocationOptIn && post.preciseLatitude !== null && post.preciseLongitude !== null ? (
               <p className="mt-1 text-sm text-ink-soft">
-                {post.preciseLabel ? <>Where: {post.preciseLabel} (the reporter shared the exact spot).</> : <>The reporter shared the exact spot: it is on the <Link href="/local" className="link">map</Link>.</>}
+                {post.preciseLabel ? <>Where: {post.preciseLabel} (the reporter shared the exact spot).</> : <>The reporter shared the exact spot: it is on the <Link href="/discover" className="link">map</Link>.</>}
               </p>
             ) : null}
             {post.challengesClaim ? (

@@ -79,3 +79,22 @@ export function isTap(down: Press, up: Press): boolean {
 export function isDoubleTap(first: Press, second: Press): boolean {
   return second.at - first.at <= 400 && Math.hypot(second.x - first.x, second.y - first.y) <= 48;
 }
+
+// The button that takes a clip (the owner, 14 October 2026): a tap takes a picture; a hold records, and letting go
+// ends it; a hold whose finger moves off records on by itself after the finger is lifted, until a tap ends it.
+
+/** A press of the button held longer than this is a hold: it records. Let go of sooner, it takes a picture. */
+export const HOLD_MS = 300;
+/** How far a holding finger moves before the recording carries on without it. */
+export const LOCK_DISTANCE = 40;
+
+/** Whether a finger that went down at `down` has moved far enough off to keep the recording going by itself. */
+export function slidOff(down: { x: number; y: number }, now: { x: number; y: number }): boolean {
+  return Math.hypot(now.x - down.x, now.y - down.y) >= LOCK_DISTANCE;
+}
+
+/** The clock at the top while recording: "0:07", "1:42". */
+export function clockOf(seconds: number): string {
+  const whole = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+}

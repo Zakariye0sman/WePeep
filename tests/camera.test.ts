@@ -3,7 +3,7 @@
 // camera can do, whatever numbers the camera counts in; and two quick taps are told from a pinch, a hold or a slide.
 import { describe, expect, it } from "vitest";
 
-import { PICTURE_ZOOM, cameraAsk, clampZoom, isDoubleTap, isTap, middleOf, pinched, stepZoom, zoomLabel, zoomRangeOf, type ZoomRange } from "@/lib/camera";
+import { LOCK_DISTANCE, PICTURE_ZOOM, cameraAsk, clampZoom, clockOf, isDoubleTap, isTap, middleOf, pinched, slidOff, stepZoom, zoomLabel, zoomRangeOf, type ZoomRange } from "@/lib/camera";
 
 const phone: ZoomRange = { min: 1, max: 8, step: 0.1, unit: 1, native: true };
 
@@ -95,5 +95,22 @@ describe("fingers on the picture", () => {
     expect(isDoubleTap(at(100), at(320, 130, 310))).toBe(true);
     expect(isDoubleTap(at(100), at(900))).toBe(false);
     expect(isDoubleTap(at(100), at(320, 300, 600))).toBe(false);
+  });
+});
+
+describe("the button that takes a clip", () => {
+  it("keeps a recording going by itself once the holding finger has moved off, in any direction", () => {
+    const down = { x: 200, y: 700 };
+    expect(slidOff(down, { x: 205, y: 690 })).toBe(false);   // (a thumb is never quite still)
+    expect(slidOff(down, { x: 200, y: 700 - LOCK_DISTANCE })).toBe(true);   // up, towards the lock
+    expect(slidOff(down, { x: 200 + LOCK_DISTANCE, y: 700 })).toBe(true);   // or to the side
+  });
+
+  it("shows the time recorded as a clock, never what is left", () => {
+    expect(clockOf(0)).toBe("0:00");
+    expect(clockOf(7.9)).toBe("0:07");
+    expect(clockOf(62)).toBe("1:02");
+    expect(clockOf(119.99)).toBe("1:59");
+    expect(clockOf(-1)).toBe("0:00");
   });
 });

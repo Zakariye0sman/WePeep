@@ -6,7 +6,11 @@
 //
 // Two forms of it (the owner's decision, 4 October 2026):
 //   - the ICON, wherever a device shows the app or the site as a tile (a browser tab, a bookmark, a phone's home
-//     screen, the app's own icon): the logo inside a white rounded square;
+//     screen, the app's own icon): the logo inside a rounded square. A browser's is white. The app's is the app's own
+//     colour (the owner, 14 October 2026: the icon is the colour of the app, cream as the app is cream, dark as it is
+//     dark): cream, the colour of the screen the phone shows while the app opens, so that what is seen as it opens is
+//     the logo alone, never a square or a circle around it. The dark ones are for the store apps (APP.md), since the
+//     phone keeps the icon of an installed web app as it was installed, and its manifest can name no dark one;
 //   - the LOGO on the pages themselves: the mark alone, with nothing behind it.
 //
 // The artwork arrives on a cream square. The logo is cut out of it first, so that it sits on any page (cream or
@@ -18,8 +22,11 @@ import path from "node:path";
 
 import sharp from "sharp";
 
-/** What an icon's square is made of: white. */
+/** What an icon's square is made of: white, in a browser. */
 const PLATE = { r: 0xff, g: 0xff, b: 0xff };
+/** The app's icons: its cream (lib/app.ts APP_BACKGROUND, globals.css --paper), and its dark (--paper in dark). */
+const CREAM = { r: 0xf7, g: 0xf2, b: 0xe7 };
+const DARK = { r: 0x14, g: 0x12, b: 0x0f };
 /** How round the square's corners are, as a share of its width. */
 const ROUNDING = 0.22;
 
@@ -108,10 +115,11 @@ async function cutOut(source: string): Promise<{ data: Buffer; side: number; ink
 
 /**
  * A square picture `size` across with the logo in the middle at `fill` of its width. `plate`: "none", the mark alone;
- * "rounded", on a white rounded square (clear outside its corners); "square", on white to the edges, for a device
- * that cuts the shape itself (an iPhone rounds its icons; Android cuts a circle or a squircle out of a "maskable" one).
+ * "rounded", on a rounded square of `colour` (clear outside its corners); "square", on `colour` to the edges, for a
+ * device that cuts the shape itself (an iPhone rounds its icons; Android cuts a circle or a squircle out of a
+ * "maskable" one).
  */
-async function icon(logo: Buffer, size: number, fill: number, plate: "none" | "square" | "rounded"): Promise<Buffer> {
+async function icon(logo: Buffer, size: number, fill: number, plate: "none" | "square" | "rounded", colour = PLATE): Promise<Buffer> {
   const inner = Math.round(size * fill);
   const mark = await sharp(logo).resize(inner, inner, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
   const offset = Math.round((size - inner) / 2);
@@ -124,10 +132,25 @@ async function icon(logo: Buffer, size: number, fill: number, plate: "none" | "s
       .toBuffer();
   }
   const radius = plate === "rounded" ? size * ROUNDING : 0;
-  const tile = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><rect width="${size}" height="${size}" rx="${radius}" fill="rgb(${PLATE.r},${PLATE.g},${PLATE.b})"/></svg>`);
+  const tile = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><rect width="${size}" height="${size}" rx="${radius}" fill="rgb(${colour.r},${colour.g},${colour.b})"/></svg>`);
   const made = sharp(tile).composite([{ input: mark, left: offset, top: offset }]);
   // (a phone's home screen shows no see-through: that icon has no fourth channel at all)
-  return plate === "square" ? made.flatten({ background: PLATE }).removeAlpha().png().toBuffer() : made.png().toBuffer();
+  return plate === "square" ? made.flatten({ background: colour }).removeAlpha().png().toBuffer() : made.png().toBuffer();
+}
+
+/**
+ * The logo's shape alone, in white on nothing, in the middle of a "maskable" square: for a phone that draws every icon
+ * in its own colours (Android's themed icons, dark when the phone is dark). Only the shape counts.
+ */
+async function silhouette(logo: Buffer, size: number, fill: number): Promise<Buffer> {
+  const inner = Math.round(size * fill);
+  const shape = await sharp(logo).resize(inner, inner, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).extractChannel(3).toBuffer();
+  const white = await sharp({ create: { width: inner, height: inner, channels: 3, background: { r: 255, g: 255, b: 255 } } }).joinChannel(shape, { raw: undefined }).png().toBuffer();
+  const offset = Math.round((size - inner) / 2);
+  return sharp({ create: { width: size, height: size, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    .composite([{ input: white, left: offset, top: offset }])
+    .png()
+    .toBuffer();
 }
 
 /**
@@ -421,13 +444,20 @@ async function main() {
   await writeFile(path.join(root, "src", "app", "icon.png"), await icon(logo, 96, 0.72, "rounded"));
   await rm(path.join(root, "src", "app", "icon.svg"), { force: true });
   await writeFile(path.join(root, "src", "app", "favicon.ico"), ico(await Promise.all(TAB_SIZES.map(async ({ size, fill, by }) => ({ size, png: await icon(await bolder(logo, by), size, fill, "rounded") })))));
-  // an iPhone's home screen (it rounds the corners itself, and shows no see-through)
-  await writeFile(path.join(root, "src", "app", "apple-icon.png"), await icon(logo, 180, 0.7, "square"));
-  // the app's icons (the manifest's): the white rounded square, and "maskable" (Android cuts a circle or a squircle
-  // out of it, so the white fills the square and the mark sits inside the middle four fifths)
-  await writeFile(path.join(root, "public", "icons", "icon-192.png"), await icon(logo, 192, 0.72, "rounded"));
-  await writeFile(path.join(root, "public", "icons", "icon-512.png"), await icon(logo, 512, 0.72, "rounded"));
-  await writeFile(path.join(root, "public", "icons", "maskable-512.png"), await icon(logo, 512, 0.56, "square"));
+  // an iPhone's home screen (it rounds the corners itself, and shows no see-through): the app's cream
+  await writeFile(path.join(root, "src", "app", "apple-icon.png"), await icon(logo, 180, 0.7, "square", CREAM));
+  // the app's icons (the manifest's): the rounded square in the app's cream, and "maskable" (Android cuts a circle or
+  // a squircle out of it, so the cream fills the square and the mark sits inside the middle four fifths). The phone's
+  // opening screen is the same cream (the manifest's background_color), so nothing of either square shows on it.
+  await writeFile(path.join(root, "public", "icons", "icon-192.png"), await icon(logo, 192, 0.72, "rounded", CREAM));
+  await writeFile(path.join(root, "public", "icons", "icon-512.png"), await icon(logo, 512, 0.72, "rounded", CREAM));
+  await writeFile(path.join(root, "public", "icons", "maskable-512.png"), await icon(logo, 512, 0.56, "square", CREAM));
+  await writeFile(path.join(root, "public", "icons", "monochrome-512.png"), await silhouette(logo, 512, 0.56));
+  // the store apps' icons, light and dark (an iPhone shows the dark one when it is in dark mode: APP.md)
+  await mkdir(path.join(root, "assets", "app-icons"), { recursive: true });
+  await writeFile(path.join(root, "assets", "app-icons", "light-1024.png"), await icon(logo, 1024, 0.62, "square", CREAM));
+  await writeFile(path.join(root, "assets", "app-icons", "dark-1024.png"), await icon(logo, 1024, 0.62, "square", DARK));
+  await writeFile(path.join(root, "assets", "app-icons", "android-foreground-432.png"), await icon(logo, 432, 0.56, "none"));
 
   // the offline page carries its own copy, inside itself, because it can fetch nothing
   const offline = path.join(root, "public", "offline.html");

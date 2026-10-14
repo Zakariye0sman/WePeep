@@ -46,7 +46,7 @@ export default async function WelcomeDonePage({ searchParams }: PageProps<"/welc
         </div>
         <div className="flex flex-wrap justify-between gap-2 p-4">
           <dt className="text-ink-soft">Your place</dt>
-          <dd>{me?.homeLocation ? <Link href={`/local/${me.homeLocation.slug}`} className="link">{me.homeLocation.name}</Link> : "Not chosen"}</dd>
+          <dd>{me?.homeLocation ? <Link href={`/discover/${me.homeLocation.slug}`} className="link">{me.homeLocation.name}</Link> : "Not chosen"}</dd>
         </div>
         <div className="flex flex-wrap justify-between gap-2 p-4">
           <dt className="text-ink-soft">Messages from</dt>
@@ -66,7 +66,7 @@ export default async function WelcomeDonePage({ searchParams }: PageProps<"/welc
         <Link href={next} className="button button-primary">{next === "/" ? "Go to Home" : "Carry on where you were"}</Link>
         <Link href="/new" className="button">Post your first report</Link>
         <Link href="/news" className="button">Read today&apos;s news</Link>
-        <Link href="/local" className="button">Browse places</Link>
+        <Link href="/discover" className="button">Browse places</Link>
       </div>
     </section>
   );

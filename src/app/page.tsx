@@ -30,8 +30,8 @@ const TABS: Record<HomeTab, { label: string; appOnly?: boolean }> = {
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   const query = await searchParams;
   const asked = Array.isArray(query.tab) ? query.tab[0] : query.tab;
-  // (Local used to be a tab here too: an old link to it goes to the place itself)
-  if (asked === "local") redirect("/local");
+  // (Local used to be a tab here too: an old link to it goes to Discover, as the map of places is called now)
+  if (asked === "local") redirect("/discover");
   const tab: HomeTab = HOME_TABS.includes(asked as HomeTab) ? (asked as HomeTab) : "breaking";
   const page = Math.max(0, Number(Array.isArray(query.page) ? query.page[0] : query.page) || 0);
   const viewer = await getViewer();

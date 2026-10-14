@@ -1,6 +1,7 @@
-// Clips: short videos, a minute at most, read one after another. The rules that must hold: a clip is one video and
-// a short one, checked against the file as the site stored it; it is a post like any other (removed ones, replies and
-// videos still being worked on are never in the feed); and the feed is in the order things happened, a page at a time.
+// Clips: pictures and short videos (two minutes at most), read one after another. The rules that must hold: a clip is
+// one picture or one short video, checked against the file as the site stored it; it is a post like any other (removed
+// ones, replies and files still being worked on are never in the feed); and the feed is in the order things happened,
+// a page at a time.
 import { spawnSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
@@ -62,21 +63,29 @@ describe("posting a clip", () => {
     expect(post.media[0].metadataStripped).toBe(true);   // (through the same door as every upload)
   }, 60_000);
 
-  it("is refused when the video is longer than a minute, by the file as the site stored it", async () => {
+  it("is refused when the video is longer than two minutes, by the file as the site stored it, without saying the limit", async () => {
+    expect(CLIP_MAX_SECONDS).toBe(120);
     const long = await saveUpload(reporter, await video(CLIP_MAX_SECONDS + 5, "long.mp4"));
-    await expect(createPost(reporter, { type: "FOOTAGE", body: "Too long.", clip: true, mediaIds: [long.id], links: [], claims: [] })).rejects.toThrow(/at most 60 seconds/);
+    const refused = createPost(reporter, { type: "FOOTAGE", body: "Too long.", clip: true, mediaIds: [long.id], links: [], claims: [] });
+    await expect(refused).rejects.toThrow("That video is too long for a clip. Post it as a report instead.");
     // the same video is welcome as an ordinary report
     const report = await createPost(reporter, { type: "FOOTAGE", body: "The whole meeting.", mediaIds: [long.id], links: [], claims: [] });
     expect((await db.post.findUniqueOrThrow({ where: { id: report.id } })).clip).toBe(false);
   }, 90_000);
 
-  it("is refused when it is not one video: a photo, two files, none, a reply, or too many words", async () => {
+  it("takes a picture as well: one taken with the camera's button, and it is in the feed as a picture", async () => {
     const photo = await saveUpload(reporter, await sharp({ create: { width: 40, height: 30, channels: 3, background: "#468" } }).jpeg().toBuffer());
+    const made = await createPost(reporter, { type: "FOOTAGE", body: "The flood line on the wall.", clip: true, mediaIds: [photo.id], links: [], claims: [] });
+    expect((await db.post.findUniqueOrThrow({ where: { id: made.id } })).clip).toBe(true);
+    const card = (await clipFeed()).clips.find((clip) => clip.id === made.id);
+    expect(card?.media).toMatchObject({ id: photo.id, kind: "IMAGE", mimeType: "image/jpeg" });
+  }, 60_000);
+
+  it("is refused when it is not one picture or one video: two files, none, a reply, or too many words", async () => {
     const first = await saveUpload(reporter, await video(2, "a.mp4"));
     const second = await saveUpload(reporter, await video(2, "b.mp4"));
     const clip = (mediaIds: string[], more: Record<string, unknown> = {}) => createPost(reporter, { type: "FOOTAGE", body: "What it shows.", clip: true, mediaIds, links: [], claims: [], ...more });
-    await expect(clip([photo.id])).rejects.toThrow(/A clip is a video/);
-    await expect(clip([first.id, second.id])).rejects.toThrow(/one video/);
+    await expect(clip([first.id, second.id])).rejects.toThrow(/one picture or one video/);
     await expect(clip([])).rejects.toBeInstanceOf(PostError);
     await expect(clip([first.id], { body: "x".repeat(301) })).rejects.toThrow(/300 characters/);
     const parent = await postClip(reporter, "Something to reply to.");
@@ -104,7 +113,7 @@ describe("the feed of clips", () => {
     expect((await clipFeed({ after: "no-such-clip" })).clips).toHaveLength(CLIPS_PER_PAGE);   // (a lost place starts again, it does not fail)
     const card = first.clips[0];
     expect(card).toMatchObject({ caption: `Clip number ${CLIPS_PER_PAGE + 3}.`, author: { username: "field_reporter" }, place: null, likes: 0, comments: 0, reposts: 0, liked: false, reposted: false, mine: false });
-    expect(card.video.mimeType).toBe("video/mp4");
+    expect(card.media).toMatchObject({ kind: "VIDEO", mimeType: "video/mp4" });
   }, 120_000);
 
   it("leaves out what is not a clip, what was removed, and a video the site is still working on", async () => {

@@ -1,6 +1,6 @@
 // Clips, in a real browser with a stand-in camera (the browser's own test picture, in place of a real lens): the
-// app's round button opens the camera; a clip is recorded, looked over and posted; the feed is on the screen at once
-// while the clip is sent behind it; and it is there for the person who made it and for a visitor on the website.
+// app's round button opens the camera; a clip is recorded (held, and let go of), looked over and posted; the feed is on the screen at once while the clip is sent behind it; and it is there for the person who made
+// it and for a visitor on the website. A tap takes a picture, which is posted and shown the same way.
 // Beside it: its comments in a panel from the side (written, answered, liked), reporting it, and someone else's repost.
 import { expect, signInAsNewPerson, signOut, test } from "./helpers";
 
@@ -12,21 +12,22 @@ test("the app's round button opens the camera: a clip is recorded, posted in the
 
   await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Report" }).click();
   await expect(page).toHaveURL(/\/capture$/);
-  const record = page.getByRole("button", { name: "Record", exact: true });
+  const record = page.getByRole("button", { name: "Take a picture, or hold to record" });
   await expect(page.locator("[data-capture]")).toHaveAttribute("data-capture", "ready");   // the camera is on (anything else here says why it is not)
   await expect(record).toBeEnabled();
-  await expect(page.getByRole("timer")).toHaveText("Up to 60s");
+  await expect(page.getByRole("timer")).toHaveCount(0);   // (no clock until it records, and how long a clip may be is never shown)
   await page.screenshot({ path: testInfo.outputPath("clip-1-camera.png") });
 
-  // a tap starts it, and a tap stops it
-  await record.click();
-  const stop = page.getByRole("button", { name: "Stop recording" });
-  await expect(stop).toBeVisible();
-  await expect(page.getByRole("timer")).toContainText("left");
+  // a hold records, and letting go ends it
+  const box = (await record.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await expect(page.getByRole("button", { name: "Stop recording" })).toBeVisible();
+  await expect(page.getByRole("timer")).toHaveText(/^0:0\d$/);   // how long it has been recording, never what is left
   await page.waitForTimeout(3000);
   // the camera gives a picture as well as sound, all the while
   expect(await page.evaluate(() => ((document.querySelector("[data-capture] video") as HTMLVideoElement).srcObject as MediaStream).getTracks().map((track) => `${track.kind} ${track.readyState}`).sort())).toEqual(["audio live", "video live"]);
-  await stop.click();
+  await page.mouse.up();
 
   // the clip, to look over: what it shows, and where (the person's own place, already filled in)
   await expect(page.getByLabel("What does it show?")).toBeVisible();
@@ -178,7 +179,7 @@ test("the app's round button opens the camera: a clip is recorded, posted in the
   // ...and the camera is the app's: the website does not open it
   await visitor.goto("/capture");
   await expect(visitor.locator("[data-in-the-app]")).toBeVisible();
-  await expect(visitor.getByRole("button", { name: "Record" })).toBeHidden();
+  await expect(visitor.getByRole("button", { name: "Take a picture, or hold to record" })).toBeHidden();
   await elsewhere.close();
 
   // someone else, in the app: they repost it, like the first person's comment, and answer it
@@ -203,6 +204,25 @@ test("the app's round button opens the camera: a clip is recorded, posted in the
   await page.goto(`/u/${passer.username}`);
   await expect(page.getByText("Reposted by")).toBeVisible();
   await expect(page.getByRole("link", { name: "The bus shelter on Mill Street is down." })).toBeVisible();
+
+  // a tap takes a picture (the screen flashes): it is looked over and posted the same way, and is in the feed as a picture
+  await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Report" }).click();
+  await expect(page.locator("[data-capture]")).toHaveAttribute("data-capture", "ready");
+  await page.getByRole("button", { name: "Take a picture, or hold to record" }).click();
+  await expect(page.getByRole("img", { name: "Your picture" })).toBeVisible();
+  await expect.poll(() => page.getByRole("img", { name: "Your picture" }).evaluate((image: HTMLImageElement) => image.naturalWidth * image.naturalHeight)).toBeGreaterThan(0);
+  await expect(page.getByRole("button", { name: "Blur faces first" })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("clip-8-picture.png") });
+  await page.getByLabel("What does it show?").fill("The new crossing on Mill Street.");
+  await page.getByRole("button", { name: "Post", exact: true }).click();
+  await expect(page).toHaveURL(/\/clips$/);
+  const still = page.locator("[data-clip]").filter({ hasText: "The new crossing on Mill Street." });
+  await expect(still).toBeVisible({ timeout: 180_000 });
+  const shown = still.locator('img[src^="/media/"]:not([src$="/small"])');
+  await expect(shown).toHaveCount(1);
+  await expect.poll(() => shown.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0), { timeout: 60_000 }).toBe(true);
+  await expect(still.getByRole("button", { name: "Turn the sound on" })).toHaveCount(0);   // (a picture has no sound)
+  await page.screenshot({ path: testInfo.outputPath("clip-9-picture-feed.png") });
   expect(errors).toEqual([]);
 });
 
@@ -298,11 +318,15 @@ test("the camera opens looking at the person, shows the whole picture, zooms, an
   await expect(zoom).toContainText("2×");
   expect(await drawn()).toBe("matrix(-2, 0, 0, 2, 0, 0)");
   await page.screenshot({ path: testInfo.outputPath("camera-1-enlarged.png") });
-  await page.getByRole("button", { name: "Record", exact: true }).click();
+  // (on a keyboard: the key held down records, and it goes on after the key is let go, until it is pressed again)
+  await page.getByRole("button", { name: "Take a picture, or hold to record" }).focus();
+  await page.keyboard.down("Enter");
   await expect(page.getByRole("button", { name: "Stop recording" })).toBeVisible();
+  await page.keyboard.up("Enter");
+  await expect(page.locator("[data-shutter]")).toHaveAttribute("data-shutter", "locked");
   await expect(closer).toBeDisabled();   // (an enlarged picture stays as it is until the recording ends)
   await page.waitForTimeout(2500);
-  await page.getByRole("button", { name: "Stop recording" }).click();
+  await page.keyboard.press("Enter");
   await expect(page.getByLabel("What does it show?")).toBeVisible();
   expect((await noted()).recorded).toEqual(["CanvasCaptureMediaStreamTrack"]);   // (the enlarged picture, not the camera as it comes)
   // what was recorded is a video with a picture, of the camera's own size
@@ -350,9 +374,20 @@ test("the camera opens looking at the person, shows the whole picture, zooms, an
   await expect(zoom).toContainText("3×");
   await expect.poll(async () => (await noted()).zooms.at(-1)).toBe(3);
   await expect(camera).toHaveAttribute("data-facing", "user");
-  // and it zooms while recording, which is made from the camera as it comes
-  await page.getByRole("button", { name: "Record", exact: true }).click();
+  // and it zooms while recording, which is made from the camera as it comes. A finger that moves off while holding
+  // the button leaves it recording by itself (while the finger holds it, the lock takes the zoom's place; once it is
+  // recording by itself, the zoom is back), until a tap ends it.
+  const at = (await page.getByRole("button", { name: "Take a picture, or hold to record" }).boundingBox())!;
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.mouse.down();
   await expect(page.getByRole("button", { name: "Stop recording" })).toBeVisible();
+  await expect(zoom).toBeHidden();
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2 - 80, { steps: 5 });   // (up, towards the lock)
+  await page.mouse.up();
+  await expect(page.locator("[data-shutter]")).toHaveAttribute("data-shutter", "locked");
+  await page.waitForTimeout(1000);
+  await expect(page.getByRole("button", { name: "Stop recording" })).toBeVisible();   // (still recording, with no finger on it)
+  await expect(zoom).toBeVisible();
   await wider.click();
   await expect(zoom).toContainText("2.5×");
   await expect.poll(async () => (await noted()).zooms.at(-1)).toBe(2.5);

@@ -77,7 +77,7 @@ export const postInput = z
     parentId: z.string().min(1).max(64).optional(),
     challenge: challengeInput.optional(),
     mediaIds: z.array(z.string().min(1).max(64)).max(LIMITS.media).default([]),
-    /** A clip: one short video and a line about it (lib/clips.ts). */
+    /** A clip: one picture or one short video, and a line about it (lib/clips.ts). */
     clip: z.boolean().optional(),
     links: z.array(z.object({ url: webAddress, title: optionalText(LIMITS.title) })).max(LIMITS.links).default([]),
     claims: z.array(claimInput).max(LIMITS.claims).default([]),
@@ -94,7 +94,7 @@ export const postInput = z
     }
     if (post.clip) {
       if (post.parentId) problem("clip", "A clip is a post of its own, not a reply.");
-      if (post.mediaIds.length !== 1) problem("mediaIds", "A clip is one video.");
+      if (post.mediaIds.length !== 1) problem("mediaIds", "A clip is one picture or one video.");
       if (post.body.length > LIMITS.clipCaption) problem("body", `Keep what a clip says to ${LIMITS.clipCaption} characters.`);
     }
     if (post.challenge && !post.parentId) problem("challenge", "A challenge is a reply to the post whose claim it challenges.");

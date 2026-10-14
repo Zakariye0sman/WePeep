@@ -113,11 +113,11 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
       if (owned !== new Set(input.mediaIds).size) throw new PostError("An attached file is not available. Upload it again.", "mediaIds");
     }
     if (input.clip) {
-      // a clip is a video, and a short one: checked against the file as the site stored it, not what the device says
-      const video = await tx.mediaAsset.findUnique({ where: { id: input.mediaIds[0] }, select: { kind: true, durationSeconds: true } });
-      if (video?.kind !== "VIDEO") throw new PostError("A clip is a video.", "mediaIds");
-      if (video.durationSeconds === null || video.durationSeconds > CLIP_MAX_SECONDS + 1) {
-        throw new PostError(`A clip is at most ${CLIP_MAX_SECONDS} seconds long. Post a longer video as a report.`, "mediaIds");
+      // a clip is a picture, or a short video: checked against the file as the site stored it, not what the device says
+      const taken = await tx.mediaAsset.findUnique({ where: { id: input.mediaIds[0] }, select: { kind: true, durationSeconds: true } });
+      if (taken?.kind !== "VIDEO" && taken?.kind !== "IMAGE") throw new PostError("A clip is a picture or a video.", "mediaIds");
+      if (taken.kind === "VIDEO" && (taken.durationSeconds === null || taken.durationSeconds > CLIP_MAX_SECONDS + 1)) {
+        throw new PostError("That video is too long for a clip. Post it as a report instead.", "mediaIds");
       }
     }
 

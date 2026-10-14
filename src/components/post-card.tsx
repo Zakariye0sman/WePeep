@@ -53,7 +53,7 @@ export function PostCard({ post, now }: { post: Card; now: Date }) {
           <>
             {" "}
             {placeWord(post.type)}{" "}
-            <Link href={`/local/${post.location.slug}`} className="hover:text-ink hover:underline">
+            <Link href={`/discover/${post.location.slug}`} className="hover:text-ink hover:underline">
               {post.location.name}
             </Link>
           </>

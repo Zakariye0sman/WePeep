@@ -59,7 +59,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             </p>
             {place ? (
               <p className="text-sm text-ink-soft">
-                Reports from <Link href={`/local/${place.slug}`} className="link">{place.name}</Link>
+                Reports from <Link href={`/discover/${place.slug}`} className="link">{place.name}</Link>
               </p>
             ) : null}
           </div>

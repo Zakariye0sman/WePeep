@@ -96,7 +96,7 @@ export default async function SettingsPage() {
             label="Your place (optional)"
             places={places}
             defaultValue={me.homeLocation?.name ?? ""}
-            hint="Local opens on it. Empty it to remove it. Only the place's name is kept, never where you are."
+            hint="Discover opens on it. Empty it to remove it. Only the place's name is kept, never where you are."
           />
         </ActionForm>
       </Part>

@@ -1,7 +1,7 @@
 "use client";
 
-// The feed of clips: one short video to a screen, the next a swipe away, more fetched as the end comes near
-// (lib/clips.ts). The clip on the screen plays, without sound until the reader asks for it; the others wait.
+// The feed of clips: one picture or short video to a screen, the next a swipe away, more fetched as the end comes near
+// (lib/clips.ts). A video on the screen plays, without sound until the reader asks for it; the others wait.
 //
 // Beside each clip: like it, read and write its comments, repost it, report it (components/clip-panels.tsx). On a wide
 // screen the comments open as a second column: the clip moves over, and the column follows the feed from clip to clip.
@@ -103,18 +103,23 @@ function Clip({ clip, active, paused, muted, commentsOpen, onPause, onSound, onC
   const counted = "flex flex-col items-center gap-0.5 text-xs font-semibold";
   return (
     <article data-clip={clip.id} aria-label={`Clip: ${clip.caption.slice(0, 80)}`} className="relative h-full w-full snap-start snap-always overflow-hidden bg-black text-white">
-      <video
-        ref={video}
-        src={`/media/${clip.video.id}`}
-        className="h-full w-full object-contain"
-        playsInline
-        loop
-        muted={muted}
-        preload={active ? "auto" : "metadata"}
-        onClick={onPause}
-        aria-label={clip.caption}
-      />
-      {paused && active ? (
+      {clip.media.kind === "IMAGE" ? (
+        // eslint-disable-next-line @next/next/no-img-element -- an uploaded picture served by this site, already sized and stripped
+        <img src={`/media/${clip.media.id}`} alt={clip.media.altText ?? clip.caption} loading={active ? "eager" : "lazy"} className="h-full w-full object-contain" />
+      ) : (
+        <video
+          ref={video}
+          src={`/media/${clip.media.id}`}
+          className="h-full w-full object-contain"
+          playsInline
+          loop
+          muted={muted}
+          preload={active ? "auto" : "metadata"}
+          onClick={onPause}
+          aria-label={clip.caption}
+        />
+      )}
+      {paused && active && clip.media.kind === "VIDEO" ? (
         <span className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden="true">
           <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/50">
             <svg viewBox="0 0 24 24" className="h-8 w-8" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
@@ -129,7 +134,7 @@ function Clip({ clip, active, paused, muted, commentsOpen, onPause, onSound, onC
             {clip.place ? (
               <>
                 {" · "}
-                <Link href={`/local/${clip.place.slug}`} className="hover:underline">{clip.place.name}</Link>
+                <Link href={`/discover/${clip.place.slug}`} className="hover:underline">{clip.place.name}</Link>
               </>
             ) : null}
             {/* (how long ago is worked out when the page is drawn, on the server and again on the device a moment
@@ -143,7 +148,7 @@ function Clip({ clip, active, paused, muted, commentsOpen, onPause, onSound, onC
             <Link href={`/post/${clip.id}`} className="font-semibold underline underline-offset-4">
               {clip.claims ? `${clip.claims === 1 ? "1 claim" : `${clip.claims} claims`} and the evidence` : "Open the report"}
             </Link>
-            {clip.video.facesBlurred ? <span className="text-white/80">Faces blurred</span> : null}
+            {clip.media.facesBlurred ? <span className="text-white/80">Faces blurred</span> : null}
           </p>
         </div>
       </div>
@@ -179,12 +184,15 @@ function Clip({ clip, active, paused, muted, commentsOpen, onPause, onSound, onC
             <path d="M6 21V4M6 4h11l-2 4 2 4H6" />
           </svg>
         </button>
-        <button type="button" className={pill} onClick={onSound} aria-pressed={!muted} aria-label={muted ? "Turn the sound on" : "Turn the sound off"} title={muted ? "Sound on" : "Sound off"}>
-          <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 10v4h4l5 4V6L8 10z" />
-            {muted ? <path d="M17 9l5 6M22 9l-5 6" /> : <path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11" />}
-          </svg>
-        </button>
+        {/* (a picture has no sound) */}
+        {clip.media.kind === "VIDEO" ? (
+          <button type="button" className={pill} onClick={onSound} aria-pressed={!muted} aria-label={muted ? "Turn the sound on" : "Turn the sound off"} title={muted ? "Sound on" : "Sound off"}>
+            <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 10v4h4l5 4V6L8 10z" />
+              {muted ? <path d="M17 9l5 6M22 9l-5 6" /> : <path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11" />}
+            </svg>
+          </button>
+        ) : null}
       </div>
     </article>
   );

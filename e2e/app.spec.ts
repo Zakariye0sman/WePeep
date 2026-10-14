@@ -97,7 +97,7 @@ test("opened as the installed app it has an app's tabs and top bar, and none of 
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(tabs).toBeVisible();
   await expect(tabs).toBeVisible();
-  await expect(tabs.getByRole("link")).toHaveText(["Home", "Clips", "Report", "News", "Local"]);
+  await expect(tabs.getByRole("link")).toHaveText(["Home", "Clips", "Report", "News", "Discover"]);
   await expect(tabs.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
   await expect(page.getByRole("contentinfo")).toBeHidden();
@@ -169,8 +169,8 @@ test("opened as the app, it shows its logo and the name drawn out of it, then th
   // ...then it goes by itself, and the app is there to use
   await expect(opening).toBeHidden({ timeout: 6_000 });
   const tabs = page.getByRole("navigation", { name: "App" });
-  await tabs.getByRole("link", { name: "Local" }).click();
-  await expect(page).toHaveURL(/\/local$/);
+  await tabs.getByRole("link", { name: "Discover" }).click();
+  await expect(page).toHaveURL(/\/discover$/);
 
   // a page loaded afresh before the app is closed: straight on
   await page.goto("/news");
@@ -197,7 +197,7 @@ test("signed in, the app's top bar leads to messages, notifications and You, whe
   // the round button is the camera, which fills the screen; closing it leaves the clips
   await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Report" }).click();
   await expect(page).toHaveURL(/\/capture$/);
-  await expect(page.getByRole("button", { name: "Record", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Take a picture, or hold to record" })).toBeVisible();
   await page.getByRole("link", { name: "Close the camera" }).click();
   await expect(page).toHaveURL(/\/clips$/);
   await expect(page.locator("#app-bar-title")).toHaveText("Clips");
@@ -254,7 +254,7 @@ test("what is posted in the app is on the website: they are the same site, with 
   const picture = visitor.locator('main img:not([src^="/logo"])');
   await expect(picture).toHaveCount(1);
   expect((await visitor.request.get(new URL((await picture.getAttribute("src"))!, visitor.url()).href)).status()).toBe(200);
-  // And where it happened, on the website's Local page, which is a map of the news. A place is on the map once its
+  // And where it happened, on the website's Discover page, which is a map of the news. A place is on the map once its
   // name has been looked up, which the site does by itself a few seconds after the place's first report. The test
   // says what that lookup found, so that it does not depend on it: first nothing (and that it has been asked, so
   // that it is not asked again), then a position.
@@ -265,7 +265,7 @@ test("what is posted in the app is on the website: they are the same site, with 
   await expect(async () => {
     // (again if the site's own lookup answered in between)
     database.prepare("update Location set latitude = null, longitude = null, geocodedAt = ? where name = 'Mill Street'").run(new Date().toISOString().replace("Z", "+00:00"));
-    await visitor.goto("/local");
+    await visitor.goto("/discover");
     await expect(visitor.getByText("Not on the map yet:")).toBeVisible({ timeout: 15_000 });
     await expect(visitor.getByRole("link", { name: "Mill Street" })).toBeVisible({ timeout: 5_000 });
     await expect(bubble).toHaveCount(0);

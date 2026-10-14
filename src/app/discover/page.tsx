@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { mapNews, placesOffTheMap } from "@/lib/places/map-news";
 import { getViewer } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Local", description: "A map of what has been reported, place by place." };
+export const metadata: Metadata = { title: "Discover", description: "A map of what has been reported, place by place." };
 export const dynamic = "force-dynamic";
 
 const chip = "rounded-full border border-rule bg-paper/95 px-3 py-1.5 text-sm shadow-md backdrop-blur";
@@ -28,7 +28,7 @@ export default async function LocalPage() {
     <>
       {mine ? (
         <p className={chip} data-acts>
-          Your place: <Link href={`/local/${mine.slug}`} className="link">{mine.name}</Link>
+          Your place: <Link href={`/discover/${mine.slug}`} className="link">{mine.name}</Link>
         </p>
       ) : null}
       {off.length ? (
@@ -37,7 +37,7 @@ export default async function LocalPage() {
           {off.map((place, index) => (
             <span key={place.slug}>
               {index ? ", " : ""}
-              <Link href={`/local/${place.slug}`} className="link">{place.name}</Link>
+              <Link href={`/discover/${place.slug}`} className="link">{place.name}</Link>
             </span>
           ))}
         </p>
@@ -47,7 +47,7 @@ export default async function LocalPage() {
   const drawn = news.length > 0 || home !== null;
   return (
     <div>
-      <h1 className="sr-only">Local</h1>
+      <h1 className="sr-only">Discover</h1>
       {drawn ? (
         <NewsMap label="Map of the news" news={news} home={home} above={mine || off.length ? places : undefined} />
       ) : (

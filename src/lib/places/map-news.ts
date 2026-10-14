@@ -1,4 +1,4 @@
-// What the Local page's map of news shows (lib/news-map.ts has how it is drawn).
+// What the Discover page's map of news shows (lib/news-map.ts has how it is drawn).
 //
 // A post is on the map at the centre of the place it was filed under. Only a post whose reporter chose, for that
 // post, to share exactly where it was is put there instead. Nothing else about where anyone stood is ever sent to a

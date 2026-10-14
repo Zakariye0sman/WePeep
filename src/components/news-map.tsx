@@ -1,6 +1,6 @@
 "use client";
 
-// The Local page: a map with the news on it, read the way people read the maps in the apps they know. Each bubble is
+// The Discover page: a map with the news on it, read the way people read the maps in the apps they know. Each bubble is
 // the newest post at that spot (its picture, or its video's first moment), with how many posts are there; touching
 // one opens the news from there, beside the map on a wide screen and over its foot on a phone. A slider sets how far
 // the map reaches from its middle, which is how it is brought closer or taken further out (two fingers, or a mouse's
@@ -208,7 +208,7 @@ export function NewsMap({ news, home, label, above }: { news: MapNews[]; home: P
           <div className="flex items-center justify-between gap-3 border-b border-rule py-2 pl-4 pr-2">
             <h2 className="headline min-w-0 truncate text-xl">
               {place ? (
-                <Link href={`/local/${place.slug}`} className="hover:underline">
+                <Link href={`/discover/${place.slug}`} className="hover:underline">
                   {place.name}
                 </Link>
               ) : (
@@ -234,7 +234,7 @@ export function NewsMap({ news, home, label, above }: { news: MapNews[]; home: P
                           <>
                             {" "}
                             {item.joiner}{" "}
-                            <Link href={`/local/${item.place.slug}`} className="hover:text-ink hover:underline">
+                            <Link href={`/discover/${item.place.slug}`} className="hover:text-ink hover:underline">
                               {item.place.name}
                             </Link>
                           </>

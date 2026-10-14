@@ -1,11 +1,15 @@
 "use client";
 
-// The camera: the app's way of reporting. Open it, record up to a minute (tap to start and tap to stop, or hold and
-// let go), say in a line what it shows, and post. The clip is handed to the outbox (lib/outbox), which sends it in the
-// background, with a connection or once there is one, while the feed of clips is already on the screen.
+// The camera: the app's way of reporting. Open it; tap the button for a picture, or hold it to record (letting go
+// ends the recording; a finger that moves off while holding leaves it recording by itself, until a tap ends it: the
+// owner, 14 October 2026). A clock at the top counts while it records; how long a clip may be (CLIP_MAX_SECONDS) is
+// never shown: the recording simply ends there. Say in a line what it shows, and post. The clip is handed to the
+// outbox (lib/outbox), which sends it in the background, with a connection or once there is one, while the feed of
+// clips is already on the screen.
 //
-// What is recorded is a video like any other upload: on the server its hidden details (where, when, on what device)
-// are removed before it is stored, and faces can be blurred before it is shown (the same step the editor has).
+// What is taken is a picture or a video like any other upload: on the server its hidden details (where, when, on what
+// device) are removed before it is stored, and faces can be blurred before it is shown (the same steps the editor
+// has).
 //
 // The camera is asked for only in the installed app. The website is for looking around: this screen is not shown
 // there, and it must not switch a visitor's camera on behind a page that says "get the app".
@@ -21,9 +25,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type SyntheticEvent } from "react";
 
+import { FaceBlur } from "@/components/composer/face-blur";
 import type { BlurArea } from "@/components/composer/upload";
 import { VideoBlur } from "@/components/composer/video-blur";
-import { PICTURE_ZOOM, cameraAsk, clampZoom, isDoubleTap, isTap, middleOf, pinched, stepZoom, zoomLabel, zoomRangeOf, type Facing, type Press, type ZoomRange } from "@/lib/camera";
+import { HOLD_MS, PICTURE_ZOOM, cameraAsk, clampZoom, clockOf, isDoubleTap, isTap, middleOf, pinched, slidOff, stepZoom, zoomLabel, zoomRangeOf, type Facing, type Press, type ZoomRange } from "@/lib/camera";
 import { CLIP_AUDIO_BITS, CLIP_MAX_SECONDS, CLIP_VIDEO_BITS } from "@/lib/clips-rules";
 import { newClientId } from "@/lib/outbox/logic";
 import { askToKeep, kickOutbox, putItem } from "@/lib/outbox/store";
@@ -31,12 +36,13 @@ import { LIMITS } from "@/lib/posts/input";
 
 /** What a phone's recorder can write, best first: MP4 plays everywhere; WebM is what some browsers offer instead. */
 const KINDS = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
-/** A press shorter than this is a tap (recording goes on until the next tap); longer is a hold (letting go stops it). */
-const TAP_MS = 450;
-/** A recording shorter than this is thrown away. */
+/** A recording shorter than this is not kept: the picture taken as the button was pressed is kept instead. */
 const TOO_SHORT_MS = 1000;
+/** What can be chosen from the phone instead: a picture or a video. */
+const CHOOSABLE = "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime";
 
-type Clip = { blob: Blob; url: string; name: string };
+/** What was taken: a picture or a video. `blurred`: a picture whose faces were blurred here (what is kept is that one). */
+type Clip = { blob: Blob; url: string; name: string; kind: "IMAGE" | "VIDEO"; blurred?: boolean };
 /** (the camera's zoom is not yet in TypeScript's description of a camera) */
 type ZoomAsk = MediaTrackConstraints & { advanced: (MediaTrackConstraintSet & { zoom: number })[] };
 type Point = { x: number; y: number };
@@ -81,6 +87,21 @@ function enlargedBy(times: number, camera: MediaStream, picture: HTMLVideoElemen
   };
 }
 
+/**
+ * What the camera shows at this moment, at the camera's own size: the middle of it when its picture is enlarged on the
+ * screen (`times`), as it would be recorded. The camera facing the person is kept the right way round, as its videos are.
+ */
+function frameOf(picture: HTMLVideoElement, times: number): HTMLCanvasElement | null {
+  const from = middleOf(picture.videoWidth, picture.videoHeight, times);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(from.width);
+  canvas.height = Math.round(from.height);
+  const pen = canvas.getContext("2d");
+  if (!pen || !canvas.width || !canvas.height) return null;
+  pen.drawImage(picture, from.x, from.y, from.width, from.height, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
 /** How long a video file is, in seconds, as the device reads it; null when it cannot say. */
 function lengthOf(url: string): Promise<number | null> {
   return new Promise((resolve) => {
@@ -106,7 +127,16 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
   const stream = useRef<MediaStream | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const pieces = useRef<Blob[]>([]);
-  const press = useRef({ at: 0, started: false });
+  /**
+   * The press of the button: which finger (or key), where it went down, the picture taken at that moment (kept if
+   * it was a tap, or if what it recorded was too short), whether it has started a recording, and the wait that
+   * turns it from a tap into a hold.
+   */
+  const press = useRef({ id: null as number | string | null, x: 0, y: 0, shot: null as HTMLCanvasElement | null, began: false, wait: null as ReturnType<typeof setTimeout> | null });
+  /** A recording going on by itself, after the finger moved off (the same as `locked`, for the moment between drawings). */
+  const lockedNow = useRef(false);
+  /** A picture just taken, on its way to being looked over: the button waits until it is (one tap, one picture). */
+  const keeping = useRef(false);
   const picker = useRef<HTMLInputElement>(null);
   /** The fingers on the picture: where each is, the pinch two of them are making, and the tap one may be making. */
   const fingers = useRef({ at: new Map<number, Point>(), pinch: null as { apart: number; zoom: number } | null, alone: false, down: { at: 0, x: 0, y: 0 } as Press, tapped: null as Press | null });
@@ -125,7 +155,9 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
   const [again, setAgain] = useState(0);   // (goes up to ask for the camera once more)
   const [camera, setCamera] = useState<"starting" | "ready" | "refused" | "none">("starting");
   const [recording, setRecording] = useState(false);
+  const [locked, setLocked] = useState(false);
   const [seconds, setSeconds] = useState(0);
+  const [flashes, setFlashes] = useState(0);   // (goes up with each picture taken: the screen flashes white)
   const [clip, setClip] = useState<Clip | null>(null);
   const [caption, setCaption] = useState("");
   const [place, setPlace] = useState(homePlace ?? "");
@@ -229,6 +261,26 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
     if (recorder.current && recorder.current.state !== "inactive") recorder.current.stop();
   }, []);
 
+  /** Keeps a picture taken from the camera, to look over (the white flash says it was taken). */
+  const keep = useCallback((shot: HTMLCanvasElement | null) => {
+    if (keeping.current) return;
+    if (!shot) return setProblem("No picture could be taken just now. Try again.");
+    keeping.current = true;
+    setFlashes((count) => count + 1);
+    shot.toBlob((blob) => {
+      if (!blob) {
+        keeping.current = false;
+        return setProblem("No picture could be taken just now. Try again.");
+      }
+      setProblem(null);
+      // (shown once the flash has been seen)
+      setTimeout(() => {
+        keeping.current = false;
+        setClip({ blob, url: URL.createObjectURL(blob), name: "picture.jpg", kind: "IMAGE" });
+      }, 180);
+    }, "image/jpeg", 0.92);
+  }, []);
+
   const start = useCallback(() => {
     if (!stream.current || recorder.current?.state === "recording") return;
     const kind = KINDS.find((candidate) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(candidate));
@@ -249,22 +301,71 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
       enlarged.current?.();
       enlarged.current = null;
       setRecording(false);
+      setLocked(false);
+      lockedNow.current = false;
       const type = kind.split(";")[0];
       const blob = new Blob(pieces.current, { type });
       pieces.current = [];
-      // (a slip of the thumb is not a clip: under a second there is nothing to see, and the file may not even be whole)
-      if (blob.size === 0 || performance.now() - began < TOO_SHORT_MS) {
-        return setProblem("That was too short to be a clip. Tap the button to start, and tap it again to stop (or hold it, and let go).");
-      }
-      setClip({ blob, url: URL.createObjectURL(blob), name: `clip.${type === "video/mp4" ? "mp4" : "webm"}` });
+      // (a hold let go of at once is not a clip: under a second there is nothing to see, and the file may not even be
+      // whole. The picture taken as the button went down is what the person meant.)
+      if (blob.size === 0 || performance.now() - began < TOO_SHORT_MS) return keep(press.current.shot);
+      setClip({ blob, url: URL.createObjectURL(blob), name: `clip.${type === "video/mp4" ? "mp4" : "webm"}`, kind: "VIDEO" });
     };
     recorder.current = made;
     made.start(1000);
     setSeconds(0);
     setRecording(true);
-  }, [range, zoom]);
+  }, [range, zoom, keep]);
 
-  // while recording: the clock, and the end at one minute
+  // The button. Down: the picture of that moment is taken (cheap, and kept only if wanted), and a short wait begins.
+  // Up before the wait is over: a tap, and the picture is kept. The wait over with the finger still down: a hold, and
+  // it records until the finger is lifted. A finger that moves off while down (or a key held down) leaves the
+  // recording going by itself, until the next tap. A tap while recording ends it.
+  function pressDown(id: number | string, x: number, y: number) {
+    if (recording) return stop();
+    if (keeping.current) return;
+    const now = press.current;
+    if (now.wait) clearTimeout(now.wait);
+    const shot = preview.current ? frameOf(preview.current, range.native ? 1 : zoom) : null;
+    press.current = { id, x, y, shot, began: false, wait: null };
+    press.current.wait = setTimeout(() => {
+      const still = press.current;
+      if (still.id !== id || still.began) return;
+      still.wait = null;
+      still.began = true;
+      if (typeof id === "string") lock();   // (a key held down: recording goes on after it is let go)
+      start();
+    }, HOLD_MS);
+  }
+  function lock() {
+    lockedNow.current = true;
+    setLocked(true);
+  }
+  function pressMove(id: number, x: number, y: number) {
+    const now = press.current;
+    if (now.id !== id || lockedNow.current || !slidOff(now, { x, y })) return;
+    if (!now.began) {
+      if (now.wait) clearTimeout(now.wait);
+      now.wait = null;
+      now.began = true;
+      start();
+    }
+    lock();
+  }
+  function pressUp(id: number | string, cancelled = false) {
+    const now = press.current;
+    if (now.id !== id) return;
+    now.id = null;
+    if (now.wait) clearTimeout(now.wait);
+    now.wait = null;
+    if (!now.began) {
+      if (!cancelled) keep(now.shot);   // a tap: the picture
+      return;
+    }
+    if (!lockedNow.current) stop();   // a hold: letting go ends it
+  }
+
+  // while recording: the clock, and the end of the longest clip there may be
   useEffect(() => {
     if (!recording) return;
     const began = performance.now();
@@ -278,6 +379,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
 
   // (leaving the screen while recording throws the recording away, and lets go of the clip's memory)
   useEffect(() => () => {
+    if (press.current.wait) clearTimeout(press.current.wait);
     if (recorder.current && recorder.current.state !== "inactive") {
       recorder.current.onstop = null;
       recorder.current.stop();
@@ -294,12 +396,13 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
   async function choose(file: File) {
     setProblem(null);
     const url = URL.createObjectURL(file);
+    if (file.type.startsWith("image/")) return setClip({ blob: file, url, name: file.name || "picture.jpg", kind: "IMAGE" });
     const length = await lengthOf(url);
     if (length !== null && length > CLIP_MAX_SECONDS + 1) {
       URL.revokeObjectURL(url);
-      return setProblem(`That video is longer than ${CLIP_MAX_SECONDS} seconds. A clip is a minute at most: post a longer video as a report.`);
+      return setProblem("That video is too long for a clip. Post it as a report instead.");
     }
-    setClip({ blob: file, url, name: file.name || "clip.mp4" });
+    setClip({ blob: file, url, name: file.name || "clip.mp4", kind: "VIDEO" });
   }
 
   function retake() {
@@ -327,7 +430,9 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
         createdAt: Date.now(),
         post: { type: "FOOTAGE", body: words, place: place.trim() || undefined, clip: true, mediaIds: [], links: [], claims: [] },
         draft: null,
-        files: [{ key: newClientId(), blob: clip.blob, name: clip.name, blurred: Boolean(areas?.length), blurAreas: areas?.length ? areas : undefined }],
+        files: [clip.kind === "IMAGE"
+          ? { key: newClientId(), blob: clip.blob, name: clip.name, blurred: Boolean(clip.blurred) }
+          : { key: newClientId(), blob: clip.blob, name: clip.name, blurred: Boolean(areas?.length), blurAreas: areas?.length ? areas : undefined }],
         state: "waiting",
         problem: null,
         attempts: 0,
@@ -407,10 +512,24 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
     return (
       <div className="fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-paper" data-capture="review">
         <div className="relative shrink-0 bg-black">
-          <video src={clip.url} className="mx-auto max-h-[52dvh] w-full object-contain" controls playsInline loop aria-label="Your clip" />
+          {clip.kind === "IMAGE" ? (
+            // eslint-disable-next-line @next/next/no-img-element -- a picture just taken, still on this device
+            <img src={clip.url} alt="Your picture" className="mx-auto max-h-[52dvh] w-full object-contain" />
+          ) : (
+            <video src={clip.url} className="mx-auto max-h-[52dvh] w-full object-contain" controls playsInline loop aria-label="Your clip" />
+          )}
         </div>
-        <div className="mx-auto w-full max-w-xl flex-1 space-y-4 px-4 pb-8 pt-4">
-          {blurring ? (
+        <div className="rise-in mx-auto w-full max-w-xl flex-1 space-y-4 px-4 pb-8 pt-4">
+          {blurring && clip.kind === "IMAGE" ? (
+            <FaceBlur
+              file={new File([clip.blob], clip.name, { type: clip.blob.type })}
+              onDone={(blurred) => {
+                setClip({ ...clip, blob: blurred, url: URL.createObjectURL(blurred), name: "picture.jpg", blurred: true });
+                setBlurring(false);
+              }}
+              onCancel={() => setBlurring(false)}
+            />
+          ) : blurring ? (
             <VideoBlur
               file={new File([clip.blob], clip.name, { type: clip.blob.type })}
               onDone={(marked) => {
@@ -435,8 +554,17 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
                 </datalist>
               </div>
               <p className="text-sm">
-                {areas?.length ? `Faces will be blurred in ${areas.length === 1 ? "1 area" : `${areas.length} areas`} before it is shown. ` : null}
-                <button type="button" className="link" onClick={() => setBlurring(true)}>{areas?.length ? "Change the areas" : "Blur faces first"}</button>
+                {clip.kind === "IMAGE" ? (
+                  <>
+                    {clip.blurred ? "Faces are blurred in this picture. " : null}
+                    <button type="button" className="link" onClick={() => setBlurring(true)}>{clip.blurred ? "Blur more" : "Blur faces first"}</button>
+                  </>
+                ) : (
+                  <>
+                    {areas?.length ? `Faces will be blurred in ${areas.length === 1 ? "1 area" : `${areas.length} areas`} before it is shown. ` : null}
+                    <button type="button" className="link" onClick={() => setBlurring(true)}>{areas?.length ? "Change the areas" : "Blur faces first"}</button>
+                  </>
+                )}
               </p>
               {problem ? <p role="alert" className="error">{problem}</p> : null}
               <div className="flex gap-3">
@@ -453,7 +581,6 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
   }
 
   // ---------------------------------------------------------------- the camera
-  const left = Math.max(0, Math.ceil(CLIP_MAX_SECONDS - seconds));
   const larger = range.native ? 1 : zoom;   // (a camera with a zoom of its own sends its picture already zoomed)
   const small = "flex h-11 w-11 items-center justify-center rounded-full disabled:opacity-40";
   return (
@@ -482,9 +609,13 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </Link>
-        <p role="timer" aria-live="off" className={`rounded-full px-3 py-1 font-mono text-sm ${recording ? "bg-red-600" : "bg-black/45 backdrop-blur"}`}>
-          {recording ? `${Math.floor(seconds)}s · ${left}s left` : `Up to ${CLIP_MAX_SECONDS}s`}
-        </p>
+        {/* (while recording, how long it has been, from the moment it began: never how long is left) */}
+        {recording ? (
+          <p role="timer" aria-live="off" aria-label="Recording" className="pop-in flex items-center gap-2 rounded-full bg-red-600 px-3 py-1 font-mono text-sm font-semibold tabular-nums">
+            <span className="recording-dot h-2 w-2 rounded-full bg-white" aria-hidden="true" />
+            {clockOf(seconds)}
+          </p>
+        ) : null}
         <button type="button" aria-label="Switch between the front and back camera" title="Switch camera" className={`${round} pointer-events-auto`} disabled={recording || camera !== "ready"} onClick={turnRound}>
           <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2" />
@@ -493,12 +624,15 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
         </button>
       </div>
 
+      {/* a picture taken: the screen flashes white for a moment */}
+      {flashes ? <span key={flashes} className="camera-flash pointer-events-none absolute inset-0 bg-white" aria-hidden="true" /> : null}
+
       {camera === "refused" || camera === "none" ? (
         <div className="absolute inset-x-6 top-1/3 rounded-xl bg-black/70 p-5 text-center backdrop-blur" role="status">
           <p className="font-semibold">{camera === "refused" ? "Prosophic was not allowed to use the camera." : "No camera could be used on this device."}</p>
           <p className="mt-2 text-sm text-white/80">
             {camera === "refused" ? "Allow the camera and the microphone for Prosophic in your phone's settings, then open this screen again. " : ""}
-            You can still choose a video you have already taken, or write a report.
+            You can still upload a picture or a video you have already taken, or write a report.
           </p>
         </div>
       ) : null}
@@ -506,7 +640,8 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-4 pb-[max(1.75rem,env(safe-area-inset-bottom))]">
         {problem ? <p role="alert" className="mx-6 rounded-xl bg-black/75 p-3 text-center text-sm backdrop-blur">{problem}</p> : null}
         {camera === "ready" || camera === "starting" ? (
-          <div role="group" aria-label="Zoom" className="pointer-events-auto flex items-center rounded-full bg-black/45 backdrop-blur">
+          // (while a finger holds the button, the lock takes the zoom's place above it: two fingers on the picture still zoom)
+          <div role="group" aria-label="Zoom" className={`pointer-events-auto flex items-center rounded-full bg-black/45 backdrop-blur ${recording && !locked ? "invisible" : ""}`}>
             <button type="button" aria-label="Zoom out" className={small} disabled={camera !== "ready" || zoomHeld || stepZoom(zoom, -1, range) === zoom} onClick={() => zoomTo(stepZoom(zoom, -1, range))}>
               <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
                 <path d="M6 12h12" />
@@ -529,7 +664,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
                 <path d="M3 16l5-5 4 4 3-3 6 6" />
               </svg>
             </span>
-            Choose a video
+            Upload
           </button>
           ) : (
             <Link href={SIGN_IN} className="pointer-events-auto flex w-20 flex-col items-center gap-1 text-center text-xs font-semibold">
@@ -539,39 +674,54 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
                   <path d="M3 16l5-5 4 4 3-3 6 6" />
                 </svg>
               </span>
-              Choose a video
+              Upload
             </Link>
           )}
           {viewerId ? (
-          <button
-            type="button"
-            aria-label={recording ? "Stop recording" : "Record"}
-            aria-pressed={recording}
-            disabled={camera !== "ready"}
-            className="pointer-events-auto flex h-20 w-20 items-center justify-center rounded-full border-4 border-white disabled:opacity-40"
-            onPointerDown={(event) => {
-              // (the press is timed by when the finger went down and came up, as the device stamps them: starting the
-              // recorder can hold the page up for a moment on a slow phone, and a tap must not be taken for a hold)
-              press.current = { at: event.timeStamp, started: !recording };
-              if (!recording) start();
-            }}
-            onPointerUp={(event) => {
-              // a tap started it: it goes on until the next tap. A hold started it, or it was already going: this ends it.
-              if (!press.current.started || event.timeStamp - press.current.at > TAP_MS) stop();
-            }}
-            onKeyDown={(event) => {
-              if (event.key !== "Enter" && event.key !== " ") return;
-              event.preventDefault();
-              if (recording) stop();
-              else start();
-            }}
-          >
-            <span className={recording ? "h-7 w-7 rounded-md bg-red-600" : "h-14 w-14 rounded-full bg-red-600"} />
-          </button>
+          <span className="relative flex flex-col items-center">
+            {/* while a finger holds the button: the lock above it, where the finger can go to leave it recording */}
+            {recording && !locked ? (
+              <span className="lock-hint pointer-events-none absolute -top-14 flex h-10 w-10 items-center justify-center rounded-full bg-black/45 backdrop-blur" aria-hidden="true">
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="5" y="11" width="14" height="10" rx="2" />
+                  <path d="M8 11V8a4 4 0 0 1 7.5-2" />
+                </svg>
+              </span>
+            ) : null}
+            <button
+              type="button"
+              aria-label={recording ? "Stop recording" : "Take a picture, or hold to record"}
+              aria-pressed={recording}
+              disabled={camera !== "ready"}
+              data-shutter={recording ? (locked ? "locked" : "holding") : "ready"}
+              className={`shutter pointer-events-auto flex h-20 w-20 touch-none items-center justify-center rounded-full border-4 border-white disabled:opacity-40 ${recording ? "shutter-recording" : ""}`}
+              onPointerDown={(event) => {
+                if (event.pointerType === "mouse" && event.button !== 0) return;
+                event.currentTarget.setPointerCapture?.(event.pointerId);
+                pressDown(event.pointerId, event.clientX, event.clientY);
+              }}
+              onPointerMove={(event) => pressMove(event.pointerId, event.clientX, event.clientY)}
+              onPointerUp={(event) => pressUp(event.pointerId)}
+              onPointerCancel={(event) => pressUp(event.pointerId, true)}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
+                if (!event.repeat) pressDown(`key ${event.key}`, 0, 0);
+              }}
+              onKeyUp={(event) => {
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
+                pressUp(`key ${event.key}`);
+              }}
+              onContextMenu={(event) => event.preventDefault()}
+            >
+              <span className={`shutter-inside ${recording ? (locked ? "h-7 w-7 rounded-md bg-red-600" : "h-14 w-14 rounded-full bg-red-600") : "h-16 w-16 rounded-full bg-white"}`} />
+            </button>
+          </span>
           ) : (
             <Link href={SIGN_IN} className="pointer-events-auto flex flex-col items-center gap-1 text-xs font-semibold">
               <span className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-white">
-                <span className="h-14 w-14 rounded-full bg-red-600" />
+                <span className="h-16 w-16 rounded-full bg-white" />
               </span>
               Sign in to record
             </Link>
@@ -591,7 +741,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
       <input
         ref={picker}
         type="file"
-        accept="video/mp4,video/webm,video/quicktime"
+        accept={CHOOSABLE}
         className="sr-only"
         tabIndex={-1}
         aria-hidden="true"

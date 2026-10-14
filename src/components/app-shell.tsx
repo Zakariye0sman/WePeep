@@ -32,10 +32,10 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="M10 9v6l5-3z" />
     </svg>
   ),
-  "/local": (
+  "/discover": (
     <svg viewBox="0 0 24 24" className={ICON} aria-hidden="true" {...stroke}>
-      <path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z" />
-      <circle cx="12" cy="11" r="2.2" />
+      <circle cx="12" cy="12" r="9" />
+      <path d="M15.5 8.5l-2 5-5 2 2-5z" />
     </svg>
   ),
 };

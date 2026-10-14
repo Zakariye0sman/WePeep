@@ -51,7 +51,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           <h2 id="places-found" className="kicker border-b-2 border-ink pb-2">Places</h2>
           <ul className="mt-3 flex flex-wrap gap-2">
             {results.places.map((place) => (
-              <li key={`place-${place.slug}`}><Link href={`/local/${place.slug}`} className="button button-small">{place.name} · {plural(place.posts, "post")}</Link></li>
+              <li key={`place-${place.slug}`}><Link href={`/discover/${place.slug}`} className="button button-small">{place.name} · {plural(place.posts, "post")}</Link></li>
             ))}
           </ul>
         </section>

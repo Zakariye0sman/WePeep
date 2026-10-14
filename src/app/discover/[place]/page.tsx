@@ -19,13 +19,13 @@ const KINDS = [
   { key: "reports", label: "Reports and footage", types: ["REPORT", "FOOTAGE"] },
 ] as const;
 
-export async function generateMetadata({ params }: PageProps<"/local/[place]">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/discover/[place]">): Promise<Metadata> {
   const { place: slug } = await params;
   const place = await db.location.findUnique({ where: { slug }, select: { name: true } });
-  return { title: place ? place.name : "Local" };
+  return { title: place ? place.name : "Discover" };
 }
 
-export default async function PlacePage({ params, searchParams }: PageProps<"/local/[place]">) {
+export default async function PlacePage({ params, searchParams }: PageProps<"/discover/[place]">) {
   const { place: slug } = await params;
   const query = await searchParams;
   const place = await db.location.findUnique({
@@ -44,16 +44,16 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/lo
     viewer ? db.follow.findFirst({ where: { followerId: viewer.id, locationId: place.id }, select: { id: true } }) : null,
   ]);
   const posts = kind.types ? all.filter((post) => (kind.types as readonly string[]).includes(post.type)) : all;
-  const here = `/local/${place.slug}`;
+  const here = `/discover/${place.slug}`;
 
   return (
     <div className="max-w-3xl">
       <p className="kicker">
-        <Link href="/local" className="hover:text-ink hover:underline">Local</Link>
+        <Link href="/discover" className="hover:text-ink hover:underline">Discover</Link>
         {place.parent ? (
           <>
             {" · "}
-            <Link href={`/local/${place.parent.slug}`} className="hover:text-ink hover:underline">{place.parent.name}</Link>
+            <Link href={`/discover/${place.parent.slug}`} className="hover:text-ink hover:underline">{place.parent.name}</Link>
           </>
         ) : null}
       </p>
@@ -82,7 +82,7 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/lo
           {place.children.map((child, index) => (
             <span key={child.slug}>
               {index ? ", " : ""}
-              <Link href={`/local/${child.slug}`} className="link">{child.name}</Link>
+              <Link href={`/discover/${child.slug}`} className="link">{child.name}</Link>
             </span>
           ))}
         </p>

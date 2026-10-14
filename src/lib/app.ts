@@ -73,7 +73,7 @@ export const APP_TABS = [
   { href: "/clips", label: "Clips" },   // (Clips and News changed places on 14 October 2026, the owner's choice)
   { href: CAPTURE, label: "Report" },
   { href: "/news", label: "News" },
-  { href: "/local", label: "Local" },
+  { href: "/discover", label: "Discover" },
 ] as const;
 
 /** The tab a page belongs to (the one lit in the bar), or null for a page that belongs to none. */
@@ -87,7 +87,7 @@ export function appTabFor(path: string): string | null {
 
 /** The screens at the top of the app. The bar shows the logo on these; on every other screen it shows a back arrow. */
 export function isAppRoot(path: string): boolean {
-  return path === "/" || path === "/clips" || path === "/news" || path === "/local";
+  return path === "/" || path === "/clips" || path === "/news" || path === "/discover";
 }
 
 const APP_TITLES: Record<string, string> = {
@@ -95,7 +95,7 @@ const APP_TITLES: Record<string, string> = {
   "/clips": "Clips",
   "/capture": "",
   "/news": "",   // (the page's own title, large, says it: "News Articles")
-  "/local": "Local",
+  "/discover": "Discover",
   "/new": "New post",
   "/messages": "Messages",
   "/messages/new": "New message",

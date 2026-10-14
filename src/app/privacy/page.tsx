@@ -74,9 +74,9 @@ const sections: PolicySection[] = [
         </Points>
         <h3 className="pt-2 font-semibold">The camera, in the app</h3>
         <Points>
-          <li>The app&apos;s round button opens its camera, so that a clip can be recorded at once. Your phone asks you first whether Prosophic may use the camera and the microphone, and you can take that back in your phone&apos;s settings at any time.</li>
-          <li>What the camera sees stays on your phone. Nothing is recorded until you press the record button, and nothing is sent to us until you press Post. A recording you do not post is thrown away.</li>
-          <li>A clip you post is a video like any other upload: everything below about files applies to it.</li>
+          <li>The app&apos;s round button opens its camera, so that a picture can be taken or a clip recorded at once. Your phone asks you first whether Prosophic may use the camera and the microphone, and you can take that back in your phone&apos;s settings at any time.</li>
+          <li>What the camera sees stays on your phone. Nothing is taken or recorded until you press the camera&apos;s button, and nothing is sent to us until you press Post. A picture or a recording you do not post is thrown away.</li>
+          <li>A clip you post is a picture or a video like any other upload: everything below about files applies to it.</li>
         </Points>
         <h3 className="pt-2 font-semibold">Files you upload</h3>
         <Points>
@@ -98,7 +98,7 @@ const sections: PolicySection[] = [
           <li>If you publish a report, or write one on the &ldquo;You&apos;re offline&rdquo; page, while there is no connection, it is kept on your own device with the files you chose. We do not have it, and cannot see it, until it is sent.</li>
           <li>It is sent when Prosophic is next open with a connection and you are signed in. Once it is published it is removed from the device; a line saying it was published stays for a few days.</li>
           <li>Until then its files are on your device as you chose them. A photo whose faces you blurred is kept blurred; other files still carry their hidden details (location, device), which are removed when they reach us, as with every upload. Anyone who can open your browser on that device could open them.</li>
-          <li>A clip you record in the app is kept on your device in the same way, from the moment you press Post until it has been sent. With a connection that takes moments.</li>
+          <li>A clip you take in the app is kept on your device in the same way, from the moment you press Post until it has been sent. With a connection that takes moments.</li>
           <li>You can see and delete what is kept on the <Link href="/outbox" className="link">On this device</Link> page. Clearing this site&apos;s data in your browser removes it too, for good.</li>
         </Points>
         <h3 className="pt-2 font-semibold">Feedback you send us</h3>
@@ -176,7 +176,7 @@ const sections: PolicySection[] = [
           <li><strong>Apple</strong>, if you choose to sign in with Apple.</li>
           {googleMaps ? (
             <li>
-              <strong>Google</strong> draws the maps (on the Local page and on a place&apos;s page). When you open one of those pages, your browser fetches the map from Google, so Google receives your IP address, details of your browser, the address of the page, and the part of the map you look at, and handles them under <a href="https://policies.google.com/privacy" className="link" target="_blank" rel="noopener noreferrer">Google&apos;s Privacy Policy</a>. Nothing else is sent to it: not who you are on Prosophic, and not the news shown on the map, which Prosophic draws on it in your browser. Using the map you are also bound by the <a href="https://maps.google.com/help/terms_maps/" className="link" target="_blank" rel="noopener noreferrer">Google Maps Additional Terms of Service</a>.
+              <strong>Google</strong> draws the maps (on the Discover page and on a place&apos;s page). When you open one of those pages, your browser fetches the map from Google, so Google receives your IP address, details of your browser, the address of the page, and the part of the map you look at, and handles them under <a href="https://policies.google.com/privacy" className="link" target="_blank" rel="noopener noreferrer">Google&apos;s Privacy Policy</a>. Nothing else is sent to it: not who you are on Prosophic, and not the news shown on the map, which Prosophic draws on it in your browser. Using the map you are also bound by the <a href="https://maps.google.com/help/terms_maps/" className="link" target="_blank" rel="noopener noreferrer">Google Maps Additional Terms of Service</a>.
             </li>
           ) : null}
           <li><strong>Cloudflare</strong> carries the traffic between you and Prosophic, so what you send and receive passes through it, with your IP address. The database and the uploaded files are not held by a hosting or storage company: they are on a server run by the person who runs Prosophic.</li>

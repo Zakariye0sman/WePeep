@@ -12,7 +12,7 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 import manifest from "@/app/manifest";
-import { APP_BOOT, APP_TABS, OPENING_KEY, SHARE_PARAMS, appTabFor, appTitle, assetLinks, barTitle, isAppOnly, isAppRoot, phoneAddress, sharedStory } from "@/lib/app";
+import { APP_BACKGROUND, APP_BOOT, APP_TABS, OPENING_KEY, SHARE_PARAMS, appTabFor, appTitle, assetLinks, barTitle, isAppOnly, isAppRoot, phoneAddress, sharedStory } from "@/lib/app";
 import { CHOOSABLE_TOPICS, DEFAULT_TOPIC, TOPICS, topicsInOrder } from "@/lib/news/topics";
 import { THEME_BOOT, THEME_KEY } from "@/lib/site";
 import { WORDMARK } from "@/lib/wordmark";
@@ -80,8 +80,8 @@ describe("the manifest", () => {
     }
   });
 
-  it("has, as the icon of the site and of the app, the logo inside a white rounded square", async () => {
-    // what a picture is at a few points: clear at its very corner, white just inside, the logo's green in the middle
+  it("has the logo inside a rounded square as its icon: white in a browser, the app's own cream for the app", async () => {
+    // what a picture is at a few points: clear at its very corner, its colour just inside, the logo's green in the middle
     const read = async (picture: Buffer | string) => {
       const { data: pixels, info } = await sharp(picture).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
       const at = (x: number, y: number) => {
@@ -92,7 +92,13 @@ describe("the manifest", () => {
       for (let from = 0; from < pixels.length; from += 4) if (pixels[from + 3] === 255 && pixels[from + 1] > 100 && pixels[from] < 90 && pixels[from + 2] < 130) greens += 1;
       return { size: info.width, corner: at(0, 0), edge: at(info.width / 2, Math.max(1, info.width * 0.04)), greens: greens / (info.width * info.height) };
     };
-    const white = (pixel: { red: number; green: number; blue: number; solid: number }) => pixel.solid === 255 && pixel.red > 245 && pixel.green > 245 && pixel.blue > 245;
+    type Pixel = { red: number; green: number; blue: number; solid: number };
+    const white = (pixel: Pixel) => pixel.solid === 255 && pixel.red > 245 && pixel.green > 245 && pixel.blue > 245;
+    // the app's cream, which is also the colour of the screen the phone shows while the app opens (so the icon's square
+    // or circle never shows there: only the logo)
+    const hex = (pixel: Pixel) => `#${[pixel.red, pixel.green, pixel.blue].map((part) => part.toString(16).padStart(2, "0")).join("")}`;
+    expect(manifest().background_color).toBe(APP_BACKGROUND);
+    const cream = (pixel: Pixel) => pixel.solid === 255 && hex(pixel) === APP_BACKGROUND;
 
     // the browser tab: favicon.ico at the sizes a tab and a bookmark use, and the larger icon.png
     const favicon = await readFile(path.join(process.cwd(), "src", "app", "favicon.ico"));
@@ -102,28 +108,36 @@ describe("the manifest", () => {
       return { size: favicon.readUInt8(entry), bytes: favicon.subarray(favicon.readUInt32LE(entry + 12), favicon.readUInt32LE(entry + 12) + favicon.readUInt32LE(entry + 8)) };
     });
     expect(inside.map((picture) => picture.size)).toEqual([16, 32, 48]);
-    const rounded: [string, Buffer | string][] = [
-      ...inside.map((picture): [string, Buffer] => [`favicon ${picture.size}`, Buffer.from(picture.bytes)]),
-      ["icon.png", path.join(process.cwd(), "src", "app", "icon.png")],
-      ["icon-192", path.join(process.cwd(), "public", "icons", "icon-192.png")],
-      ["icon-512", path.join(process.cwd(), "public", "icons", "icon-512.png")],
+    const rounded: [string, Buffer | string, (pixel: Pixel) => boolean][] = [
+      ...inside.map((picture): [string, Buffer, (pixel: Pixel) => boolean] => [`favicon ${picture.size}`, Buffer.from(picture.bytes), white]),
+      ["icon.png", path.join(process.cwd(), "src", "app", "icon.png"), white],
+      ["icon-192", path.join(process.cwd(), "public", "icons", "icon-192.png"), cream],
+      ["icon-512", path.join(process.cwd(), "public", "icons", "icon-512.png"), cream],
     ];
-    for (const [name, picture] of rounded) {
+    for (const [name, picture, colour] of rounded) {
       const seen = await read(picture);
       expect(seen.corner.solid, `${name}: clear outside its rounded corner`).toBeLessThan(40);
-      expect(white(seen.edge), `${name}: white inside`).toBe(true);
+      expect(colour(seen.edge), `${name}: ${colour === white ? "white" : "cream"} inside`).toBe(true);
       expect(seen.greens, `${name}: the logo is there`).toBeGreaterThan(0.06);
     }
-    // where the device cuts the shape itself (an iPhone, Android's "maskable"), white to the edges
+    // where the device cuts the shape itself (an iPhone, Android's "maskable"), the app's cream to the edges
     for (const file of [path.join("src", "app", "apple-icon.png"), path.join("public", "icons", "maskable-512.png")]) {
       const seen = await read(path.join(process.cwd(), file));
-      expect(white(seen.corner), `${file}: white to its corner`).toBe(true);
+      expect(cream(seen.corner), `${file}: cream to its corner`).toBe(true);
       expect(seen.greens, `${file}: the logo is there`).toBeGreaterThan(0.04);
     }
+    // for a phone that draws its icons in its own colours (dark when it is dark): the logo's shape alone
+    const shape = await read(path.join(process.cwd(), "public", "icons", "monochrome-512.png"));
+    expect(shape.corner.solid, "monochrome: nothing around the shape").toBe(0);
+    expect(manifest().icons?.map((icon) => icon.purpose)).toEqual(["any", "any", "maskable", "monochrome"]);
+    // and the store apps' icons, light and dark (APP.md)
+    const dark = await read(path.join(process.cwd(), "assets", "app-icons", "dark-1024.png"));
+    expect(hex(dark.corner)).toBe("#14120f");
+    expect(cream((await read(path.join(process.cwd(), "assets", "app-icons", "light-1024.png"))).corner)).toBe(true);
   });
 
   it("has shortcuts to pages of this site, and takes a shared link into a new post", () => {
-    expect((app.shortcuts ?? []).map((shortcut) => shortcut.url)).toEqual(["/capture", "/news", "/local", "/messages"]);
+    expect((app.shortcuts ?? []).map((shortcut) => shortcut.url)).toEqual(["/capture", "/news", "/discover", "/messages"]);
     expect(app.share_target).toMatchObject({ action: "/new", method: "GET", params: { title: "title", text: "text", url: "link" } });
     expect(SHARE_PARAMS.url).toBe("link");   // (the composer reads the address from `link`)
   });
@@ -311,7 +325,7 @@ describe("the website leads to the app", () => {
   it("says each thing once on Home: no Local tab beside the menu's, nothing of the closed Debate section, and no line explaining the tabs", async () => {
     const home = await readFile(path.join(process.cwd(), "src", "app", "page.tsx"), "utf8");
     expect(home).toContain('const HOME_TABS = ["breaking", "corroborated", "following"] as const;');
-    expect(home).toMatch(/if \(asked === "local"\) redirect\("\/local"\);/);   // (an old link still arrives)
+    expect(home).toMatch(/if \(asked === "local"\) redirect\("\/discover"\);/);   // (an old link still arrives)
     expect(home).not.toMatch(/debate/i);
     expect(home).not.toMatch(/How ranking works|href="\/app"/);
   });
@@ -330,7 +344,7 @@ describe("the website is for looking around", () => {
     for (const acting of ["/signin", "/signin/check-email", "/welcome", "/welcome/place", "/new", "/capture", "/messages", "/messages/abc", "/messages/new", "/notifications", "/settings", "/outbox", "/feedback", "/feedback/inbox", "/moderation", "/you", "/post/abc123/edit"]) {
       expect(isAppOnly(acting), acting).toBe(true);
     }
-    for (const reading of ["/", "/clips", "/news", "/local", "/local/quarry-lane", "/post/abc123", "/u/someone", "/search", "/app", "/how-it-works", "/rules", "/flags", "/terms", "/privacy", "/cookies", "/newsletter", "/youth", "/signing"]) {
+    for (const reading of ["/", "/clips", "/news", "/discover", "/discover/quarry-lane", "/post/abc123", "/u/someone", "/search", "/app", "/how-it-works", "/rules", "/flags", "/terms", "/privacy", "/cookies", "/newsletter", "/youth", "/signing"]) {
       expect(isAppOnly(reading), reading).toBe(false);
     }
   });
@@ -345,7 +359,7 @@ describe("the website is for looking around", () => {
       [["components", "follow-button.tsx"], "<form action={followAction} data-acts>"],
       [["components", "claim-panel.tsx"], '<form action={helpfulAction} className="mt-2" data-acts>'],
       [["app", "post", "[id]", "page.tsx"], 'border-y border-rule py-3" data-acts>'],
-      [["app", "local", "[place]", "page.tsx"], "<form action={setHomePlaceAction} data-acts>"],
+      [["app", "discover", "[place]", "page.tsx"], "<form action={setHomePlaceAction} data-acts>"],
     ] as const) {
       expect(await at(...file), file.join("/")).toContain(mark);
     }
@@ -467,14 +481,14 @@ describe("the scripts that run before the page is drawn", () => {
 
 describe("the app's tabs and top bar", () => {
   it("light the tab a screen belongs to, and none for a screen that belongs to none", () => {
-    expect(APP_TABS.map((tab) => tab.href)).toEqual(["/", "/clips", "/capture", "/news", "/local"]);   // (the round one is the camera)
-    expect([appTabFor("/"), appTabFor("/clips"), appTabFor("/news"), appTabFor("/capture"), appTabFor("/local"), appTabFor("/local/ashby-vale")]).toEqual(["/", "/clips", "/news", "/capture", "/local", "/local"]);
+    expect(APP_TABS.map((tab) => tab.href)).toEqual(["/", "/clips", "/capture", "/news", "/discover"]);   // (the round one is the camera)
+    expect([appTabFor("/"), appTabFor("/clips"), appTabFor("/news"), appTabFor("/capture"), appTabFor("/discover"), appTabFor("/discover/ashby-vale")]).toEqual(["/", "/clips", "/news", "/capture", "/discover", "/discover"]);
     for (const path of ["/post/abc", "/u/someone", "/messages", "/you", "/new", "/newsroom", "/locals", "/debate"]) expect(appTabFor(path), path).toBeNull();
   });
 
   it("show the logo on the main screens and a back arrow on every other", () => {
-    for (const path of ["/", "/clips", "/news", "/local"]) expect(isAppRoot(path), path).toBe(true);
-    for (const path of ["/new", "/local/ashby-vale", "/post/abc", "/messages", "/you", "/search", "/debate"]) expect(isAppRoot(path), path).toBe(false);
+    for (const path of ["/", "/clips", "/news", "/discover"]) expect(isAppRoot(path), path).toBe(true);
+    for (const path of ["/new", "/discover/ashby-vale", "/post/abc", "/messages", "/you", "/search", "/debate"]) expect(isAppRoot(path), path).toBe(false);
   });
 
   it("name the screen: its own name for the main ones, the page's title for the rest, and nothing on Home", () => {

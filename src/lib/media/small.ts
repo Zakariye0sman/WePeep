@@ -1,5 +1,5 @@
 // A small picture of an uploaded picture or video (for a video: one of its first moments), for the places that show
-// many at once: the bubbles on the Local page's map, and what a video shows before it plays.
+// many at once: the bubbles on the Discover page's map, and what a video shows before it plays.
 //
 // It is made when first asked for, from the file as it is stored (so with faces already blurred where that was asked,
 // and carrying no metadata), and kept in memory only. Nothing more is written to storage, so there is nothing more to

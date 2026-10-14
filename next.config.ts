@@ -51,6 +51,9 @@ const nextConfig: NextConfig = {
       // How it works, and the choice the second offered is on the profile step)
       { source: "/welcome/how", destination: "/welcome/profile", permanent: false },
       { source: "/welcome/safety", destination: "/welcome/profile", permanent: false },
+      // (Local was renamed Discover on 14 October 2026, its address with it: a link to the old one still arrives)
+      { source: "/local", destination: "/discover", permanent: true },
+      { source: "/local/:place", destination: "/discover/:place", permanent: true },
     ];
     return site ? [{ source: "/:path*", has: [{ type: "host" as const, value: `www.${site}` }], destination: `https://${site}/:path*`, permanent: true }, ...closed] : closed;
   },

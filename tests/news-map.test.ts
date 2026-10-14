@@ -1,4 +1,4 @@
-// The Local page's map of news. The rules that must hold: a post sits at the centre of its place, and only where its
+// The Discover page's map of news. The rules that must hold: a post sits at the centre of its place, and only where its
 // reporter chose to share an exact position for that post is it put there instead; replies, removed posts and posts
 // with no position at all are never on it; a place with no position is still listed; the slider's radius and the
 // map's zoom say the same thing both ways; posts that would overlap are one bubble and come apart closer in; and the
@@ -87,7 +87,7 @@ describe("the credit on the map", () => {
 
   it("is on every map, in place of Leaflet's own corner, and opens as the map does", async () => {
     const { readFile } = await import("node:fs/promises");
-    // (every OpenStreetMap map: the Local page's, drawn by maps/leaflet-engine.ts, and a place's own)
+    // (every OpenStreetMap map: the Discover page's, drawn by maps/leaflet-engine.ts, and a place's own)
     for (const file of ["src/components/maps/leaflet-engine.ts", "src/components/places-map.tsx"]) {
       const source = await readFile(file, "utf8");
       expect(source, file).toMatch(/addMapCredit\(L, map\);/);

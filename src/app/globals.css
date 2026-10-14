@@ -163,11 +163,51 @@ html:not([data-app]) [data-acts] { display: none !important; }
 @keyframes panel-in { from { transform: translateX(100%); } to { transform: none; } }
 .panel-in { animation: panel-in 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 
+/* ---- Movement in answer to a touch (the owner, 14 October 2026) ----
+   Small and quick, never in the way: a button gives a little under the finger; one that switches something on or off
+   (a like, a repost, a follow, the sound) pops (components/interactions.tsx marks it); the tab that is opened lifts; a
+   window eases in. And the camera: a white flash for a picture, its button swelling while it records, the clock and
+   the lock coming up. Every movement here is left out for a device that asks for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  :where(button, .button, nav[aria-label="App"] a, header a[aria-label]) {
+    transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
+  }
+  :where(button:not(:disabled), .button:not(:disabled), nav[aria-label="App"] a, header a[aria-label]):active { transform: scale(0.94); }
+  [data-pop] { animation: pop 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  [data-pop] svg { animation: icon-pop 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  nav[aria-label="App"] a[aria-current="page"] svg { animation: tab-lift 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  :where(dialog[open]) { animation: window-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  :where(dialog[open])::backdrop { animation: fade-in 0.22s ease-out; }
+  .shutter { transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .shutter-inside { transition: width 0.2s, height 0.2s, border-radius 0.2s, background-color 0.2s; }
+}
+@keyframes pop { 40% { transform: scale(1.08); } }
+@keyframes icon-pop { 35% { transform: scale(1.35) rotate(-8deg); } 70% { transform: scale(0.9); } }
+@keyframes tab-lift { 40% { transform: translateY(-4px) scale(1.12); } }
+@keyframes window-in { from { opacity: 0; transform: translateY(0.75rem) scale(0.98); } }
+@keyframes fade-in { from { opacity: 0; } }
+/* the camera's button swells while it records */
+.shutter-recording { transform: scale(1.18); }
+/* a picture taken: the screen flashes white */
+@keyframes camera-flash { from { opacity: 0.85; } to { opacity: 0; } }
+.camera-flash { animation: camera-flash 0.35s ease-out both; }
+/* the clock comes up as the recording starts, its dot beating */
+@keyframes pop-in { from { opacity: 0; transform: scale(0.8); } }
+.pop-in { animation: pop-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes beat { 50% { opacity: 0.25; } }
+.recording-dot { animation: beat 1s ease-in-out infinite; }
+/* the lock rises above the button while a finger holds it, and bobs, to say a finger can go there */
+@keyframes lock-up { from { opacity: 0; transform: translateY(0.75rem); } }
+@keyframes bob { 50% { transform: translateY(-0.25rem); } }
+.lock-hint { animation: lock-up 0.25s ease-out both, bob 1.2s ease-in-out 0.25s infinite; }
+
 /* ---- The app's opening (components/app-opening.tsx) ----
-   As the installed app is opened: the logo, the letters of the name coming out of it while the name moves to the
-   middle, a moment to read it, then all of it fading away over the app (about two seconds). Only on a page APP_BOOT
-   has marked (data-opening): once each time the app is opened, never in a browser tab, and never for someone whose
-   device asks for less motion. */
+   As the installed app is opened: the logo, there from the first moment, in the middle of the screen, as large as the
+   phone's own opening screen showed it (on the same cream: the manifest's background_color), so that it is one logo
+   all along, never a second one appearing; then it settles into its place in the name as the letters come out of it
+   and the name moves to the middle; a moment to read it; then all of it fading away over the app (about two
+   seconds). Only on a page APP_BOOT has marked (data-opening): once each time the app is opened, never in a browser
+   tab, and never for someone whose device asks for less motion. */
 .app-opening { display: none; }
 :root[data-opening] .app-opening {
   position: fixed;
@@ -180,12 +220,12 @@ html:not([data-app]) [data-acts] { display: none !important; }
 }
 .app-opening-name { display: flex; width: min(80vw, 24rem); animation: opening-to-middle 0.8s cubic-bezier(0.65, 0, 0.35, 1) 0.45s both; }
 .app-opening-logo, .app-opening-letters, .app-opening-letters > span { display: block; flex: none; height: 100%; }
-.app-opening-logo { animation: opening-logo 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.app-opening-logo { position: relative; z-index: 1; animation: opening-logo 0.8s cubic-bezier(0.65, 0, 0.35, 1) 0.45s both; }
 /* the letters are drawn in a window that starts where the logo ends, and slide out from under its edge */
 .app-opening-letters { overflow: hidden; }
 .app-opening-letters > span { width: 100%; animation: opening-letters 0.8s cubic-bezier(0.65, 0, 0.35, 1) 0.45s both; }
 :root[data-opening] .app-opening-logo, :root[data-opening] .app-opening-letters > span { background: var(--picture) left top / 100% 100% no-repeat; }
-@keyframes opening-logo { from { opacity: 0; transform: scale(0.9); } }
+@keyframes opening-logo { from { transform: scale(1.5); } }
 @keyframes opening-to-middle { from { transform: translateX(var(--to-middle)); } }
 @keyframes opening-letters { from { transform: translateX(-100%); } }
 @keyframes opening-away { to { opacity: 0; visibility: hidden; } }

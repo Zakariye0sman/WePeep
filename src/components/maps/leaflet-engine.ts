@@ -1,6 +1,6 @@
 // The map drawn with Leaflet, over OpenStreetMap tiles that this site serves itself (app/map/tiles), so the reader's
 // browser talks to nobody else; in Prosophic's own colours (globals.css: "Maps"), with OpenStreetMap's credit in its
-// corner (components/map-credit.ts has the rules it keeps to). What the Local page needs of it: maps/engine.ts.
+// corner (components/map-credit.ts has the rules it keeps to). What the Discover page needs of it: maps/engine.ts.
 import { BUBBLE, bubbleHtml } from "@/components/maps/bubble";
 import { nudgeFor, type OpenEngine } from "@/components/maps/engine";
 import { addMapCredit } from "@/components/map-credit";

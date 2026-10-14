@@ -173,7 +173,7 @@ export async function openGoogleMap(element: HTMLElement, options: { center: Pos
   };
 }
 
-/** The Local page's map, on Google (what the page needs of it: maps/engine.ts). */
+/** The Discover page's map, on Google (what the page needs of it: maps/engine.ts). */
 export const openGoogleNewsMap: OpenEngine = async (element, events) => {
   const opened = await openGoogleMap(element, { center: { latitude: 0, longitude: 0 }, zoom: 2, gestures: "greedy", failed: () => events.failed() });
   const { map, layer } = opened;

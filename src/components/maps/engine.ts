@@ -1,4 +1,4 @@
-// What the Local page's map needs from whatever draws the map: Leaflet over OpenStreetMap (maps/leaflet-engine.ts),
+// What the Discover page's map needs from whatever draws the map: Leaflet over OpenStreetMap (maps/leaflet-engine.ts),
 // or Google Maps (maps/google.ts). The page itself (components/news-map.tsx) is the same for both: the bubbles,
 // the radius slider, the news that opens. (lib/map-provider.ts says which one the site uses.)
 import type { Bubble, Position } from "@/lib/news-map";

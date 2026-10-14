@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { AppOnlyGate } from "@/components/app-only";
 import { AppOpening } from "@/components/app-opening";
+import { Interactions } from "@/components/interactions";
 import { RegisterApp } from "@/components/app-install";
 import { AppTabs } from "@/components/app-shell";
 import { BackButton } from "@/components/back-button";
@@ -51,6 +52,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="bg-paper text-ink antialiased" suppressHydrationWarning>
         {/* As the installed app is opened: the logo and the name, over everything, for a moment (it shows nothing anywhere else). */}
         <AppOpening />
+        {/* (a toggle pops as it is pressed: components/interactions.tsx) */}
+        <Interactions />
         {/* (the sign-in pages have the logo and the form, and no bar above them) */}
         <ExceptOn prefixes={["/signin", "/welcome"]}>
           <SiteHeader viewer={viewer} unread={unread} notices={notices} />
