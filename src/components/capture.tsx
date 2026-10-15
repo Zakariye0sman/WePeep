@@ -17,6 +17,11 @@
 // Someone not signed in who taps the round button sees the camera all the same; recording, choosing a video and
 // writing a report ask them to sign in first, and bring them back here.
 //
+// The flash (the owner, 14 October 2026: "there should be a option for flash or no flash"), off as the camera opens: the
+// camera's own light where it has one and the browser lets a page use it (most back cameras, on Android), on for the
+// moment of a picture and all the while it records; for the camera facing the person, which has no light, the screen
+// itself lit white for the moment of a picture. Where there is no light to use, there is no flash button.
+//
 // It opens looking at the person holding it; two taps on the picture (or the button in the corner) turn it round.
 // The whole of what the camera sees is on the screen, nothing cut off, so what is seen is what is recorded. Two
 // fingers, or the two buttons, zoom: with the camera's own zoom where the phone gives the page one, and otherwise by
@@ -38,13 +43,15 @@ import { LIMITS } from "@/lib/posts/input";
 const KINDS = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
 /** A recording shorter than this is not kept: the picture taken as the button was pressed is kept instead. */
 const TOO_SHORT_MS = 1000;
+/** With the flash on, how long its light is on before the picture is taken: long enough for the camera to see by it. */
+const LIGHT_MS = 400;
 /** What can be chosen from the phone instead: a picture or a video. */
 const CHOOSABLE = "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime";
 
 /** What was taken: a picture or a video. `blurred`: a picture whose faces were blurred here (what is kept is that one). */
 type Clip = { blob: Blob; url: string; name: string; kind: "IMAGE" | "VIDEO"; blurred?: boolean };
-/** (the camera's zoom is not yet in TypeScript's description of a camera) */
-type ZoomAsk = MediaTrackConstraints & { advanced: (MediaTrackConstraintSet & { zoom: number })[] };
+/** (the camera's zoom and light are not yet in TypeScript's description of a camera) */
+type CameraAsk = MediaTrackConstraints & { advanced: (MediaTrackConstraintSet & { zoom?: number; torch?: boolean })[] };
 type Point = { x: number; y: number };
 
 /** How far apart two fingers are. */
@@ -137,6 +144,9 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
   const lockedNow = useRef(false);
   /** A picture just taken, on its way to being looked over: the button waits until it is (one tap, one picture). */
   const keeping = useRef(false);
+  /** Whether the camera's own light is on, and the zoom it is at (both are asked of the camera together). */
+  const torchOn = useRef(false);
+  const zoomNow = useRef({ zoom: 1, native: false });
   const picker = useRef<HTMLInputElement>(null);
   /** The fingers on the picture: where each is, the pinch two of them are making, and the tap one may be making. */
   const fingers = useRef({ at: new Map<number, Point>(), pinch: null as { apart: number; zoom: number } | null, alone: false, down: { at: 0, x: 0, y: 0 } as Press, tapped: null as Press | null });
@@ -157,7 +167,13 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
   const [recording, setRecording] = useState(false);
   const [locked, setLocked] = useState(false);
   const [seconds, setSeconds] = useState(0);
-  const [flashes, setFlashes] = useState(0);   // (goes up with each picture taken: the screen flashes white)
+  /** Each picture taken (`count` goes up): the screen flashes white if the flash lit it, and blinks dark if not. */
+  const [shutter, setShutter] = useState({ count: 0, lit: false });
+  /** The flash as the person chose it; whether the camera has a light of its own; and the screen lit white, as the
+   *  light of the camera facing the person, for the moment of a picture. */
+  const [flash, setFlash] = useState(false);
+  const [torchable, setTorchable] = useState(false);
+  const [screenLight, setScreenLight] = useState(false);
   const [clip, setClip] = useState<Clip | null>(null);
   const [caption, setCaption] = useState("");
   const [place, setPlace] = useState(homePlace ?? "");
@@ -193,6 +209,8 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
         // own. A phone may not say so until the picture is coming, so it is asked again over the first few seconds.
         setRange(PICTURE_ZOOM);
         setZoom(1);
+        setTorchable(false);
+        torchOn.current = false;
         setCamera("ready");
         const track = found.getVideoTracks()[0];
         // A phone can take the camera away while this screen is open (another app wants it, or the phone lets go of
@@ -208,7 +226,10 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
         });
         let known = false;
         const learn = () => {
-          if (!live || known || !track || recorder.current?.state === "recording") return;
+          if (!live || !track) return;
+          // (a light of its own, which the flash can use: said, like the zoom, once the picture is coming)
+          if ((track.getCapabilities?.() as { torch?: boolean } | undefined)?.torch) setTorchable(true);
+          if (known || recorder.current?.state === "recording") return;
           const own = zoomRangeOf(track.getCapabilities?.(), (track.getSettings() as { zoom?: number }).zoom);
           if (!own) return;
           known = true;
@@ -242,7 +263,8 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
         const track = stream.current?.getVideoTracks()[0];
         if (!track) break;
         try {
-          const ask: ZoomAsk = { advanced: [{ zoom: next }] };
+          // (with the light, if it is on: a camera is asked for everything at once)
+          const ask: CameraAsk = { advanced: [{ zoom: next, ...(torchOn.current ? { torch: true } : {}) }] };
           await track.applyConstraints(ask);
         } catch {
           // The camera would not do it after all: from here on its picture is enlarged instead.
@@ -257,16 +279,34 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
     })();
   }, []);
 
+  useEffect(() => {
+    zoomNow.current = { zoom, native: range.native };
+  }, [zoom, range]);
+
+  /** Turns the camera's own light on or off (with its zoom as it is: a camera is asked for everything at once). */
+  const light = useCallback(async (on: boolean) => {
+    const track = stream.current?.getVideoTracks()[0];
+    if (!track || torchOn.current === on) return;
+    torchOn.current = on;
+    try {
+      const { zoom: at, native } = zoomNow.current;
+      const ask: CameraAsk = { advanced: [{ torch: on, ...(native ? { zoom: at } : {}) }] };
+      await track.applyConstraints(ask);
+    } catch {
+      torchOn.current = false;   // (it would not light after all)
+    }
+  }, []);
+
   const stop = useCallback(() => {
     if (recorder.current && recorder.current.state !== "inactive") recorder.current.stop();
   }, []);
 
-  /** Keeps a picture taken from the camera, to look over (the white flash says it was taken). */
-  const keep = useCallback((shot: HTMLCanvasElement | null) => {
+  /** Keeps a picture taken from the camera, to look over (the screen flashes white if the flash lit it, and blinks if not). */
+  const keep = useCallback((shot: HTMLCanvasElement | null, lit = false) => {
     if (keeping.current) return;
     if (!shot) return setProblem("No picture could be taken just now. Try again.");
     keeping.current = true;
-    setFlashes((count) => count + 1);
+    setShutter((now) => ({ count: now.count + 1, lit }));
     shot.toBlob((blob) => {
       if (!blob) {
         keeping.current = false;
@@ -307,15 +347,24 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
       const blob = new Blob(pieces.current, { type });
       pieces.current = [];
       // (a hold let go of at once is not a clip: under a second there is nothing to see, and the file may not even be
-      // whole. The picture taken as the button went down is what the person meant.)
-      if (blob.size === 0 || performance.now() - began < TOO_SHORT_MS) return keep(press.current.shot);
+      // whole. A picture is what the person meant: the one taken as the button went down, or, with the light on, one
+      // taken now, by its light.)
+      if (blob.size === 0 || performance.now() - began < TOO_SHORT_MS) {
+        const lit = torchOn.current;
+        const shot = lit && preview.current ? frameOf(preview.current, range.native ? 1 : zoom) : press.current.shot;
+        void light(false);
+        return keep(shot, lit);
+      }
+      void light(false);
       setClip({ blob, url: URL.createObjectURL(blob), name: `clip.${type === "video/mp4" ? "mp4" : "webm"}`, kind: "VIDEO" });
     };
     recorder.current = made;
+    // (with the flash on, the camera that looks away records by its own light, from the start to the end)
+    if (flash && facing === "environment" && torchable) void light(true);
     made.start(1000);
     setSeconds(0);
     setRecording(true);
-  }, [range, zoom, keep]);
+  }, [range, zoom, keep, light, flash, facing, torchable]);
 
   // The button. Down: the picture of that moment is taken (cheap, and kept only if wanted), and a short wait begins.
   // Up before the wait is over: a tap, and the picture is kept. The wait over with the finger still down: a hold, and
@@ -359,10 +408,35 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
     if (now.wait) clearTimeout(now.wait);
     now.wait = null;
     if (!now.began) {
-      if (!cancelled) keep(now.shot);   // a tap: the picture
+      if (!cancelled) void snap(now.shot);   // a tap: the picture
       return;
     }
     if (!lockedNow.current) stop();   // a hold: letting go ends it
+  }
+  /**
+   * A tap's picture: the one of the moment the button went down; with the flash on, one taken a moment later, by its
+   * light (the camera's own, or the screen lit white for the camera facing the person).
+   */
+  async function snap(shot: HTMLCanvasElement | null) {
+    const byScreen = flash && facing === "user";
+    const byTorch = flash && facing === "environment" && torchable;
+    if (!byScreen && !byTorch) return keep(shot);
+    if (keeping.current) return;
+    keeping.current = true;   // (the button waits while the light is on)
+    if (byScreen) setScreenLight(true);
+    else await light(true);
+    await new Promise((done) => setTimeout(done, LIGHT_MS));
+    const lit = preview.current ? frameOf(preview.current, range.native ? 1 : zoom) : null;
+    if (byScreen) setScreenLight(false);
+    else void light(false);
+    keeping.current = false;
+    keep(lit ?? shot, true);
+  }
+  function toggleFlash() {
+    const next = !flash;
+    setFlash(next);
+    // (while the camera that looks away is recording, its light follows at once)
+    if (recording && facing === "environment" && torchable) void light(next);
   }
 
   // while recording: the clock, and the end of the longest clip there may be
@@ -407,6 +481,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
 
   function retake() {
     setClip(null);
+    setShutter({ count: 0, lit: false });   // (or the last picture's flash would play again as the camera comes back)
     setAreas(null);
     setBlurring(false);
     setProblem(null);
@@ -603,8 +678,8 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
       </div>
 
       {/* (the rows of buttons let a finger between the buttons through to the picture) */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))]">
-        <Link href="/clips" aria-label="Close the camera" title="Close" className={`${round} pointer-events-auto`}>
+      <div className="pointer-events-none absolute inset-x-0 top-0 grid grid-cols-[1fr_auto_1fr] items-center p-4 pt-[max(1rem,env(safe-area-inset-top))]">
+        <Link href="/clips" aria-label="Close the camera" title="Close" className={`${round} pointer-events-auto justify-self-start`}>
           <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
@@ -615,17 +690,33 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
             <span className="recording-dot h-2 w-2 rounded-full bg-white" aria-hidden="true" />
             {clockOf(seconds)}
           </p>
-        ) : null}
-        <button type="button" aria-label="Switch between the front and back camera" title="Switch camera" className={`${round} pointer-events-auto`} disabled={recording || camera !== "ready"} onClick={turnRound}>
-          <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2" />
-            <path d="M20 4v4h-4M4 20v-4h4" />
-          </svg>
-        </button>
+        ) : (
+          <span />
+        )}
+        <div className="flex gap-2 justify-self-end">
+          {/* (only where there is a light to use: the screen, for the camera facing the person; a light of its own, for
+              one that looks away. While the camera facing the person records, the flash has nothing to light.) */}
+          {facing === "user" || torchable ? (
+            <button type="button" aria-label="Flash" aria-pressed={flash} title={flash ? "Flash on" : "Flash off"} className={`${round} pointer-events-auto ${flash ? "text-yellow-300" : ""}`} disabled={camera !== "ready" || (recording && facing === "user")} onClick={toggleFlash}>
+              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill={flash ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z" />
+                {flash ? null : <path d="M3 3l18 18" />}
+              </svg>
+            </button>
+          ) : null}
+          <button type="button" aria-label="Switch between the front and back camera" title="Switch camera" className={`${round} pointer-events-auto`} disabled={recording || camera !== "ready"} onClick={turnRound}>
+            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2" />
+              <path d="M20 4v4h-4M4 20v-4h4" />
+            </svg>
+          </button>
+        </div>
       </div>
 
-      {/* a picture taken: the screen flashes white for a moment */}
-      {flashes ? <span key={flashes} className="camera-flash pointer-events-none absolute inset-0 bg-white" aria-hidden="true" /> : null}
+      {/* the flash for the camera facing the person: the whole screen lit white for the moment of the picture */}
+      {screenLight ? <span className="pointer-events-none absolute inset-0 z-10 bg-white" data-screen-light aria-hidden="true" /> : null}
+      {/* a picture taken: the screen flashes white if the flash lit it, and blinks dark if not */}
+      {shutter.count ? <span key={shutter.count} className={`pointer-events-none absolute inset-0 ${shutter.lit ? "camera-flash bg-white" : "camera-blink bg-black"}`} aria-hidden="true" /> : null}
 
       {camera === "refused" || camera === "none" ? (
         <div className="absolute inset-x-6 top-1/3 rounded-xl bg-black/70 p-5 text-center backdrop-blur" role="status">

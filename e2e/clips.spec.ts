@@ -205,11 +205,24 @@ test("the app's round button opens the camera: a clip is recorded, posted in the
   await expect(page.getByText("Reposted by")).toBeVisible();
   await expect(page.getByRole("link", { name: "The bus shelter on Mill Street is down." })).toBeVisible();
 
-  // a tap takes a picture (the screen flashes): it is looked over and posted the same way, and is in the feed as a picture
+  // a tap takes a picture: it is looked over and posted the same way, and is in the feed as a picture. With the flash on,
+  // the camera facing the person (it has no light of its own) is lit by the screen, white for the moment of the picture
   await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Report" }).click();
   await expect(page.locator("[data-capture]")).toHaveAttribute("data-capture", "ready");
+  const flash = page.getByRole("button", { name: "Flash" });
+  await expect(flash).toHaveAttribute("aria-pressed", "false");   // (off as the camera opens)
+  await flash.click();
+  await expect(flash).toHaveAttribute("aria-pressed", "true");
+  await page.evaluate(() => {
+    const seen = window as unknown as { litByScreen: boolean };
+    seen.litByScreen = false;
+    new MutationObserver(() => {
+      if (document.querySelector("[data-screen-light]")) seen.litByScreen = true;
+    }).observe(document.body, { childList: true, subtree: true });
+  });
   await page.getByRole("button", { name: "Take a picture, or hold to record" }).click();
   await expect(page.getByRole("img", { name: "Your picture" })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { litByScreen: boolean }).litByScreen)).toBe(true);
   await expect.poll(() => page.getByRole("img", { name: "Your picture" }).evaluate((image: HTMLImageElement) => image.naturalWidth * image.naturalHeight)).toBeGreaterThan(0);
   await expect(page.getByRole("button", { name: "Blur faces first" })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("clip-8-picture.png") });
@@ -227,17 +240,17 @@ test("the app's round button opens the camera: a clip is recorded, posted in the
 });
 
 /** What the page asked of the camera, and of the recorder, as the test's own note-taker saw it (set up below). */
-type Noted = { asks: { video: { facingMode: { ideal: string }; width: { ideal: number }; height: { ideal: number } } }[]; zooms: number[]; recorded: string[]; zoom: { min: number; max: number; step: number } | null };
+type Noted = { asks: { video: { facingMode: { ideal: string }; width: { ideal: number }; height: { ideal: number } } }[]; zooms: number[]; recorded: string[]; zoom: { min: number; max: number; step: number } | null; torch: boolean; lights: boolean[] };
 
 test("the camera opens looking at the person, shows the whole picture, zooms, and turns round on a double tap", async ({ page }, testInfo) => {
   test.setTimeout(420_000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(String(error)));
-  // A note-taker between the page and the camera: what was asked of it, and what the recorder was given. And a
-  // stand-in for a camera's own zoom, which the browser's stand-in camera does not have: none at first (`zoom` is
-  // null, as on a phone that gives a page no zoom), then one the test switches on.
+  // A note-taker between the page and the camera: what was asked of it, and what the recorder was given. And
+  // stand-ins for a camera's own zoom and its own light, which the browser's stand-in camera does not have: none at
+  // first (as on a phone that gives a page neither), then ones the test switches on.
   await page.addInitScript(() => {
-    const noted = { asks: [] as unknown[], zooms: [] as number[], recorded: [] as string[], zoom: null as { min: number; max: number; step: number } | null };
+    const noted = { asks: [] as unknown[], zooms: [] as number[], recorded: [] as string[], zoom: null as { min: number; max: number; step: number } | null, torch: false, lights: [] as boolean[] };
     (window as unknown as { noted: typeof noted }).noted = noted;
     const devices = navigator.mediaDevices;
     if (devices) {
@@ -254,7 +267,9 @@ test("the camera opens looking at the person, shows the whole picture, zooms, an
       track.getCapabilities = function () {
         const real = { ...getCapabilities.call(this) } as Record<string, unknown>;
         delete real.zoom;
-        return (this.kind === "video" && noted.zoom ? { ...real, zoom: noted.zoom } : real) as MediaTrackCapabilities;
+        delete real.torch;
+        if (this.kind !== "video") return real as MediaTrackCapabilities;
+        return { ...real, ...(noted.zoom ? { zoom: noted.zoom } : {}), ...(noted.torch ? { torch: true } : {}) } as MediaTrackCapabilities;
       };
       track.getSettings = function () {
         const real = { ...getSettings.call(this) } as Record<string, unknown>;
@@ -262,11 +277,17 @@ test("the camera opens looking at the person, shows the whole picture, zooms, an
         return (this.kind === "video" && noted.zoom ? { ...real, zoom: set.get(this) ?? noted.zoom.min } : real) as MediaTrackSettings;
       };
       track.applyConstraints = function (wanted) {
-        const zoom = (wanted as { advanced?: { zoom?: number }[] } | undefined)?.advanced?.[0]?.zoom;
-        if (typeof zoom !== "number") return applyConstraints.call(this, wanted);
-        if (!noted.zoom) return Promise.reject(new DOMException("This camera has no zoom.", "OverconstrainedError"));
-        noted.zooms.push(zoom);
-        set.set(this, zoom);
+        const asked = (wanted as { advanced?: { zoom?: number; torch?: boolean }[] } | undefined)?.advanced?.[0];
+        const zoom = asked?.zoom;
+        const torch = asked?.torch;
+        if (typeof zoom !== "number" && typeof torch !== "boolean") return applyConstraints.call(this, wanted);
+        if (typeof torch === "boolean" && !noted.torch) return Promise.reject(new DOMException("This camera has no light.", "OverconstrainedError"));
+        if (typeof zoom === "number" && !noted.zoom) return Promise.reject(new DOMException("This camera has no zoom.", "OverconstrainedError"));
+        if (typeof torch === "boolean") noted.lights.push(torch);
+        if (typeof zoom === "number") {
+          noted.zooms.push(zoom);
+          set.set(this, zoom);
+        }
         return Promise.resolve();
       };
     }
@@ -349,6 +370,7 @@ test("the camera opens looking at the person, shows the whole picture, zooms, an
   await expect(camera).toHaveAttribute("data-capture", "ready");
   expect((await noted()).asks.at(-1)!.video.facingMode.ideal).toBe("environment");
   expect(await drawn()).toBe("matrix(1, 0, 0, 1, 0, 0)");   // (no mirror for the camera that looks away)
+  await expect(page.getByRole("button", { name: "Flash" })).toHaveCount(0);   // (it has no light of its own here: no flash)
 
   // --- a camera with a zoom of its own: the camera is asked, and the picture is left alone
   await page.evaluate(() => {
@@ -397,5 +419,37 @@ test("the camera opens looking at the person, shows the whole picture, zooms, an
   await page.getByRole("button", { name: "Stop recording" }).click();
   await expect(page.getByLabel("What does it show?")).toBeVisible();
   expect((await noted()).recorded.at(-1)).toBe("MediaStreamTrack");
+
+  // --- the flash, on the camera that looks away, with a light of its own: never lit while only looking; lit from the
+  // start of a recording to its end; and lit for a moment for a picture
+  await page.getByRole("button", { name: "Retake" }).click();
+  await expect(camera).toHaveAttribute("data-capture", "ready");
+  await page.evaluate(() => {
+    (window as unknown as { noted: Noted }).noted.torch = true;
+  });
+  await picture.dblclick();
+  await expect(camera).toHaveAttribute("data-facing", "environment");
+  await expect(camera).toHaveAttribute("data-capture", "ready");
+  const flash = page.getByRole("button", { name: "Flash" });
+  await expect(flash).toBeVisible();
+  await flash.click();
+  await expect(flash).toHaveAttribute("aria-pressed", "true");
+  await page.waitForTimeout(800);
+  expect((await noted()).lights).toEqual([]);
+  const middle = (await page.getByRole("button", { name: "Take a picture, or hold to record" }).boundingBox())!;
+  await page.mouse.move(middle.x + middle.width / 2, middle.y + middle.height / 2);
+  await page.mouse.down();
+  await expect(page.getByRole("button", { name: "Stop recording" })).toBeVisible();
+  await expect.poll(async () => (await noted()).lights).toEqual([true]);
+  await page.waitForTimeout(1500);
+  await page.mouse.up();
+  await expect(page.getByLabel("What does it show?")).toBeVisible();
+  await expect.poll(async () => (await noted()).lights).toEqual([true, false]);
+  await page.getByRole("button", { name: "Retake" }).click();
+  await expect(camera).toHaveAttribute("data-capture", "ready");
+  await expect(flash).toHaveAttribute("aria-pressed", "true");   // (the choice stays while the screen is open)
+  await page.getByRole("button", { name: "Take a picture, or hold to record" }).click();
+  await expect(page.getByRole("img", { name: "Your picture" })).toBeVisible();
+  expect((await noted()).lights).toEqual([true, false, true, false]);
   expect(errors).toEqual([]);
 });

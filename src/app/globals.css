@@ -188,9 +188,11 @@ html:not([data-app]) [data-acts] { display: none !important; }
 @keyframes fade-in { from { opacity: 0; } }
 /* the camera's button swells while it records */
 .shutter-recording { transform: scale(1.18); }
-/* a picture taken: the screen flashes white */
+/* a picture taken: the screen flashes white if the flash lit it, and blinks dark, as a shutter would, if not */
 @keyframes camera-flash { from { opacity: 0.85; } to { opacity: 0; } }
 .camera-flash { animation: camera-flash 0.35s ease-out both; }
+@keyframes camera-blink { 35% { opacity: 0.7; } to { opacity: 0; } }
+.camera-blink { opacity: 0; animation: camera-blink 0.22s ease-out both; }
 /* the clock comes up as the recording starts, its dot beating */
 @keyframes pop-in { from { opacity: 0; transform: scale(0.8); } }
 .pop-in { animation: pop-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
