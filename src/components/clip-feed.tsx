@@ -5,17 +5,29 @@
 //
 // Beside each clip: like it, read and write its comments, repost it, report it (components/clip-panels.tsx). On a wide
 // screen the comments open as a second column: the clip moves over, and the column follows the feed from clip to clip.
-// On a keyboard the space bar pauses and plays, and the arrows go to the clip before and the clip after. Anyone may watch and read the comments. Liking, commenting, reposting and reporting
+// On a keyboard the space bar pauses and plays, and the arrows go to the clip before and the clip after.
+//
+// On the clip itself (the owner, 15 October 2026): a tap pauses a video and plays it again; a finger held on it pauses
+// it while it is held (and what is drawn over it fades away); two taps like it, with a heart where they were; a tap on
+// a picture opens it full screen. Along the foot of a video, the bar of how far it has played: it can be dragged.
+//
+// Anyone may watch and read the comments. Liking, commenting, reposting and reporting
 // are the app's (the website is for looking around: components/app-only.tsx). Its claims and their evidence are on
 // its own page, one tap away.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 
 import { InlineAvatar } from "@/components/avatar";
 import { ClipComments, ClipCommentsBeside, ClipReport } from "@/components/clip-panels";
 import { watchFeedKeys } from "@/components/feed-keys";
+import { HeartBursts, inTheApp, likeOnce, useBursts } from "@/components/heart-burst";
 import { useOutbox } from "@/components/outbox";
+import { PhotoViewer } from "@/components/photo-viewer";
+import { REFRESH } from "@/components/pull-to-refresh";
+import { ShareButton } from "@/components/share-button";
+import { useTaps, type Spot } from "@/components/taps";
+import { clockOf } from "@/lib/camera";
 import type { ClipCard, ClipPage } from "@/lib/clips";
 import { timeAgo } from "@/lib/format";
 
@@ -52,15 +64,66 @@ function Clip({ clip, active, paused, muted, commentsOpen, onPause, onSound, onC
   const [reposted, setReposted] = useState(clip.reposted);
   const [reposts, setReposts] = useState(clip.reposts);
   const [open, setOpen] = useState(false);
+  /** A finger held on the video (it pauses while held), and the picture opened full screen. */
+  const [held, setHeld] = useState(false);
+  const [viewing, setViewing] = useState(false);
+  const { bursts, burst, gone } = useBursts();
+  /** How far the video has played (drawn on the bar each frame), and the bar being dragged. */
+  const bar = useRef<HTMLSpanElement>(null);
+  const [clock, setClock] = useState({ now: 0, total: 0 });
+  const [scrubbing, setScrubbing] = useState(false);
 
   // the clip on the screen plays from its start; one that is scrolled away stops
   useEffect(() => {
     const player = video.current;
     if (!player) return;
-    if (active && !paused) void player.play().catch(() => undefined);
+    if (active && !paused && !held) void player.play().catch(() => undefined);
     else player.pause();
     if (!active) player.currentTime = 0;
-  }, [active, paused]);
+  }, [active, paused, held]);
+
+  // the bar along the foot follows the video on the screen, drawn each frame without drawing the page again
+  const kind = clip.media.kind;
+  useEffect(() => {
+    if (!active || kind !== "VIDEO") return;
+    let frame = 0;
+    const draw = () => {
+      const player = video.current;
+      if (player && bar.current && player.duration > 0) bar.current.style.transform = `scaleX(${player.currentTime / player.duration})`;
+      frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, [active, kind]);
+
+  /** Moves the video to where the bar was touched. */
+  function seek(event: PointerEvent<HTMLDivElement>) {
+    const player = video.current;
+    if (!player || !(player.duration > 0)) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    player.currentTime = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)) * player.duration;
+  }
+
+  /** Two taps: liked (never taken back by more taps), with a heart where they were. In the app only. */
+  function likeByTaps(spot: Spot) {
+    if (!inTheApp()) return;
+    if (!signedIn) return router.push(SIGN_IN);
+    burst(spot);
+    if (liked) return;
+    setLiked(true);
+    setLikes((now) => now + 1);
+    void likeOnce(clip.id).then((count) => {
+      if (typeof count === "number") return setLikes(count);
+      setLiked(false);
+      setLikes((now) => Math.max(0, now - 1));
+      if (count === "sign in") router.push(SIGN_IN);
+    });
+  }
+  const taps = useTaps(
+    kind === "VIDEO"
+      ? { onTap: onPause, onDoubleTap: likeByTaps, onHold: () => setHeld(true), onRelease: () => setHeld(false) }
+      : { onTap: () => setViewing(true), onDoubleTap: likeByTaps },
+  );
 
   async function like() {
     if (!signedIn) return router.push(SIGN_IN);
@@ -103,22 +166,31 @@ function Clip({ clip, active, paused, muted, commentsOpen, onPause, onSound, onC
   const counted = "flex flex-col items-center gap-0.5 text-xs font-semibold";
   return (
     <article data-clip={clip.id} aria-label={`Clip: ${clip.caption.slice(0, 80)}`} className="relative h-full w-full snap-start snap-always overflow-hidden bg-black text-white">
-      {clip.media.kind === "IMAGE" ? (
-        // eslint-disable-next-line @next/next/no-img-element -- an uploaded picture served by this site, already sized and stripped
-        <img src={`/media/${clip.media.id}`} alt={clip.media.altText ?? clip.caption} loading={active ? "eager" : "lazy"} className="h-full w-full object-contain" />
-      ) : (
-        <video
-          ref={video}
-          src={`/media/${clip.media.id}`}
-          className="h-full w-full object-contain"
-          playsInline
-          loop
-          muted={muted}
-          preload={active ? "auto" : "metadata"}
-          onClick={onPause}
-          aria-label={clip.caption}
-        />
-      )}
+      {/* (the taps, holds and double taps on the clip itself: components/taps.ts) */}
+      <div className="absolute inset-0" {...taps}>
+        {kind === "IMAGE" ? (
+          // eslint-disable-next-line @next/next/no-img-element -- an uploaded picture served by this site, already sized and stripped
+          <img src={`/media/${clip.media.id}`} alt={clip.media.altText ?? clip.caption} loading={active ? "eager" : "lazy"} draggable={false} className="h-full w-full object-contain" />
+        ) : (
+          <video
+            ref={video}
+            src={`/media/${clip.media.id}`}
+            className="h-full w-full object-contain"
+            playsInline
+            loop
+            muted={muted}
+            preload={active ? "auto" : "metadata"}
+            onTimeUpdate={(event) => setClock({ now: event.currentTarget.currentTime, total: event.currentTarget.duration || 0 })}
+            aria-label={clip.caption}
+          />
+        )}
+      </div>
+      {kind === "IMAGE" ? (
+        <button type="button" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-20 focus:rounded focus:bg-black/70 focus:px-3 focus:py-2" onClick={() => setViewing(true)}>
+          Open the picture
+        </button>
+      ) : null}
+      <HeartBursts bursts={bursts} onGone={gone} />
       {paused && active && clip.media.kind === "VIDEO" ? (
         <span className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden="true">
           <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/50">
@@ -127,7 +199,7 @@ function Clip({ clip, active, paused, muted, commentsOpen, onPause, onSound, onC
         </span>
       ) : null}
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-4 pb-4 pt-16">
+      <div className={`pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-4 pb-4 pt-16 transition-opacity duration-200 ${held ? "opacity-0" : ""}`}>
         <div className="pointer-events-auto max-w-[calc(100%-4.5rem)]" style={shadow}>
           <p className="text-sm font-semibold">
             {clip.author.username ? <Link href={`/u/${clip.author.username}`} className="hover:underline"><InlineAvatar person={clip.author} size={28} />{name}</Link> : <><InlineAvatar person={clip.author} size={28} />{name}</>}
@@ -153,7 +225,7 @@ function Clip({ clip, active, paused, muted, commentsOpen, onPause, onSound, onC
         </div>
       </div>
 
-      <div className="absolute bottom-4 right-3 flex flex-col items-center gap-2.5">
+      <div className={`absolute bottom-4 right-3 flex flex-col items-center gap-2.5 transition-opacity duration-200 ${held ? "pointer-events-none opacity-0" : ""}`}>
         <button type="button" className={counted} style={shadow} onClick={() => void like()} aria-pressed={liked} aria-label={liked ? "Take back your like" : "Like"} data-acts>
           <span className={pill}>
             <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" fill={liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
@@ -179,6 +251,7 @@ function Clip({ clip, active, paused, muted, commentsOpen, onPause, onSound, onC
           </span>
           {reposts}
         </button>
+        <ShareButton look="clip" path={`/post/${clip.id}`} title={clip.caption.slice(0, 100)} message={`/messages/new?post=${clip.id}`} />
         <button type="button" className={pill} onClick={() => (signedIn ? onReport() : router.push(SIGN_IN))} aria-label="Report this clip" title="Report" data-acts>
           <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M6 21V4M6 4h11l-2 4 2 4H6" />
@@ -194,6 +267,45 @@ function Clip({ clip, active, paused, muted, commentsOpen, onPause, onSound, onC
           </button>
         ) : null}
       </div>
+      {kind === "VIDEO" ? (
+        <div
+          role="slider"
+          tabIndex={0}
+          aria-label="Where in the video"
+          aria-valuemin={0}
+          aria-valuemax={Math.round(clock.total)}
+          aria-valuenow={Math.round(clock.now)}
+          aria-valuetext={`${clockOf(clock.now)} of ${clockOf(clock.total)}`}
+          className={`absolute inset-x-0 bottom-0 z-20 h-5 cursor-pointer touch-none transition-opacity duration-200 ${held ? "opacity-0" : ""}`}
+          onPointerDown={(event) => {
+            event.currentTarget.setPointerCapture?.(event.pointerId);
+            setScrubbing(true);
+            seek(event);
+          }}
+          onPointerMove={(event) => {
+            if (scrubbing) seek(event);
+          }}
+          onPointerUp={() => setScrubbing(false)}
+          onPointerCancel={() => setScrubbing(false)}
+          onKeyDown={(event) => {
+            const player = video.current;
+            if (!player || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+            event.preventDefault();
+            event.stopPropagation();
+            player.currentTime = Math.max(0, Math.min(player.duration || 0, player.currentTime + (event.key === "ArrowRight" ? 5 : -5)));
+          }}
+        >
+          <span className={`absolute inset-x-0 bottom-0 bg-white/25 transition-[height] duration-150 ${scrubbing ? "h-1.5" : "h-0.5"}`}>
+            <span ref={bar} className="absolute inset-0 origin-left bg-white" style={{ transform: "scaleX(0)" }} />
+          </span>
+          {scrubbing ? (
+            <span className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded bg-black/60 px-2 py-0.5 font-mono text-xs tabular-nums">
+              {clockOf(clock.now)} / {clockOf(clock.total)}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+      {viewing ? <PhotoViewer pictures={[{ id: clip.media.id, altText: clip.media.altText }]} start={0} onClose={() => setViewing(false)} /> : null}
     </article>
   );
 }
@@ -305,6 +417,27 @@ export function ClipFeed({ initial, signedIn, place }: { initial: ClipPage; sign
     [count],
   );
 
+  /** The feed read again from the top (the first page of it, as it is now), and shown from its first clip. */
+  const fromTheTop = useCallback(() => {
+    void fetch(`/api/clips${place ? `?place=${encodeURIComponent(place)}` : ""}`, { cache: "no-store" })
+      .then((answer) => (answer.ok ? (answer.json() as Promise<ClipPage>) : null))
+      .then((page) => {
+        if (!page) return;
+        setClips(page.clips);
+        setNext(page.next);
+        onScreen.current = 0;
+        setAt(0);
+        scroller.current?.scrollTo({ top: 0 });
+      })
+      .catch(() => undefined);
+  }, [place]);
+
+  // the screen refreshed (pulled down at the first clip, or the Clips tab tapped there): read again from the top
+  useEffect(() => {
+    window.addEventListener(REFRESH, fromTheTop);
+    return () => window.removeEventListener(REFRESH, fromTheTop);
+  }, [fromTheTop]);
+
   // A clip this person just posted is sent in the background (lib/outbox): when it has been published, the feed is
   // read again from the top, and it is there.
   const outbox = useOutbox();
@@ -312,21 +445,9 @@ export function ClipFeed({ initial, signedIn, place }: { initial: ClipPage; sign
   const seen = useRef<number | null>(null);
   useEffect(() => {
     if (published === null) return;
-    if (seen.current !== null && published > seen.current) {
-      void fetch(`/api/clips${place ? `?place=${encodeURIComponent(place)}` : ""}`, { cache: "no-store" })
-        .then((answer) => (answer.ok ? (answer.json() as Promise<ClipPage>) : null))
-        .then((page) => {
-          if (!page) return;
-          setClips(page.clips);
-          setNext(page.next);
-          onScreen.current = 0;
-          setAt(0);
-          scroller.current?.scrollTo({ top: 0 });
-        })
-        .catch(() => undefined);
-    }
+    if (seen.current !== null && published > seen.current) fromTheTop();
     seen.current = published;
-  }, [published, place]);
+  }, [published, fromTheTop]);
 
   if (clips.length === 0) {
     return (

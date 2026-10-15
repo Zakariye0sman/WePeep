@@ -5,6 +5,8 @@ import Link from "next/link";
 import { InlineAvatar } from "@/components/avatar";
 import { ClaimSummary } from "@/components/badge";
 import { FeedVideos } from "@/components/feed-videos";
+import { MediaCarousel } from "@/components/media-carousel";
+import { ShareButton } from "@/components/share-button";
 import { excerpt, fullDate, placeWord, plural, postKind, timeAgo } from "@/lib/format";
 import type { PostCard as Card } from "@/lib/posts/queries";
 
@@ -38,7 +40,6 @@ export function Times({ createdAt, eventAt, now }: { createdAt: Date; eventAt: D
 }
 
 export function PostCard({ post, now }: { post: Card; now: Date }) {
-  const picture = post.media[0];
   return (
     <article className="card p-4">
       {post.repostedBy ? (
@@ -59,47 +60,31 @@ export function PostCard({ post, now }: { post: Card; now: Date }) {
           </>
         ) : null}
       </p>
-      <div className="mt-2 flex gap-4">
-        <div className="min-w-0 flex-1">
-          <h2 className="headline text-xl">
-            <Link href={`/post/${post.id}`} className="hover:underline">
-              {post.headline || excerpt(post.body, 90)}
-            </Link>
-          </h2>
-          {post.headline ? <p className="mt-1 text-ink-soft">{excerpt(post.body, 200)}</p> : null}
-        </div>
-        {picture?.kind === "IMAGE" ? (
-          // eslint-disable-next-line @next/next/no-img-element -- an uploaded file served by this site, already sized and stripped
-          <img src={`/media/${picture.id}`} alt={picture.altText ?? ""} loading="lazy" className="h-20 w-20 shrink-0 rounded-lg border border-rule object-cover sm:h-24 sm:w-32" />
-        ) : null}
+      <div className="mt-2 min-w-0">
+        <h2 className="headline text-xl">
+          <Link href={`/post/${post.id}`} className="hover:underline">
+            {post.headline || excerpt(post.body, 90)}
+          </Link>
+        </h2>
+        {post.headline ? <p className="mt-1 text-ink-soft">{excerpt(post.body, 200)}</p> : null}
       </div>
-      {/* A video is on the card itself, whole (the owner's decision: not a square that only says "Video"). In front
-          of the reader it plays by itself, without sound, as in the feeds people know (components/feed-videos.tsx);
-          nothing is fetched but its first moments until then. */}
-      {picture?.kind === "VIDEO" ? (
-        <video
-          data-feed-video
-          src={`/media/${picture.id}#t=0.1`}
-          controls
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          width={picture.width ?? undefined}
-          height={picture.height ?? undefined}
-          className="mt-3 h-auto max-h-[70vh] w-full rounded-lg border border-rule bg-black"
-          aria-label={picture.altText ?? "Video"}
-        />
-      ) : null}
+      {/* Its pictures and videos, all of them, a swipe apart (components/media-carousel.tsx). A video is on the card
+          itself, whole (the owner's decision: not a square that only says "Video"); in front of the reader it plays by
+          itself, without sound, as in the feeds people know (components/feed-videos.tsx). A tap on a picture opens it
+          full screen; two taps like the post. */}
+      <MediaCarousel postId={post.id} items={post.media} />
       <div className="mt-3">
         <ClaimSummary claims={post.claims} />
       </div>
       <p className="mt-3 text-sm text-ink-soft">
         <Byline author={post.author} picture /> · <Times createdAt={post.createdAt} eventAt={post.eventAt} now={now} />
       </p>
-      <p className="mt-1 text-xs text-ink-soft">
-        {plural(post._count.replies, "reply", "replies")} · {plural(post._count.votes, "like")}
-      </p>
+      <div className="mt-1 flex items-center justify-between gap-2">
+        <p className="text-xs text-ink-soft">
+          {plural(post._count.replies, "reply", "replies")} · {plural(post._count.votes, "like")}
+        </p>
+        <ShareButton look="icon" className="-my-2 -mr-2" path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} />
+      </div>
     </article>
   );
 }

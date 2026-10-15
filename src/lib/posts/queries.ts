@@ -28,7 +28,7 @@ const cardSelect = {
   author: { select: { username: true, displayName: true, avatarId: true } },
   location: { select: { slug: true, name: true } },
   claims: { select: { status: true } },
-  media: { select: { id: true, kind: true, altText: true, width: true, height: true }, where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 1 },
+  media: { select: { id: true, kind: true, altText: true, width: true, height: true }, where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 10 },
   _count: { select: { replies: { where: { removedAt: null } }, votes: { where: { kind: "LIKE" } } } },
 } satisfies Prisma.PostSelect;
 
@@ -110,6 +110,21 @@ export async function feed(request: FeedRequest): Promise<Feed> {
   if (follows.length === 0) return { posts: [], hasMore: false, empty: "nothing-followed" };
   const posts = await withReposts({ ...live, OR: [{ authorId: { in: pick("userId") } }, { locationId: { in: pick("locationId") } }] }, pick("userId"), page);
   return { posts: posts.slice(0, PAGE_SIZE), hasMore: posts.length > PAGE_SIZE, empty: null };
+}
+
+/**
+ * How many posts have come into a feed since a moment (when the reader's page was drawn): what the "New posts" button
+ * says (components/new-posts.tsx). Breaking and Following only, the feeds a new post comes into at the top; the
+ * reader's own posts are not news to them.
+ */
+export async function newPostsSince(request: { tab: FeedTab; viewerId?: string | null; since: Date }): Promise<number> {
+  const recent: Prisma.PostWhereInput = { ...live, createdAt: { gt: request.since }, ...(request.viewerId ? { authorId: { not: request.viewerId } } : {}) };
+  if (request.tab === "breaking") return db.post.count({ where: { ...recent, type: { in: [...REPORTS] } } });
+  if (request.tab !== "following" || !request.viewerId) return 0;
+  const follows = await db.follow.findMany({ where: { followerId: request.viewerId, OR: [{ userId: { not: null } }, { locationId: { not: null } }] }, select: { userId: true, locationId: true } });
+  const pick = (key: "userId" | "locationId") => follows.map((follow) => follow[key]).filter((id): id is string => Boolean(id));
+  if (follows.length === 0) return 0;
+  return db.post.count({ where: { AND: [recent, { OR: [{ authorId: { in: pick("userId") } }, { locationId: { in: pick("locationId") } }] }] } });
 }
 
 /** Everything reported from one place: recent first, better evidenced above worse among posts of the same age. */

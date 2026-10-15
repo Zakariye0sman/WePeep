@@ -11,12 +11,15 @@ import { ClaimPanel } from "@/components/claim-panel";
 import { ClaimText } from "@/components/claim-text";
 import { Byline, Times } from "@/components/post-card";
 import { ReportForm } from "@/components/report-form";
+import { ShareButton } from "@/components/share-button";
+import { ViewablePicture } from "@/components/viewable-picture";
 import { db } from "@/lib/db";
 import { dayOnly, excerpt, fullDate, placeWord, plural, postKind, timeAgo } from "@/lib/format";
 import { asProvenance, describeProvenance } from "@/lib/media/credentials";
 import { REMOVAL_LABEL, type RemovalReason } from "@/lib/removal-reasons";
 import { getPost, viewerMarks, type FullPost } from "@/lib/posts/queries";
 import { getViewer } from "@/lib/session";
+import { shareMeta } from "@/lib/share";
 import { hostOf } from "@/lib/text";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +28,9 @@ export async function generateMetadata({ params }: PageProps<"/post/[id]">): Pro
   const { id } = await params;
   const found = await getPost(id);
   if (!found || found.post.removedAt) return { title: "Post" };
-  return { title: found.post.headline || excerpt(found.post.body, 70), description: excerpt(found.post.body, 160) };
+  // (its first picture, or what its video shows first, as the small picture the site makes of it)
+  const shown = found.post.media.find((file) => file.kind === "IMAGE" || file.kind === "VIDEO");
+  return shareMeta({ title: found.post.headline || excerpt(found.post.body, 70), description: excerpt(found.post.body, 160), picture: shown ? `/media/${shown.id}/small` : null });
 }
 
 type Revision = { id: string; headline: string | null; body: string; replacedAt: Date };
@@ -120,13 +125,14 @@ function Credentials({ file }: { file: FullPost["media"][number] }) {
 
 function Media({ post }: { post: FullPost }) {
   if (post.media.length === 0) return null;
+  // (a tap on a picture opens it full screen, with the post's other pictures a swipe away; two taps like the post)
+  const pictures = post.media.filter((file) => file.kind === "IMAGE").map((file) => ({ id: file.id, altText: file.altText }));
   return (
     <div className="mt-4 space-y-4">
       {post.media.map((file) => (
         <figure key={file.id}>
           {file.kind === "IMAGE" ? (
-            // eslint-disable-next-line @next/next/no-img-element -- an uploaded file served by this site, already stripped of metadata
-            <img src={`/media/${file.id}`} alt={file.altText ?? ""} width={file.width ?? undefined} height={file.height ?? undefined} className="h-auto max-h-[70vh] w-auto max-w-full rounded-lg border border-rule" />
+            <ViewablePicture postId={post.id} pictures={pictures} index={pictures.findIndex((picture) => picture.id === file.id)} width={file.width} height={file.height} />
           ) : file.kind === "VIDEO" ? (
             <video src={`/media/${file.id}`} controls preload="metadata" className="max-h-[70vh] w-full rounded-lg border border-rule bg-black" aria-label={file.altText ?? "Video"} />
           ) : (
@@ -282,20 +288,20 @@ export default async function PostPage({ params }: PageProps<"/post/[id]">) {
               </div>
             ) : null}
 
-            {/* (what a person does with a post: in the app only. The website shows the post, and how many liked it.) */}
+            {/* (what a person does with a post: in the app only. The website shows the post, how many liked it, and Share.) */}
             {post._count.votes ? <p className="mt-5 text-sm text-ink-soft app:hidden">{plural(post._count.votes, "like")}</p> : null}
-            <div className="mt-5 flex flex-wrap items-center gap-2 border-y border-rule py-3" data-acts>
-              <form action={likeAction}>
+            <div className="mt-5 flex flex-wrap items-center gap-2 border-y border-rule py-3">
+              <form action={likeAction} data-acts>
                 <input type="hidden" name="postId" value={post.id} />
                 <input type="hidden" name="returnTo" value={returnTo} />
                 <button type="submit" className="button button-small" aria-pressed={marks.liked.has(post.id)} title="Likes are shown but never change where a post appears">
                   Like · {post._count.votes}
                 </button>
               </form>
-              <Link href={`/new?replyTo=${post.id}`} className="button button-small">Reply</Link>
-              <Link href={`/messages/new?post=${post.id}`} className="button button-small">Send to someone</Link>
-              {viewer?.id === post.authorId ? <OwnerTools post={post} /> : null}
-              <details className="relative">
+              <Link href={`/new?replyTo=${post.id}`} className="button button-small" data-acts>Reply</Link>
+              <ShareButton path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} />
+              {viewer?.id === post.authorId ? <span className="contents" data-acts><OwnerTools post={post} /></span> : null}
+              <details className="relative" data-acts>
                 <summary className="button button-small button-quiet list-none">Report this post</summary>
                 <div className="mt-2 w-full max-w-md rounded-lg border border-rule bg-raised p-3 sm:absolute sm:left-0 sm:z-10 sm:w-96 sm:shadow-lg">
                   {viewer ? (

@@ -1,0 +1,128 @@
+"use client";
+
+// Sharing something (the owner, 15 October 2026: "There's no Share button anywhere"): one small window from the Share
+// button, wherever there is something to share (a post, a clip, a profile, a place, a news story), with its link to
+// copy, the phone's own share sheet (any app on it: messages, WhatsApp, mail), and, in the app, sending it to someone
+// here in a private message. The website is for looking around, so it offers the first two and not the third.
+//
+// The link is always this site's own page for the thing, so that it opens here, and its title and picture come with
+// it into the other app (lib/share.ts).
+import Link from "next/link";
+import { useId, useRef, useState, useSyncExternalStore } from "react";
+
+const never = () => () => {};
+/** Whether this device has a share sheet a page may open (phones mostly; some computers). */
+const canShare = () => typeof navigator !== "undefined" && typeof navigator.share === "function";
+
+type Look = "button" | "icon" | "clip";
+
+export function ShareButton({ path, title, text, message, look = "button", className = "" }: {
+  /** The page on this site to share: "/post/abc", "/u/someone". */
+  path: string;
+  title: string;
+  /** A line about it, for the share sheet. */
+  text?: string;
+  /** Where "Send in a message" goes (the new-message page with this thing on it), or nothing. */
+  message?: string | null;
+  look?: Look;
+  className?: string;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useId();
+  const [copied, setCopied] = useState<"yes" | "no" | null>(null);
+  const native = useSyncExternalStore(never, canShare, () => false);
+  const url = () => new URL(path, window.location.origin).toString();
+
+  function open() {
+    setCopied(null);
+    dialog.current?.showModal();
+  }
+  function close() {
+    dialog.current?.close();
+  }
+  async function copy() {
+    const link = url();
+    try {
+      await navigator.clipboard.writeText(link);
+      return setCopied("yes");
+    } catch {
+      // No clipboard to write to here, or it was refused (some apps' own browsers): the older way, through a box
+      // chosen out of sight, inside the window (a page behind an open window cannot be chosen from) ...
+      const box = document.createElement("textarea");
+      box.value = link;
+      box.readOnly = true;
+      box.style.position = "fixed";
+      box.style.opacity = "0";
+      (dialog.current ?? document.body).appendChild(box);
+      box.select();
+      const done = document.execCommand("copy");
+      box.remove();
+      // ... and failing that, the link shown, chosen, to be copied by hand
+      setCopied(done ? "yes" : "no");
+    }
+  }
+  async function shareElsewhere() {
+    close();
+    try {
+      await navigator.share({ title, text, url: url() });
+    } catch {
+      /* the sheet was closed without sharing: nothing to say */
+    }
+  }
+
+  const icon = (
+    <svg viewBox="0 0 24 24" className={look === "clip" ? "h-6 w-6" : "h-5 w-5"} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+    </svg>
+  );
+  return (
+    <>
+      {look === "button" ? (
+        <button type="button" className={`button button-small ${className}`} onClick={open}>
+          {icon}
+          Share
+        </button>
+      ) : look === "clip" ? (
+        <button type="button" className={`flex h-12 w-12 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur ${className}`} onClick={open} aria-label="Share" title="Share">
+          {icon}
+        </button>
+      ) : (
+        <button type="button" className={`flex h-9 w-9 items-center justify-center rounded-full text-ink-soft hover:bg-surface hover:text-ink ${className}`} onClick={open} aria-label="Share" title="Share">
+          {icon}
+        </button>
+      )}
+      <dialog
+        ref={dialog}
+        aria-labelledby={heading}
+        onClick={(event) => event.target === dialog.current && close()}
+        className="m-auto mb-0 w-full max-w-md rounded-t-2xl border border-rule bg-raised p-0 text-ink backdrop:bg-black/50 sm:mb-auto sm:rounded-2xl"
+      >
+        {/* (the padding is inside: a tap on the dialog itself is a tap beside it, which closes it) */}
+        <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <h2 id={heading} className="truncate font-semibold">{title}</h2>
+          <div className="mt-3 grid gap-2">
+            <button type="button" className="button w-full" onClick={() => void copy()} aria-live="polite">
+              {copied === "yes" ? "Link copied" : "Copy link"}
+            </button>
+            {copied === "no" ? (
+              <input readOnly value={url()} aria-label="The link" className="field" onFocus={(event) => event.currentTarget.select()} autoFocus />
+            ) : null}
+            {message ? (
+              <Link href={message} className="button w-full" data-acts onClick={close}>
+                Send in a message
+              </Link>
+            ) : null}
+            {native ? (
+              <button type="button" className="button w-full" onClick={() => void shareElsewhere()}>
+                Share to another app
+              </button>
+            ) : null}
+            <button type="button" className="button button-quiet w-full" onClick={close}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      </dialog>
+    </>
+  );
+}

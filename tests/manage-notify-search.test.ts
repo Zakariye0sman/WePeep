@@ -13,7 +13,8 @@ const { toggleFollow } = await import("@/lib/votes");
 const { raiseFlag, resolveFlag } = await import("@/lib/moderation");
 const { factCheckClaim } = await import("@/lib/factcheck/pipeline");
 const { markAllRead, notificationsFor, unreadNotificationCount } = await import("@/lib/notifications");
-const { search } = await import("@/lib/search");
+const { peopleStartingWith, search } = await import("@/lib/search");
+const { newPostsSince } = await import("@/lib/posts/queries");
 
 let made = 0;
 const person = async (name: string, role: "USER" | "MODERATOR" = "USER") =>
@@ -159,5 +160,43 @@ describe("search", () => {
     expect((await search("Searcher Example")).people.map((person) => person.id)).toContain(searcher);
     expect(await search("   ")).toEqual({ query: "", people: [], posts: [], places: [] });
     expect((await search("example.test")).people).toEqual([]);   // email addresses are never searched
+  });
+});
+
+describe("suggestions while writing a mention", () => {
+  it("are the people whose username begins so, the ones followed first; never someone hidden from search, blocked either way, or the writer", async () => {
+    const writer = await person("mwriter");
+    const [mira, milo, mina, mia] = await Promise.all([person("mira"), person("milo"), person("mina"), person("mia")]);
+    await db.user.update({ where: { id: mina }, data: { searchable: false } });
+    await db.block.create({ data: { blockerId: mia, blockedId: writer } });
+    await toggleFollow(writer, { userId: milo });
+    const names = async (typed: string) => (await peopleStartingWith(typed, writer)).map((found) => found.username);
+    const usernameOf = async (id: string) => (await db.user.findUniqueOrThrow({ where: { id }, select: { username: true } })).username;
+    expect(await names("@mi")).toEqual([await usernameOf(milo), await usernameOf(mira)]);
+    expect(await names("MIR")).toEqual([await usernameOf(mira)]);   // (as usernames are kept: small letters)
+    expect(await names("mw")).toEqual([]);   // (never the writer)
+    expect(await names("@")).toEqual([]);
+    expect(await names("m'; drop")).toEqual([]);   // (only what a username can be made of is looked for)
+  });
+});
+
+describe("the button saying how many new posts there are", () => {
+  it("counts what came into Breaking, or the people and places followed, since the page was drawn; never the reader's own", async () => {
+    const reader = await person("reader");
+    const followed = await person("followed");
+    const stranger = await person("stranger");
+    await toggleFollow(reader, { userId: followed });
+    // (the page drawn now: what earlier tests posted came before it)
+    const drawn = new Date();
+    await new Promise((done) => setTimeout(done, 10));
+    expect(await newPostsSince({ tab: "breaking", since: drawn })).toBe(0);
+    await createPost(followed, { type: "REPORT", headline: "Bridge closed", body: "The Kelso bridge is closed for repairs." });
+    await createPost(stranger, { type: "REPORT", headline: "Bus late", body: "The 41 bus was an hour late." });
+    await createPost(reader, { type: "REPORT", headline: "My own", body: "Something the reader posted." });
+    expect(await newPostsSince({ tab: "breaking", viewerId: reader, since: drawn })).toBe(2);
+    expect(await newPostsSince({ tab: "following", viewerId: reader, since: drawn })).toBe(1);
+    expect(await newPostsSince({ tab: "following", since: drawn })).toBe(0);   // (nobody signed in follows nothing)
+    expect(await newPostsSince({ tab: "corroborated", viewerId: reader, since: drawn })).toBe(0);   // (not a feed new posts come into at the top)
+    expect(await newPostsSince({ tab: "breaking", viewerId: reader, since: new Date() })).toBe(0);
   });
 });

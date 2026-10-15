@@ -12,11 +12,13 @@ import { ExceptOn } from "@/components/except-on";
 import { LiveRefresh } from "@/components/live";
 import { Wordmark } from "@/components/logo";
 import { OutboxRunner } from "@/components/outbox";
+import { PullToRefresh } from "@/components/pull-to-refresh";
 import { SiteHeader } from "@/components/site-header";
 import { APP_BACKGROUND, APP_BOOT, APP_NAME } from "@/lib/app";
 import { unreadCount } from "@/lib/messages";
 import { unreadNotificationCount } from "@/lib/notifications";
 import { getViewer } from "@/lib/session";
+import { SHARE_PICTURE, siteBase } from "@/lib/share";
 import { CONTACT_EMAIL, THEME_BOOT } from "@/lib/site";
 
 import "./globals.css";
@@ -28,6 +30,11 @@ export const metadata: Metadata = {
   // (an iPhone's home screen: opens in a window of its own, under this name. The manifest, src/app/manifest.ts, says
   // the same to every other device, and Next links it and the icons from every page.)
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
+  // (a link to any page, pasted into another app, comes with a title and a picture: pages with their own say so,
+  // lib/share.ts)
+  metadataBase: siteBase(),
+  openGraph: { siteName: APP_NAME, type: "website", images: [SHARE_PICTURE] },
+  twitter: { card: "summary" },
 };
 
 export const viewport: Viewport = {
@@ -54,6 +61,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <AppOpening />
         {/* (a toggle pops as it is pressed: components/interactions.tsx) */}
         <Interactions />
+        {/* (pulled down from its top, a screen of the app is read again) */}
+        <PullToRefresh />
         {/* (the sign-in pages have the logo and the form, and no bar above them) */}
         <ExceptOn prefixes={["/signin", "/welcome"]}>
           <SiteHeader viewer={viewer} unread={unread} notices={notices} />

@@ -13,16 +13,21 @@ import { db } from "@/lib/db";
 import { take } from "@/lib/limits";
 import { notify } from "@/lib/notifications";
 
-/** Likes or unlikes a post. Returns whether it is now liked. No score is touched. */
-export async function toggleLike(userId: string, postId: string): Promise<boolean> {
+/**
+ * Likes or unlikes a post. Returns whether it is now liked. No score is touched. `want`: true only ever likes (a double
+ * tap on a picture or a video), false only ever takes a like back; without it, the like is switched (the Like button).
+ */
+export async function toggleLike(userId: string, postId: string, want?: boolean): Promise<boolean> {
   take("like", userId);
   const post = await db.post.findUnique({ where: { id: postId }, select: { removedAt: true, authorId: true } });
   if (!post || post.removedAt) return false;
   const existing = await db.vote.findFirst({ where: { userId, kind: "LIKE", postId }, select: { id: true } });
   if (existing) {
+    if (want === true) return true;   // (asked to like what is liked already, as a second double tap does: it stays)
     await db.vote.delete({ where: { id: existing.id } });
     return false;
   }
+  if (want === false) return false;
   await db.vote.create({ data: { userId, kind: "LIKE", postId } });
   const told = await db.notification.findFirst({ where: { userId: post.authorId, kind: "LIKE", actorId: userId, postId }, select: { id: true } });
   if (!told) await notify({ userId: post.authorId, kind: "LIKE", actorId: userId, postId });

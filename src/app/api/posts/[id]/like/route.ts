@@ -1,6 +1,7 @@
 // Liking a post, or taking the like back, without leaving the page: the feed of clips uses it, where a form that
-// reloads the page would lose the reader's place. Signed-in people only. (A like is shown and counted, and never
-// changes where a post appears.)
+// reloads the page would lose the reader's place, and a double tap on a picture or a video. Signed-in people only. With
+// no body it switches the like; with {"liked": true} (a double tap) it only ever likes. (A like is shown and counted,
+// and never changes where a post appears.)
 import { db } from "@/lib/db";
 import { LimitError } from "@/lib/limits";
 import { getViewer } from "@/lib/session";
@@ -13,9 +14,10 @@ export async function POST(request: Request, { params }: RouteContext<"/api/post
   const viewer = await getViewer();
   if (!viewer) return Response.json({ error: "Sign in to like a post." }, { status: 401 });
   const { id } = await params;
+  const want = await request.json().then((body: unknown) => (typeof (body as { liked?: unknown })?.liked === "boolean" ? (body as { liked: boolean }).liked : undefined), () => undefined);
   let liked: boolean;
   try {
-    liked = await toggleLike(viewer.id, id);
+    liked = await toggleLike(viewer.id, id, want);
   } catch (error) {
     if (error instanceof LimitError) return Response.json({ error: error.message }, { status: 429 });
     throw error;

@@ -8,6 +8,7 @@ import { redirect } from "next/navigation";
 
 import { SignInOrGetApp } from "@/components/app-only";
 import { NewsPicture } from "@/components/news/news-picture";
+import { NewPosts } from "@/components/new-posts";
 import { NewsScore, scoreWords } from "@/components/news/news-score";
 import { PostList } from "@/components/post-card";
 import { db } from "@/lib/db";
@@ -65,6 +66,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         ))}
       </nav>
 
+      {/* (a new post comes into Breaking and Following at the top: a button says so, on the first page of them) */}
+      {page === 0 && !result.empty && (tab === "breaking" || tab === "following") ? <NewPosts key={now.toISOString()} tab={tab} since={now.toISOString()} /> : null}
       <div className="mt-4">
         {result.empty === "sign-in" ? (
           <div className="card p-6">

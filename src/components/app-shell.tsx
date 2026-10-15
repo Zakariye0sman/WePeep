@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 
 import { BackButton } from "@/components/back-button";
+import { REFRESH } from "@/components/pull-to-refresh";
 import { APP_TABS, appTabFor, barTitle, CAPTURE, isAppRoot } from "@/lib/app";
 
 const ICON = "h-6 w-6";
@@ -44,8 +45,20 @@ const ICONS: Record<string, React.ReactNode> = {
  * The app's tabs: along the bottom of the screen, where a thumb reaches. The round one in the middle is "report
  * something". (The app is for phones for now; there is no other arrangement of these for a wide screen.)
  */
+/**
+ * A tap on the tab of the screen one is on: back to its top; already at its top, the screen is read again
+ * (components/pull-to-refresh.tsx). The clips scroll within themselves, so it is their top that counts there.
+ */
+function againOnTab() {
+  const clips = document.querySelector<HTMLElement>("[data-clips]");
+  const scrolled = clips ? clips.scrollTop : window.scrollY;
+  if (scrolled > 4) (clips ?? window).scrollTo({ top: 0, behavior: "smooth" });
+  else window.dispatchEvent(new Event(REFRESH));
+}
+
 export function AppTabs() {
-  const current = appTabFor(usePathname());
+  const path = usePathname();
+  const current = appTabFor(path);
   return (
     <nav
       aria-label="App"
@@ -59,6 +72,11 @@ export function AppTabs() {
               <Link
                 href={tab.href}
                 aria-current={here ? "page" : undefined}
+                onClick={(event) => {
+                  if (!here || path !== tab.href) return;   // (another screen, or a page within this tab: go there)
+                  event.preventDefault();
+                  againOnTab();
+                }}
                 className={`flex min-w-16 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-semibold ${here ? "text-brand-ink" : "text-ink-soft hover:text-ink"}`}
               >
                 {/* (every tab's picture sits in a box of one height, so the names under them line up) */}

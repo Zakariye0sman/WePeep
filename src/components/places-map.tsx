@@ -99,5 +99,5 @@ export function PlacesMap({ places, points = [], className = "h-80", label }: { 
   }, [places, points, router]);
 
   if (places.length === 0 && points.length === 0) return null;
-  return <div ref={box} role="region" aria-label={label} className={`relative z-0 w-full overflow-hidden rounded-xl border border-rule ${className}`} />;
+  return <div ref={box} role="region" aria-label={label} data-no-pull className={`relative z-0 w-full overflow-hidden rounded-xl border border-rule ${className}`} />;
 }

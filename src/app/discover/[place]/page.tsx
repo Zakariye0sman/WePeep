@@ -7,9 +7,11 @@ import { setHomePlaceAction } from "@/app/actions";
 import { FollowButton } from "@/components/follow-button";
 import { PostList } from "@/components/post-card";
 import { PlacesMap } from "@/components/places-map";
+import { ShareButton } from "@/components/share-button";
 import { db } from "@/lib/db";
 import { placePosts } from "@/lib/posts/queries";
 import { getViewer } from "@/lib/session";
+import { shareMeta } from "@/lib/share";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +24,7 @@ const KINDS = [
 export async function generateMetadata({ params }: PageProps<"/discover/[place]">): Promise<Metadata> {
   const { place: slug } = await params;
   const place = await db.location.findUnique({ where: { slug }, select: { name: true } });
-  return { title: place ? place.name : "Discover" };
+  return place ? shareMeta({ title: place.name, description: `What has been reported in ${place.name}.` }) : { title: "Discover" };
 }
 
 export default async function PlacePage({ params, searchParams }: PageProps<"/discover/[place]">) {
@@ -64,6 +66,7 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/di
         </div>
         <div className="flex flex-wrap gap-2">
           <FollowButton kind="place" id={place.id} following={Boolean(follow)} returnTo={here} what={place.name} />
+          <ShareButton path={here} title={place.name} />
           {viewer && me?.homeLocationId !== place.id ? (
             <form action={setHomePlaceAction} data-acts>
               <input type="hidden" name="place" value={place.name} />

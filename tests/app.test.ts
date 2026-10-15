@@ -358,7 +358,11 @@ describe("the website is for looking around", () => {
     for (const [file, mark] of [
       [["components", "follow-button.tsx"], "<form action={followAction} data-acts>"],
       [["components", "claim-panel.tsx"], '<form action={helpfulAction} className="mt-2" data-acts>'],
-      [["app", "post", "[id]", "page.tsx"], 'border-y border-rule py-3" data-acts>'],
+      // (a post's row: what acts is put away one by one; Share stays, on the website too)
+      [["app", "post", "[id]", "page.tsx"], "<form action={likeAction} data-acts>"],
+      [["app", "post", "[id]", "page.tsx"], 'href={`/new?replyTo=${post.id}`} className="button button-small" data-acts>Reply</Link>'],
+      [["app", "post", "[id]", "page.tsx"], '<span className="contents" data-acts><OwnerTools post={post} /></span>'],
+      [["app", "post", "[id]", "page.tsx"], '<details className="relative" data-acts>'],
       [["app", "discover", "[place]", "page.tsx"], "<form action={setHomePlaceAction} data-acts>"],
     ] as const) {
       expect(await at(...file), file.join("/")).toContain(mark);

@@ -11,6 +11,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { NewsPicture } from "@/components/news/news-picture";
 import { NewsScore, scoreWords } from "@/components/news/news-score";
+import { REFRESH } from "@/components/pull-to-refresh";
+import { ShareButton } from "@/components/share-button";
 import { COLUMN_LABELS, COLUMNS, type Column } from "@/lib/news/lean";
 import { topicsInOrder } from "@/lib/news/topics";
 import type { AlsoReported, NewsPage, ShownArticle } from "@/lib/news/types";
@@ -136,6 +138,13 @@ export function NewsView({ initial, chosen = [], renderedAt, read, show }: { ini
     // eslint-disable-next-line react-hooks/set-state-in-effect -- asking the server: state is set when its answer arrives, not during the effect
     void load(initial.topic, "");
   }, [load, initial.topic]);
+
+  // the screen refreshed (pulled down, or the News tab tapped at the top): the headlines are asked for again
+  useEffect(() => {
+    const again = () => void load(topic, words, false, more);
+    window.addEventListener(REFRESH, again);
+    return () => window.removeEventListener(REFRESH, again);
+  }, [load, topic, words, more]);
 
   // while reports are still being scored, ask again now and then
   useEffect(() => {
@@ -391,11 +400,14 @@ export function NewsView({ initial, chosen = [], renderedAt, read, show }: { ini
                     {reading.reliability.score !== null ? `Reliability ${reading.reliability.score}%: see why` : reading.reliability.pending ? "Reliability: not scored yet" : `${reading.reliability.label}: not scored. See why`}
                   </button>
                 </div>
-                {outward(reading.url) ? (
-                  <p className="mt-4 text-sm" data-acts>
-                    <Link href={`/messages/new?url=${encodeURIComponent(reading.url)}&title=${encodeURIComponent(reading.title)}&source=${encodeURIComponent(reading.source || reading.domain)}`} className="link">Send it to someone</Link> in a private message.
-                  </p>
-                ) : null}
+                <div className="mt-4">
+                  <ShareButton
+                    path={`/news?${new URLSearchParams({ topic, read: reading.id }).toString()}`}
+                    title={reading.title}
+                    text={reading.source || reading.domain}
+                    message={outward(reading.url) ? `/messages/new?url=${encodeURIComponent(reading.url)}&title=${encodeURIComponent(reading.title)}&source=${encodeURIComponent(reading.source || reading.domain)}` : null}
+                  />
+                </div>
               </section>
             ) : (
               <section aria-label="Its reliability" className="mt-4">

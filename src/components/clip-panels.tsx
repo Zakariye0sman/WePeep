@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { InlineAvatar } from "@/components/avatar";
+import { useMentions } from "@/components/mentions";
 import { ReportForm } from "@/components/report-form";
 import { COMMENT_MAX, COMMENTS_SHOWN, nameOf, threadsOf, type Comment, type CommentList } from "@/lib/comments-rules";
 import { timeAgo } from "@/lib/format";
@@ -117,6 +118,7 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
   const [list, setList] = useState<CommentList | null>(null);
   const [failed, setFailed] = useState(false);
   const [words, setWords] = useState("");
+  const mention = useMentions(words, setWords, { above: true });   // (suggestions after an "@", over the box at the foot)
   const [answering, setAnswering] = useState<Comment | null>(null);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -229,9 +231,10 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
               <button type="button" className="link" onClick={() => setAnswering(null)}>Cancel</button>
             </p>
           ) : null}
-          <div className="flex items-end gap-2">
+          <div className="relative flex items-end gap-2">
             <label htmlFor="comment-box" className="sr-only">Your comment</label>
-            <textarea id="comment-box" ref={box} className="field min-w-0 flex-1" rows={2} maxLength={COMMENT_MAX} placeholder="Add a comment" value={words} onChange={(event) => setWords(event.target.value)} />
+            <textarea id="comment-box" ref={box} className="field min-w-0 flex-1" rows={2} maxLength={COMMENT_MAX} placeholder="Add a comment" value={words} {...mention.field} />
+            {mention.list}
             <button type="submit" className="button button-primary" disabled={sending || !words.trim()}>{sending ? "Posting…" : "Post"}</button>
           </div>
           {problem ? <p role="alert" className="error mt-2">{problem}</p> : null}

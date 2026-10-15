@@ -186,6 +186,16 @@ html:not([data-app]) [data-acts] { display: none !important; }
 @keyframes tab-lift { 40% { transform: translateY(-4px) scale(1.12); } }
 @keyframes window-in { from { opacity: 0; transform: translateY(0.75rem) scale(0.98); } }
 @keyframes fade-in { from { opacity: 0; } }
+/* two taps on a picture or a video: a heart jumps up where they were, settles, floats away and fades */
+@keyframes heart-burst {
+  0% { opacity: 0; transform: rotate(var(--tilt, 0deg)) scale(0.2); }
+  15% { opacity: 1; transform: rotate(var(--tilt, 0deg)) scale(1.2); }
+  30% { transform: rotate(var(--tilt, 0deg)) scale(0.92); }
+  45% { transform: rotate(var(--tilt, 0deg)) scale(1); }
+  75% { opacity: 1; transform: rotate(var(--tilt, 0deg)) scale(1) translateY(-0.5rem); }
+  100% { opacity: 0; transform: rotate(var(--tilt, 0deg)) scale(0.9) translateY(-4rem); }
+}
+.heart-burst { filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45)); animation: heart-burst 0.9s ease-out both; }
 /* the camera's button swells while it records */
 .shutter-recording { transform: scale(1.18); }
 /* a picture taken: the screen flashes white if the flash lit it, and blinks dark, as a shutter would, if not */

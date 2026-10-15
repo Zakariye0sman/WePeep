@@ -17,6 +17,7 @@ import { EvidenceRows, newRow, rowAsInput, type EvidenceRow } from "@/components
 import { FaceBlur } from "@/components/composer/face-blur";
 import { ACCEPTED_FILES, UploadError, uploadFile, uploadStatus, type BlurArea, type Uploaded } from "@/components/composer/upload";
 import { VideoBlur } from "@/components/composer/video-blur";
+import { useMentions } from "@/components/mentions";
 import { OutboxReceipt } from "@/components/outbox";
 import type { EvidenceType } from "@/lib/claims/status";
 import { POST_TYPE_LABEL } from "@/lib/format";
@@ -93,6 +94,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   const [type, setType] = useState<PostType | typeof REPLY_TYPE>(isReply ? REPLY_TYPE : initialType);
   const [headline, setHeadline] = useState("");
   const [body, setBody] = useState("");
+  const mention = useMentions(body, setBody);   // (suggestions after an "@": components/mentions.tsx)
   const [step, setStep] = useState<"write" | "claims">("write");
   /** Marked claims, by the sentence's own words; each with its evidence. */
   const [marked, setMarked] = useState<Record<string, EvidenceRow[]>>({});
@@ -365,7 +367,10 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
 
           <div>
             <label htmlFor="body" className="label">{isReply ? "Your reply" : type === "FOOTAGE" ? "What does it show?" : "What happened?"}</label>
-            <textarea id="body" className="field font-serif text-lg" rows={8} maxLength={LIMITS.body} value={body} onChange={(event) => setBody(event.target.value)} aria-invalid={result.field === "body" || undefined} />
+            <div className="relative">
+              <textarea id="body" className="field font-serif text-lg" rows={8} maxLength={LIMITS.body} value={body} {...mention.field} aria-invalid={result.field === "body" || undefined} />
+              {mention.list}
+            </div>
             <p className="hint mt-1">Write in full sentences. In the next step you choose which of them are claims of fact.</p>
           </div>
 

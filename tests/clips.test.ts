@@ -174,3 +174,15 @@ describe("a clip being sent in the background", () => {
     expect(noticeFor(waiting, false, true)).toBe("1 report saved on this device can be published once you sign in.");
   });
 });
+
+describe("a double tap on a clip", () => {
+  it("only ever likes: liked once, it stays liked however often it is asked again, and the Like button still takes it back", async () => {
+    const made = await postClip(reporter, "Liked twice.");
+    expect(await toggleLike(neighbour, made.id, true)).toBe(true);
+    expect(await toggleLike(neighbour, made.id, true)).toBe(true);
+    expect(await db.vote.count({ where: { postId: made.id, kind: "LIKE" } })).toBe(1);
+    expect(await toggleLike(neighbour, made.id)).toBe(false);
+    expect(await toggleLike(neighbour, made.id, false)).toBe(false);
+    expect(await db.vote.count({ where: { postId: made.id, kind: "LIKE" } })).toBe(0);
+  }, 60_000);
+});

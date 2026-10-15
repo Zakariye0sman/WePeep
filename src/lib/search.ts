@@ -26,9 +26,39 @@ const cardSelect = {
   author: { select: { username: true, displayName: true, avatarId: true } },
   location: { select: { slug: true, name: true } },
   claims: { select: { status: true } },
-  media: { select: { id: true, kind: true, altText: true, width: true, height: true }, where: { status: "READY" as const }, orderBy: { createdAt: "asc" as const }, take: 1 },
+  media: { select: { id: true, kind: true, altText: true, width: true, height: true }, where: { status: "READY" as const }, orderBy: { createdAt: "asc" as const }, take: 10 },
   _count: { select: { replies: { where: { removedAt: null } }, votes: { where: { kind: "LIKE" as const } } } },
 };
+
+/** Someone to mention, as the list while writing shows them. */
+export type MentionSuggestion = { username: string; displayName: string | null; avatarId: string | null };
+
+/**
+ * The people whose username begins with what is being typed after an "@" (components/mentions.tsx): six at most, the
+ * people the writer follows first. Only people who may be found by a search for people (Settings, "Privacy"), never
+ * someone blocked either way, and never the writer.
+ */
+export async function peopleStartingWith(typed: string, viewerId: string): Promise<MentionSuggestion[]> {
+  const start = typed.replace(/^@/, "").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 30);
+  if (!start) return [];
+  const [blocks, follows] = await Promise.all([
+    db.block.findMany({ where: { OR: [{ blockerId: viewerId }, { blockedId: viewerId }] }, select: { blockerId: true, blockedId: true } }),
+    db.follow.findMany({ where: { followerId: viewerId, userId: { not: null } }, select: { userId: true } }),
+  ]);
+  const away = blocks.map((block) => (block.blockerId === viewerId ? block.blockedId : block.blockerId));
+  const followed = new Set(follows.map((follow) => follow.userId));
+  const found = await db.user.findMany({
+    where: { searchable: true, username: { startsWith: start }, id: { notIn: [viewerId, ...away] } },
+    orderBy: { username: "asc" },
+    take: 20,
+    select: { id: true, username: true, displayName: true, avatarId: true },
+  });
+  return found
+    .filter((person) => person.username)
+    .sort((a, b) => Number(followed.has(b.id)) - Number(followed.has(a.id)))
+    .slice(0, 6)
+    .map((person) => ({ username: person.username!, displayName: person.displayName, avatarId: person.avatarId }));
+}
 
 /** Everything public that has every word asked for. Posts: the better evidenced first, then the newer. */
 export async function search(raw: string): Promise<SearchResults> {

@@ -183,7 +183,7 @@ export function NewsMap({ news, home, label, above }: { news: MapNews[]; home: P
   const place = open ? onePlace(open.news) : null;
 
   return (
-    <div ref={frame} className="relative z-0 h-[70dvh] overflow-hidden rounded-xl border border-rule app:-mx-4 app:-mt-5 app:rounded-none app:border-x-0 app:border-t-0" style={height ? { height } : undefined}>
+    <div ref={frame} data-no-pull className="relative z-0 h-[70dvh] overflow-hidden rounded-xl border border-rule app:-mx-4 app:-mt-5 app:rounded-none app:border-x-0 app:border-t-0" style={height ? { height } : undefined}>
       <div className={`absolute inset-x-0 top-0 ${open ? "bottom-[58%] md:bottom-0 md:right-96" : "bottom-0"}`}>
         <div ref={box} role="region" aria-label={label} className="h-full w-full" />
 

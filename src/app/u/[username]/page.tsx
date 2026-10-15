@@ -9,11 +9,13 @@ import { Avatar } from "@/components/avatar";
 import { StatusBadge } from "@/components/badge";
 import { FollowButton } from "@/components/follow-button";
 import { PostList } from "@/components/post-card";
+import { ShareButton } from "@/components/share-button";
 import type { ClaimStatus } from "@/lib/claims/status";
 import { db } from "@/lib/db";
 import { dayOnly, plural } from "@/lib/format";
 import { PAGE_SIZE, postsBy, trackRecord } from "@/lib/posts/queries";
 import { getViewer } from "@/lib/session";
+import { shareMeta } from "@/lib/share";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +23,14 @@ const ORDER: ClaimStatus[] = ["CORROBORATED", "SUPPORTED", "DISPUTED", "CONTRADI
 
 export async function generateMetadata({ params }: PageProps<"/u/[username]">): Promise<Metadata> {
   const { username } = await params;
-  return { title: `@${decodeURIComponent(username)}` };
+  const name = decodeURIComponent(username);
+  const person = await db.user.findUnique({ where: { username: name }, select: { username: true, displayName: true, bio: true, avatarId: true } });
+  if (!person?.username) return { title: `@${name}` };
+  return shareMeta({
+    title: person.displayName ? `${person.displayName} (@${person.username})` : `@${person.username}`,
+    description: person.bio || undefined,
+    picture: person.avatarId ? `/media/${person.avatarId}/small` : null,
+  });
 }
 
 export default async function ProfilePage({ params, searchParams }: PageProps<"/u/[username]">) {
@@ -66,11 +75,15 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
         </div>
         {own ? (
           // (your own profile: changing your name, a line about you, your place, and the rest is on the Settings screen)
-          <Link href="/settings" className="button button-small" data-acts>Settings</Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/settings" className="button button-small" data-acts>Settings</Link>
+            <ShareButton path={`/u/${person.username}`} title={person.displayName || `@${person.username}`} />
+          </div>
         ) : (
           <div className="flex flex-wrap gap-2">
             <FollowButton kind="user" id={person.id} following={Boolean(follow)} returnTo={here} what={`@${person.username}`} />
             <Link href={`/messages/new?to=${person.username}`} className="button button-small" data-acts>Message</Link>
+            <ShareButton path={`/u/${person.username}`} title={person.displayName || `@${person.username}`} />
             {viewer ? (
               <form action={blockAction} data-acts>
                 <input type="hidden" name="userId" value={person.id} />
