@@ -30,6 +30,13 @@ export function parentOf(path: string): string {
 // not in either arrow, because the arrow in the bar comes and goes with the screens it is on.
 const visited: string[] = [];
 
+/** Back to the page before, or (with none before on this site) to the page above: the arrow, and a swipe from the
+ *  left edge on an iPhone (components/swipe-back.tsx). */
+export function goBack(router: ReturnType<typeof useRouter>, path: string): void {
+  if (visited.length > 1) router.back();
+  else router.push(parentOf(path));
+}
+
 export function BackButton({ placement = "page" }: { placement?: "page" | "bar" }) {
   const path = usePathname();
   const router = useRouter();
@@ -48,7 +55,7 @@ export function BackButton({ placement = "page" }: { placement?: "page" | "bar" 
   return (
     <button
       type="button"
-      onClick={() => (visited.length > 1 ? router.back() : router.push(parentOf(path)))}
+      onClick={() => goBack(router, path)}
       className={`${shape} items-center justify-center rounded-full text-ink-soft hover:bg-surface hover:text-ink`}
       aria-label="Go back"
       title="Go back"

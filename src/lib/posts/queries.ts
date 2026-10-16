@@ -26,7 +26,7 @@ export const cardSelect = {
   createdAt: true,
   eventAt: true,
   visibilityScore: true,
-  author: { select: { username: true, displayName: true, avatarId: true } },
+  author: { select: { id: true, username: true, displayName: true, avatarId: true } },
   location: { select: { slug: true, name: true } },
   claims: { select: { status: true } },
   media: { select: { id: true, kind: true, altText: true, width: true, height: true }, where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 10 },

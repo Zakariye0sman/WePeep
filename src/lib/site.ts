@@ -30,6 +30,8 @@ export const SIGNIN_LINK_MINUTES = 15;
 export const COOKIE_NOTICE_KEY = "prosophic.cookie-notice";
 /** What the cream-or-dark button remembers in the browser. */
 export const THEME_KEY = "prosophic.theme";
+/** What the app remembers in the browser when taps felt in the hand are switched off (components/haptics.ts). */
+export const HAPTICS_KEY = "prosophic.haptics";
 /**
  * Runs before the page is painted (app/layout.tsx), so a chosen look never flashes the other one first.
  *

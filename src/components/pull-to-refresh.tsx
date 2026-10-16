@@ -10,6 +10,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
+import { buzz } from "@/components/haptics";
+
 /** Read again what is on the screen. */
 export const REFRESH = "prosophic:refresh";
 
@@ -61,7 +63,9 @@ export function PullToRefresh() {
     const moved = (event: TouchEvent) => {
       if (!from || event.touches.length !== 1) return;
       const by = { x: event.touches[0].clientX - from.x, y: event.touches[0].clientY - from.y };
+      const was = pulled;
       pulled = by.y > 0 && by.y > Math.abs(by.x) && window.scrollY <= 0 ? Math.min(FURTHEST, by.y * 0.45) : 0;
+      if (was < READY && pulled >= READY) buzz("tap");   // (far enough: letting go now reads the screen again)
       setPull(pulled);
     };
     const up = () => {

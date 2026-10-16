@@ -10,6 +10,7 @@ import { signOut } from "@/auth";
 import { ActionForm } from "@/components/action-form";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { CoverPicker } from "@/components/cover-picker";
+import { HapticsToggle } from "@/components/haptics-toggle";
 import { PhoneNotifications } from "@/components/phone-notifications";
 import { PlaceField } from "@/components/place-field";
 import { TopicChoices } from "@/components/topic-choices";
@@ -237,6 +238,7 @@ export default async function SettingsPage() {
           <span>Light or dark</span>
           <ThemeToggle />
         </div>
+        <HapticsToggle />
         <p className="hint mt-1">Kept on this device only.</p>
       </Part>
 

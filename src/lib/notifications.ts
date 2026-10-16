@@ -115,18 +115,62 @@ export async function unreadNotificationCount(userId: string): Promise<number> {
   return db.notification.count({ where: { userId, readAt: null } });
 }
 
+type Person = { username: string | null; displayName: string | null; avatarId: string | null };
+
 export type ShownNotification = {
   id: string;
   kind: NotificationKind;
   unread: boolean;
+  /** When (the newest, for a line that says what several people did). */
   at: Date;
-  actor: { username: string | null; displayName: string | null } | null;
+  actor: Person | null;
+  /** Who, the newest first: one, or several for a line like "Ana and 3 others liked your post" (their pictures, up to 3). */
+  actors: Person[];
+  /** How many people the line is about. */
+  count: number;
   /** Where it leads. */
   href: string;
   /** What happened, in words. */
   text: string;
   detail: string | null;
 };
+
+/**
+ * What is told many times over about the same thing, said once (the owner, 15 October 2026: "Grouping ('Ana and 3
+ * others liked…')"): likes on one post, reposts of one post, new followers, close together in time. A reply or a
+ * mention has words of its own, and is never folded into another.
+ */
+const GROUPED: readonly NotificationKind[] = ["LIKE", "REPOST", "FOLLOW"];
+/** How far apart in time (from the newest) what is folded into one line may be. */
+const GROUP_HOURS = 24;
+/** The Mentions list: what people said to the person or about them. */
+const MENTION_KINDS: readonly NotificationKind[] = ["MENTION", "REPLY"];
+
+/** Which of a person's notifications a list shows. */
+export type NotificationsShown = "all" | "mentions";
+
+function nameOf(person: { username: string | null; displayName: string | null } | null): string {
+  return person ? person.displayName || (person.username ? `@${person.username}` : "Someone") : "Someone";
+}
+
+/** Who did it, said as one name: "Ana", "Ana and Ben", "Ana and 3 others". */
+export function namesTogether(names: readonly string[]): string {
+  if (names.length <= 1) return names[0] ?? "Someone";
+  if (names.length === 2) return `${names[0]} and ${names[1]}`;
+  return `${names[0]} and ${names.length - 1} others`;
+}
+
+/** The people in rows, the newest first, each once. */
+function distinct<T extends { actorId: string | null; actor: Person | null }>(rows: readonly T[]): Person[] {
+  const seen = new Set<string>();
+  const people: Person[] = [];
+  for (const row of rows) {
+    if (!row.actor || !row.actorId || seen.has(row.actorId)) continue;
+    seen.add(row.actorId);
+    people.push(row.actor);
+  }
+  return people;
+}
 
 /** What happened, in words: the same on the Notifications screen and on a phone (lib/push.ts). */
 export function notificationSentence(kind: NotificationKind, who: string, detail: string | null): string {
@@ -172,30 +216,97 @@ export function notificationHref(row: { kind: NotificationKind; claimId: string 
   return "/";
 }
 
-/** A person's notifications, the newest first. */
-export async function notificationsFor(userId: string, limit = 100): Promise<ShownNotification[]> {
+const rowSelect = {
+  id: true,
+  kind: true,
+  readAt: true,
+  createdAt: true,
+  claimId: true,
+  detail: true,
+  actorId: true,
+  actor: { select: { username: true, displayName: true, avatarId: true } },
+  post: { select: { id: true, rootId: true } },
+} as const;
+
+/**
+ * A person's notifications, the newest first: likes on one post, reposts of one post and new followers close together
+ * in time said in one line. `show`: all of them, or the Mentions list. `me`: the person's username (where a line about
+ * several new followers leads: their list).
+ */
+export async function notificationsFor(userId: string, { show = "all", me = null, limit = 100 }: { show?: NotificationsShown; me?: string | null; limit?: number } = {}): Promise<ShownNotification[]> {
   const rows = await db.notification.findMany({
-    where: { userId },
+    where: { userId, ...(show === "mentions" ? { kind: { in: [...MENTION_KINDS] } } : {}) },
     orderBy: { createdAt: "desc" },
     take: limit,
-    select: {
-      id: true,
-      kind: true,
-      readAt: true,
-      createdAt: true,
-      claimId: true,
-      detail: true,
-      actor: { select: { username: true, displayName: true } },
-      post: { select: { id: true, rootId: true } },
-    },
+    select: rowSelect,
   });
-  return rows.map((row) => {
-    const who = row.actor ? row.actor.displayName || (row.actor.username ? `@${row.actor.username}` : "Someone") : "Someone";
-    // (what an account notice says IS its detail: it is not repeated under it)
-    return { id: row.id, kind: row.kind, unread: !row.readAt, at: row.createdAt, actor: row.actor, href: notificationHref(row), text: notificationSentence(row.kind, who, row.detail), detail: row.kind === "ACCOUNT" ? null : row.detail };
+  // (each line: the rows it says, the newest first; a folded one stays where its newest is)
+  const lines: (typeof rows)[] = [];
+  const open = new Map<string, typeof rows>();
+  for (const row of rows) {
+    if (!GROUPED.includes(row.kind)) {
+      lines.push([row]);
+      continue;
+    }
+    const key = `${row.kind}:${row.post?.id ?? ""}`;
+    const line = open.get(key);
+    if (line && line[0].createdAt.getTime() - row.createdAt.getTime() <= GROUP_HOURS * 3_600_000) {
+      line.push(row);
+      continue;
+    }
+    const fresh = [row];
+    open.set(key, fresh);
+    lines.push(fresh);
+  }
+  return lines.map((line) => {
+    const row = line[0];
+    const actors = distinct(line);
+    const count = Math.max(1, actors.length);
+    const many = count > 1;
+    return {
+      id: row.id,
+      kind: row.kind,
+      unread: line.some((one) => !one.readAt),
+      at: row.createdAt,
+      actor: row.actor,
+      actors: actors.length ? actors : row.actor ? [row.actor] : [],
+      count,
+      href: many && row.kind === "FOLLOW" && me ? `/u/${me}/followers` : notificationHref(row),
+      text: notificationSentence(row.kind, many ? namesTogether(actors.map(nameOf)) : nameOf(row.actor), row.detail),
+      // (what an account notice says IS its detail: it is not repeated under it)
+      detail: row.kind === "ACCOUNT" ? null : row.detail,
+    };
   });
 }
 
-export async function markAllRead(userId: string): Promise<void> {
-  await db.notification.updateMany({ where: { userId, readAt: null }, data: { readAt: new Date() } });
+/** Marks a person's notifications seen: all of them, or those the Mentions list shows. */
+export async function markAllRead(userId: string, show: NotificationsShown = "all"): Promise<void> {
+  await db.notification.updateMany({ where: { userId, readAt: null, ...(show === "mentions" ? { kind: { in: [...MENTION_KINDS] } } : {}) }, data: { readAt: new Date() } });
+}
+
+/**
+ * What a phone is told of a notification (lib/push.ts): the same words as the screen, and where it leads. Likes on
+ * one post, reposts of one post and new followers not yet seen are said in one line ("Ana and 3 others liked your
+ * post") that replaces the one before on the phone (its tag). Null when it was seen already, on another screen.
+ */
+export async function phoneWords(notificationId: string): Promise<{ userId: string; body: string; url: string; tag: string } | null> {
+  const row = await db.notification.findUnique({ where: { id: notificationId }, select: { ...rowSelect, userId: true, user: { select: { username: true } } } });
+  if (!row || row.readAt) return null;
+  if (!GROUPED.includes(row.kind)) {
+    return { userId: row.userId, body: notificationSentence(row.kind, nameOf(row.actor), row.detail), url: notificationHref(row), tag: `notification-${row.id}` };
+  }
+  const unseen = await db.notification.findMany({
+    where: { userId: row.userId, kind: row.kind, postId: row.post?.id ?? null, readAt: null, createdAt: { gte: new Date(row.createdAt.getTime() - GROUP_HOURS * 3_600_000), lte: row.createdAt } },
+    orderBy: { createdAt: "desc" },
+    take: 50,
+    select: { actorId: true, actor: { select: { username: true, displayName: true, avatarId: true } } },
+  });
+  const names = distinct(unseen).map(nameOf);
+  const many = names.length > 1;
+  return {
+    userId: row.userId,
+    body: notificationSentence(row.kind, many ? namesTogether(names) : nameOf(row.actor), row.detail),
+    url: many && row.kind === "FOLLOW" && row.user.username ? `/u/${row.user.username}/followers` : notificationHref(row),
+    tag: `${row.kind.toLowerCase()}-${row.post?.id ?? "you"}`,
+  };
 }

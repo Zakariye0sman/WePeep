@@ -5,6 +5,7 @@
 // something about evidence. A device that asks for less motion is shown none (the like still happens).
 import { useCallback, useState } from "react";
 
+import { buzz } from "@/components/haptics";
 import type { Spot } from "@/components/taps";
 
 type Burst = Spot & { key: number; tilt: number };
@@ -15,6 +16,7 @@ let made = 0;
 export function useBursts() {
   const [bursts, setBursts] = useState<Burst[]>([]);
   const burst = useCallback((spot: Spot) => {
+    buzz("tap");
     made += 1;
     setBursts((now) => [...now, { ...spot, key: made, tilt: Math.round(Math.random() * 30 - 15) }]);
   }, []);

@@ -1,9 +1,20 @@
-// Follow a person or a place. A plain form: it works without JavaScript.
+"use client";
+
+// Follow a person or a place. A plain form: it works without JavaScript. Stopping following can be taken back at once
+// ("Undo", components/toasts.tsx): the same form, sent again, follows again.
+import type { FormEvent } from "react";
+
 import { followAction } from "@/app/actions";
+import { toast } from "@/components/toasts";
 
 export function FollowButton({ kind, id, following, returnTo, what }: { kind: "user" | "place"; id: string; following: boolean; returnTo: string; what: string }) {
+  function offerUndo(event: FormEvent<HTMLFormElement>) {
+    if (!following) return;
+    const again = new FormData(event.currentTarget);
+    toast({ text: `You stopped following ${what}`, undo: () => followAction(again) });
+  }
   return (
-    <form action={followAction} data-acts>
+    <form action={followAction} onSubmit={offerUndo} data-acts>
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="returnTo" value={returnTo} />

@@ -75,6 +75,7 @@ export function AppTabs() {
                 onClick={(event) => {
                   if (!here || path !== tab.href) return;   // (another screen, or a page within this tab: go there)
                   event.preventDefault();
+                  event.stopPropagation();   // (no new screen is coming: components/navigation-skeleton.tsx is not told)
                   againOnTab();
                 }}
                 className={`flex min-w-16 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-semibold ${here ? "text-brand-ink" : "text-ink-soft hover:text-ink"}`}

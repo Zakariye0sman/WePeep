@@ -6,6 +6,7 @@ import { InlineAvatar } from "@/components/avatar";
 import { ClaimSummary } from "@/components/badge";
 import { FeedVideos } from "@/components/feed-videos";
 import { MediaCarousel } from "@/components/media-carousel";
+import { PostMenu } from "@/components/post-menu";
 import { SaveButton } from "@/components/save-button";
 import { ShareButton } from "@/components/share-button";
 import { excerpt, fullDate, placeWord, plural, postKind, timeAgo } from "@/lib/format";
@@ -42,7 +43,7 @@ export function Times({ createdAt, eventAt, now }: { createdAt: Date; eventAt: D
 
 export function PostCard({ post, now, saved = false, pinned = false }: { post: Card; now: Date; saved?: boolean; pinned?: boolean }) {
   return (
-    <article className="card p-4">
+    <article className="card p-4" data-hold-menu>
       {pinned ? (
         <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-ink-soft">
           <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7" /></svg>
@@ -93,6 +94,8 @@ export function PostCard({ post, now, saved = false, pinned = false }: { post: C
         <span className="-my-2 -mr-2 flex items-center">
           <SaveButton postId={post.id} saved={saved} />
           <ShareButton look="icon" path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} />
+          {/* (and the rest, also opened by a finger held on the card: components/post-menu.tsx) */}
+          <PostMenu postId={post.id} title={post.headline || excerpt(post.body, 90)} saved={saved} author={post.author} />
         </span>
       </div>
     </article>

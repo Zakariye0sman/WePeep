@@ -356,17 +356,21 @@ describe("the website is for looking around", () => {
     // every form that runs a server function, and the forms and rows written out by hand on pages anyone may read
     expect(await at("components", "action-form.tsx")).toMatch(/<form ref=\{form\} action=\{run\} className=\{className\} data-acts>/);
     for (const [file, mark] of [
-      [["components", "follow-button.tsx"], "<form action={followAction} data-acts>"],
+      [["components", "follow-button.tsx"], "<form action={followAction} onSubmit={offerUndo} data-acts>"],
+      [["components", "mute-button.tsx"], "<form action={muteAction} onSubmit={offerUndo} data-acts>"],
       [["components", "claim-panel.tsx"], '<form action={helpfulAction} className="mt-2" data-acts>'],
       // (a post's row: what acts is put away one by one; Share stays, on the website too)
       [["app", "post", "[id]", "page.tsx"], "<form action={likeAction} data-acts>"],
       [["app", "post", "[id]", "page.tsx"], 'href={`/new?replyTo=${post.id}`} className="button button-small" data-acts>Reply</Link>'],
       [["app", "post", "[id]", "page.tsx"], '<span className="contents" data-acts><OwnerTools post={post} pinned={pinnedId === post.id} /></span>'],
-      [["app", "post", "[id]", "page.tsx"], '<details className="relative" data-acts>'],
+      [["app", "post", "[id]", "page.tsx"], '<details id="report" className="relative scroll-mt-24" open={reporting} data-acts>'],
       [["app", "discover", "[place]", "page.tsx"], "<form action={setHomePlaceAction} data-acts>"],
     ] as const) {
       expect(await at(...file), file.join("/")).toContain(mark);
     }
+    // a post's menu (its "…" and the window it opens) is the app's: the website has Share alone
+    expect(await at("components", "post-menu.tsx")).toMatch(/aria-label="More"[\s\S]*?data-acts\s*>/);
+    expect(await at("components", "post-menu.tsx")).toMatch(/<dialog[\s\S]*?data-acts\s*>/);
   });
 
   it("has no way in, and nothing to do, in the website's bar: those are the app's", async () => {

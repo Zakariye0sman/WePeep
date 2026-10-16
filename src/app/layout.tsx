@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { AppOnlyGate } from "@/components/app-only";
 import { AppBadge } from "@/components/app-badge";
@@ -12,9 +13,13 @@ import { CookieNotice } from "@/components/cookie-notice";
 import { ExceptOn } from "@/components/except-on";
 import { LiveRefresh } from "@/components/live";
 import { Wordmark } from "@/components/logo";
+import { NavigationSkeleton } from "@/components/navigation-skeleton";
 import { OutboxRunner } from "@/components/outbox";
 import { PullToRefresh } from "@/components/pull-to-refresh";
 import { SiteHeader } from "@/components/site-header";
+import { SwipeBack } from "@/components/swipe-back";
+import { Toasts } from "@/components/toasts";
+import { ViewerProvider } from "@/components/viewer";
 import { APP_BACKGROUND, APP_BOOT, APP_NAME } from "@/lib/app";
 import { unreadCount } from "@/lib/messages";
 import { unreadNotificationCount } from "@/lib/notifications";
@@ -58,6 +63,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       {/* (suppressHydrationWarning: browser extensions, Grammarly for one, add attributes of their own to <body>
           before the page starts; they are not a fault in the page and must not be reported as one) */}
       <body className="bg-paper text-ink antialiased" suppressHydrationWarning>
+        <ViewerProvider viewer={viewer ? { id: viewer.id, username: viewer.username ?? null } : null}>
         {/* As the installed app is opened: the logo and the name, over everything, for a moment (it shows nothing anywhere else). */}
         <AppOpening />
         {/* (a toggle pops as it is pressed: components/interactions.tsx) */}
@@ -80,6 +86,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           {/* (a page that is for acting, not reading, is shown in the app only: the website says where it is) */}
           <AppOnlyGate>{children}</AppOnlyGate>
         </main>
+        {/* (a link tapped: shapes of the next screen until it comes; on an iPhone, back with a swipe from the edge) */}
+        <Suspense fallback={null}>
+          <NavigationSkeleton />
+        </Suspense>
+        <SwipeBack />
         {/* In the installed app: tabs here, and no website footer (its links are on the "You" screen). */}
         <ExceptOn prefixes={["/signin", "/welcome"]}>
           <AppTabs />
@@ -103,7 +114,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           </div>
         </footer>
         <CookieNotice />
+        {/* (a line after something is done, with Undo where it can be taken back: components/toasts.tsx) */}
+        <Toasts />
         <RegisterApp />
+        </ViewerProvider>
       </body>
     </html>
   );

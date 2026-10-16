@@ -33,6 +33,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent, type Synth
 import { FaceBlur } from "@/components/composer/face-blur";
 import type { BlurArea } from "@/components/composer/upload";
 import { VideoBlur } from "@/components/composer/video-blur";
+import { buzz } from "@/components/haptics";
 import { HOLD_MS, PICTURE_ZOOM, cameraAsk, clampZoom, clockOf, isDoubleTap, isTap, middleOf, pinched, slidOff, stepZoom, zoomLabel, zoomRangeOf, type Facing, type Press, type ZoomRange } from "@/lib/camera";
 import { CLIP_AUDIO_BITS, CLIP_MAX_SECONDS, CLIP_VIDEO_BITS } from "@/lib/clips-rules";
 import { newClientId } from "@/lib/outbox/logic";
@@ -306,6 +307,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
     if (keeping.current) return;
     if (!shot) return setProblem("No picture could be taken just now. Try again.");
     keeping.current = true;
+    buzz("tap");
     setShutter((now) => ({ count: now.count + 1, lit }));
     shot.toBlob((blob) => {
       if (!blob) {
@@ -340,6 +342,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
     made.onstop = () => {
       enlarged.current?.();
       enlarged.current = null;
+      buzz("tap");
       setRecording(false);
       setLocked(false);
       lockedNow.current = false;
@@ -362,6 +365,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
     // (with the flash on, the camera that looks away records by its own light, from the start to the end)
     if (flash && facing === "environment" && torchable) void light(true);
     made.start(1000);
+    buzz("firm");
     setSeconds(0);
     setRecording(true);
   }, [range, zoom, keep, light, flash, facing, torchable]);
@@ -387,6 +391,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
     }, HOLD_MS);
   }
   function lock() {
+    if (!lockedNow.current) buzz("tap");
     lockedNow.current = true;
     setLocked(true);
   }

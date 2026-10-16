@@ -28,6 +28,7 @@ import { REFRESH } from "@/components/pull-to-refresh";
 import { SaveButton } from "@/components/save-button";
 import { ShareButton } from "@/components/share-button";
 import { useTaps, type Spot } from "@/components/taps";
+import { toast } from "@/components/toasts";
 import { clockOf } from "@/lib/camera";
 import type { ClipCard, ClipPage } from "@/lib/clips";
 import { timeAgo, viewsWord } from "@/lib/format";
@@ -164,22 +165,37 @@ function Clip({ clip, active, paused, muted, commentsOpen, onPause, onSound, onC
     }
   }
 
-  // A repost shows the clip on this person's profile and to the people who follow them (lib/votes.ts).
+  // A repost shows the clip on this person's profile and to the people who follow them (lib/votes.ts). Taken back, it
+  // can be put back at once ("Undo", components/toasts.tsx).
   async function repost() {
     if (!signedIn) return router.push(SIGN_IN);
     const was = { reposted, reposts };
     setReposted(!was.reposted);
     setReposts(was.reposts + (was.reposted ? -1 : 1));
     try {
-      const answer = await fetch(`/api/posts/${encodeURIComponent(clip.id)}/repost`, { method: "POST" });
-      if (!answer.ok) throw new Error(String(answer.status));
-      const now = (await answer.json()) as { reposted: boolean; reposts: number };
-      setReposted(now.reposted);
-      setReposts(now.reposts);
+      const now = await switchRepost();
+      if (was.reposted && !now.reposted) {
+        toast({
+          text: "Repost taken back",
+          undo: async () => {
+            const back = await switchRepost();
+            if (!back.reposted) throw new Error("not reposted again");
+          },
+        });
+      }
     } catch {
       setReposted(was.reposted);
       setReposts(was.reposts);
     }
+  }
+  /** The site switches the repost: what it says now is shown. */
+  async function switchRepost(): Promise<{ reposted: boolean; reposts: number }> {
+    const answer = await fetch(`/api/posts/${encodeURIComponent(clip.id)}/repost`, { method: "POST" });
+    if (!answer.ok) throw new Error(String(answer.status));
+    const now = (await answer.json()) as { reposted: boolean; reposts: number };
+    setReposted(now.reposted);
+    setReposts(now.reposts);
+    return now;
   }
 
   const name = clip.author.displayName || (clip.author.username ? `@${clip.author.username}` : "Someone");

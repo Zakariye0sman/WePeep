@@ -63,7 +63,7 @@ export function MediaCarousel({ postId, items }: { postId: string; items: CardMe
   const arrow = "absolute top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/75 focus-visible:flex [@media(hover:hover)]:flex";
   return (
     <div className="mt-3">
-      <div className="relative overflow-hidden rounded-lg border border-rule bg-black" style={{ aspectRatio: shapeOf(shown[0]) }}>
+      <div className="relative overflow-hidden rounded-lg border border-rule bg-black" style={{ aspectRatio: shapeOf(shown[0]) }} data-media>
         <div
           ref={strip}
           className="flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"

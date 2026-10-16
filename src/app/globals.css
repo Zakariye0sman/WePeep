@@ -163,6 +163,14 @@ html:not([data-app]) [data-acts] { display: none !important; }
 @keyframes panel-in { from { transform: translateX(100%); } to { transform: none; } }
 .panel-in { animation: panel-in 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 
+/* A post's card in the app: a finger held on it opens the post's menu (components/post-menu.tsx), so the phone's own
+   menu for a held link, and choosing the words under the finger, are left out there. A post's own page keeps both. */
+[data-app="1"] [data-hold-menu] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+/* A link tapped and the next screen not here yet: its shapes stand in for the screen being left
+   (components/navigation-skeleton.tsx). */
+main[data-loading] > :not([data-skeleton]) { display: none !important; }
+
 /* ---- Movement in answer to a touch (the owner, 14 October 2026) ----
    Small and quick, never in the way: a button gives a little under the finger; one that switches something on or off
    (a like, a repost, a follow, the sound) pops (components/interactions.tsx marks it); the tab that is opened lifts; a
@@ -178,6 +186,7 @@ html:not([data-app]) [data-acts] { display: none !important; }
   nav[aria-label="App"] a[aria-current="page"] svg { animation: tab-lift 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
   :where(dialog[open]) { animation: window-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
   :where(dialog[open])::backdrop { animation: fade-in 0.22s ease-out; }
+  .toast { animation: window-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .shutter { transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .shutter-inside { transition: width 0.2s, height 0.2s, border-radius 0.2s, background-color 0.2s; }
 }

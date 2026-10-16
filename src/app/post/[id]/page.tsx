@@ -218,7 +218,7 @@ function Reply({ post, children, now, viewer, helped, returnTo, revisions, muted
   );
 }
 
-export default async function PostPage({ params }: PageProps<"/post/[id]">) {
+export default async function PostPage({ params, searchParams }: PageProps<"/post/[id]">) {
   const { id } = await params;
   const found = await getPost(id);
   if (!found) notFound();
@@ -226,6 +226,8 @@ export default async function PostPage({ params }: PageProps<"/post/[id]">) {
   const viewer = await getViewer();
   const now = new Date();
   const returnTo = `/post/${post.id}`;
+  // (sent here from a post's menu to report it: the form is open already, components/post-menu.tsx)
+  const reporting = (await searchParams).report === "1";
   const marks = await viewerMarks(viewer?.id ?? null, [post, ...replies]);
   // (a reply by someone the reader muted, or with a word they muted, is folded: lib/mutes.ts)
   const quiet = await quietFor(viewer?.id);
@@ -329,7 +331,7 @@ export default async function PostPage({ params }: PageProps<"/post/[id]">) {
               <SaveButton look="button" postId={post.id} saved={marks.saved.has(post.id)} />
               <ShareButton path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} />
               {viewer?.id === post.authorId ? <span className="contents" data-acts><OwnerTools post={post} pinned={pinnedId === post.id} /></span> : null}
-              <details className="relative" data-acts>
+              <details id="report" className="relative scroll-mt-24" open={reporting} data-acts>
                 <summary className="button button-small button-quiet list-none">Report this post</summary>
                 <div className="mt-2 w-full max-w-md rounded-lg border border-rule bg-raised p-3 sm:absolute sm:left-0 sm:z-10 sm:w-96 sm:shadow-lg">
                   {viewer ? (

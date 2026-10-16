@@ -12,7 +12,7 @@ import { z } from "zod";
 
 import { db } from "@/lib/db";
 import { unreadCount } from "@/lib/messages";
-import { notificationHref, notificationSentence, unreadNotificationCount } from "@/lib/notifications";
+import { phoneWords, unreadNotificationCount } from "@/lib/notifications";
 import { pushReady } from "@/lib/push-jobs";
 
 /** A sentence the person can act on. */
@@ -96,15 +96,12 @@ export async function deliver(userId: string, note: PhoneNote): Promise<number> 
   return arrived;
 }
 
-/** A notification (a Notification row) sent on to the person's phones, in the same words the app shows. */
+/** A notification (a Notification row) sent on to the person's phones, in the same words the app shows (folded the
+ *  same way: "Ana and 3 others liked your post"). */
 export async function deliverNotification(notificationId: string): Promise<number> {
-  const row = await db.notification.findUnique({
-    where: { id: notificationId },
-    select: { id: true, userId: true, kind: true, claimId: true, detail: true, readAt: true, actor: { select: { username: true, displayName: true } }, post: { select: { id: true, rootId: true } } },
-  });
-  if (!row || row.readAt) return 0;   // (seen already, on another screen: nothing to say)
-  const who = row.actor ? row.actor.displayName || (row.actor.username ? `@${row.actor.username}` : "Someone") : "Someone";
-  return deliver(row.userId, { body: notificationSentence(row.kind, who, row.detail), url: notificationHref(row), tag: `notification-${row.id}` });
+  const words = await phoneWords(notificationId);
+  if (!words) return 0;   // (seen already, on another screen: nothing to say)
+  return deliver(words.userId, { body: words.body, url: words.url, tag: words.tag });
 }
 
 /** A message written to someone, sent on to their phones: who wrote, never what. */

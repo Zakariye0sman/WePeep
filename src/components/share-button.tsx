@@ -14,6 +14,31 @@ const never = () => () => {};
 /** Whether this device has a share sheet a page may open (phones mostly; some computers). */
 const canShare = () => typeof navigator !== "undefined" && typeof navigator.share === "function";
 
+/**
+ * Copies the link to a page of this site. Whether it was copied. (`within`: an open window the page behind cannot be
+ * chosen from, where the older way's box must go.)
+ */
+export async function copyLink(path: string, within?: HTMLElement | null): Promise<boolean> {
+  const link = new URL(path, window.location.origin).toString();
+  try {
+    await navigator.clipboard.writeText(link);
+    return true;
+  } catch {
+    // No clipboard to write to here, or it was refused (some apps' own browsers): the older way, through a box
+    // chosen out of sight
+    const box = document.createElement("textarea");
+    box.value = link;
+    box.readOnly = true;
+    box.style.position = "fixed";
+    box.style.opacity = "0";
+    (within ?? document.body).appendChild(box);
+    box.select();
+    const done = document.execCommand("copy");
+    box.remove();
+    return done;
+  }
+}
+
 type Look = "button" | "icon" | "clip";
 
 export function ShareButton({ path, title, text, message, look = "button", className = "" }: {
@@ -41,25 +66,8 @@ export function ShareButton({ path, title, text, message, look = "button", class
     dialog.current?.close();
   }
   async function copy() {
-    const link = url();
-    try {
-      await navigator.clipboard.writeText(link);
-      return setCopied("yes");
-    } catch {
-      // No clipboard to write to here, or it was refused (some apps' own browsers): the older way, through a box
-      // chosen out of sight, inside the window (a page behind an open window cannot be chosen from) ...
-      const box = document.createElement("textarea");
-      box.value = link;
-      box.readOnly = true;
-      box.style.position = "fixed";
-      box.style.opacity = "0";
-      (dialog.current ?? document.body).appendChild(box);
-      box.select();
-      const done = document.execCommand("copy");
-      box.remove();
-      // ... and failing that, the link shown, chosen, to be copied by hand
-      setCopied(done ? "yes" : "no");
-    }
+    // (failing every way, the link is shown, chosen, to be copied by hand)
+    setCopied((await copyLink(path, dialog.current)) ? "yes" : "no");
   }
   async function shareElsewhere() {
     close();

@@ -2,32 +2,69 @@
 
 // Saving a post to find again (the owner, 15 October 2026: "Save or bookmark posts and clips"; lib/saves.ts): a
 // bookmark beside Share, filled when it is saved. Only the person sees what they saved ("Saved posts", on their You
-// screen). The app's: the website does not show it (data-acts).
+// screen). The app's: the website does not show it (data-acts). Taken out of Saved posts, it can be put back at once
+// ("Undo", components/toasts.tsx). A post's menu (components/post-menu.tsx) saves it too: every button for that post
+// shows it (SAVED, heard here).
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { signInFor } from "@/components/heart-burst";
+import { toast } from "@/components/toasts";
 
 type Look = "icon" | "button" | "clip";
+
+/** A post saved or taken out of Saved posts, told to every button for it on the page. */
+export const SAVED = "prosophic:saved";
+
+/** Saves a post or takes it out (the site switches it): whether it is saved now; "sign in"; or null when it could not. */
+export async function switchSaved(postId: string): Promise<boolean | "sign in" | null> {
+  try {
+    const answer = await fetch(`/api/posts/${encodeURIComponent(postId)}/save`, { method: "POST" });
+    if (answer.status === 401) return "sign in";
+    if (!answer.ok) return null;
+    const saved = ((await answer.json()) as { saved: boolean }).saved;
+    window.dispatchEvent(new CustomEvent(SAVED, { detail: { postId, saved } }));
+    return saved;
+  } catch {
+    return null;
+  }
+}
+
+/** Says it was taken out of Saved posts, with the way to put it back. */
+export function savedOut(postId: string): void {
+  toast({
+    text: "Removed from Saved posts",
+    undo: async () => {
+      if ((await switchSaved(postId)) !== true) throw new Error("not saved again");
+    },
+  });
+}
 
 export function SaveButton({ postId, saved: was, look = "icon", className = "" }: { postId: string; saved: boolean; look?: Look; className?: string }) {
   const router = useRouter();
   const [saved, setSaved] = useState(was);
 
+  // (saved or taken out somewhere else on the page: its menu, or Undo)
+  useEffect(() => {
+    const heard = (event: Event) => {
+      const said = (event as CustomEvent<{ postId: string; saved: boolean }>).detail;
+      if (said?.postId === postId) setSaved(said.saved);
+    };
+    window.addEventListener(SAVED, heard);
+    return () => window.removeEventListener(SAVED, heard);
+  }, [postId]);
+
   async function flip() {
     const before = saved;
     setSaved(!before);   // (shown at once; put back if the site says no)
-    try {
-      const answer = await fetch(`/api/posts/${encodeURIComponent(postId)}/save`, { method: "POST" });
-      if (answer.status === 401) {
-        setSaved(before);
-        return router.push(signInFor());
-      }
-      if (!answer.ok) throw new Error(String(answer.status));
-      setSaved(((await answer.json()) as { saved: boolean }).saved);
-    } catch {
+    const now = await switchSaved(postId);
+    if (now === "sign in") {
       setSaved(before);
+      return router.push(signInFor());
     }
+    if (now === null) return setSaved(before);
+    setSaved(now);
+    if (!now) savedOut(postId);
   }
 
   const icon = (

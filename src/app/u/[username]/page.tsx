@@ -9,10 +9,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { blockAction, muteAction } from "@/app/actions";
+import { blockAction } from "@/app/actions";
 import { Avatar } from "@/components/avatar";
 import { StatusBadge } from "@/components/badge";
 import { FollowButton } from "@/components/follow-button";
+import { MuteButton } from "@/components/mute-button";
 import { PostList } from "@/components/post-card";
 import { ShareButton } from "@/components/share-button";
 import type { ClaimStatus } from "@/lib/claims/status";
@@ -141,12 +142,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             {viewer ? (
               <>
                 {/* (muted: what they do stays out of your feeds and clips, and does not notify you; they are not told) */}
-                <form action={muteAction} data-acts>
-                  <input type="hidden" name="userId" value={person.id} />
-                  <input type="hidden" name="mute" value={mute ? "no" : "yes"} />
-                  <input type="hidden" name="returnTo" value={here} />
-                  <button type="submit" className="button button-small button-quiet" aria-pressed={Boolean(mute)}>{mute ? "Unmute" : "Mute"}</button>
-                </form>
+                <MuteButton userId={person.id} muted={Boolean(mute)} returnTo={here} who={`@${person.username}`} />
                 <form action={blockAction} data-acts>
                   <input type="hidden" name="userId" value={person.id} />
                   <input type="hidden" name="block" value={block ? "no" : "yes"} />
