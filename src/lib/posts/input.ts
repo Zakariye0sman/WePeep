@@ -2,6 +2,7 @@
 import { z } from "zod";
 
 import { EVIDENCE_TYPES } from "@/lib/claims/status";
+import { eventInput } from "@/lib/event-rules";
 import { pollInput } from "@/lib/poll-rules";
 
 /** What a post of its own can be. */
@@ -88,6 +89,8 @@ export const postInput = z
     quoteOfId: z.string().min(1).max(64).optional(),
     /** It shows injury, violence or death: its pictures and videos are covered until the reader chooses to see them. */
     sensitive: z.boolean().optional(),
+    /** An event it announces: when, until when, where (lib/events.ts). */
+    event: eventInput.optional(),
   })
   .superRefine((post, context) => {
     const problem = (path: string, message: string) => context.addIssue({ code: "custom", path: [path], message });
@@ -107,6 +110,7 @@ export const postInput = z
     if (post.challenge && !post.parentId) problem("challenge", "A challenge is a reply to the post whose claim it challenges.");
     if (post.poll && (post.parentId || post.clip)) problem("poll", "A poll is asked in a post of your own.");
     if (post.quoteOfId && (post.parentId || post.clip)) problem("quoteOfId", "A quote is a post of your own.");
+    if (post.event && (post.parentId || post.clip)) problem("event", "An event is announced in a post of your own.");
     if (post.eventAt && post.eventAt.getTime() > Date.now() + 5 * 60 * 1000) problem("eventAt", "That time is in the future.");
     // claims: inside the body, not empty, not overlapping
     const spans = [...post.claims].sort((a, b) => a.start - b.start);

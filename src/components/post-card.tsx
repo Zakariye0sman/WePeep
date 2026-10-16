@@ -14,6 +14,7 @@ import { SaveButton } from "@/components/save-button";
 import { ShareButton } from "@/components/share-button";
 import { excerpt, fullDate, placeWord, plural, postKind, timeAgo } from "@/lib/format";
 import type { PostCard as Card } from "@/lib/posts/queries";
+import { EventBlock } from "@/components/event-block";
 
 /** Who wrote it; with `picture`, their profile picture before the name. */
 export function Byline({ author, picture = false }: { author: { username: string | null; displayName: string | null; avatarId?: string | null }; picture?: boolean }) {
@@ -86,6 +87,7 @@ export function PostCard({ post, now, saved = false, pinned = false }: { post: C
       <SensitiveCover sensitive={post.sensitive && post.media.length > 0} className="mt-3">
         <MediaCarousel postId={post.id} items={post.media} />
       </SensitiveCover>
+      {post.event ? <EventBlock event={post.event} /> : null}
       {post.poll ? <PollBlock poll={post.poll} authorId={post.author.id} /> : null}
       <QuotedPost post={post.quoteOf} quoted={post.quoted} />
       <div className="mt-3">

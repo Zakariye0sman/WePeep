@@ -11,6 +11,7 @@ import { ClaimPanel } from "@/components/claim-panel";
 import { ClaimText } from "@/components/claim-text";
 import { PollBlock } from "@/components/poll";
 import { Byline, Times } from "@/components/post-card";
+import { EventBlock } from "@/components/event-block";
 import { QuotedPost } from "@/components/quoted-post";
 import { ReportForm } from "@/components/report-form";
 import { SensitiveCover } from "@/components/sensitive-cover";
@@ -310,6 +311,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
               <Media post={post} />
             </SensitiveCover>
             <div className="mt-4"><ClaimText body={post.body} claims={post.claims} /></div>
+            {post.event ? <EventBlock event={post.event} /> : null}
             {post.poll ? <PollBlock poll={post.poll} authorId={post.authorId} /> : null}
             <QuotedPost post={post.quoteOf} quoted={post.quoted} />
             {post.claims.length ? <p className="hint mt-2">Underlined sentences are claims. Tap one to see its evidence and why it is rated the way it is.</p> : null}

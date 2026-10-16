@@ -5,6 +5,7 @@
 import { Prisma } from "@/generated/prisma/client";
 import { claimChanged } from "@/lib/claims/changed";
 import { CLIP_MAX_SECONDS } from "@/lib/clips-rules";
+import { EVENT_REMINDER_JOB, REMIND_BEFORE_MS } from "@/lib/events";
 import { NEARBY_JOB } from "@/lib/nearby";
 import { refreshPostScore } from "@/lib/claims/refresh";
 import { db } from "@/lib/db";
@@ -157,6 +158,9 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
       },
       select: { id: true },
     });
+    if (input.event) {
+      await tx.event.create({ data: { postId: post.id, startsAt: input.event.startsAt, endsAt: input.event.endsAt ?? null, place: input.event.place } });
+    }
     if (input.poll) {
       await tx.poll.create({
         data: { postId: post.id, closesAt: closesAfter(input.poll.days), options: { create: input.poll.options.map((text, position) => ({ position, text })) } },
@@ -208,6 +212,13 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
   }
   if (created.parentAuthorId && created.parentAuthorId !== created.challenged?.authorId) {
     await notify({ userId: created.parentAuthorId, kind: "REPLY", actorId: authorId, postId: created.id, detail: input.body });
+  }
+  // An event: whoever says they are going is reminded an hour before it starts (lib/events.ts).
+  if (input.event) {
+    const event = await db.event.findUnique({ where: { postId: created.id }, select: { id: true, startsAt: true } });
+    if (event && event.startsAt.getTime() - REMIND_BEFORE_MS > Date.now()) {
+      await enqueue(EVENT_REMINDER_JOB, { eventId: event.id }, { dedupeKey: event.id, runAt: new Date(event.startsAt.getTime() - REMIND_BEFORE_MS) }).catch((error: unknown) => console.error("an event's reminder could not be queued", error));
+    }
   }
   // The person quoted is told, with what was said about their post.
   if (created.quotedAuthorId) await notify({ userId: created.quotedAuthorId, kind: "QUOTE", actorId: authorId, postId: created.id, detail: input.body });

@@ -4,11 +4,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { setHomePlaceAction } from "@/app/actions";
+import { EventWhen } from "@/components/event-when";
 import { FollowButton } from "@/components/follow-button";
 import { PostList } from "@/components/post-card";
 import { PlacesMap } from "@/components/places-map";
 import { ShareButton } from "@/components/share-button";
 import { db } from "@/lib/db";
+import { upcomingIn } from "@/lib/events";
 import { quietFor } from "@/lib/mutes";
 import { placePosts } from "@/lib/posts/queries";
 import { savedAmong } from "@/lib/saves";
@@ -49,6 +51,7 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/di
   ]);
   const posts = kind.types ? all.filter((post) => (kind.types as readonly string[]).includes(post.type)) : all;
   const here = `/discover/${place.slug}`;
+  const upcoming = await upcomingIn(place.id);
 
   return (
     <div className="max-w-3xl">
@@ -108,6 +111,24 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/di
           />
           <p className="hint mt-1">The circle is the centre of {place.name}. A dot is a report whose reporter chose to share exactly where it was.</p>
         </div>
+      ) : null}
+
+      {/* (events announced from here, the soonest first: lib/events.ts) */}
+      {upcoming.length ? (
+        <section aria-labelledby="coming-up" className="mt-6">
+          <h2 id="coming-up" className="kicker border-b-2 border-ink pb-2">Coming up</h2>
+          <ul className="divide-y divide-rule">
+            {upcoming.map((event) => (
+              <li key={event.id}>
+                <Link href={`/post/${event.post.id}`} className="block py-3 hover:bg-surface">
+                  <EventWhen startsAt={event.startsAt} endsAt={event.endsAt} className="block text-sm font-semibold text-brand-ink" />
+                  <span className="block font-semibold">{event.post.headline || event.post.body.slice(0, 100)}</span>
+                  <span className="block text-sm text-ink-soft">{event.place}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       <nav aria-label="What to show" className="-mx-4 mt-4 flex overflow-x-auto border-b border-rule px-4">

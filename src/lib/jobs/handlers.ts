@@ -3,6 +3,7 @@ import { FACTCHECK_JOB } from "@/lib/claims/changed";
 import { factCheckClaim, type FactCheckOptions } from "@/lib/factcheck/pipeline";
 import type { JobHandlers } from "@/lib/jobs/queue";
 import { BLUR_JOB } from "@/lib/media/blur-video";
+import { EVENT_REMINDER_JOB, remindEvent } from "@/lib/events";
 import { blurQueuedVideo } from "@/lib/media/upload";
 import { nameTheSpot, SPOT_JOB } from "@/lib/places/spot";
 import { NEARBY_JOB, tellNearby } from "@/lib/nearby";
@@ -23,6 +24,10 @@ export function jobHandlers(options: { factCheck?: FactCheckOptions } = {}): Job
     [SPOT_JOB]: async (payload) => {
       if (typeof payload.postId !== "string") throw new Error("naming a spot needs a post");
       await nameTheSpot(payload.postId);
+    },
+    [EVENT_REMINDER_JOB]: async (payload) => {
+      if (typeof payload.eventId !== "string") throw new Error("a reminder needs its event");
+      await remindEvent(payload.eventId);
     },
     [NEARBY_JOB]: async (payload) => {
       if (typeof payload.postId !== "string") throw new Error("telling a place needs a post");

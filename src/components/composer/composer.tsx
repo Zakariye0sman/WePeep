@@ -25,6 +25,7 @@ import { OutboxReceipt } from "@/components/outbox";
 import type { EvidenceType } from "@/lib/claims/status";
 import { POST_TYPE_LABEL } from "@/lib/format";
 import { mine, newClientId, type OutboxFile } from "@/lib/outbox/logic";
+import { EVENT_PLACE_MAX } from "@/lib/event-rules";
 import { POLL_DAYS, POLL_OPTION_MAX, POLL_OPTIONS_MAX, POLL_OPTIONS_MIN } from "@/lib/poll-rules";
 import { submitPost } from "@/lib/outbox/send";
 import { askToKeep, getItem, kickOutbox, putItem, removeItem } from "@/lib/outbox/store";
@@ -51,6 +52,7 @@ type StoredPost = {
   poll?: { options: string[]; days: number };
   quoteOfId?: string;
   sensitive?: boolean;
+  event?: { startsAt: string; endsAt?: string; place: string };
 };
 
 type PollDays = (typeof POLL_DAYS)[number];
@@ -66,6 +68,12 @@ function asLocalInput(iso: string): string {
   if (Number.isNaN(date.getTime())) return "";
   const two = (value: number) => String(value).padStart(2, "0");
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}T${two(date.getHours())}:${two(date.getMinutes())}`;
+}
+
+/** A time from the "when" fields (the device's own time) as the site takes it; as it was when it is not a time. */
+function asInstant(local: string): string {
+  const date = new Date(local);
+  return Number.isNaN(date.getTime()) ? local : date.toISOString();
 }
 
 /** Evidence as it was stored, back as a row of the form. */
@@ -128,6 +136,8 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   const [poll, setPoll] = useState<{ options: string[]; days: PollDays } | null>(null);
   /** Its pictures and videos show injury, violence or death: covered until each reader chooses to see them. */
   const [sensitive, setSensitive] = useState(false);
+  /** An event it announces (lib/events.ts): when (the device's own time), until when, where. */
+  const [event, setEvent] = useState<{ startsAt: string; endsAt: string; place: string } | null>(null);
   const [result, setResult] = useState<{ error?: string; field?: string }>({});
   const [publishing, startPublishing] = useTransition();
   const picker = useRef<HTMLInputElement>(null);
@@ -183,6 +193,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
         if (post.poll) setPoll({ options: post.poll.options, days: (POLL_DAYS as readonly number[]).includes(post.poll.days) ? (post.poll.days as PollDays) : 1 });
         if (post.quoteOfId) setQuote({ id: post.quoteOfId, summary: "The post you were quoting", by: "a post" });
         if (post.sensitive) setSensitive(true);
+        if (post.event) setEvent({ startsAt: asLocalInput(post.event.startsAt), endsAt: post.event.endsAt ? asLocalInput(post.event.endsAt) : "", place: post.event.place });
         // (its files are as the reporter left them, blurred or not: they go with the post when it is published)
         setHeld(item.files.map(({ key, blob, name, blurred, blurAreas }) => ({ key, blob, name, blurred, blurAreas })));
       })
@@ -298,6 +309,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
       poll: poll && !isReply ? { options: poll.options.map((option) => option.trim()).filter(Boolean), days: poll.days } : undefined,
       quoteOfId: quote && !isReply ? quote.id : undefined,
       sensitive: sensitive || undefined,
+      event: event && !isReply ? { startsAt: asInstant(event.startsAt), endsAt: event.endsAt ? asInstant(event.endsAt) : undefined, place: event.place.trim() } : undefined,
     };
     const id = draftId ?? (clientId.current ||= newClientId());
     startPublishing(async () => {
@@ -509,6 +521,31 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
               <p className="mt-1 text-ink-soft">{quote.summary}</p>
               <button type="button" className="link mt-1" onClick={() => setQuote(null)}>Take the quote out</button>
             </div>
+          ) : null}
+
+          {!isReply ? (
+            event ? (
+              <fieldset className="rounded-lg border border-rule p-3" aria-invalid={result.field === "event" || undefined}>
+                <legend className="label px-1">Event</legend>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="block text-sm">
+                    Starts
+                    <input type="datetime-local" className="field mt-1" value={event.startsAt} onChange={(change) => setEvent({ ...event, startsAt: change.target.value })} />
+                  </label>
+                  <label className="block text-sm">
+                    Ends (optional)
+                    <input type="datetime-local" className="field mt-1" value={event.endsAt} onChange={(change) => setEvent({ ...event, endsAt: change.target.value })} />
+                  </label>
+                </div>
+                <label className="mt-3 block text-sm">
+                  Where
+                  <input className="field mt-1" maxLength={EVENT_PLACE_MAX} value={event.place} placeholder="The town hall, Mill Road" onChange={(change) => setEvent({ ...event, place: change.target.value })} />
+                </label>
+                <button type="button" className="button button-small button-quiet mt-3" onClick={() => setEvent(null)}>Take the event out</button>
+              </fieldset>
+            ) : (
+              <button type="button" className="button button-small" onClick={() => setEvent({ startsAt: "", endsAt: "", place: "" })}>Add an event</button>
+            )
           ) : null}
 
           {!isReply ? (

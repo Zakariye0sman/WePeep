@@ -25,6 +25,7 @@ export const NOTIFICATION_CHOICES = [
   { key: "REPOST", label: "Reposts and quotes of your posts", kinds: ["REPOST", "QUOTE"] },
   { key: "EVIDENCE", label: "Evidence and challenges on your claims", kinds: ["CHALLENGE", "EVIDENCE_FOR", "EVIDENCE_AGAINST"] },
   { key: "ANALYSIS", label: "Analyses of your claims", kinds: ["ANALYSIS"] },
+  { key: "EVENTS", label: "Reminders of events you are going to", kinds: ["EVENT_SOON"] },
 ] as const satisfies readonly { key: string; label: string; kinds: readonly NotificationKind[] }[];
 
 export type NotificationChoice = (typeof NOTIFICATION_CHOICES)[number]["key"];
@@ -193,6 +194,8 @@ export function notificationSentence(kind: NotificationKind, who: string, detail
       return `${who} quoted your post`;
     case "NEARBY":
       return `${who} reported from your place`;
+    case "EVENT_SOON":
+      return "An event you are going to starts within the hour";
     case "LIKE":
       return `${who} liked your post`;
     case "MENTION":

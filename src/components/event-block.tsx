@@ -1,0 +1,81 @@
+"use client";
+
+// An event in a post (lib/events.ts): when (in the reader's own time), where, how many are going and interested, and,
+// in the app, Going and Interested (pressed again, taken back); "Add to calendar". Over, it says so. Who answered what
+// is never shown.
+import { useEffect, useState } from "react";
+
+import { buzz } from "@/components/haptics";
+import { inTheApp, signInFor } from "@/components/heart-burst";
+import { useViewer } from "@/components/viewer";
+import { whenWords, type EventView } from "@/lib/event-rules";
+
+export type CardEvent = { id: string; startsAt: Date | string; endsAt: Date | string | null; place: string };
+
+export function EventBlock({ event }: { event: CardEvent }) {
+  const viewer = useViewer();
+  const [view, setView] = useState<EventView | null>(null);
+  const [when, setWhen] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  useEffect(() => {
+    // (the time in the reader's own zone and words: worked out here, not on the server)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the reader's own clock and language are known only in the browser
+    setWhen(whenWords(event.startsAt, event.endsAt));
+    let live = true;
+    fetch(`/api/events/${encodeURIComponent(event.id)}`, { cache: "no-store" })
+      .then((answer) => (answer.ok ? (answer.json() as Promise<EventView>) : null))
+      .then((fresh) => live && fresh && setView(fresh))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [event.id, event.startsAt, event.endsAt]);
+
+  async function answer(said: "going" | "interested") {
+    if (!viewer) return window.location.assign(signInFor());
+    if (busy || !view) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      const sent = await fetch(`/api/events/${encodeURIComponent(event.id)}/answer`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ answer: view.mine === said ? "none" : said }) });
+      const fresh = (await sent.json().catch(() => null)) as (EventView & { error?: string }) | null;
+      if (!sent.ok || !fresh || fresh.error) throw new Error(fresh?.error ?? "That could not be saved just now. Please try again.");
+      buzz("tap");
+      setView(fresh);
+    } catch (error) {
+      setProblem((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const over = view?.over ?? false;
+  return (
+    <div className="mt-3 rounded-lg border border-rule bg-raised p-3" data-event={event.id}>
+      <p className="flex items-start gap-2 font-semibold">
+        <svg viewBox="0 0 24 24" className="mt-0.5 h-5 w-5 shrink-0 text-brand-ink" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
+        <time dateTime={new Date(event.startsAt).toISOString()}>{when || "\u00a0"}</time>
+        {over ? <span className="ml-auto rounded-full bg-surface px-2 py-0.5 text-xs text-ink-soft">Over</span> : null}
+      </p>
+      <p className="mt-1 text-sm text-ink-soft">{event.place}</p>
+      <p className="mt-2 text-sm">{view ? `${view.going} going · ${view.interested} interested` : "\u00a0"}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {!over ? (
+          <span className="contents" data-acts>
+            <button type="button" className="button button-small" aria-pressed={view?.mine === "going"} disabled={busy || !view || !inTheAppSafe()} onClick={() => void answer("going")}>Going</button>
+            <button type="button" className="button button-small" aria-pressed={view?.mine === "interested"} disabled={busy || !view || !inTheAppSafe()} onClick={() => void answer("interested")}>Interested</button>
+          </span>
+        ) : null}
+        <a href={`/api/events/${encodeURIComponent(event.id)}/ics`} className="button button-small button-quiet">Add to calendar</a>
+      </div>
+      {problem ? <p role="alert" className="error mt-2 text-sm">{problem}</p> : null}
+    </div>
+  );
+}
+
+/** (answering is the app's: on the website the buttons are put away by data-acts; here only a guard) */
+function inTheAppSafe(): boolean {
+  return typeof document === "undefined" || inTheApp();
+}

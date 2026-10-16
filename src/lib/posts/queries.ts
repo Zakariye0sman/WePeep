@@ -33,6 +33,7 @@ export const cardSelect = {
   // (a poll's answers with how many chose each, and the post it quotes: components/poll.tsx, components/quoted-post.tsx)
   poll: { select: { id: true, closesAt: true, options: { orderBy: { position: "asc" }, select: { id: true, text: true, _count: { select: { votes: true } } } } } },
   sensitive: true,
+  event: { select: { id: true, startsAt: true, endsAt: true, place: true } },
   quoted: true,
   quoteOf: { select: { id: true, headline: true, body: true, removedAt: true, clip: true, createdAt: true, author: { select: { id: true, username: true, displayName: true, avatarId: true } }, media: { where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, altText: true } } } },
   _count: { select: { replies: { where: { removedAt: null } }, votes: { where: { kind: "LIKE" } } } },
@@ -192,6 +193,7 @@ const postInclude = {
   claims: { orderBy: { position: "asc" }, include: claimInclude },
   challengesClaim: { select: { id: true, text: true, postId: true } },
   poll: { select: { id: true, closesAt: true, options: { orderBy: { position: "asc" }, select: { id: true, text: true, _count: { select: { votes: true } } } } } },
+  event: { select: { id: true, startsAt: true, endsAt: true, place: true } },
   quoteOf: { select: { id: true, headline: true, body: true, removedAt: true, clip: true, createdAt: true, author: { select: { id: true, username: true, displayName: true, avatarId: true } }, media: { where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, altText: true } } } },
   _count: { select: { votes: { where: { kind: "LIKE" } } } },
 } satisfies Prisma.PostInclude;

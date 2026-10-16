@@ -100,6 +100,7 @@ model User {
   blockedBy       Block[]           @relation("Blocked")
   saves           Save[]
   pollVotes       PollVote[]
+  eventAnswers    EventAnswer[]
   /// Whether pictures and videos that show injury, violence or death are covered for this person until they choose to
   /// see each one (Settings; on unless they switch it off).
   coverSensitive  Boolean    @default(true)
@@ -320,6 +321,7 @@ model Post {
   quoteOf         Post?     @relation("Quotes", fields: [quoteOfId], references: [id], onDelete: SetNull)
   quotes          Post[]    @relation("Quotes")
   poll            Poll?
+  event           Event?
 
   claims             Claim[]
   media              MediaAsset[]
@@ -345,6 +347,38 @@ model Post {
   @@index([rootId])
   @@index([quoteOfId])
   @@unique([authorId, clientId])
+}
+
+/// An event a post announces (lib/events.ts; the owner's list, 15 October 2026: "Events with RSVP"): when, until when,
+/// and where, in words. People say they are going, or interested; how many is shown, never who. Whoever is going is
+/// reminded an hour before.
+model Event {
+  id        String    @id @default(cuid())
+  postId    String    @unique
+  startsAt  DateTime
+  endsAt    DateTime?
+  /// Where it is, as the person posting said it (a hall, an address).
+  place     String
+  createdAt DateTime  @default(now())
+
+  post    Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
+  answers EventAnswer[]
+
+  @@index([startsAt])
+}
+
+/// One person's answer to an event: going (true), or interested (false). Counted; never shown as who.
+model EventAnswer {
+  eventId   String
+  userId    String
+  going     Boolean
+  createdAt DateTime @default(now())
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, userId])
+  @@index([userId])
 }
 
 /// A question asked in a post, with two to four answers, open for a while (lib/polls.ts; the owner's list, 15 October
@@ -959,6 +993,8 @@ enum NotificationKind {
   QUOTE
   /// Someone reported from the place you set as yours (only if you asked to be told: User.nearbyAlerts).
   NEARBY
+  /// An event you said you are going to starts within the hour.
+  EVENT_SOON
   /// Someone liked one of your posts.
   LIKE
   /// Someone mentioned you (@your_username) in a post or a reply.
