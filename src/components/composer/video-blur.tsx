@@ -6,6 +6,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { canFindFaces, facesIn, outline, pixelate, useBoxDrawing, type Box } from "@/components/composer/blur-tools";
+import { lengthOf } from "@/components/video-trimmer";
+import type { Trim } from "@/lib/video-edits";
 
 const LONGEST_SIDE = 1280;
 /** As on the site (lib/media/blur-video.ts), so the preview is what will be published. */
@@ -14,8 +16,9 @@ const MAX_SECONDS = 180;
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
-/** `onDone` is given the areas as fractions of the picture (0 to 1), the right way up. */
-export function VideoBlur({ file, onDone, onCancel }: { file: File; onDone: (areas: Box[]) => void; onCancel: () => void }) {
+/** `onDone` is given the areas as fractions of the picture (0 to 1), the right way up. `within`: the part kept, when the
+ *  video is trimmed (only that part is shown and checked). */
+export function VideoBlur({ file, within, onDone, onCancel }: { file: File; within?: Trim | null; onDone: (areas: Box[]) => void; onCancel: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [boxes, setBoxes] = useState<Box[]>([]);
@@ -26,7 +29,11 @@ export function VideoBlur({ file, onDone, onCancel }: { file: File; onDone: (are
   const [problem, setProblem] = useState<string | null>(null);
   const [finding, setFinding] = useState(false);
   const { drawing, handlers } = useBoxDrawing((box) => setBoxes((current) => [...current, box]));
-  const tooLong = duration > MAX_SECONDS + 1;
+  const keptStart = within?.start ?? null;
+  const keptEnd = within?.end ?? null;
+  const tooLong = (keptStart !== null && keptEnd !== null ? keptEnd - keptStart : duration) > MAX_SECONDS + 1;
+  const low = keptStart ?? 0;
+  const high = keptEnd ?? duration;
 
   // the video, straight from the device: nothing has been uploaded yet
   useEffect(() => {
@@ -66,6 +73,14 @@ export function VideoBlur({ file, onDone, onCancel }: { file: File; onDone: (are
     });
     return () => cancelAnimationFrame(frame);
   }, [playing, draw]);
+
+  // trimmed again: the first picture of the part kept
+  useEffect(() => {
+    const source = video.current;
+    if (!source || keptStart === null || source.readyState < 1) return;
+    source.pause();
+    source.currentTime = keptStart;
+  }, [keptStart, keptEnd]);
 
   async function findFaces() {
     const element = canvas.current;
@@ -114,15 +129,24 @@ export function VideoBlur({ file, onDone, onCancel }: { file: File; onDone: (are
             element.width = Math.round(source.videoWidth * scale);
             element.height = Math.round(source.videoHeight * scale);
           }
-          setDuration(Number.isFinite(source.duration) ? source.duration : 0);
-          source.currentTime = Number.isFinite(source.duration) ? Math.min(0.1, source.duration / 2) : 0;
+          // (a recording made in a browser often says its length only once it has been read to the end: lengthOf)
+          void lengthOf(source)
+            .then((found) => {
+              setDuration(found);
+              source.currentTime = keptStart ?? Math.min(0.1, found / 2);
+            })
+            .catch(() => setDuration(0));
         }}
         onLoadedData={() => {
           setReady(true);
           draw();
         }}
         onSeeked={draw}
-        onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
+        onTimeUpdate={(event) => {
+          const source = event.currentTarget;
+          if (keptStart !== null && keptEnd !== null && source.currentTime >= keptEnd) source.currentTime = keptStart;   // (round the part kept)
+          setTime(source.currentTime);
+        }}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
@@ -142,16 +166,27 @@ export function VideoBlur({ file, onDone, onCancel }: { file: File; onDone: (are
       />
       {duration > 0 ? (
         <div className="mt-2 flex items-center gap-3">
-          <button type="button" className="button button-small" disabled={!ready} onClick={() => (playing ? video.current?.pause() : void video.current?.play().catch(() => undefined))}>
+          <button
+            type="button"
+            className="button button-small"
+            disabled={!ready}
+            onClick={() => {
+              const source = video.current;
+              if (!source) return;
+              if (playing) return source.pause();
+              if (source.currentTime < low || source.currentTime >= high - 0.05) source.currentTime = low;
+              void source.play().catch(() => undefined);
+            }}
+          >
             {playing ? "Pause" : "Play preview"}
           </button>
           <input
             type="range"
             className="min-w-0 flex-1"
-            min={0}
-            max={duration}
+            min={low}
+            max={high}
             step={0.04}
-            value={Math.min(time, duration)}
+            value={Math.min(Math.max(time, low), high)}
             disabled={!ready}
             aria-label="Position in the video"
             onChange={(event) => {
@@ -163,7 +198,7 @@ export function VideoBlur({ file, onDone, onCancel }: { file: File; onDone: (are
           <span className="shrink-0 text-sm tabular-nums text-ink-soft">{clock(time)} / {clock(duration)}</span>
         </div>
       ) : null}
-      {tooLong ? <p role="alert" className="error mt-2">Faces can be blurred in videos up to {MAX_SECONDS / 60} minutes long. Trim it on your phone first, or upload it without blurring.</p> : null}
+      {tooLong ? <p role="alert" className="error mt-2">Faces can be blurred in videos up to {MAX_SECONDS / 60} minutes long. Trim it to {MAX_SECONDS / 60} minutes or less, or upload it without blurring.</p> : null}
       {problem ? <p role="alert" className="error mt-2">{problem}</p> : null}
       <p className="mt-2 text-sm" role="status">{boxes.length === 0 ? "Nothing marked yet." : `${boxes.length} ${boxes.length === 1 ? "area" : "areas"} will be blurred.`}</p>
       <div className="mt-2 flex flex-wrap gap-2">

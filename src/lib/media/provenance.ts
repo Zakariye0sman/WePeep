@@ -168,6 +168,8 @@ export function publishedManifest(facts: PublishedFacts): Record<string, unknown
   if (facts.edits?.includes("filter")) actions.push({ action: "c2pa.filtered", description: "A filter was put on it by the person who made this." });
   if (facts.edits?.includes("drawing")) actions.push({ action: "c2pa.drawing", description: "Drawn on by the person who made this." });
   if (facts.edits?.includes("text")) actions.push({ action: "c2pa.edited", description: "Words were written on it by the person who made this." });
+  if (facts.edits?.includes("trim")) actions.push({ action: "c2pa.edited", description: "Trimmed by the person who made this: only part of the recording is here." });
+  if (facts.edits?.includes("mute")) actions.push({ action: "c2pa.edited", description: "Its sound was taken off by the person who made this." });
   actions.push({ action: "c2pa.published", description: "Published on Prosophic." });
   const original = facts.original;
   return {

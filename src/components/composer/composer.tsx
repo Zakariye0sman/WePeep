@@ -20,6 +20,7 @@ import { EvidenceRows, newRow, rowAsInput, type EvidenceRow } from "@/components
 import { FaceBlur } from "@/components/composer/face-blur";
 import { ACCEPTED_FILES, UploadError, uploadFile, uploadStatus, type BlurArea, type Uploaded } from "@/components/composer/upload";
 import { VideoBlur } from "@/components/composer/video-blur";
+import { VideoTrimmer } from "@/components/video-trimmer";
 import { useMentions } from "@/components/mentions";
 import { OutboxReceipt } from "@/components/outbox";
 import type { EvidenceType } from "@/lib/claims/status";
@@ -31,9 +32,19 @@ import { submitPost } from "@/lib/outbox/send";
 import { askToKeep, getItem, kickOutbox, putItem, removeItem } from "@/lib/outbox/store";
 import { LIMITS, POST_TYPES, REPLY_TYPE, type PostType } from "@/lib/posts/input";
 import { splitSentences } from "@/lib/text";
+import { clock, type VideoEdits } from "@/lib/video-edits";
 import { spotNameAction } from "@/app/actions";
 
-type Attached = Uploaded & { name: string; blurred: boolean };
+type Attached = Uploaded & { name: string; blurred: boolean; video?: VideoEdits | null };
+
+/** What was asked of a file, in words ("faces blurred, trimmed"), and the same while the site is doing it. */
+const asked = (file: { blurred: boolean; video?: VideoEdits | null }) => [file.blurred ? "faces blurred" : "", file.video?.trim ? "trimmed" : "", file.video?.mute ? "without sound" : ""].filter(Boolean).join(", ");
+function doing(file: { blurred: boolean; video?: VideoEdits | null }): string {
+  const words = [file.blurred ? "blurring faces" : "", file.video?.trim ? "trimming" : "", file.video?.mute ? "taking off the sound" : ""].filter(Boolean);
+  return words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}` : (words[0] ?? "making it ready");
+}
+/** A trim, in words: "Keeps 0:12 – 0:52, without sound". */
+const trimWords = (edits: VideoEdits) => (edits.trim ? `Keeps ${clock(edits.trim.start)} – ${clock(edits.trim.end)}${edits.mute ? ", without sound" : ""}` : "Without sound");
 
 /** A post as it is sent, and as it is kept on the device when it cannot be. */
 type StoredEvidence = { type: EvidenceType; url?: string; mediaId?: string; linkedPostId?: string; title?: string; note?: string };
@@ -145,6 +156,9 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   const [held, setHeld] = useState<OutboxFile[]>([]);
   /** Files of a report written offline, each still to be offered the face-blur step. */
   const [incoming, setIncoming] = useState<File[]>([]);
+  /** The video at the face-blur step: the part to keep and whether its sound goes (chosen in the trimmer, open or not). */
+  const [videoEdits, setVideoEdits] = useState<VideoEdits | null>(null);
+  const [trimming, setTrimming] = useState(false);
   /** The report on this device being finished here, if this is one. */
   const [draftId, setDraftId] = useState<string | null>(null);
   /** Once the post has been kept on the device instead of published: its id, and whether there was a connection. */
@@ -195,7 +209,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
         if (post.sensitive) setSensitive(true);
         if (post.event) setEvent({ startsAt: asLocalInput(post.event.startsAt), endsAt: post.event.endsAt ? asLocalInput(post.event.endsAt) : "", place: post.event.place });
         // (its files are as the reporter left them, blurred or not: they go with the post when it is published)
-        setHeld(item.files.map(({ key, blob, name, blurred, blurAreas }) => ({ key, blob, name, blurred, blurAreas })));
+        setHeld(item.files.map(({ key, blob, name, blurred, blurAreas, videoEdits: video }) => ({ key, blob, name, blurred, blurAreas, videoEdits: video })));
       })
       .catch(() => undefined);
     return () => {
@@ -216,15 +230,15 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
     });
   }
 
-  async function send(file: Blob, name: string, blurred: boolean, blurAreas?: BlurArea[]) {
+  async function send(file: Blob, name: string, blurred: boolean, blurAreas?: BlurArea[], video?: VideoEdits | null) {
     // no connection: the file stays on this device, and is sent with the post when there is one
-    const hold = () => setHeld((current) => [...current, { key: newClientId(), blob: file, name, blurred, blurAreas }]);
+    const hold = () => setHeld((current) => [...current, { key: newClientId(), blob: file, name, blurred, blurAreas, ...(video ? { videoEdits: video } : {}) }]);
     setUploadProblem(null);
     if (navigator.onLine === false) return hold();
     setUploading(true);
     try {
-      const saved = await uploadFile(file, { name, faceBlurApplied: blurred && !blurAreas, blurAreas });
-      setMedia((current) => [...current, { ...saved, name, blurred }]);
+      const saved = await uploadFile(file, { name, faceBlurApplied: blurred && !blurAreas, blurAreas, videoEdits: video });
+      setMedia((current) => [...current, { ...saved, name, blurred, video }]);
     } catch (error) {
       if (error instanceof UploadError && error.kind === "network") hold();
       else setUploadProblem((error as Error).message);
@@ -236,9 +250,14 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   // The file at the face-blur step: one just picked, or the next of a report written offline.
   const fromDraft = !pending && incoming.length > 0;
   const reviewing = pending ?? (fromDraft ? { file: incoming[0], kind: blurKind(incoming[0]) } : null);
-  const doneReviewing = () => (fromDraft ? setIncoming((current) => current.slice(1)) : setPending(null));
+  const doneReviewing = () => {
+    setVideoEdits(null);
+    setTrimming(false);
+    return fromDraft ? setIncoming((current) => current.slice(1)) : setPending(null);
+  };
 
-  // a video whose faces the site is blurring: asked after every few seconds until it is ready (or could not be done)
+  // a video the site is blurring, trimming or taking the sound off: asked after every few seconds until it is ready (or
+  // could not be done)
   const blurring = media.filter((file) => file.status === "PROCESSING").map((file) => file.id).join(" ");
   useEffect(() => {
     if (!blurring) return;
@@ -250,7 +269,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
           setMedia((current) => current.filter((file) => file.id !== id));
           setUploadProblem(
             status === "FAILED"
-              ? "Faces could not be blurred in that video, so it has been deleted and nothing was published. You can try again, or choose a different video."
+              ? "That video could not be made ready, so it has been deleted and nothing was published. You can try again, or choose a different video."
               : "That video is no longer on the site. Please add it again.",
           );
         }
@@ -423,7 +442,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                   <li key={file.id} className="flex items-center justify-between gap-2 rounded border border-rule bg-raised px-3 py-2">
                     <span className="min-w-0 truncate">
                       {file.name}
-                      {file.status === "PROCESSING" ? " (blurring faces: this takes a minute or two, and you can keep writing)" : file.blurred ? " (faces blurred)" : ""}
+                      {file.status === "PROCESSING" ? ` (${doing(file)}: this takes a minute or two, and you can keep writing)` : asked(file) ? ` (${asked(file)})` : ""}
                     </span>
                     <button type="button" className="link shrink-0 text-sm" onClick={() => setMedia((current) => current.filter((other) => other.id !== file.id))}>Remove</button>
                   </li>
@@ -431,7 +450,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                 {held.map((file) => (
                   <li key={file.key} data-held-file className="flex items-center justify-between gap-2 rounded border border-rule bg-raised px-3 py-2">
                     <span className="min-w-0 truncate">
-                      {file.name} (kept on this device{file.blurred ? ", faces blurred" : ""}: it is sent with the report)
+                      {file.name} (kept on this device{asked({ blurred: file.blurred, video: file.videoEdits }) ? `, ${asked({ blurred: file.blurred, video: file.videoEdits })}` : ""}: it is sent with the report)
                     </span>
                     <button type="button" className="link shrink-0 text-sm" onClick={() => setHeld((current) => current.filter((other) => other.key !== file.key))}>Remove</button>
                   </li>
@@ -457,24 +476,37 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                     onCancel={doneReviewing}
                   />
                 ) : reviewing.kind === "video" ? (
-                  <VideoBlur
-                    file={reviewing.file}
-                    onDone={(areas) => {
-                      const { file } = reviewing;
-                      doneReviewing();
-                      void send(file, file.name, true, areas);
-                    }}
-                    onCancel={doneReviewing}
-                  />
+                  <>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2" data-trim>
+                      {videoEdits ? <span className="text-sm font-semibold">{trimWords(videoEdits)}</span> : null}
+                      <button type="button" className="button button-small" onClick={() => setTrimming(true)}>
+                        <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12" /></svg>
+                        {videoEdits ? "Change" : "Trim or take off the sound"}
+                      </button>
+                    </div>
+                    {trimming ? <VideoTrimmer video={reviewing.file} start={videoEdits} onDone={(edits) => { setVideoEdits(edits); setTrimming(false); }} onCancel={() => setTrimming(false)} /> : null}
+                    <VideoBlur
+                      file={reviewing.file}
+                      within={videoEdits?.trim ?? null}
+                      onDone={(areas) => {
+                        const { file } = reviewing;
+                        const video = videoEdits;
+                        doneReviewing();
+                        void send(file, file.name, true, areas, video);
+                      }}
+                      onCancel={doneReviewing}
+                    />
+                  </>
                 ) : null}
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     className="button button-small"
                     onClick={() => {
-                      const { file } = reviewing;
+                      const { file, kind } = reviewing;
+                      const video = kind === "video" ? videoEdits : null;
                       doneReviewing();
-                      void send(file, file.name, false);
+                      void send(file, file.name, false, undefined, video);
                     }}
                   >
                     {reviewing.kind === "other" ? "Add this file" : "Upload without blurring"}
@@ -512,7 +544,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                 <span>It shows injury, violence or death <span className="block text-sm text-ink-soft">Covered until each person chooses to see it.</span></span>
               </label>
             ) : null}
-            <p className="hint mt-2">Location, time and device details are removed from every file before it is published. You can blur faces in a photo or a video before it is published.</p>
+            <p className="hint mt-2">Location, time and device details are removed from every file before it is published. You can blur faces in a photo or a video, and trim a video, before it is published.</p>
           </fieldset>
 
           {quote && !isReply ? (

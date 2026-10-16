@@ -43,6 +43,8 @@ import type { BlurArea } from "@/components/composer/upload";
 import { VideoBlur } from "@/components/composer/video-blur";
 import { buzz } from "@/components/haptics";
 import { PictureEditor, editKinds, renderEdited, type Edits } from "@/components/picture-editor";
+import { TrimmedVideo, VideoTrimmer } from "@/components/video-trimmer";
+import type { VideoEdits } from "@/lib/video-edits";
 import { toast } from "@/components/toasts";
 import { HOLD_MS, PICTURE_ZOOM, cameraAsk, clampZoom, clockOf, isDoubleTap, isTap, middleOf, pinched, slidOff, stepZoom, zoomLabel, zoomRangeOf, type Facing, type Press, type ZoomRange } from "@/lib/camera";
 import { CLIP_AUDIO_BITS, CLIP_MAX_SECONDS, CLIP_VIDEO_BITS } from "@/lib/clips-rules";
@@ -61,8 +63,9 @@ const CHOOSABLE = "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/web
 
 /** What was taken: a picture or a video. `blurred`: a picture whose faces were blurred here (what is kept is that one). */
 /** What was taken. An edited picture: `blob` is the picture made, `base` the picture before the edits (faces blurred, if
- *  they were), `edits` what was done (to edit it again, or to take the edits off). */
-type Clip = { blob: Blob; url: string; name: string; kind: "IMAGE" | "VIDEO"; blurred?: boolean; base?: Blob; edits?: Edits };
+ *  they were), `edits` what was done (to edit it again, or to take the edits off). A video: `video`, the part kept and
+ *  whether its sound goes (the site makes that copy; the whole recording stays here until then). */
+type Clip = { blob: Blob; url: string; name: string; kind: "IMAGE" | "VIDEO"; blurred?: boolean; base?: Blob; edits?: Edits; video?: VideoEdits };
 /** The timer's settings, in seconds (0: off). */
 const TIMERS = [0, 3, 10] as const;
 /** (the camera's zoom and light are not yet in TypeScript's description of a camera) */
@@ -197,6 +200,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
   const [problem, setProblem] = useState<string | null>(null);
   const [posting, setPosting] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [trimming, setTrimming] = useState(false);
   /** It shows injury, violence or death: covered until each person chooses to see it. */
   const [sensitive, setSensitive] = useState(false);
   /** The draft on this phone this clip was opened from: posting it, or keeping it again, replaces it. */
@@ -224,7 +228,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
         setCaption(item.draft.body);
         setPlace(item.draft.place);
         setAreas(file.blurAreas?.length ? file.blurAreas : null);
-        setClip({ blob: file.blob, url: URL.createObjectURL(file.blob), name: file.name, kind, blurred: file.blurred, base: layers ? file.editBase : undefined, edits: layers });
+        setClip({ blob: file.blob, url: URL.createObjectURL(file.blob), name: file.name, kind, blurred: file.blurred, base: layers ? file.editBase : undefined, edits: layers, video: kind === "VIDEO" ? file.videoEdits : undefined });
       })
       .catch(() => undefined)
       .finally(() => live && setDraftLooked(true));
@@ -619,7 +623,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
     const kinds = taken.edits ? editKinds(taken.edits) : [];
     return taken.kind === "IMAGE"
       ? { key: newClientId(), blob: taken.blob, name: taken.name, blurred: Boolean(taken.blurred), edits: kinds.length ? kinds : undefined, ...(withEdits && taken.edits ? { editBase: taken.base, editLayers: taken.edits } : {}) }
-      : { key: newClientId(), blob: taken.blob, name: taken.name, blurred: Boolean(areas?.length), blurAreas: areas?.length ? areas : undefined };
+      : { key: newClientId(), blob: taken.blob, name: taken.name, blurred: Boolean(areas?.length), blurAreas: areas?.length ? areas : undefined, ...(taken.video ? { videoEdits: taken.video } : {}) };
   }
 
   /** Keeps it on this phone as a draft, to finish later (under "On this device"), and opens the camera again. */
@@ -753,7 +757,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
             // eslint-disable-next-line @next/next/no-img-element -- a picture just taken, still on this device
             <img src={clip.url} alt="Your picture" className="mx-auto max-h-[52dvh] w-full object-contain" />
           ) : (
-            <video src={clip.url} className="mx-auto max-h-[52dvh] w-full object-contain" controls playsInline loop aria-label="Your clip" />
+            <TrimmedVideo url={clip.url} edits={clip.video} className="mx-auto max-h-[52dvh] w-full object-contain" label="Your clip" />
           )}
           {/* (over the picture's top corner: edit a picture, and save either to the phone) */}
           <div className="absolute right-3 top-3 flex gap-2 pt-[env(safe-area-inset-top)]">
@@ -761,13 +765,29 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
               <button type="button" className={round} aria-label="Edit: words, drawing, filters" title="Edit" onClick={() => setEditing(true)} disabled={posting || blurring}>
                 <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg>
               </button>
-            ) : null}
-            <button type="button" className={round} aria-label="Save to phone" title="Save to phone" onClick={() => void saveToPhone()}>
+            ) : (
+              <button type="button" className={round} aria-label="Trim" title="Trim" onClick={() => setTrimming(true)} disabled={posting || blurring}>
+                <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12" /></svg>
+              </button>
+            )}
+            {/* (a trimmed video is trimmed by the site: what is saved here is the whole recording) */}
+            <button type="button" className={round} aria-label={clip.video?.trim ? "Save the whole recording to phone" : "Save to phone"} title={clip.video?.trim ? "Save the whole recording to phone" : "Save to phone"} onClick={() => void saveToPhone()}>
               <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14" /></svg>
             </button>
           </div>
         </div>
         {editing && clip.kind === "IMAGE" ? <PictureEditor picture={clip.base ?? clip.blob} start={clip.edits ?? null} onDone={edited} onCancel={() => setEditing(false)} /> : null}
+        {trimming && clip.kind === "VIDEO" ? (
+          <VideoTrimmer
+            video={clip.blob}
+            start={clip.video ?? null}
+            onDone={(edits) => {
+              setClip({ ...clip, video: edits ?? undefined });
+              setTrimming(false);
+            }}
+            onCancel={() => setTrimming(false)}
+          />
+        ) : null}
         <div className="rise-in mx-auto w-full max-w-xl flex-1 space-y-4 px-4 pb-8 pt-4">
           {blurring && clip.kind === "IMAGE" ? (
             <FaceBlur
@@ -784,6 +804,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
           ) : blurring ? (
             <VideoBlur
               file={new File([clip.blob], clip.name, { type: clip.blob.type })}
+              within={clip.video?.trim ?? null}
               onDone={(marked) => {
                 setAreas(marked);
                 setBlurring(false);
@@ -823,7 +844,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
                 <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={sensitive} onChange={(event) => setSensitive(event.target.checked)} />
                 <span>It shows injury, violence or death <span className="block text-sm text-ink-soft">Covered until each person chooses to see it.</span></span>
               </label>
-              {clip.edits ? <p className="text-sm text-ink-soft">The post will say it was edited.</p> : null}
+              {clip.edits || clip.video ? <p className="text-sm text-ink-soft">The post will say it was edited.</p> : null}
               <div className="flex gap-3">
                 <button type="button" className="button min-h-12 flex-1" onClick={retake} disabled={posting}>Retake</button>
                 <button type="button" className="button min-h-12 flex-1" onClick={() => void keepDraft()} disabled={posting}>Draft</button>

@@ -105,6 +105,7 @@ const sections: PolicySection[] = [
           <li>
             If you blur faces in a video, the video reaches us unblurred, with the areas you marked, because a browser cannot re-make a whole video reliably. Our server makes the blurred copy, usually within a few minutes, and deletes the unblurred one as soon as the blurred one is stored. The unblurred video is never shown to anyone, and if it cannot be blurred it is deleted.
           </li>
+          <li>So too if you trim a video or take off its sound: it reaches us whole, with what you chose, and our server makes the new copy and deletes the whole one as soon as it is stored. The whole video is never shown to anyone. Its post says it was trimmed, and how long the recording was.</li>
           <li>A file you uploaded but never posted is deleted after {UNPOSTED_UPLOAD_HOURS} hours.</li>
         </Points>
         <h3 className="pt-2 font-semibold">Reports written with no connection</h3>

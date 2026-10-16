@@ -37,6 +37,9 @@ export type OutboxFile = {
   /** A draft's edited picture, to edit again: the picture before the edits, and the edits. Never sent. */
   editBase?: Blob;
   editLayers?: unknown;
+  /** A video to trim or take the sound off: what the site is to do before it is shown (lib/video-edits.ts). The
+   *  video is kept whole on the device, so the trim can be changed until it is sent. */
+  videoEdits?: { trim: { start: number; end: number } | null; mute: boolean };
   /** A try at sending it has begun. Before another, the site is asked whether the first arrived (send.ts). */
   tried?: boolean;
   /** Once the site has the file: its id there, and whether it is ready to be published. */

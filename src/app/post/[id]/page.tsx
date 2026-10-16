@@ -23,6 +23,7 @@ import { dayOnly, excerpt, fullDate, placeWord, plural, postKind, timeAgo, views
 import { asProvenance, describeProvenance } from "@/lib/media/credentials";
 import { REMOVAL_LABEL, type RemovalReason } from "@/lib/removal-reasons";
 import { editsSentence } from "@/lib/picture-edits";
+import { videoEditsSentence } from "@/lib/video-edits";
 import { hasMutedWord, quietFor } from "@/lib/mutes";
 import { getPost, viewerMarks, type FullPost } from "@/lib/posts/queries";
 import { getViewer } from "@/lib/session";
@@ -158,7 +159,7 @@ function Media({ post }: { post: FullPost }) {
             {file.altText ? `${file.altText} ` : ""}
             {file.capturedAt ? `Taken ${dayOnly(file.capturedAt)}, according to the file. ` : ""}
             {file.faceBlurApplied ? "Faces were blurred by the reporter. " : ""}
-            {file.edits ? `${editsSentence(file.edits.split(","))} by the reporter. ` : ""}
+            {file.edits ? `${file.kind === "VIDEO" ? videoEditsSentence(file.edits.split(","), file) : `${editsSentence(file.edits.split(","))} by the reporter.`} ` : ""}
             Location and device details were removed from this file before it was published.
           </figcaption>
           <Credentials file={file} />

@@ -188,7 +188,7 @@ const claimInclude = {
 const postInclude = {
   author: { select: { id: true, username: true, displayName: true, avatarId: true } },
   location: { select: { id: true, slug: true, name: true } },
-  media: { where: { status: "READY" }, orderBy: { createdAt: "asc" }, select: { id: true, kind: true, mimeType: true, altText: true, width: true, height: true, capturedAt: true, faceBlurApplied: true, edits: true, provenance: true, signedBySite: true } },
+  media: { where: { status: "READY" }, orderBy: { createdAt: "asc" }, select: { id: true, kind: true, mimeType: true, altText: true, width: true, height: true, durationSeconds: true, trimmedFrom: true, capturedAt: true, faceBlurApplied: true, edits: true, provenance: true, signedBySite: true } },
   links: { select: { id: true, url: true, title: true, source: { select: { name: true } } } },
   claims: { orderBy: { position: "asc" }, include: claimInclude },
   challengesClaim: { select: { id: true, text: true, postId: true } },

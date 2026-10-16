@@ -1,6 +1,7 @@
 // Taking in an upload: the file is rewritten without its metadata (process.ts), stored, and recorded. Nothing is kept
 // of the file as it arrived, and its original name is not stored either (file names often carry a person's name).
-// A video with faces to blur is not shown until the blurred copy has been made and the unblurred one deleted.
+// A video with faces to blur is not shown until the blurred copy has been made and the unblurred one deleted; nor is
+// one to trim, or to take the sound off, until that copy has been made and the whole one deleted.
 // Either side of the rewriting, the file's Content Credentials (provenance.ts): what the original's said is read and
 // recorded before they are removed, and the copy that is published is signed as Prosophic's.
 import { createHash, randomUUID } from "node:crypto";
@@ -9,10 +10,11 @@ import sharp from "sharp";
 
 import { db } from "@/lib/db";
 import { enqueue } from "@/lib/jobs/queue";
-import { BLUR_JOB, BLUR_MAX_SECONDS, blurVideo, readBlurBoxes, type BlurBox } from "@/lib/media/blur-video";
+import { BLUR_JOB, BLUR_MAX_SECONDS, editVideo, readBlurBoxes, type BlurBox, type VideoPlan } from "@/lib/media/blur-video";
 import { MediaError, processUpload, sniff, type Processed } from "@/lib/media/process";
 import { readProvenance, signPublished, type Provenance } from "@/lib/media/provenance";
 import type { EditKind } from "@/lib/picture-edits";
+import { TRIM_SHORTEST, VIDEO_EDIT_MAX_SECONDS, readTrim, videoEditKinds, type Trim, type VideoEdits } from "@/lib/video-edits";
 import { getStorage } from "@/lib/storage";
 
 /** Uploads one person may make in an hour. */
@@ -60,9 +62,10 @@ const storageKeyFor = (extension: string, now = new Date()) =>
  * Stores an upload. `faceBlurApplied`: a photo whose faces were blurred in the browser. `blurBoxes`: the areas of a
  * video to blur; the video is then PROCESSING, not shown, until the background job has made the blurred copy.
  * `clientKey`: the key the person's device made for this file; sent again under the same key, it is the upload
- * already here, and nothing is stored a second time.
+ * already here, and nothing is stored a second time. `videoEdits`: the part of a video to keep, and whether its sound
+ * is taken off; it is PROCESSING too until that copy is made.
  */
-export async function saveUpload(uploaderId: string, input: Buffer, options: { altText?: string; faceBlurApplied?: boolean; blurBoxes?: BlurBox[]; clientKey?: string; edits?: readonly EditKind[] | null } = {}): Promise<SavedUpload> {
+export async function saveUpload(uploaderId: string, input: Buffer, options: { altText?: string; faceBlurApplied?: boolean; blurBoxes?: BlurBox[]; clientKey?: string; edits?: readonly EditKind[] | null; videoEdits?: VideoEdits | null } = {}): Promise<SavedUpload> {
   const already = options.clientKey ? await uploadByKey(uploaderId, options.clientKey) : null;
   if (already) return already;
   const recent = await db.mediaAsset.count({ where: { uploaderId, createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } } });
@@ -75,13 +78,19 @@ export async function saveUpload(uploaderId: string, input: Buffer, options: { a
   // (read before the file is rewritten: rewriting removes its credentials with the rest of its metadata)
   const provenance = arrived ? await readProvenance(input, arrived.mimeType) : null;
   const processed = await processUpload(input);
-  // (only a picture is edited on a device: lib/picture-edits.ts)
-  const edits = processed.kind === "IMAGE" && options.edits?.length ? options.edits : null;
-  if (blurring && (processed.durationSeconds ?? 0) > BLUR_MAX_SECONDS + 1) {
-    throw new MediaError(`Faces can be blurred in videos up to ${BLUR_MAX_SECONDS / 60} minutes long. Trim the video, or upload it without blurring.`);
+  if (options.videoEdits && processed.kind !== "VIDEO") throw new MediaError("Only a video can be trimmed, or have its sound taken off.");
+  const trim = processed.kind === "VIDEO" ? trimWithin(options.videoEdits?.trim ?? null, processed.durationSeconds) : null;
+  const mute = processed.kind === "VIDEO" && options.videoEdits?.mute === true;
+  // (a picture is edited on a device, lib/picture-edits.ts; a video says what the site is asked to do to it)
+  const edits = processed.kind === "IMAGE" ? (options.edits?.length ? options.edits : null) : trim || mute ? videoEditKinds({ trim, mute }) : null;
+  const kept = trim ? trim.end - trim.start : (processed.durationSeconds ?? 0);
+  if (blurring && kept > BLUR_MAX_SECONDS + 1) {
+    throw new MediaError(`Faces can be blurred in videos up to ${BLUR_MAX_SECONDS / 60} minutes long. Trim it to ${BLUR_MAX_SECONDS / 60} minutes or less, or upload it without blurring.`);
   }
-  // A video waiting to be blurred is not what will be published: the blurred copy is signed when it is made.
-  const published = blurring
+  if (trim && kept > VIDEO_EDIT_MAX_SECONDS + 1) throw new MediaError(`A trimmed video can be up to ${VIDEO_EDIT_MAX_SECONDS / 60} minutes long: keep a shorter part.`);
+  const making = blurring || Boolean(trim) || mute;
+  // A video waiting to be made again is not what will be published: the new copy is signed when it is made.
+  const published = making
     ? { data: processed.data, signed: false }
     : await signPublished(processed.data, processed.mimeType, {
         rewritten: processed.kind === "VIDEO" || processed.kind === "AUDIO" ? "repackaged" : "re-encoded",
@@ -96,7 +105,7 @@ export async function saveUpload(uploaderId: string, input: Buffer, options: { a
       data: {
         uploaderId,
         kind: processed.kind,
-        status: blurring ? "PROCESSING" : "READY",
+        status: making ? "PROCESSING" : "READY",
         storageKey,
         mimeType: processed.mimeType,
         bytes: published.data.length,
@@ -112,19 +121,20 @@ export async function saveUpload(uploaderId: string, input: Buffer, options: { a
         faceBlurRequested: blurring || Boolean(options.faceBlurApplied),
         faceBlurApplied: !blurring && Boolean(options.faceBlurApplied),
         edits: edits ? edits.join(",") : null,
+        trimmedFrom: trim ? processed.durationSeconds : null,
         clientKey: options.clientKey ?? null,
       },
       select: { id: true, kind: true, mimeType: true, width: true, height: true },
     });
-    if (blurring) {
+    if (making) {
       try {
-        await enqueue(BLUR_JOB, { mediaId: row.id, boxes: options.blurBoxes }, { dedupeKey: row.id });
+        await enqueue(BLUR_JOB, { mediaId: row.id, ...(blurring ? { boxes: options.blurBoxes } : {}), ...(trim ? { trim } : {}), ...(mute ? { mute: true } : {}) }, { dedupeKey: row.id });
       } catch (error) {
         await db.mediaAsset.delete({ where: { id: row.id } });
         throw error;
       }
     }
-    return { ...row, status: blurring ? "PROCESSING" : "READY" };
+    return { ...row, status: making ? "PROCESSING" : "READY" };
   } catch (error) {
     await getStorage().delete(storageKey);   // (no row, so no file left behind)
     throw error;
@@ -132,11 +142,25 @@ export async function saveUpload(uploaderId: string, input: Buffer, options: { a
 }
 
 /**
- * The background job for a video with faces to blur: makes the blurred copy, puts it in the unblurred one's place, and
- * deletes the unblurred one. If it cannot be blurred, the video is deleted and marked FAILED (the reporter is told and
- * can try again): it is never shown unblurred instead.
+ * The part of a video kept, within the video: null when it is all of it. Throws MediaError when it is outside it, or
+ * too short.
  */
-export async function blurQueuedVideo(mediaId: string, rawBoxes: unknown, blur: (input: Buffer, boxes: BlurBox[]) => Promise<Processed> = blurVideo): Promise<void> {
+function trimWithin(trim: Trim | null, duration: number | null): Trim | null {
+  if (!trim) return null;
+  if (!duration) return trim;   // (a length ffmpeg could not tell: the part as asked)
+  if (trim.start >= duration - TRIM_SHORTEST / 2) throw new MediaError("That part is after the video ends. Trim it again.");
+  const end = Math.min(trim.end, duration);
+  if (end - trim.start < TRIM_SHORTEST - 0.05) throw new MediaError(`Keep ${TRIM_SHORTEST} second of the video at least.`);
+  return trim.start <= 0.05 && end >= duration - 0.05 ? null : { start: trim.start, end };
+}
+
+/**
+ * The background job for a video to blur, trim or take the sound off (each as the upload asked, in its payload):
+ * makes that copy, puts it in the place of the one that arrived, and deletes that one. If it cannot be made, or what
+ * was asked cannot be read, the video is deleted and marked FAILED (the reporter is told and can try again): it is
+ * never shown unblurred, whole or with its sound instead.
+ */
+export async function editQueuedVideo(mediaId: string, payload: Record<string, unknown>, make: (input: Buffer, plan: VideoPlan) => Promise<Processed> = editVideo): Promise<void> {
   const asset = await db.mediaAsset.findUnique({ where: { id: mediaId }, select: { status: true, storageKey: true, provenance: true } });
   if (!asset || asset.status !== "PROCESSING") return;   // deleted meanwhile, or done already
   const storage = getStorage();
@@ -144,48 +168,58 @@ export async function blurQueuedVideo(mediaId: string, rawBoxes: unknown, blur: 
     await storage.delete(asset.storageKey);
     await db.mediaAsset.updateMany({ where: { id: mediaId, status: "PROCESSING" }, data: { status: "FAILED" } });
   };
-  const boxes = readBlurBoxes(rawBoxes);
-  const original = boxes ? await storage.get(asset.storageKey) : null;
-  if (!boxes || !original) return fail();
-  let blurred: Processed;
+  // (each thing asked must have arrived whole)
+  const boxes = payload.boxes === undefined ? null : readBlurBoxes(payload.boxes);
+  const trim = payload.trim === undefined ? null : readTrim(payload.trim);
+  const mute = payload.mute === true;
+  if ((payload.boxes !== undefined && !boxes) || (payload.trim !== undefined && !trim) || (!boxes && !trim && !mute)) return fail();
+  const original = await storage.get(asset.storageKey);
+  if (!original) return fail();
+  let made: Processed;
   try {
-    blurred = await blur(original, boxes);
+    made = await make(original, { boxes, trim, mute });
   } catch (error) {
-    console.error("[media] a video could not be blurred", error instanceof Error ? error.message : error);
+    console.error("[media] a video could not be made again", error instanceof Error ? error.message : error);
     return fail();
   }
-  const published = await signPublished(blurred.data, blurred.mimeType, {
-    rewritten: "re-encoded",
-    facesBlurred: true,
+  const published = await signPublished(made.data, made.mimeType, {
+    rewritten: boxes || trim ? "re-encoded" : "repackaged",
+    facesBlurred: Boolean(boxes),
+    edits: videoEditKinds({ trim, mute }),
     original: (asset.provenance as Provenance | null) ?? null,
   });
-  const storageKey = storageKeyFor(blurred.extension);
-  await storage.put(storageKey, published.data, blurred.mimeType);
+  const storageKey = storageKeyFor(made.extension);
+  await storage.put(storageKey, published.data, made.mimeType);
   try {
     const swapped = await db.mediaAsset.updateMany({
       where: { id: mediaId, status: "PROCESSING" },
       data: {
         status: "READY",
         storageKey,
-        mimeType: blurred.mimeType,
+        mimeType: made.mimeType,
         bytes: published.data.length,
         sha256: createHash("sha256").update(published.data).digest("hex"),
         signedBySite: published.signed,
-        width: blurred.width,
-        height: blurred.height,
-        durationSeconds: blurred.durationSeconds,
-        faceBlurApplied: true,
+        width: made.width,
+        height: made.height,
+        durationSeconds: made.durationSeconds,
+        faceBlurApplied: Boolean(boxes),
       },
     });
     if (swapped.count === 0) {
-      await storage.delete(storageKey);   // deleted while it was being blurred
+      await storage.delete(storageKey);   // deleted while it was being made
       return;
     }
   } catch (error) {
     await storage.delete(storageKey);
     throw error;
   }
-  await storage.delete(asset.storageKey);   // the unblurred copy
+  await storage.delete(asset.storageKey);   // the copy that arrived: unblurred, whole, or with its sound
+}
+
+/** A video with faces to blur (the job before it could trim): editQueuedVideo with these areas alone. */
+export function blurQueuedVideo(mediaId: string, rawBoxes: unknown, blur?: (input: Buffer, boxes: BlurBox[]) => Promise<Processed>): Promise<void> {
+  return editQueuedVideo(mediaId, { boxes: rawBoxes }, blur ? (input, plan) => blur(input, plan.boxes ?? []) : undefined);
 }
 
 /**

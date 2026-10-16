@@ -1,5 +1,7 @@
 // Sending a file to the site from the browser.
-/** PROCESSING: a video whose faces the site is still blurring (it cannot be published until it is READY). */
+import type { VideoEdits } from "@/lib/video-edits";
+
+/** PROCESSING: a video the site is still blurring, trimming or taking the sound off (it cannot be published until it is READY). */
 export type Uploaded = { id: string; kind: "IMAGE" | "VIDEO" | "DOCUMENT" | "AUDIO"; status: "READY" | "PROCESSING"; mimeType: string; url: string };
 
 /** The areas of a video to blur, as fractions of the picture. */
@@ -23,7 +25,7 @@ export class UploadError extends Error {
  * `key`: an identifier this device made for the file (the outbox's). Sent again under the same key, the site gives
  * back the upload it already has.
  */
-export async function uploadFile(file: Blob, options: { altText?: string; faceBlurApplied?: boolean; blurAreas?: BlurArea[]; name?: string; key?: string; edits?: readonly string[] } = {}): Promise<Uploaded> {
+export async function uploadFile(file: Blob, options: { altText?: string; faceBlurApplied?: boolean; blurAreas?: BlurArea[]; name?: string; key?: string; edits?: readonly string[]; videoEdits?: VideoEdits | null } = {}): Promise<Uploaded> {
   const form = new FormData();
   form.set("file", file, options.name ?? "upload");
   if (options.key) form.set("clientKey", options.key);
@@ -31,6 +33,7 @@ export async function uploadFile(file: Blob, options: { altText?: string; faceBl
   if (options.faceBlurApplied) form.set("faceBlurApplied", "1");
   if (options.blurAreas?.length) form.set("blurBoxes", JSON.stringify(options.blurAreas));
   if (options.edits?.length) form.set("edits", options.edits.join(","));   // (an edited picture says so: lib/picture-edits.ts)
+  if (options.videoEdits) form.set("videoEdits", JSON.stringify(options.videoEdits));   // (and a trimmed video: lib/video-edits.ts)
   let response: Response;
   try {
     response = await fetch("/api/media", { method: "POST", body: form });

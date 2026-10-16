@@ -72,7 +72,7 @@ export function MediaCarousel({ postId, items }: { postId: string; items: CardMe
           onScroll={(event) => setAt(Math.round(event.currentTarget.scrollLeft / Math.max(1, event.currentTarget.clientWidth)))}
         >
           {shown.map((item, index) => (
-            <div key={item.id} className="h-full w-full shrink-0 snap-center" aria-roledescription="slide" aria-label={shown.length > 1 ? `${index + 1} of ${shown.length}` : undefined}>
+            <div key={item.id} className="relative h-full w-full shrink-0 snap-center" aria-roledescription="slide" aria-label={shown.length > 1 ? `${index + 1} of ${shown.length}` : undefined}>
               {item.kind === "IMAGE" ? (
                 <PictureSlide item={item} onOpen={() => setViewing(pictures.findIndex((picture) => picture.id === item.id))} onLike={like} />
               ) : (
@@ -85,9 +85,10 @@ export function MediaCarousel({ postId, items }: { postId: string; items: CardMe
                   playsInline
                   preload="metadata"
                   className="h-full w-full object-contain"
-                  aria-label={item.altText ?? "Video"}
+                  aria-label={`${item.altText ?? "Video"}${item.edits ? " (edited)" : ""}`}
                 />
               )}
+              {item.kind === "VIDEO" && item.edits ? <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-xs font-semibold text-white">Edited</span> : null}
             </div>
           ))}
         </div>
