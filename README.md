@@ -260,6 +260,17 @@ The owner asked (9 October 2026) for "a customized map using google maps api". I
 - **Not decided or built**: whether visitors in the EU or UK must agree before Google's map loads. No such step exists.
 - **Trying it without a key**: `NEXT_PUBLIC_GOOGLE_MAPS_KEY=keyless` on a development copy draws Google's map dimmed, marked "For development purposes only", with Google's "can't load correctly" box. Its colours are not the site's in that mode. Never online.
 
+## Notifications on the phone
+
+The owner asked on 15 October 2026 for "Phone notifications, plus the red unread count on the app icon".
+
+- **Turning it on** (Settings, "Notifications" → "Notifications on this phone": `src/components/phone-notifications.tsx`): the phone asks its own question once; the browser then gets an address from its push service, which the site keeps for that sign-in (`PushSubscription`, `POST /api/push`). Turning it off lets the address go here and on the site (`DELETE /api/push`); signing out on that phone, or everywhere, deletes it with the session. On an iPhone it works for the app on the home screen only (iOS 16.4 and later), and the page says so in Safari.
+- **What is sent** (`src/lib/push.ts`, sent by the background worker: jobs `push:notification` and `push:message`, `src/lib/push-jobs.ts`): what the person is told (`notify`, in the same words and leading to the same place as the Notifications screen: `notificationSentence`, `notificationHref`; their choices, blocks and mutes apply first), and a message written to them ("Eve sent you a message", or "… a message request"; never the words; not for a conversation they muted or declined). A newer message in the same conversation replaces the one before on the phone (the notification's tag). Nothing is queued for someone with no phone.
+- **How**: the Web Push standard (`web-push`), signed with the site's own keys (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` in the settings files; never shown, never committed). It is sealed so that the push service carries it without being able to read it. The site sends only to the push services of Google, Apple, Mozilla and Microsoft (`PUSH_SERVICES`), so nobody can hand it an address of their choosing to send to. A phone whose push service answers that it let go (404, 410) is forgotten.
+- **The number on the icon** (`src/components/app-badge.tsx`; `public/sw.js` on a notification arriving): unread notifications and unread messages, where the phone or computer shows one (the Badging API: iPhones' home-screen apps, Windows and Mac; Android shows a dot with the notification instead).
+- **The service worker** (`public/sw.js`) shows each notification (the app's icon; the logo's shape as the small one in the status bar), opens the app where it leads when tapped, and tells the site when the browser changes the phone's address.
+- Not yet seen on a real phone. The tests stand in for the push service (`tests/push.test.ts`).
+
 ## Private messages
 
 Code in `src/lib/messages.ts`; pages under `/messages`.

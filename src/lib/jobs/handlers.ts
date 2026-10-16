@@ -5,6 +5,8 @@ import type { JobHandlers } from "@/lib/jobs/queue";
 import { BLUR_JOB } from "@/lib/media/blur-video";
 import { blurQueuedVideo } from "@/lib/media/upload";
 import { nameTheSpot, SPOT_JOB } from "@/lib/places/spot";
+import { deliverMessage, deliverNotification } from "@/lib/push";
+import { PUSH_MESSAGE_JOB, PUSH_NOTIFICATION_JOB } from "@/lib/push-jobs";
 
 export function jobHandlers(options: { factCheck?: FactCheckOptions } = {}): JobHandlers {
   return {
@@ -20,6 +22,15 @@ export function jobHandlers(options: { factCheck?: FactCheckOptions } = {}): Job
     [SPOT_JOB]: async (payload) => {
       if (typeof payload.postId !== "string") throw new Error("naming a spot needs a post");
       await nameTheSpot(payload.postId);
+    },
+    [PUSH_NOTIFICATION_JOB]: async (payload) => {
+      if (typeof payload.notificationId !== "string") throw new Error("a phone notification needs what it is about");
+      await deliverNotification(payload.notificationId);
+    },
+    [PUSH_MESSAGE_JOB]: async (payload) => {
+      const { userId, senderId, conversationId, request } = payload as Record<string, unknown>;
+      if (typeof userId !== "string" || typeof senderId !== "string" || typeof conversationId !== "string") throw new Error("a phone notification of a message needs who and where");
+      await deliverMessage({ userId, senderId, conversationId, request: request === true });
     },
   };
 }

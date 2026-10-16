@@ -91,7 +91,7 @@ const sections: PolicySection[] = [
           And the app, wherever it is installed, notes until it is closed (<Name>{OPENING_KEY}</Name>) that it has shown its name as it opened, so that the name is shown once each time the app is opened and not at every page.
         </p>
         <p>
-          One page is also kept: the &ldquo;You&apos;re offline&rdquo; page, so that it can be shown when there is no connection. A small program your browser keeps for this site (a service worker) does that and nothing else. It stores no posts, no messages and no pictures, and nothing about you.
+          One page is also kept: the &ldquo;You&apos;re offline&rdquo; page, so that it can be shown when there is no connection. A small program your browser keeps for this site (a service worker) does that, and, if you turn on notifications on a phone, shows them, and the number of things waiting for you on the app&apos;s icon. It stores no posts, no messages and no pictures, and nothing about you. Your browser itself keeps the address its push service gave it for those notifications, until you turn them off.
         </p>
       </>
     ),

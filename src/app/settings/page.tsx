@@ -10,6 +10,7 @@ import { signOut } from "@/auth";
 import { ActionForm } from "@/components/action-form";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { CoverPicker } from "@/components/cover-picker";
+import { PhoneNotifications } from "@/components/phone-notifications";
 import { PlaceField } from "@/components/place-field";
 import { TopicChoices } from "@/components/topic-choices";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -19,6 +20,7 @@ import { MESSAGES_FROM, MESSAGES_FROM_LABEL } from "@/lib/messages";
 import { NOTIFICATION_CHOICES, mutedChoices } from "@/lib/notifications";
 import { knownPlaceNames } from "@/lib/places/home";
 import { WORD_MAX } from "@/lib/mutes";
+import { pushPublicKey } from "@/lib/push";
 import { AUDIENCES, AUDIENCE_LABEL, WEBSITE_MAX, privacySelect } from "@/lib/profile";
 import { requireViewer } from "@/lib/session";
 
@@ -151,6 +153,7 @@ export default async function SettingsPage() {
           </fieldset>
           <p className="hint mt-1">You are always told of a sign-in to your account, a change to it, and a moderator&apos;s decision about your post or your flag.</p>
         </ActionForm>
+        <PhoneNotifications publicKey={pushPublicKey()} />
       </Part>
 
       <Part id="settings-messages" title="Messages">

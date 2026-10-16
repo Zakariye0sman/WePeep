@@ -22,6 +22,8 @@
 import { z } from "zod";
 
 import { db } from "@/lib/db";
+import { enqueue } from "@/lib/jobs/queue";
+import { PUSH_MESSAGE_JOB, pushReady } from "@/lib/push-jobs";
 import { RULES, allowed, limitFor } from "@/lib/limits";
 import { isHere, tell } from "@/lib/live";
 import { MESSAGE_MAX } from "@/lib/message-limits";
@@ -177,9 +179,16 @@ async function write(conversationId: string, senderId: string, body: string, ext
     db.conversation.update({ where: { id: conversationId }, data: { lastMessageAt: now } }),
     db.conversationMember.update({ where: { conversationId_userId: { conversationId, userId: senderId } }, data: { lastReadAt: now, acceptedAt: mine?.acceptedAt ?? now, declinedAt: null } }),
   ]);
-  const others = await db.conversationMember.findMany({ where: { conversationId, userId: { not: senderId } }, select: { userId: true, acceptedAt: true } });
+  const others = await db.conversationMember.findMany({ where: { conversationId, userId: { not: senderId } }, select: { userId: true, acceptedAt: true, mutedAt: true, declinedAt: true } });
   for (const other of others) tell(other.userId, { what: other.acceptedAt ? "message" : "request", conversationId });
   tell(senderId, { what: "message", conversationId });   // (their other pages)
+  // ...and their phones, where they turned that on (lib/push.ts): not for a conversation they muted or declined
+  if (pushReady()) {
+    for (const other of others) {
+      if (other.mutedAt || other.declinedAt || !(await db.pushSubscription.count({ where: { userId: other.userId } }))) continue;
+      await enqueue(PUSH_MESSAGE_JOB, { userId: other.userId, senderId, conversationId, request: !other.acceptedAt }).catch((error: unknown) => console.error("a phone notification could not be queued", error));
+    }
+  }
   return message.id;
 }
 

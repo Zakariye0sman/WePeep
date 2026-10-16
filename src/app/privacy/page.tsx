@@ -67,6 +67,8 @@ const sections: PolicySection[] = [
         <Points>
           <li>What you are told about (a reply, a like, a repost, a mention of you, a challenge, evidence on your claim, a new analysis, a new follower, a moderator&apos;s decision), who it was from, and whether you have seen it. Only you can see your notifications.</li>
           <li>A notice when your account is signed in to, when a new way of signing in is added to it, and when a copy of your data is downloaded. It says that it happened and when: nothing about the device or the connection is kept.</li>
+          <li>If you turn on notifications on a phone (Settings): the address that phone&apos;s browser was given by its push service, and the two keys that make what we send readable on that phone alone. Nothing else about the phone is kept. It belongs to your sign-in on that phone: turning notifications off, signing out there, or signing out everywhere deletes it.</li>
+          <li>A notification on your phone says who and what kind (&ldquo;Ana replied to your post&rdquo;, &ldquo;@ben sent you a message&rdquo;) and how many things are waiting for you. It never carries the words of a message.</li>
         </Points>
         <h3 className="pt-2 font-semibold">Private messages</h3>
         <Points>
@@ -178,6 +180,7 @@ const sections: PolicySection[] = [
           <li><strong>An email delivery service</strong>, where signing in by an emailed link is offered: it receives your email address and the message, to deliver the link.</li>
           <li><strong>Google</strong>, if you choose to sign in with Google.</li>
           <li><strong>Apple</strong>, if you choose to sign in with Apple.</li>
+          <li><strong>The push service of your phone&apos;s browser</strong> (Google&apos;s for Chrome and Android, Apple&apos;s for an iPhone, Mozilla&apos;s for Firefox, Microsoft&apos;s for Edge on Windows), only if you turn on notifications on that phone. It carries each notification to your phone, sealed so that it cannot read it, and it knows the address it gave your phone.</li>
           {googleMaps ? (
             <li>
               <strong>Google</strong> draws the maps (on the Discover page and on a place&apos;s page). When you open one of those pages, your browser fetches the map from Google, so Google receives your IP address, details of your browser, the address of the page, and the part of the map you look at, and handles them under <a href="https://policies.google.com/privacy" className="link" target="_blank" rel="noopener noreferrer">Google&apos;s Privacy Policy</a>. Nothing else is sent to it: not who you are on Prosophic, and not the news shown on the map, which Prosophic draws on it in your browser. Using the map you are also bound by the <a href="https://maps.google.com/help/terms_maps/" className="link" target="_blank" rel="noopener noreferrer">Google Maps Additional Terms of Service</a>.

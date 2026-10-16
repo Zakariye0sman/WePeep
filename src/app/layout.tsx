@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 
 import { AppOnlyGate } from "@/components/app-only";
+import { AppBadge } from "@/components/app-badge";
 import { AppOpening } from "@/components/app-opening";
 import { Interactions } from "@/components/interactions";
 import { RegisterApp } from "@/components/app-install";
@@ -63,6 +64,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <Interactions />
         {/* (pulled down from its top, a screen of the app is read again) */}
         <PullToRefresh />
+        {/* (the number of things waiting, on the app's icon) */}
+        <AppBadge count={unread + notices} />
         {/* (the sign-in pages have the logo and the form, and no bar above them) */}
         <ExceptOn prefixes={["/signin", "/welcome"]}>
           <SiteHeader viewer={viewer} unread={unread} notices={notices} />

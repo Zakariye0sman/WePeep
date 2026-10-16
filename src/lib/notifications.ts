@@ -8,6 +8,8 @@
 // the account, a post of theirs taken down or put back up, and the decision on a flag they raised.
 import type { NotificationKind } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
+import { enqueue } from "@/lib/jobs/queue";
+import { PUSH_NOTIFICATION_JOB, pushReady } from "@/lib/push-jobs";
 import { tell } from "@/lib/live";
 
 export type { NotificationKind };
@@ -60,10 +62,15 @@ export async function notify(note: { userId: string | null | undefined; kind: No
     if (!person || isMuted(note.kind, person.mutedNotifications)) return false;
   }
   const detail = note.detail ? note.detail.replace(/\s+/g, " ").trim().slice(0, DETAIL_MAX) : null;
-  await db.notification.create({
+  const made = await db.notification.create({
     data: { userId: note.userId, kind: note.kind, actorId: note.actorId ?? null, postId: note.postId ?? null, claimId: note.claimId ?? null, detail },
+    select: { id: true },
   });
   tell(note.userId, { what: "notification" });   // (a page they have open shows it at once)
+  // ...and their phones, where they turned that on (lib/push.ts), sent in the background
+  if (pushReady() && (await db.pushSubscription.count({ where: { userId: note.userId } })) > 0) {
+    await enqueue(PUSH_NOTIFICATION_JOB, { notificationId: made.id }).catch((error: unknown) => console.error("a phone notification could not be queued", error));
+  }
   return true;
 }
 
@@ -121,7 +128,8 @@ export type ShownNotification = {
   detail: string | null;
 };
 
-function sentence(kind: NotificationKind, who: string, detail: string | null): string {
+/** What happened, in words: the same on the Notifications screen and on a phone (lib/push.ts). */
+export function notificationSentence(kind: NotificationKind, who: string, detail: string | null): string {
   switch (kind) {
     case "REPLY":
       return `${who} replied to your post`;
@@ -154,6 +162,16 @@ function sentence(kind: NotificationKind, who: string, detail: string | null): s
   }
 }
 
+/** Where a notification leads: the same from the Notifications screen and from a phone (lib/push.ts). */
+export function notificationHref(row: { kind: NotificationKind; claimId: string | null; actor: { username: string | null } | null; post: { id: string; rootId: string | null } | null }): string {
+  const thread = row.post ? row.post.rootId ?? row.post.id : null;
+  if (row.kind === "SIGN_IN" || row.kind === "ACCOUNT") return "/settings#settings-account";
+  if (row.kind === "FOLLOW" && row.actor?.username) return `/u/${row.actor.username}`;
+  if (row.kind === "FLAG_DECIDED") return "/flags";
+  if (thread && row.post) return `/post/${thread}${row.claimId ? `#claim-${row.claimId}` : row.post.rootId ? `#post-${row.post.id}` : ""}`;
+  return "/";
+}
+
 /** A person's notifications, the newest first. */
 export async function notificationsFor(userId: string, limit = 100): Promise<ShownNotification[]> {
   const rows = await db.notification.findMany({
@@ -173,15 +191,8 @@ export async function notificationsFor(userId: string, limit = 100): Promise<Sho
   });
   return rows.map((row) => {
     const who = row.actor ? row.actor.displayName || (row.actor.username ? `@${row.actor.username}` : "Someone") : "Someone";
-    const thread = row.post ? row.post.rootId ?? row.post.id : null;
-    const about = row.kind === "SIGN_IN" || row.kind === "ACCOUNT";
-    let href = "/";
-    if (about) href = "/settings#settings-account";
-    else if (row.kind === "FOLLOW" && row.actor?.username) href = `/u/${row.actor.username}`;
-    else if (row.kind === "FLAG_DECIDED") href = "/flags";
-    else if (thread && row.post) href = `/post/${thread}${row.claimId ? `#claim-${row.claimId}` : row.post.rootId ? `#post-${row.post.id}` : ""}`;
     // (what an account notice says IS its detail: it is not repeated under it)
-    return { id: row.id, kind: row.kind, unread: !row.readAt, at: row.createdAt, actor: row.actor, href, text: sentence(row.kind, who, row.detail), detail: row.kind === "ACCOUNT" ? null : row.detail };
+    return { id: row.id, kind: row.kind, unread: !row.readAt, at: row.createdAt, actor: row.actor, href: notificationHref(row), text: notificationSentence(row.kind, who, row.detail), detail: row.kind === "ACCOUNT" ? null : row.detail };
   });
 }
 
