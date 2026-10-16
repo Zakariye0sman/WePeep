@@ -9,7 +9,7 @@ const notFound = () => new Response("Not found", { status: 404 });
 export async function GET(_request: Request, context: RouteContext<"/media/[id]/small">) {
   const { id } = await context.params;
   const asset = await mediaFor(id);
-  if (!asset || asset.kind === "DOCUMENT") return notFound();
+  if (!asset || asset.kind === "DOCUMENT" || asset.kind === "AUDIO") return notFound();   // (no picture to make small)
   const { kind, storageKey } = asset;
   const small = await smallPictures().get(id, kind, () => getStorage().get(storageKey));
   if (!small) return notFound();

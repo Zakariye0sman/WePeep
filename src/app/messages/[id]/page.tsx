@@ -144,6 +144,10 @@ export default async function ConversationPage({ params, searchParams }: PagePro
                   <img src={`/media/${message.photo.id}`} alt={message.photo.alt ?? "A photo"} loading="lazy" className="max-h-72 rounded-lg" />
                 </a>
               ) : null}
+              {message.video ? (
+                <video src={`/media/${message.video.id}`} controls playsInline preload="metadata" className="mb-2 max-h-72 w-full rounded-lg bg-black" aria-label="A video" />
+              ) : null}
+              {message.voice ? <audio src={`/media/${message.voice.id}`} controls preload="metadata" className="mb-2 w-64 max-w-full" aria-label="A voice message" /> : null}
               {message.article || message.post ? <div className={message.body ? "mb-2" : ""}><SharedCard article={message.article} post={message.post} /></div> : null}
               {message.body ? (
                 <p className="whitespace-pre-wrap break-words">

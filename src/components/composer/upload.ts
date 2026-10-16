@@ -1,6 +1,6 @@
 // Sending a file to the site from the browser.
 /** PROCESSING: a video whose faces the site is still blurring (it cannot be published until it is READY). */
-export type Uploaded = { id: string; kind: "IMAGE" | "VIDEO" | "DOCUMENT"; status: "READY" | "PROCESSING"; mimeType: string; url: string };
+export type Uploaded = { id: string; kind: "IMAGE" | "VIDEO" | "DOCUMENT" | "AUDIO"; status: "READY" | "PROCESSING"; mimeType: string; url: string };
 
 /** The areas of a video to blur, as fractions of the picture. */
 export type BlurArea = { x: number; y: number; width: number; height: number };

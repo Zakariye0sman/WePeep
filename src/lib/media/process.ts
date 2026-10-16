@@ -20,7 +20,7 @@ import ffmpegPath from "ffmpeg-static";
 import { PDFDocument } from "pdf-lib";
 import sharp from "sharp";
 
-export type MediaKind = "IMAGE" | "VIDEO" | "DOCUMENT";
+export type MediaKind = "IMAGE" | "VIDEO" | "DOCUMENT" | "AUDIO";
 
 export type Sniffed = { kind: MediaKind; mimeType: string; extension: string };
 
@@ -37,6 +37,7 @@ export const MAX_BYTES: Record<MediaKind, number> = {
   IMAGE: 25 * 1024 * 1024,
   VIDEO: 500 * 1024 * 1024,
   DOCUMENT: 25 * 1024 * 1024,
+  AUDIO: 25 * 1024 * 1024,
 };
 
 export class MediaError extends Error {}
@@ -51,11 +52,14 @@ export function sniff(buffer: Buffer): Sniffed | null {
   if (ascii(buffer, 0, 4) === "RIFF" && ascii(buffer, 8, 12) === "WEBP") return { kind: "IMAGE", mimeType: "image/webp", extension: "webp" };
   if (ascii(buffer, 0, 4) === "GIF8") return { kind: "IMAGE", mimeType: "image/gif", extension: "gif" };
   if (ascii(buffer, 0, 5) === "%PDF-") return { kind: "DOCUMENT", mimeType: "application/pdf", extension: "pdf" };
+  // (a voice message: Ogg from some phones; the others record WebM or MP4 with no picture, told apart in processUpload)
+  if (ascii(buffer, 0, 4) === "OggS") return { kind: "AUDIO", mimeType: "audio/ogg", extension: "ogg" };
   if (buffer.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))) return { kind: "VIDEO", mimeType: "video/webm", extension: "webm" };
   if (ascii(buffer, 4, 8) === "ftyp") {
     const brand = ascii(buffer, 8, 12);
     if (brand === "avif" || brand === "avis") return { kind: "IMAGE", mimeType: "image/avif", extension: "avif" };
     if (brand === "qt  ") return { kind: "VIDEO", mimeType: "video/quicktime", extension: "mov" };
+    if (brand === "M4A ") return { kind: "AUDIO", mimeType: "audio/mp4", extension: "m4a" };
     if (brand.startsWith("hei") || brand === "mif1" || brand === "msf1") return null;   // HEIC: not decodable here; the phone can send JPEG
     return { kind: "VIDEO", mimeType: "video/mp4", extension: "mp4" };
   }
@@ -150,6 +154,44 @@ async function processVideo(input: Buffer, sniffed: Sniffed): Promise<Processed>
   }
 }
 
+/** Whether a WebM or MP4 file holds sound and no picture (a phone's recorder makes voice messages so). */
+async function soundOnly(input: Buffer, sniffed: Sniffed): Promise<boolean> {
+  const work = await mkdtemp(path.join(tmpdir(), "prosophic-media-"));
+  const source = path.join(work, `in.${sniffed.extension}`);
+  try {
+    await writeFile(source, input);
+    const described = await describeVideo(source);
+    return /Stream #\S+.*: Audio:/.test(described) && !/Stream #\S+.*: Video:/.test(described);
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+}
+
+/** A sound recording: its sound copied into a new file of its own kind (not re-encoded), and nothing else of it. */
+async function processAudio(input: Buffer, sniffed: Sniffed): Promise<Processed> {
+  const work = await mkdtemp(path.join(tmpdir(), "prosophic-media-"));
+  const source = path.join(work, `in.${sniffed.extension}`);
+  const out: Sniffed = sniffed.extension === "webm" ? { kind: "AUDIO", mimeType: "audio/webm", extension: "webm" } : sniffed.extension === "ogg" ? { kind: "AUDIO", mimeType: "audio/ogg", extension: "ogg" } : { kind: "AUDIO", mimeType: "audio/mp4", extension: "m4a" };
+  const target = path.join(work, `out.${out.extension}`);
+  try {
+    await writeFile(source, input);
+    const result = await runFfmpeg([
+      "-hide_banner", "-nostdin", "-y", "-i", source,
+      "-vn", "-map", "0:a:0",                  // the sound alone
+      "-c", "copy",
+      "-map_metadata", "-1", "-map_chapters", "-1",
+      "-fflags", "+bitexact", "-flags:a", "+bitexact",
+      ...(out.extension === "m4a" ? ["-movflags", "+faststart"] : []),
+      target,
+    ]);
+    if (result.code !== 0) throw new MediaError("That recording could not be read. Please record it again.");
+    const data = await readFile(target);
+    return { ...out, data, width: null, height: null, durationSeconds: readVideoInfo(await describeVideo(target)).durationSeconds, metadataStripped: true };
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+}
+
 async function processPdf(input: Buffer, sniffed: Sniffed): Promise<Processed> {
   try {
     const document = await PDFDocument.load(input, { updateMetadata: false });
@@ -180,6 +222,14 @@ export async function processUpload(input: Buffer): Promise<Processed> {
     throw new MediaError(`That file is too large: the limit for this kind is ${Math.round(MAX_BYTES[sniffed.kind] / (1024 * 1024))} MB.`);
   }
   if (sniffed.kind === "IMAGE") return processImage(input, sniffed);
-  if (sniffed.kind === "VIDEO") return processVideo(input, sniffed);
+  if (sniffed.kind === "AUDIO") return processAudio(input, sniffed);
+  if (sniffed.kind === "VIDEO") {
+    // (a WebM or an MP4 with sound and no picture is a voice message: kept as sound, and within the sound's size limit)
+    if (await soundOnly(input, sniffed)) {
+      if (input.length > MAX_BYTES.AUDIO) throw new MediaError(`That recording is too large: the limit is ${Math.round(MAX_BYTES.AUDIO / (1024 * 1024))} MB.`);
+      return processAudio(input, sniffed);
+    }
+    return processVideo(input, sniffed);
+  }
   return processPdf(input, sniffed);
 }

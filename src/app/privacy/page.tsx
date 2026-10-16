@@ -76,7 +76,7 @@ const sections: PolicySection[] = [
         <Points>
           <li>The messages you send, with anything you share in them (a news article&apos;s address and headline, a post, or a photo), which earlier message one answers, who is in the conversation, a group&apos;s name, and when each person last read it.</li>
           <li>For each person in a conversation: whether they have accepted it or it is still a request to them, whether they declined it, whether they have muted it, and whether they deleted it from their own inbox (and when).</li>
-          <li>A photo sent in a message is stripped of its hidden details like any upload, and only the people in that conversation can open it.</li>
+          <li>A photo, a video or a voice message sent in a message is stripped of its hidden details like any upload, and only the people in that conversation can open it. A voice message is recorded on your phone only while you record it, and nothing is sent until you send the message.</li>
           <li>Your choice of who may start a conversation with you, and who you have blocked.</li>
           <li>Your reactions to messages (which emoji, on which message): the people in the conversation see how many chose each. If you change a message you sent (you can, for a quarter of an hour after sending it, unless it was reported), it says it was edited; the earlier words are not kept.</li>
           <li>If someone in a conversation turns on disappearing messages, the messages sent after that are deleted for everyone the chosen time after they were sent (24 hours, 7 days or 90 days), with their photos. A message that was reported is kept until a moderator has decided on it.</li>

@@ -1,7 +1,9 @@
 "use client";
 
-// Writing a message. Enter sends it; Shift+Enter makes a new line. A photo can go with it: it is uploaded first (and
-// stripped of its hidden details, like any upload), and only the people in the conversation can see it. What was typed
+// Writing a message. Enter sends it; Shift+Enter makes a new line. A photo or a video can go with it, or a voice message
+// recorded here (the owner's list, 15 October 2026: "Voice notes, video"; two minutes at most, and the recording stops
+// by itself there): it is uploaded first (and stripped of its hidden details, like any upload), and only the people in
+// the conversation can see it or hear it. What was typed
 // is cleared once it has been sent. It can answer one earlier message in particular (`replyTo`: "Reply" under a
 // message), which is then shown above what is being written, with a way to answer nothing in particular after all.
 import Link from "next/link";
@@ -12,13 +14,35 @@ import { uploadFile } from "@/components/composer/upload";
 import { useTypingSignal } from "@/components/messages/typing";
 import { MESSAGE_MAX } from "@/lib/message-limits";
 
-type Photo = { id: string; name: string; preview: string };
+/** What goes with the message: uploaded already, with a copy on this device to show before it is sent. */
+type Attached = { id: string; name: string; kind: "IMAGE" | "VIDEO" | "AUDIO"; preview: string };
+
+/** How long a video or a voice message may be (lib/messages.ts, MESSAGE_MEDIA_SECONDS). */
+const LONGEST = 120;
+const PICKABLE = "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime";
+/** What the phone records sound in, best first. */
+const SOUND_KINDS = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+
+/** How long a video on this device lasts (null if it cannot be told). */
+function lengthOf(url: string): Promise<number | null> {
+  return new Promise((resolve) => {
+    const probe = document.createElement("video");
+    probe.preload = "metadata";
+    probe.onloadedmetadata = () => resolve(Number.isFinite(probe.duration) ? probe.duration : null);
+    probe.onerror = () => resolve(null);
+    probe.src = url;
+  });
+}
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
 type Answered = { id: string; from: string; text: string; cancel: string };
 
 export function MessageForm({ conversationId, to, share, replyTo, autoFocus = false }: { conversationId?: string; to?: string; share?: { url?: string; title?: string; source?: string; postId?: string }; replyTo?: Answered; autoFocus?: boolean }) {
   const [state, run, pending] = useActionState<ActionResult, FormData>(sendMessageAction, {});
-  const [photo, setPhoto] = useState<Photo | null>(null);
+  const [photo, setPhoto] = useState<Attached | null>(null);
+  /** A voice message being recorded: when it began, and how long it has been going. */
+  const [recording, setRecording] = useState<{ seconds: number } | null>(null);
+  const recorder = useRef<{ media: MediaRecorder; stream: MediaStream; began: number; tick: ReturnType<typeof setInterval>; kept: boolean } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -37,19 +61,83 @@ export function MessageForm({ conversationId, to, share, replyTo, autoFocus = fa
     if (!pending) sent.current = false;
   }, [pending, state]);
 
-  async function choose(file: File) {
-    setProblem(null);
-    if (!file.type.startsWith("image/")) return setProblem("Only photos can be sent in a message.");
+  async function send(file: Blob, name: string, kind: Attached["kind"]) {
     setUploading(true);
     try {
-      const saved = await uploadFile(file, { name: file.name });
-      setPhoto({ id: saved.id, name: file.name, preview: URL.createObjectURL(file) });
+      const saved = await uploadFile(file, { name });
+      setPhoto({ id: saved.id, name, kind: saved.kind === "AUDIO" ? "AUDIO" : saved.kind === "VIDEO" ? "VIDEO" : kind, preview: URL.createObjectURL(file) });
     } catch (error) {
       setProblem((error as Error).message);
     } finally {
       setUploading(false);
     }
   }
+
+  async function choose(file: File) {
+    setProblem(null);
+    const video = file.type.startsWith("video/");
+    if (!video && !file.type.startsWith("image/")) return setProblem("A photo or a video can be sent in a message.");
+    if (video) {
+      const url = URL.createObjectURL(file);
+      const seconds = await lengthOf(url);
+      URL.revokeObjectURL(url);
+      if (seconds !== null && seconds > LONGEST + 1) return setProblem("A video in a message can be two minutes long at most.");
+    }
+    await send(file, file.name, video ? "VIDEO" : "IMAGE");
+  }
+
+  /** Records a voice message: until Stop, or two minutes, whichever comes first. */
+  async function record() {
+    setProblem(null);
+    const kind = SOUND_KINDS.find((one) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(one));
+    if (!kind || !navigator.mediaDevices?.getUserMedia) return setProblem("This phone cannot record a voice message here.");
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      return setProblem("Allow the microphone for Prosophic in your phone's settings, then try again.");
+    }
+    const media = new MediaRecorder(stream, { mimeType: kind });
+    const pieces: Blob[] = [];
+    media.ondataavailable = (event) => {
+      if (event.data.size) pieces.push(event.data);
+    };
+    media.onstop = () => {
+      const now = recorder.current;
+      recorder.current = null;
+      stream.getTracks().forEach((track) => track.stop());
+      if (now) clearInterval(now.tick);
+      setRecording(null);
+      if (!now?.kept || pieces.length === 0) return;
+      const type = kind.split(";")[0];
+      void send(new Blob(pieces, { type }), `voice.${type === "audio/mp4" ? "m4a" : type === "audio/ogg" ? "ogg" : "webm"}`, "AUDIO");
+    };
+    const began = Date.now();
+    const tick = setInterval(() => {
+      const seconds = (Date.now() - began) / 1000;
+      setRecording({ seconds });
+      if (seconds >= LONGEST) stopRecording(true);
+    }, 250);
+    recorder.current = { media, stream, began, tick, kept: false };
+    media.start(1000);
+    setRecording({ seconds: 0 });
+  }
+  function stopRecording(keep: boolean) {
+    const now = recorder.current;
+    if (!now || now.media.state === "inactive") return;
+    now.kept = keep;
+    now.media.stop();
+  }
+  // (leaving the page while recording: the recording is thrown away, and the microphone let go of)
+  useEffect(() => () => {
+    const now = recorder.current;
+    if (now) {
+      clearInterval(now.tick);
+      now.kept = false;
+      if (now.media.state !== "inactive") now.media.stop();
+      now.stream.getTracks().forEach((track) => track.stop());
+    }
+  }, []);
 
   return (
     <form
@@ -77,11 +165,25 @@ export function MessageForm({ conversationId, to, share, replyTo, autoFocus = fa
         </div>
       ) : null}
       {photo ? (
-        <div className="flex items-center gap-3 rounded-lg border border-rule bg-raised p-2">
-          {/* eslint-disable-next-line @next/next/no-img-element -- a preview of the photo on this device */}
-          <img src={photo.preview} alt="" className="h-16 w-16 rounded object-cover" />
-          <span className="min-w-0 flex-1 truncate text-sm">{photo.name}</span>
+        <div className="flex items-center gap-3 rounded-lg border border-rule bg-raised p-2" data-attached={photo.kind}>
+          {photo.kind === "AUDIO" ? (
+            <audio src={photo.preview} controls className="min-w-0 flex-1" aria-label="Your voice message" />
+          ) : photo.kind === "VIDEO" ? (
+            <video src={photo.preview} className="h-16 w-16 rounded bg-black object-cover" muted playsInline aria-label="Your video" />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element -- a preview of the photo on this device
+            <img src={photo.preview} alt="" className="h-16 w-16 rounded object-cover" />
+          )}
+          {photo.kind !== "AUDIO" ? <span className="min-w-0 flex-1 truncate text-sm">{photo.name}</span> : null}
           <button type="button" className="link text-sm" onClick={() => setPhoto(null)}>Remove</button>
+        </div>
+      ) : null}
+      {recording ? (
+        <div className="flex items-center gap-3 rounded-lg border border-rule bg-raised p-2" role="status" aria-label="Recording a voice message">
+          <span className="recording-dot h-2.5 w-2.5 rounded-full bg-red-600" aria-hidden="true" />
+          <span className="flex-1 font-mono text-sm tabular-nums">{clock(recording.seconds)}</span>
+          <button type="button" className="button button-small button-primary" onClick={() => stopRecording(true)}>Stop</button>
+          <button type="button" className="button button-small button-quiet" onClick={() => stopRecording(false)}>Cancel</button>
         </div>
       ) : null}
       <label htmlFor="message-body" className="sr-only">Message</label>
@@ -105,14 +207,18 @@ export function MessageForm({ conversationId, to, share, replyTo, autoFocus = fa
       {problem ? <p role="alert" className="error">{problem}</p> : null}
       {state.error ? <p role="alert" className="error">{state.error}</p> : null}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" className="button button-primary" disabled={pending || uploading}>{pending ? "Sending…" : "Send"}</button>
-        <button type="button" className="button" onClick={() => picker.current?.click()} disabled={uploading || Boolean(photo)}>
-          {uploading ? "Uploading…" : "Add a photo"}
+        <button type="submit" className="button button-primary" disabled={pending || uploading || Boolean(recording)}>{pending ? "Sending…" : "Send"}</button>
+        <button type="button" className="button" onClick={() => picker.current?.click()} disabled={uploading || Boolean(photo) || Boolean(recording)}>
+          {uploading ? "Uploading…" : "Add a photo or video"}
+        </button>
+        <button type="button" className="button" onClick={() => void record()} disabled={uploading || Boolean(photo) || Boolean(recording)} aria-label="Record a voice message">
+          <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+          Voice
         </button>
         <input
           ref={picker}
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
+          accept={PICKABLE}
           className="sr-only"
           tabIndex={-1}
           aria-hidden="true"

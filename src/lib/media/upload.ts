@@ -37,7 +37,7 @@ export async function capturedAtOf(input: Buffer): Promise<Date | null> {
   }
 }
 
-export type SavedUpload = { id: string; kind: "IMAGE" | "VIDEO" | "DOCUMENT"; status: "READY" | "PROCESSING"; mimeType: string; width: number | null; height: number | null };
+export type SavedUpload = { id: string; kind: "IMAGE" | "VIDEO" | "DOCUMENT" | "AUDIO"; status: "READY" | "PROCESSING"; mimeType: string; width: number | null; height: number | null };
 
 /**
  * The upload a person's device sent under this key, if it reached the site and is still good (not one whose faces
@@ -84,7 +84,7 @@ export async function saveUpload(uploaderId: string, input: Buffer, options: { a
   const published = blurring
     ? { data: processed.data, signed: false }
     : await signPublished(processed.data, processed.mimeType, {
-        rewritten: processed.kind === "VIDEO" ? "repackaged" : "re-encoded",
+        rewritten: processed.kind === "VIDEO" || processed.kind === "AUDIO" ? "repackaged" : "re-encoded",
         facesBlurred: Boolean(options.faceBlurApplied),
         edits,
         original: provenance,

@@ -55,7 +55,9 @@ function mediaOf(items: { id: string; kind: string }[]): Html {
       ? html`<a href="/media/${item.id}"><img src="/media/${item.id}" alt="A picture in the post"></a>`
       : item.kind === "VIDEO"
         ? html`<video src="/media/${item.id}" controls preload="metadata"></video>`
-        : html`<a href="/media/${item.id}">Open the document</a>`,
+        : item.kind === "AUDIO"
+          ? html`<audio src="/media/${item.id}" controls preload="metadata"></audio>`
+          : html`<a href="/media/${item.id}">Open the document</a>`,
   )}</div>`;
 }
 

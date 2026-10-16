@@ -102,12 +102,12 @@ describe("a photo in a message", () => {
     expect(await getStorage().get(storageKey)).toBeNull();
   });
 
-  it("must be a photo", async () => {
+  it("is a photo, a video or a voice message, never a document", async () => {
     const { PDFDocument } = await import("pdf-lib");
     const pdf = await PDFDocument.create();
     pdf.addPage();
     const document = await saveUpload(ana, Buffer.from(await pdf.save()));
-    await expect(sendMessage(ana, { toUserId: ben, mediaId: document.id })).rejects.toThrow(/Only photos/);
+    await expect(sendMessage(ana, { toUserId: ben, mediaId: document.id })).rejects.toThrow(/A photo, a video or a voice message/);
   });
 });
 

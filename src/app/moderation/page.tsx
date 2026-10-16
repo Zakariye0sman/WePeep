@@ -28,7 +28,7 @@ export default async function ModerationPage() {
       createdAt: true,
       raisedBy: { select: { username: true } },
       post: { select: { id: true, rootId: true, headline: true, body: true } },
-      message: { select: { body: true, sharedTitle: true, sharedUrl: true, mediaId: true, createdAt: true, sender: { select: { username: true } } } },
+      message: { select: { body: true, sharedTitle: true, sharedUrl: true, mediaId: true, media: { select: { kind: true } }, createdAt: true, sender: { select: { username: true } } } },
       factCheck: { select: { version: true, claim: { select: { id: true, text: true, postId: true } } } },
     },
   });
@@ -53,7 +53,11 @@ export default async function ModerationPage() {
                 <p className="text-xs text-ink-soft">A private message from @{flag.message.sender.username ?? "someone"}, {fullDate(flag.message.createdAt)}. Shown to moderators because someone in the conversation reported it; nothing else of the conversation is.</p>
                 {flag.message.body ? <p className="mt-1 whitespace-pre-wrap">{flag.message.body}</p> : null}
                 {flag.message.sharedTitle ? <p className="mt-1 text-sm">Shared: {flag.message.sharedTitle} ({flag.message.sharedUrl})</p> : null}
-                {flag.message.mediaId ? (
+                {flag.message.mediaId && flag.message.media?.kind === "AUDIO" ? (
+                  <audio src={`/media/${flag.message.mediaId}`} controls preload="metadata" className="mt-2" aria-label="The voice message reported" />
+                ) : flag.message.mediaId && flag.message.media?.kind === "VIDEO" ? (
+                  <video src={`/media/${flag.message.mediaId}`} controls preload="metadata" className="mt-2 max-h-64 rounded border border-rule" aria-label="The video in the reported message" />
+                ) : flag.message.mediaId ? (
                   // eslint-disable-next-line @next/next/no-img-element -- the reported photo, for the moderator to judge
                   <img src={`/media/${flag.message.mediaId}`} alt="The photo in the reported message" className="mt-2 max-h-64 rounded border border-rule" />
                 ) : null}

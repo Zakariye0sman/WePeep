@@ -154,14 +154,21 @@ async function attachments(senderId: string, input: { share?: Share; mediaId?: s
     data.sharedPostId = input.share.postId;
   }
   if (input.mediaId) {
-    const media = await db.mediaAsset.findUnique({ where: { id: input.mediaId }, select: { uploaderId: true, status: true, kind: true, postId: true, avatarOf: { select: { id: true } }, _count: { select: { messages: true, evidence: true, counterEvidence: true } } } });
+    const media = await db.mediaAsset.findUnique({ where: { id: input.mediaId }, select: { uploaderId: true, status: true, kind: true, durationSeconds: true, postId: true, avatarOf: { select: { id: true } }, _count: { select: { messages: true, evidence: true, counterEvidence: true } } } });
     const unused = media && !media.postId && !media.avatarOf && media._count.messages + media._count.evidence + media._count.counterEvidence === 0;
-    if (!media || media.uploaderId !== senderId || media.status !== "READY" || !unused) throw new MessageError("That photo is not available. Upload it again.");
-    if (media.kind !== "IMAGE") throw new MessageError("Only photos can be sent in a message.");
+    if (!media || media.uploaderId !== senderId || media.status !== "READY" || !unused) throw new MessageError("That file is not available. Send it again.");
+    if (media.kind === "DOCUMENT") throw new MessageError("A photo, a video or a voice message can be sent in a message.");
+    // (a video or a voice message: two minutes at most, as a clip)
+    if ((media.kind === "VIDEO" || media.kind === "AUDIO") && (media.durationSeconds === null || media.durationSeconds > MESSAGE_MEDIA_SECONDS + 1)) {
+      throw new MessageError(media.kind === "AUDIO" ? "A voice message can be two minutes long at most." : "A video in a message can be two minutes long at most.");
+    }
     data.mediaId = input.mediaId;
   }
   return data;
 }
+
+/** How long a video or a voice message sent in a message may be. */
+export const MESSAGE_MEDIA_SECONDS = 120;
 
 /** The message being answered, checked: it is in this conversation. (Null: none was named, or it is gone.) */
 async function answered(conversationId: string, replyToId: string | undefined): Promise<string | null> {
@@ -348,11 +355,11 @@ const messageSelect = {
   createdAt: true,
   editedAt: true,
   sender: { select: { username: true, displayName: true } },
-  media: { select: { id: true, altText: true, status: true } },
+  media: { select: { id: true, altText: true, status: true, kind: true } },
   reactions: { select: { userId: true, emoji: true } },
   _count: { select: { flags: true } },
   sharedPost: { select: { id: true, headline: true, body: true, removedAt: true, author: { select: { username: true } } } },
-  replyTo: { select: { id: true, senderId: true, body: true, sharedTitle: true, sharedPostId: true, mediaId: true, removedAt: true, createdAt: true, sender: { select: { username: true, displayName: true } } } },
+  replyTo: { select: { id: true, senderId: true, body: true, sharedTitle: true, sharedPostId: true, mediaId: true, media: { select: { kind: true } }, removedAt: true, createdAt: true, sender: { select: { username: true, displayName: true } } } },
 } as const;
 
 export type ShownMessage = {
@@ -365,6 +372,9 @@ export type ShownMessage = {
   article: { url: string; title: string; source: string | null } | null;
   post: { id: string; title: string; by: string | null } | null;
   photo: { id: string; alt: string | null } | null;
+  /** A video sent with it, or a voice message (two minutes at most). */
+  video: { id: string } | null;
+  voice: { id: string } | null;
   /** In a request not yet accepted, what came with the message is held back: this says what there is. */
   held: string | null;
   /** The earlier message this one answers, as a line of it. */
@@ -378,7 +388,7 @@ export type ShownMessage = {
 };
 
 type Sender = { username: string | null; displayName: string | null };
-type Gist = { body: string; sharedTitle: string | null; sharedPostId: string | null; mediaId?: string | null; removedAt: Date | null };
+type Gist = { body: string; sharedTitle: string | null; sharedPostId: string | null; mediaId?: string | null; media?: { kind: string } | null; removedAt: Date | null };
 type MessageRow = {
   id: string;
   senderId: string;
@@ -390,7 +400,7 @@ type MessageRow = {
   createdAt: Date;
   editedAt: Date | null;
   sender: Sender;
-  media: { id: string; altText: string | null; status: string } | null;
+  media: { id: string; altText: string | null; status: string; kind: string } | null;
   reactions: { userId: string; emoji: string }[];
   _count: { flags: number };
   sharedPost: { id: string; headline: string | null; body: string; removedAt: Date | null; author: { username: string | null } } | null;
@@ -402,17 +412,21 @@ const nameOf = (person: Sender) => person.displayName || (person.username ? `@${
 /** A message in a line: its words, or what it carried. */
 function gist(message: Gist): string {
   if (message.removedAt) return "A message was removed";
-  return message.body.replace(/\s+/g, " ").trim() || (message.sharedTitle ? `Shared: ${message.sharedTitle}` : message.sharedPostId ? "Shared a post" : message.mediaId ? "Sent a photo" : "");
+  const sent = message.media?.kind === "AUDIO" ? "Sent a voice message" : message.media?.kind === "VIDEO" ? "Sent a video" : "Sent a photo";
+  return message.body.replace(/\s+/g, " ").trim() || (message.sharedTitle ? `Shared: ${message.sharedTitle}` : message.sharedPostId ? "Shared a post" : message.mediaId ? sent : "");
 }
 
 function shown(row: MessageRow, viewerId: string, view: { pending: boolean; hidden: readonly string[]; since: Date | null }): ShownMessage {
   const removed = Boolean(row.removedAt);
   const post = !removed && row.sharedPost && !row.sharedPost.removedAt ? row.sharedPost : null;
   const article = !removed && row.sharedUrl ? { url: row.sharedUrl, title: row.sharedTitle || row.sharedUrl, source: row.sharedSource } : null;
-  const photo = !removed && row.media && row.media.status === "READY" ? { id: row.media.id, alt: row.media.altText } : null;
+  const file = !removed && row.media && row.media.status === "READY" ? row.media : null;
+  const photo = file && file.kind === "IMAGE" ? { id: file.id, alt: file.altText } : null;
+  const video = file && file.kind === "VIDEO" ? { id: file.id } : null;
+  const voice = file && file.kind === "AUDIO" ? { id: file.id } : null;
   // (in a request, from someone the viewer does not follow: a photo or a link is not put in front of them unasked)
   const hold = view.pending && row.senderId !== viewerId;
-  const held = hold ? [photo ? "a photo" : null, article ? "a link" : null, post ? "a post" : null].filter(Boolean).join(" and ") || null : null;
+  const held = hold ? [photo ? "a photo" : null, video ? "a video" : null, voice ? "a voice message" : null, article ? "a link" : null, post ? "a post" : null].filter(Boolean).join(" and ") || null : null;
   const earlier = row.replyTo && !view.hidden.includes(row.replyTo.senderId) && (!view.since || row.replyTo.createdAt > view.since) ? row.replyTo : null;
   return {
     id: row.id,
@@ -424,6 +438,8 @@ function shown(row: MessageRow, viewerId: string, view: { pending: boolean; hidd
     article: hold ? null : article,
     post: hold ? null : post ? { id: post.id, title: post.headline || post.body.replace(/\s+/g, " ").slice(0, 100), by: post.author.username } : null,
     photo: hold ? null : photo,
+    video: hold ? null : video,
+    voice: hold ? null : voice,
     held,
     replyTo: earlier ? { id: earlier.id, from: nameOf(earlier.sender), mine: earlier.senderId === viewerId, text: gist(earlier).slice(0, 140) } : null,
     editedAt: row.editedAt?.toISOString() ?? null,
@@ -512,7 +528,7 @@ export async function conversationsFor(userId: string, options: { box?: "inbox" 
       if (!inName && !match) continue;
       found = match ? match.body.replace(/\s+/g, " ").trim().slice(0, 160) : null;
     }
-    const last = await db.message.findFirst({ where: visible, orderBy: { createdAt: "desc" }, select: { body: true, senderId: true, createdAt: true, sharedTitle: true, sharedPostId: true, mediaId: true, removedAt: true } });
+    const last = await db.message.findFirst({ where: visible, orderBy: { createdAt: "desc" }, select: { body: true, senderId: true, createdAt: true, sharedTitle: true, sharedPostId: true, mediaId: true, media: { select: { kind: true } }, removedAt: true } });
     summaries.push({
       id: conversation.id,
       isGroup: conversation.isGroup,

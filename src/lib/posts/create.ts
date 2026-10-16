@@ -121,6 +121,7 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
     if (input.mediaIds.length) {
       const owned = await tx.mediaAsset.count({ where: { id: { in: input.mediaIds }, uploaderId: authorId, status: "READY", postId: null } });
       if (owned !== new Set(input.mediaIds).size) throw new PostError("An attached file is not available. Upload it again.", "mediaIds");
+      if (await tx.mediaAsset.count({ where: { id: { in: input.mediaIds }, kind: "AUDIO" } })) throw new PostError("A voice recording is sent in a message, not posted.", "mediaIds");
     }
     if (input.clip) {
       // a clip is a picture, or a short video: checked against the file as the site stored it, not what the device says

@@ -406,6 +406,8 @@ enum MediaKind {
   IMAGE
   VIDEO
   DOCUMENT
+  /// A voice message (sent in a conversation: lib/messages.ts).
+  AUDIO
 }
 
 enum MediaStatus {

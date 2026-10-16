@@ -19,7 +19,7 @@ const READ_LABEL: Record<string, string> = { read: "Read by the analysis", "not-
 const FLAG_STATUS: Record<string, string> = { OPEN: "Waiting to be looked at", UPHELD: "Upheld", REJECTED: "Not upheld" };
 
 function EvidenceItem({ item, side, says, viewer, helped, returnTo }: { item: AttachedRow; side: "supporting" | "countering"; says: string | null; viewer: Viewer; helped: boolean; returnTo: string }) {
-  const label = item.title || (item.url ? hostOf(item.url) : null) || (item.media ? { IMAGE: "Photo", VIDEO: "Video", DOCUMENT: "Document" }[item.media.kind] : null) || (item.linkedPost ? item.linkedPost.headline || excerpt(item.linkedPost.body, 80) : "Evidence");
+  const label = item.title || (item.url ? hostOf(item.url) : null) || (item.media ? { IMAGE: "Photo", VIDEO: "Video", DOCUMENT: "Document", AUDIO: "Recording" }[item.media.kind] : null) || (item.linkedPost ? item.linkedPost.headline || excerpt(item.linkedPost.body, 80) : "Evidence");
   const href = item.url ?? (item.media ? `/media/${item.media.id}` : item.linkedPost && !item.linkedPost.removedAt ? `/post/${item.linkedPost.id}` : null);
   const own = viewer?.id === item.submittedBy.id;
   return (

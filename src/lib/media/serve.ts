@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { mayViewMessagePhoto } from "@/lib/messages";
 import { getViewer } from "@/lib/session";
 
-export type ServedMedia = { storageKey: string; mimeType: string; kind: "IMAGE" | "VIDEO" | "DOCUMENT"; published: boolean };
+export type ServedMedia = { storageKey: string; mimeType: string; kind: "IMAGE" | "VIDEO" | "DOCUMENT" | "AUDIO"; published: boolean };
 
 /** The file with this id, if the person asking may see it. Null: there is none, it is not ready, or it is not theirs to see. */
 export async function mediaFor(id: string): Promise<ServedMedia | null> {
