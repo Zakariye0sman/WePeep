@@ -8,6 +8,7 @@ import { CLIP_MAX_SECONDS } from "@/lib/clips-rules";
 import { refreshPostScore } from "@/lib/claims/refresh";
 import { db } from "@/lib/db";
 import { RULES, allowed, limitFor } from "@/lib/limits";
+import { closesAfter } from "@/lib/poll-rules";
 import { notify, notifyMentions } from "@/lib/notifications";
 import { postInput, type EvidenceInput } from "@/lib/posts/input";
 import { whyNotReply } from "@/lib/posts/replies";
@@ -108,6 +109,15 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
       }
     }
 
+    let quotedAuthorId: string | null = null;
+    if (input.quoteOfId) {
+      const quoted = await tx.post.findUnique({ where: { id: input.quoteOfId }, select: { authorId: true, removedAt: true, parentId: true } });
+      if (!quoted || quoted.removedAt || quoted.parentId) throw new PostError("The post you are quoting is no longer there.", "quoteOfId");
+      const blocked = await tx.block.count({ where: { OR: [{ blockerId: authorId, blockedId: quoted.authorId }, { blockerId: quoted.authorId, blockedId: authorId }] } });
+      if (blocked) throw new PostError("That post cannot be quoted.", "quoteOfId");
+      quotedAuthorId = quoted.authorId;
+    }
+
     if (input.mediaIds.length) {
       const owned = await tx.mediaAsset.count({ where: { id: { in: input.mediaIds }, uploaderId: authorId, status: "READY", postId: null } });
       if (owned !== new Set(input.mediaIds).size) throw new PostError("An attached file is not available. Upload it again.", "mediaIds");
@@ -138,9 +148,16 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
         parentId: input.parentId ?? null,
         rootId,
         challengesClaimId: challengedClaimId,
+        quoteOfId: input.quoteOfId ?? null,
+        quoted: Boolean(input.quoteOfId),
       },
       select: { id: true },
     });
+    if (input.poll) {
+      await tx.poll.create({
+        data: { postId: post.id, closesAt: closesAfter(input.poll.days), options: { create: input.poll.options.map((text, position) => ({ position, text })) } },
+      });
+    }
 
     if (input.mediaIds.length) await tx.mediaAsset.updateMany({ where: { id: { in: input.mediaIds }, uploaderId: authorId }, data: { postId: post.id } });
     for (const link of input.links) {
@@ -169,13 +186,13 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
         });
       }
     }
-    return { id: post.id, rootId: rootId ?? post.id, claimIds, challengedClaimId, parentAuthorId, challenged };
+    return { id: post.id, rootId: rootId ?? post.id, claimIds, challengedClaimId, parentAuthorId, challenged, quotedAuthorId };
     })
     .catch(async (error: unknown) => {
       // the same post sent twice at the same moment: the second finds the first's identifier taken
       if (clientId && error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
         const first = await alreadyPublished();
-        if (first) return { ...first, claimIds: [] as string[], challengedClaimId: null, parentAuthorId: null, challenged: null, again: true };
+        if (first) return { ...first, claimIds: [] as string[], challengedClaimId: null, parentAuthorId: null, challenged: null, quotedAuthorId: null, again: true };
       }
       throw error;
     });
@@ -188,8 +205,10 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
   if (created.parentAuthorId && created.parentAuthorId !== created.challenged?.authorId) {
     await notify({ userId: created.parentAuthorId, kind: "REPLY", actorId: authorId, postId: created.id, detail: input.body });
   }
+  // The person quoted is told, with what was said about their post.
+  if (created.quotedAuthorId) await notify({ userId: created.quotedAuthorId, kind: "QUOTE", actorId: authorId, postId: created.id, detail: input.body });
   // Anyone mentioned (@their_username) is told, unless they have just been told of this post for another reason.
-  await notifyMentions(authorId, created.id, [input.headline ?? "", input.body].join(" "), [created.parentAuthorId, created.challenged?.authorId]);
+  await notifyMentions(authorId, created.id, [input.headline ?? "", input.body].join(" "), [created.parentAuthorId, created.challenged?.authorId, created.quotedAuthorId]);
 
   // An exact position is put into words in the background (lib/places/spot.ts).
   if (input.precise) await queueSpotName(created.id);

@@ -99,6 +99,7 @@ model User {
   blocking        Block[]           @relation("Blocker")
   blockedBy       Block[]           @relation("Blocked")
   saves           Save[]
+  pollVotes       PollVote[]
   muting          Mute[]            @relation("Muter")
   mutedBy         Mute[]            @relation("Muted")
   mutedWords      MutedWord[]
@@ -293,6 +294,11 @@ model Post {
   /// The last time its author changed its words. Every earlier wording is kept in PostRevision and can be read.
   editedAt      DateTime?
 
+  /// The post this one quotes (the owner's list, 15 October 2026: "Quote posts"), shown inside it as a card. Null when
+  /// it quotes nothing, or when the post it quoted was deleted (`quoted` then says it did).
+  quoteOfId String?
+  quoted    Boolean @default(false)
+
   author          User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
   location        Location? @relation(fields: [locationId], references: [id])
   topic           Topic?    @relation(fields: [topicId], references: [id])
@@ -302,6 +308,9 @@ model Post {
   thread          Post[]    @relation("Thread")
   challengesClaim Claim?    @relation("Challenges", fields: [challengesClaimId], references: [id])
   removedBy       User?     @relation("RemovedBy", fields: [removedById], references: [id])
+  quoteOf         Post?     @relation("Quotes", fields: [quoteOfId], references: [id], onDelete: SetNull)
+  quotes          Post[]    @relation("Quotes")
+  poll            Poll?
 
   claims             Claim[]
   media              MediaAsset[]
@@ -325,7 +334,51 @@ model Post {
   @@index([authorId, createdAt])
   @@index([parentId, createdAt])
   @@index([rootId])
+  @@index([quoteOfId])
   @@unique([authorId, clientId])
+}
+
+/// A question asked in a post, with two to four answers, open for a while (lib/polls.ts; the owner's list, 15 October
+/// 2026: "Polls"). Each person answers once. How many chose each answer is shown; who chose what never is. It plays no
+/// part in where the post is shown.
+model Poll {
+  id        String   @id @default(cuid())
+  postId    String   @unique
+  closesAt  DateTime
+  createdAt DateTime @default(now())
+
+  post    Post         @relation(fields: [postId], references: [id], onDelete: Cascade)
+  options PollOption[]
+  votes   PollVote[]
+}
+
+model PollOption {
+  id       String @id @default(cuid())
+  pollId   String
+  position Int
+  text     String
+
+  poll  Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  votes PollVote[]
+
+  @@unique([pollId, position])
+}
+
+/// One person's answer to a poll: kept so that each person answers once, and counted. Never shown as who chose what.
+model PollVote {
+  id        String   @id @default(cuid())
+  pollId    String
+  optionId  String
+  userId    String
+  createdAt DateTime @default(now())
+
+  poll   Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  option PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([pollId, userId])
+  @@index([optionId])
+  @@index([userId])
 }
 
 /// A source link a reporter gives with a post (as distinct from evidence attached to one of its claims).
@@ -869,6 +922,8 @@ enum NotificationKind {
   FOLLOW
   /// Someone reposted one of your posts.
   REPOST
+  /// Someone quoted one of your posts in a post of their own.
+  QUOTE
   /// Someone liked one of your posts.
   LIKE
   /// Someone mentioned you (@your_username) in a post or a reply.

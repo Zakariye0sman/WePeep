@@ -28,10 +28,11 @@ export async function exportData(userId: string, site: string) {
     },
   });
   if (!user) return null;
-  const [saves, mutes, mutedWords] = await Promise.all([
+  const [saves, mutes, mutedWords, pollAnswers] = await Promise.all([
     db.save.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { postId: true, createdAt: true } }),
     db.mute.findMany({ where: { muterId: userId }, orderBy: { createdAt: "asc" }, select: { createdAt: true, muted: { select: { username: true } } } }),
     db.mutedWord.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { word: true, createdAt: true } }),
+    db.pollVote.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { createdAt: true, option: { select: { text: true } }, poll: { select: { postId: true } } } }),
   ]);
   const [posts, evidence, counterEvidence, media, messages, follows, followers, blocks, votes, flags, feedback, notifications] = await Promise.all([
     db.post.findMany({
@@ -136,6 +137,7 @@ export async function exportData(userId: string, site: string) {
     muted: mutes.map((mute) => ({ person: handle(mute.muted), since: iso(mute.createdAt) })),
     mutedWords: mutedWords.map((one) => ({ word: one.word, since: iso(one.createdAt) })),
     saved: saves.map((save) => ({ post: page(save.postId), at: iso(save.createdAt) })),
+    pollAnswers: pollAnswers.map((answer) => ({ post: page(answer.poll.postId), answer: answer.option.text, at: iso(answer.createdAt) })),
     likesRepostsAndMarks: votes.map((vote) => ({ what: vote.kind, post: page(vote.postId), evidence: vote.evidenceId ?? vote.counterEvidenceId, at: iso(vote.createdAt) })),
     flagsYouRaised: flags.map((flag) => ({ about: flag.kind, post: page(flag.postId), reason: flag.reason, state: flag.status, decision: flag.resolution, at: iso(flag.createdAt) })),
     feedbackYouSent: feedback.map((item) => ({ kind: item.kind, message: item.message, page: item.page, at: iso(item.createdAt) })),

@@ -7,6 +7,9 @@
 // A sentence that is not marked is just text. A marked sentence gets a badge, and the evidence attached to it is what
 // carries the post into the wide feeds.
 //
+// A post of one's own can ask a question with two to four answers (a poll: lib/polls.ts), and can quote another post
+// (/new?quote=<post>: shown inside it).
+//
 // With no connection (lib/outbox): a file that cannot be sent is kept on the device, and so is the post when it is
 // published; both are sent as soon as there is a connection. A report written on the "You're offline" page, or one
 // the site would not take, is opened here again by /new?draft=<its id>.
@@ -22,6 +25,7 @@ import { OutboxReceipt } from "@/components/outbox";
 import type { EvidenceType } from "@/lib/claims/status";
 import { POST_TYPE_LABEL } from "@/lib/format";
 import { mine, newClientId, type OutboxFile } from "@/lib/outbox/logic";
+import { POLL_DAYS, POLL_OPTION_MAX, POLL_OPTIONS_MAX, POLL_OPTIONS_MIN } from "@/lib/poll-rules";
 import { submitPost } from "@/lib/outbox/send";
 import { askToKeep, getItem, kickOutbox, putItem, removeItem } from "@/lib/outbox/store";
 import { LIMITS, POST_TYPES, REPLY_TYPE, type PostType } from "@/lib/posts/input";
@@ -44,7 +48,12 @@ type StoredPost = {
   mediaIds: string[];
   links: { url: string; title: string }[];
   claims: { start: number; end: number; evidence: StoredEvidence[] }[];
+  poll?: { options: string[]; days: number };
+  quoteOfId?: string;
 };
+
+type PollDays = (typeof POLL_DAYS)[number];
+const DAYS_LABEL: Record<PollDays, string> = { 1: "1 day", 3: "3 days", 7: "1 week" };
 
 /** Which face-blur step a file is offered, if any. */
 const blurKind = (file: File): "photo" | "video" | "other" =>
@@ -80,6 +89,8 @@ export type ComposerProps = {
   about: { url: string; title: string } | null;
   /** Who is writing: what they keep on this device is kept under their name, and sent only by them. */
   viewerId: string;
+  /** The post this one quotes (/new?quote=<post>). */
+  quote?: { id: string; summary: string; by: string } | null;
 };
 
 const TYPE_HELP: Record<PostType, string> = {
@@ -88,7 +99,7 @@ const TYPE_HELP: Record<PostType, string> = {
   LOCAL_ISSUE: "Something in your town or neighbourhood that people there should know about.",
 };
 
-export function Composer({ initialType, replyTo, challenge, places, homePlace, about: aboutStory, viewerId }: ComposerProps) {
+export function Composer({ initialType, replyTo, challenge, places, homePlace, about: aboutStory, viewerId, quote: quoting = null }: ComposerProps) {
   const router = useRouter();
   const isReply = Boolean(replyTo);
   const [type, setType] = useState<PostType | typeof REPLY_TYPE>(isReply ? REPLY_TYPE : initialType);
@@ -112,6 +123,8 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   const [explanation, setExplanation] = useState("");
   const [counter, setCounter] = useState<EvidenceRow[]>(() => (challenge ? [newRow({ type: "OFFICIAL_RECORD" })] : []));
   const [about, setAbout] = useState(aboutStory);
+  const [quote, setQuote] = useState(quoting);
+  const [poll, setPoll] = useState<{ options: string[]; days: PollDays } | null>(null);
   const [result, setResult] = useState<{ error?: string; field?: string }>({});
   const [publishing, startPublishing] = useTransition();
   const picker = useRef<HTMLInputElement>(null);
@@ -164,6 +177,8 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
           setCounter(post.challenge.evidence.map((evidence) => asRow(evidence, window.location.origin)));
         }
         setMedia(post.mediaIds.map((mediaId) => ({ id: mediaId, kind: "IMAGE", status: "READY", mimeType: "", url: `/media/${mediaId}`, name: "A file already uploaded", blurred: false })));
+        if (post.poll) setPoll({ options: post.poll.options, days: (POLL_DAYS as readonly number[]).includes(post.poll.days) ? (post.poll.days as PollDays) : 1 });
+        if (post.quoteOfId) setQuote({ id: post.quoteOfId, summary: "The post you were quoting", by: "a post" });
         // (its files are as the reporter left them, blurred or not: they go with the post when it is published)
         setHeld(item.files.map(({ key, blob, name, blurred, blurAreas }) => ({ key, blob, name, blurred, blurAreas })));
       })
@@ -276,6 +291,8 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
       mediaIds: media.map((file) => file.id),
       links: about && !isReply ? [{ url: about.url, title: about.title }] : [],
       claims,
+      poll: poll && !isReply ? { options: poll.options.map((option) => option.trim()).filter(Boolean), days: poll.days } : undefined,
+      quoteOfId: quote && !isReply ? quote.id : undefined,
     };
     const id = draftId ?? (clientId.current ||= newClientId());
     startPublishing(async () => {
@@ -474,6 +491,53 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
             {uploadProblem ? <p role="alert" className="error mt-2">{uploadProblem}</p> : null}
             <p className="hint mt-2">Location, time and device details are removed from every file before it is published. You can blur faces in a photo or a video before it is published.</p>
           </fieldset>
+
+          {quote && !isReply ? (
+            <div className="rounded-lg border border-rule bg-raised p-3 text-sm" data-quoting={quote.id}>
+              <p className="font-semibold">Quoting {quote.by}</p>
+              <p className="mt-1 text-ink-soft">{quote.summary}</p>
+              <button type="button" className="link mt-1" onClick={() => setQuote(null)}>Take the quote out</button>
+            </div>
+          ) : null}
+
+          {!isReply ? (
+            poll ? (
+              <fieldset className="rounded-lg border border-rule p-3" aria-invalid={result.field === "poll" || undefined}>
+                <legend className="label px-1">Poll</legend>
+                <div className="space-y-2">
+                  {poll.options.map((option, at) => (
+                    <div key={at} className="flex gap-2">
+                      <input
+                        className="field"
+                        aria-label={`Answer ${at + 1}`}
+                        placeholder={`Answer ${at + 1}`}
+                        maxLength={POLL_OPTION_MAX}
+                        value={option}
+                        onChange={(event) => setPoll({ ...poll, options: poll.options.map((one, index) => (index === at ? event.target.value : one)) })}
+                      />
+                      {poll.options.length > POLL_OPTIONS_MIN ? (
+                        <button type="button" className="button button-small button-quiet shrink-0" aria-label={`Take out answer ${at + 1}`} onClick={() => setPoll({ ...poll, options: poll.options.filter((_, index) => index !== at) })}>✕</button>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {poll.options.length < POLL_OPTIONS_MAX ? <button type="button" className="button button-small" onClick={() => setPoll({ ...poll, options: [...poll.options, ""] })}>Add an answer</button> : null}
+                  <label className="flex items-center gap-2 text-sm">
+                    Open for
+                    <select className="field w-auto py-1" value={poll.days} onChange={(event) => setPoll({ ...poll, days: Number(event.target.value) as PollDays })}>
+                      {POLL_DAYS.map((days) => (
+                        <option key={days} value={days}>{DAYS_LABEL[days]}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <button type="button" className="button button-small button-quiet" onClick={() => setPoll(null)}>Take the poll out</button>
+                </div>
+              </fieldset>
+            ) : (
+              <button type="button" className="button button-small" onClick={() => setPoll({ options: ["", ""], days: 1 })}>Add a poll</button>
+            )
+          ) : null}
 
           {!isReply ? (
             <>

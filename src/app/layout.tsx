@@ -21,6 +21,7 @@ import { SwipeBack } from "@/components/swipe-back";
 import { Toasts } from "@/components/toasts";
 import { ViewerProvider } from "@/components/viewer";
 import { APP_BACKGROUND, APP_BOOT, APP_NAME } from "@/lib/app";
+import { db } from "@/lib/db";
 import { unreadCount } from "@/lib/messages";
 import { unreadNotificationCount } from "@/lib/notifications";
 import { getViewer } from "@/lib/session";
@@ -54,6 +55,10 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const viewer = await getViewer();
   const [unread, notices] = viewer ? await Promise.all([unreadCount(viewer.id), unreadNotificationCount(viewer.id)]) : [0, 0];
+  // (the people the reader muted or blocked: a post of theirs quoted in another is not shown, components/quoted-post.tsx)
+  const quiet = viewer
+    ? [...(await db.mute.findMany({ where: { muterId: viewer.id }, select: { mutedId: true } })).map((row) => row.mutedId), ...(await db.block.findMany({ where: { blockerId: viewer.id }, select: { blockedId: true } })).map((row) => row.blockedId)]
+    : [];
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -63,7 +68,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       {/* (suppressHydrationWarning: browser extensions, Grammarly for one, add attributes of their own to <body>
           before the page starts; they are not a fault in the page and must not be reported as one) */}
       <body className="bg-paper text-ink antialiased" suppressHydrationWarning>
-        <ViewerProvider viewer={viewer ? { id: viewer.id, username: viewer.username ?? null } : null}>
+        <ViewerProvider viewer={viewer ? { id: viewer.id, username: viewer.username ?? null, quiet } : null}>
         {/* As the installed app is opened: the logo and the name, over everything, for a moment (it shows nothing anywhere else). */}
         <AppOpening />
         {/* (a toggle pops as it is pressed: components/interactions.tsx) */}

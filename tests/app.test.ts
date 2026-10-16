@@ -364,6 +364,7 @@ describe("the website is for looking around", () => {
       [["app", "post", "[id]", "page.tsx"], 'href={`/new?replyTo=${post.id}`} className="button button-small" data-acts>Reply</Link>'],
       [["app", "post", "[id]", "page.tsx"], '<span className="contents" data-acts><OwnerTools post={post} pinned={pinnedId === post.id} /></span>'],
       [["app", "post", "[id]", "page.tsx"], '<details id="report" className="relative scroll-mt-24" open={reporting} data-acts>'],
+      [["app", "post", "[id]", "page.tsx"], 'href={`/new?quote=${post.id}`} className="button button-small" data-acts>Quote</Link>'],
       [["app", "discover", "[place]", "page.tsx"], "<form action={setHomePlaceAction} data-acts>"],
     ] as const) {
       expect(await at(...file), file.join("/")).toContain(mark);

@@ -6,7 +6,9 @@ import { InlineAvatar } from "@/components/avatar";
 import { ClaimSummary } from "@/components/badge";
 import { FeedVideos } from "@/components/feed-videos";
 import { MediaCarousel } from "@/components/media-carousel";
+import { PollBlock } from "@/components/poll";
 import { PostMenu } from "@/components/post-menu";
+import { QuotedPost } from "@/components/quoted-post";
 import { SaveButton } from "@/components/save-button";
 import { ShareButton } from "@/components/share-button";
 import { excerpt, fullDate, placeWord, plural, postKind, timeAgo } from "@/lib/format";
@@ -81,6 +83,8 @@ export function PostCard({ post, now, saved = false, pinned = false }: { post: C
           itself, without sound, as in the feeds people know (components/feed-videos.tsx). A tap on a picture opens it
           full screen; two taps like the post. */}
       <MediaCarousel postId={post.id} items={post.media} />
+      {post.poll ? <PollBlock poll={post.poll} authorId={post.author.id} /> : null}
+      <QuotedPost post={post.quoteOf} quoted={post.quoted} />
       <div className="mt-3">
         <ClaimSummary claims={post.claims} />
       </div>

@@ -1,4 +1,5 @@
-// Writing a post, or a reply (?replyTo=<post>), or a challenge to one claim (&challenge=<claim>).
+// Writing a post, or a reply (?replyTo=<post>), or a challenge to one claim (&challenge=<claim>), or a post quoting
+// one (?quote=<post>).
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -19,11 +20,12 @@ export default async function NewPostPage({ searchParams }: PageProps<"/new">) {
   const replyToId = one(query.replyTo);
   const challengeId = one(query.challenge);
   const askedType = one(query.type);
+  const quoteId = replyToId ? undefined : one(query.quote);
   // A link shared into the app from another one (app/manifest.ts): the article's address and headline, taken as plain
   // text and nothing more.
   const about = replyToId ? null : sharedStory({ link: one(query.link), title: one(query.title), text: one(query.text) });
   const story = about ? `&link=${encodeURIComponent(about.url)}&title=${encodeURIComponent(about.title)}` : "";
-  const back = `/new${replyToId ? `?replyTo=${encodeURIComponent(replyToId)}${challengeId ? `&challenge=${encodeURIComponent(challengeId)}` : ""}` : `?type=${encodeURIComponent(askedType ?? "REPORT")}${story}`}`;
+  const back = `/new${replyToId ? `?replyTo=${encodeURIComponent(replyToId)}${challengeId ? `&challenge=${encodeURIComponent(challengeId)}` : ""}` : `?type=${encodeURIComponent(askedType ?? "REPORT")}${story}${quoteId ? `&quote=${encodeURIComponent(quoteId)}` : ""}`}`;
   const viewer = await requireViewer(back);
 
   let replyTo: { id: string; summary: string } | null = null;
@@ -38,6 +40,14 @@ export default async function NewPostPage({ searchParams }: PageProps<"/new">) {
       if (!claim || (claim.postId !== parent.id && claim.postId !== parent.rootId)) notFound();
       challenge = { claimId: claim.id, text: claim.text };
     }
+  }
+
+  // the post quoted: still there, and a post of its own (a reply is answered, not quoted)
+  let quote: { id: string; summary: string; by: string } | null = null;
+  if (quoteId) {
+    const quoted = await db.post.findUnique({ where: { id: quoteId }, select: { id: true, headline: true, body: true, removedAt: true, parentId: true, author: { select: { username: true, displayName: true } } } });
+    if (!quoted || quoted.removedAt || quoted.parentId) notFound();
+    quote = { id: quoted.id, summary: quoted.headline || excerpt(quoted.body, 120), by: quoted.author.displayName || (quoted.author.username ? `@${quoted.author.username}` : "A reporter") };
   }
 
   const [places, me] = await Promise.all([
@@ -55,6 +65,7 @@ export default async function NewPostPage({ searchParams }: PageProps<"/new">) {
         places={places.map((place) => place.name)}
         homePlace={me?.homeLocation?.name ?? null}
         about={about}
+        quote={quote}
         viewerId={viewer.id}
       />
     </div>

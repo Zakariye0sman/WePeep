@@ -2,6 +2,7 @@
 import { z } from "zod";
 
 import { EVIDENCE_TYPES } from "@/lib/claims/status";
+import { pollInput } from "@/lib/poll-rules";
 
 /** What a post of its own can be. */
 export const POST_TYPES = ["REPORT", "FOOTAGE", "LOCAL_ISSUE"] as const;
@@ -81,6 +82,10 @@ export const postInput = z
     clip: z.boolean().optional(),
     links: z.array(z.object({ url: webAddress, title: optionalText(LIMITS.title) })).max(LIMITS.links).default([]),
     claims: z.array(claimInput).max(LIMITS.claims).default([]),
+    /** A question with two to four answers (lib/polls.ts). */
+    poll: pollInput.optional(),
+    /** The post this one quotes, shown inside it. */
+    quoteOfId: z.string().min(1).max(64).optional(),
   })
   .superRefine((post, context) => {
     const problem = (path: string, message: string) => context.addIssue({ code: "custom", path: [path], message });
@@ -98,6 +103,8 @@ export const postInput = z
       if (post.body.length > LIMITS.clipCaption) problem("body", `Keep what a clip says to ${LIMITS.clipCaption} characters.`);
     }
     if (post.challenge && !post.parentId) problem("challenge", "A challenge is a reply to the post whose claim it challenges.");
+    if (post.poll && (post.parentId || post.clip)) problem("poll", "A poll is asked in a post of your own.");
+    if (post.quoteOfId && (post.parentId || post.clip)) problem("quoteOfId", "A quote is a post of your own.");
     if (post.eventAt && post.eventAt.getTime() > Date.now() + 5 * 60 * 1000) problem("eventAt", "That time is in the future.");
     // claims: inside the body, not empty, not overlapping
     const spans = [...post.claims].sort((a, b) => a.start - b.start);

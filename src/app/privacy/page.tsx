@@ -65,7 +65,8 @@ const sections: PolicySection[] = [
         </Points>
         <h3 className="pt-2 font-semibold">Notifications</h3>
         <Points>
-          <li>What you are told about (a reply, a like, a repost, a mention of you, a challenge, evidence on your claim, a new analysis, a new follower, a moderator&apos;s decision), who it was from, and whether you have seen it. Only you can see your notifications.</li>
+          <li>What you are told about (a reply, a like, a repost or a quote of your post, a mention of you, a challenge, evidence on your claim, a new analysis, a new follower, a moderator&apos;s decision), who it was from, and whether you have seen it. Only you can see your notifications.</li>
+          <li>Your answer to a poll, so that each person answers once and the answers can be counted. How many chose each answer is shown; who chose what is shown to nobody, the person who asked included. It is in &ldquo;Download your data&rdquo;, and goes when the poll&apos;s post, or your account, is deleted.</li>
           <li>A notice when your account is signed in to, when a new way of signing in is added to it, and when a copy of your data is downloaded. It says that it happened and when: nothing about the device or the connection is kept.</li>
           <li>If you turn on notifications on a phone (Settings): the address that phone&apos;s browser was given by its push service, and the two keys that make what we send readable on that phone alone. Nothing else about the phone is kept. It belongs to your sign-in on that phone: turning notifications off, signing out there, or signing out everywhere deletes it.</li>
           <li>A notification on your phone says who and what kind (&ldquo;Ana replied to your post&rdquo;, &ldquo;@ben sent you a message&rdquo;) and how many things are waiting for you. It never carries the words of a message.</li>

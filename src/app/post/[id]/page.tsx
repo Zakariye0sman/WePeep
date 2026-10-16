@@ -9,7 +9,9 @@ import { SignInOrGetApp } from "@/components/app-only";
 import { BreakdownOpener } from "@/components/breakdown-opener";
 import { ClaimPanel } from "@/components/claim-panel";
 import { ClaimText } from "@/components/claim-text";
+import { PollBlock } from "@/components/poll";
 import { Byline, Times } from "@/components/post-card";
+import { QuotedPost } from "@/components/quoted-post";
 import { ReportForm } from "@/components/report-form";
 import { SaveButton } from "@/components/save-button";
 import { ShareButton } from "@/components/share-button";
@@ -304,6 +306,8 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
             ) : null}
             <Media post={post} />
             <div className="mt-4"><ClaimText body={post.body} claims={post.claims} /></div>
+            {post.poll ? <PollBlock poll={post.poll} authorId={post.authorId} /> : null}
+            <QuotedPost post={post.quoteOf} quoted={post.quoted} />
             {post.claims.length ? <p className="hint mt-2">Underlined sentences are claims. Tap one to see its evidence and why it is rated the way it is.</p> : null}
 
             {post.links.length ? (
@@ -332,6 +336,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
               <Link href={`/new?replyTo=${post.id}`} className="button button-small" data-acts>Reply</Link>
               <SaveButton look="button" postId={post.id} saved={marks.saved.has(post.id)} />
               <ShareButton path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} />
+              {post.parentId ? null : <Link href={`/new?quote=${post.id}`} className="button button-small" data-acts>Quote</Link>}
               {viewer?.id === post.authorId ? <span className="contents" data-acts><OwnerTools post={post} pinned={pinnedId === post.id} /></span> : null}
               <details id="report" className="relative scroll-mt-24" open={reporting} data-acts>
                 <summary className="button button-small button-quiet list-none">Report this post</summary>

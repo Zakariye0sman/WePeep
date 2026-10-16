@@ -213,6 +213,12 @@ export function PostMenu({ postId, title, saved: was, author }: { postId: string
               </li>
             ) : null}
             <li>
+              <Link href={`/new?quote=${postId}`} className={ROW} onClick={close}>
+                <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><path d="M7 7h4v4c0 3-1.5 5-4 6M15 7h4v4c0 3-1.5 5-4 6" /></svg>
+                Quote
+              </Link>
+            </li>
+            <li>
               <Link href={`/messages/new?post=${postId}`} className={ROW} onClick={close}>
                 <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg>
                 Send in a message

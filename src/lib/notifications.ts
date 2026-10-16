@@ -22,7 +22,7 @@ export const NOTIFICATION_CHOICES = [
   { key: "LIKE", label: "Likes on your posts", kinds: ["LIKE"] },
   { key: "REPLY", label: "Replies to your posts", kinds: ["REPLY"] },
   { key: "MENTION", label: "Mentions of you", kinds: ["MENTION"] },
-  { key: "REPOST", label: "Reposts of your posts", kinds: ["REPOST"] },
+  { key: "REPOST", label: "Reposts and quotes of your posts", kinds: ["REPOST", "QUOTE"] },
   { key: "EVIDENCE", label: "Evidence and challenges on your claims", kinds: ["CHALLENGE", "EVIDENCE_FOR", "EVIDENCE_AGAINST"] },
   { key: "ANALYSIS", label: "Analyses of your claims", kinds: ["ANALYSIS"] },
 ] as const satisfies readonly { key: string; label: string; kinds: readonly NotificationKind[] }[];
@@ -189,6 +189,8 @@ export function notificationSentence(kind: NotificationKind, who: string, detail
       return `${who} followed you`;
     case "REPOST":
       return `${who} reposted your post`;
+    case "QUOTE":
+      return `${who} quoted your post`;
     case "LIKE":
       return `${who} liked your post`;
     case "MENTION":
