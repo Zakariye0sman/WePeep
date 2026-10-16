@@ -10,6 +10,8 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 
+import { TYPING } from "@/components/messages/typing";
+
 /** Screens that are left alone while they are open. */
 const LEFT_ALONE = [/^\/capture/, /^\/new/, /^\/post\/[^/]+\/edit/, /^\/welcome/, /^\/signin/];
 /**
@@ -49,7 +51,16 @@ export function LiveRefresh() {
       if (source || document.visibilityState !== "visible" || typeof EventSource === "undefined") return;
       const stream = new EventSource("/api/live");
       source = stream;
-      stream.onmessage = again;
+      stream.onmessage = (message) => {
+        // (someone typing in a conversation: that conversation's page shows it, and nothing is asked for again)
+        try {
+          const event = JSON.parse(message.data) as { what?: string };
+          if (event.what === "typing") return void window.dispatchEvent(new CustomEvent(TYPING, { detail: event }));
+        } catch {
+          /* not one of ours: treated as news */
+        }
+        again();
+      };
       // (told there are too many pages open already: this one stops asking, and looks now and then instead)
       stream.addEventListener("full", close);
     };

@@ -9,6 +9,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 
 import { sendMessageAction, type ActionResult } from "@/app/actions";
 import { uploadFile } from "@/components/composer/upload";
+import { useTypingSignal } from "@/components/messages/typing";
 import { MESSAGE_MAX } from "@/lib/message-limits";
 
 type Photo = { id: string; name: string; preview: string };
@@ -23,6 +24,7 @@ export function MessageForm({ conversationId, to, share, replyTo, autoFocus = fa
   const form = useRef<HTMLFormElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const sent = useRef(false);
+  const typing = useTypingSignal(conversationId);
 
   useEffect(() => {
     if (!pending && sent.current && !state.error) {
@@ -92,6 +94,7 @@ export function MessageForm({ conversationId, to, share, replyTo, autoFocus = fa
         autoFocus={autoFocus}
         placeholder={share || photo ? "Add a note (optional)" : "Write a message"}
         className="field"
+        onInput={typing}
         onKeyDown={(event) => {
           if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
             event.preventDefault();

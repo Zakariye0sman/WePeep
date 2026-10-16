@@ -34,6 +34,9 @@ export const RULES = {
   mute: { max: 100, perMs: HOUR, say: `You have muted or unmuted a lot in the last hour. ${soon}` },
   save: { max: 300, perMs: HOUR, say: `You have saved a lot of posts in the last hour. ${soon}` },
   vote: { max: 200, perMs: HOUR, say: `You have answered a lot of polls in the last hour. ${soon}` },
+  react: { max: 300, perMs: HOUR, say: `You have reacted to a lot of messages in the last hour. ${soon}` },
+  // (someone typing is said at most every few seconds by their page: a long conversation is a few hundred an hour)
+  typing: { max: 1200, perMs: HOUR, say: "" },
   // (a clip counted as watched, once a page: a reader going through the clips quickly sees a few hundred an hour)
   view: { max: 600, perMs: HOUR, say: `You have watched a great many clips in the last hour. ${soon}` },
   settings: { max: 60, perMs: HOUR, say: `You have changed your settings many times in the last hour. ${soon}` },

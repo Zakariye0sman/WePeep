@@ -346,8 +346,11 @@ const messageSelect = {
   sharedSource: true,
   removedAt: true,
   createdAt: true,
+  editedAt: true,
   sender: { select: { username: true, displayName: true } },
   media: { select: { id: true, altText: true, status: true } },
+  reactions: { select: { userId: true, emoji: true } },
+  _count: { select: { flags: true } },
   sharedPost: { select: { id: true, headline: true, body: true, removedAt: true, author: { select: { username: true } } } },
   replyTo: { select: { id: true, senderId: true, body: true, sharedTitle: true, sharedPostId: true, mediaId: true, removedAt: true, createdAt: true, sender: { select: { username: true, displayName: true } } } },
 } as const;
@@ -366,6 +369,12 @@ export type ShownMessage = {
   held: string | null;
   /** The earlier message this one answers, as a line of it. */
   replyTo: { id: string; from: string; mine: boolean; text: string } | null;
+  /** When its sender changed its words, if they did. */
+  editedAt: string | null;
+  /** Whether the viewer may still change its words (theirs, within EDIT_MINUTES, never reported). */
+  editable: boolean;
+  /** Its reactions: each emoji, how many chose it, and whether the viewer did. */
+  reactions: { emoji: string; count: number; mine: boolean }[];
 };
 
 type Sender = { username: string | null; displayName: string | null };
@@ -379,8 +388,11 @@ type MessageRow = {
   sharedSource: string | null;
   removedAt: Date | null;
   createdAt: Date;
+  editedAt: Date | null;
   sender: Sender;
   media: { id: string; altText: string | null; status: string } | null;
+  reactions: { userId: string; emoji: string }[];
+  _count: { flags: number };
   sharedPost: { id: string; headline: string | null; body: string; removedAt: Date | null; author: { username: string | null } } | null;
   replyTo: (Gist & { id: string; senderId: string; createdAt: Date; sender: Sender }) | null;
 };
@@ -414,6 +426,9 @@ function shown(row: MessageRow, viewerId: string, view: { pending: boolean; hidd
     photo: hold ? null : photo,
     held,
     replyTo: earlier ? { id: earlier.id, from: nameOf(earlier.sender), mine: earlier.senderId === viewerId, text: gist(earlier).slice(0, 140) } : null,
+    editedAt: row.editedAt?.toISOString() ?? null,
+    editable: row.senderId === viewerId && !removed && row._count.flags === 0 && Date.now() - row.createdAt.getTime() < EDIT_MINUTES * 60_000,
+    reactions: removed || hold ? [] : REACTIONS.map((emoji) => ({ emoji, count: row.reactions.filter((one) => one.emoji === emoji).length, mine: row.reactions.some((one) => one.emoji === emoji && one.userId === viewerId) })).filter((one) => one.count > 0),
   };
 }
 
@@ -550,6 +565,8 @@ export type Thread = {
   seenUpTo: string | null;
   /** Between two people who both allow it: whether the other is here now, and when they last were. */
   activity: { now: boolean; at: string | null } | null;
+  /** Disappearing messages, if they are on: after how many hours, since when, and who set it. */
+  disappearing: { hours: number; since: string; by: string } | null;
 };
 
 /**
@@ -564,6 +581,9 @@ export async function thread(viewerId: string, conversationId: string, options: 
       id: true,
       isGroup: true,
       title: true,
+      disappearHours: true,
+      disappearFrom: true,
+      disappearById: true,
       members: { select: { userId: true, lastReadAt: true, acceptedAt: true, clearedAt: true, mutedAt: true, user: { select: { ...personSelect, readReceipts: true, showActive: true, lastActiveAt: true } } } },
     },
   });
@@ -615,7 +635,124 @@ export async function thread(viewerId: string, conversationId: string, options: 
     // (each of these two works both ways, and never in a request: someone who has not accepted is not watched)
     seenUpTo: theirs && theirs.acceptedAt && !pending && theirs.user.readReceipts && me?.readReceipts && theirs.lastReadAt ? theirs.lastReadAt.toISOString() : null,
     activity: theirs && theirs.acceptedAt && !pending && !blockedByMe && !closed && theirs.user.showActive && me?.showActive ? { now: isHere(theirs.userId), at: theirs.user.lastActiveAt?.toISOString() ?? null } : null,
+    disappearing:
+      conversation.disappearHours && conversation.disappearFrom
+        ? {
+            hours: conversation.disappearHours,
+            since: conversation.disappearFrom.toISOString(),
+            by: conversation.disappearById === viewerId ? "you" : nameOf(conversation.members.find((member) => member.userId === conversation.disappearById)?.user ?? { username: null, displayName: null }),
+          }
+        : null,
   };
+}
+
+// ---------------------------------------------------------------- reactions, changed words, disappearing, typing
+//
+// (the owner's list, 15 October 2026: "Reactions and a typing indicator", "Editing a sent message", "disappearing
+// messages")
+
+/** The reactions there are: one each, on any message of a conversation one is in (not a request not yet accepted). */
+export const REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"] as const;
+/** How long after sending a message its words can still be changed. */
+export const EDIT_MINUTES = 15;
+/** How long disappearing messages last, in hours: a day, a week, ninety days. */
+export const DISAPPEAR_HOURS = [24, 168, 2160] as const;
+export const DISAPPEAR_LABEL: Record<(typeof DISAPPEAR_HOURS)[number], string> = { 24: "24 hours", 168: "7 days", 2160: "90 days" };
+
+/** A message of a conversation the person is in and has accepted, still there: or the reason not. */
+async function memberMessage(userId: string, messageId: string) {
+  const message = await db.message.findUnique({ where: { id: messageId }, select: { id: true, senderId: true, conversationId: true, removedAt: true, createdAt: true, body: true, _count: { select: { flags: true } } } });
+  if (!message || message.removedAt) throw new MessageError("That message is no longer there.");
+  const member = await db.conversationMember.findUnique({ where: { conversationId_userId: { conversationId: message.conversationId, userId } }, select: { acceptedAt: true } });
+  if (!member) throw new MessageError("That message is no longer there.");
+  if (!member.acceptedAt) throw new MessageError("Accept the request first.");
+  return message;
+}
+const membersOf = async (conversationId: string) => (await db.conversationMember.findMany({ where: { conversationId }, select: { userId: true } })).map((member) => member.userId);
+
+/** Reacts to a message: the same emoji again takes it back, another changes it. Gives back the reaction now (or null). */
+export async function reactToMessage(userId: string, messageId: string, emoji: string): Promise<string | null> {
+  if (!(REACTIONS as readonly string[]).includes(emoji)) throw new MessageError("Choose one of the reactions.");
+  if (!allowed("react", userId)) throw new MessageError(RULES.react.say);
+  const message = await memberMessage(userId, messageId);
+  const key = { messageId_userId: { messageId, userId } };
+  const had = await db.messageReaction.findUnique({ where: key, select: { emoji: true } });
+  let now: string | null = emoji;
+  if (had?.emoji === emoji) {
+    await db.messageReaction.delete({ where: key });
+    now = null;
+  } else {
+    await db.messageReaction.upsert({ where: key, update: { emoji, createdAt: new Date() }, create: { messageId, userId, emoji } });
+  }
+  tell(await membersOf(message.conversationId), { what: "message", conversationId: message.conversationId });
+  return now;
+}
+
+/** Changes the words of one's own message: within EDIT_MINUTES of sending it, and never once it has been reported. */
+export async function editMessage(userId: string, messageId: string, raw: string): Promise<void> {
+  const message = await memberMessage(userId, messageId);
+  if (message.senderId !== userId) throw new MessageError("Only the person who sent a message can change it.");
+  if (message._count.flags > 0) throw new MessageError("This message was reported, so it cannot be changed.");
+  if (Date.now() - message.createdAt.getTime() >= EDIT_MINUTES * 60_000) throw new MessageError(`A message can be changed for ${EDIT_MINUTES} minutes after it is sent.`);
+  const body = raw.replace(/\r\n/g, "\n").trim();
+  if (!body) throw new MessageError("Write something, or delete the message.");
+  if (body.length > MESSAGE_MAX) throw new MessageError(`A message can be ${MESSAGE_MAX} characters at most.`);
+  if (body === message.body) return;
+  await db.message.update({ where: { id: messageId }, data: { body, editedAt: new Date() } });
+  tell(await membersOf(message.conversationId), { what: "message", conversationId: message.conversationId });
+}
+
+/** Turns disappearing messages on (after so many hours) or off, for everyone in a conversation one is in. */
+export async function setDisappearing(userId: string, conversationId: string, hours: number | null): Promise<void> {
+  if (hours !== null && !(DISAPPEAR_HOURS as readonly number[]).includes(hours)) throw new MessageError("Choose how long messages last.");
+  const member = await db.conversationMember.findUnique({ where: { conversationId_userId: { conversationId, userId } }, select: { acceptedAt: true } });
+  if (!member?.acceptedAt) throw new MessageError("That conversation is no longer there.");
+  if (!allowed("settings", userId)) throw new MessageError(RULES.settings.say);
+  await db.conversation.update({ where: { id: conversationId }, data: hours ? { disappearHours: hours, disappearFrom: new Date(), disappearById: userId } : { disappearHours: null, disappearFrom: null, disappearById: null } });
+  tell(await membersOf(conversationId), { what: "message", conversationId });
+}
+
+/**
+ * Deletes the messages whose time is up in conversations with disappearing messages on (only those sent since it was
+ * turned on), with their photos. One reported and not yet decided on is kept until a moderator has. Run hourly
+ * (lib/housekeeping.ts). Gives back how many went.
+ */
+export async function sweepDisappearedMessages(now = new Date()): Promise<number> {
+  const conversations = await db.conversation.findMany({ where: { disappearHours: { not: null }, disappearFrom: { not: null } }, select: { id: true, disappearHours: true, disappearFrom: true } });
+  let gone = 0;
+  for (const conversation of conversations) {
+    const due = await db.message.findMany({
+      where: { conversationId: conversation.id, createdAt: { gte: conversation.disappearFrom!, lt: new Date(now.getTime() - conversation.disappearHours! * 3_600_000) }, flags: { none: { status: "OPEN" } } },
+      select: { id: true, media: { select: { id: true, storageKey: true } } },
+      take: 500,
+    });
+    for (const message of due) {
+      await db.message.delete({ where: { id: message.id } }).catch(() => undefined);
+      if (message.media) {
+        await db.mediaAsset.delete({ where: { id: message.media.id } }).catch(() => undefined);
+        await getStorage().delete(message.media.storageKey).catch(() => undefined);
+      }
+      gone += 1;
+    }
+    if (due.length) tell(await membersOf(conversation.id), { what: "message", conversationId: conversation.id });
+  }
+  return gone;
+}
+
+/**
+ * Someone is writing in a conversation: the others with it open are told who (never what), for a few seconds. Only
+ * between people who have accepted the conversation and who both show when they are active (Settings): like "Active",
+ * it works both ways. Nobody blocked either way is told.
+ */
+export async function signalTyping(userId: string, conversationId: string): Promise<void> {
+  if (!allowed("typing", userId)) return;
+  const members = await db.conversationMember.findMany({ where: { conversationId }, select: { userId: true, acceptedAt: true, declinedAt: true, user: { select: { showActive: true } } } });
+  const me = members.find((member) => member.userId === userId);
+  if (!me?.acceptedAt || !me.user.showActive) return;
+  const blocks = await db.block.findMany({ where: { OR: [{ blockerId: userId }, { blockedId: userId }] }, select: { blockerId: true, blockedId: true } });
+  const away = new Set(blocks.map((block) => (block.blockerId === userId ? block.blockedId : block.blockerId)));
+  const told = members.filter((member) => member.userId !== userId && member.acceptedAt && !member.declinedAt && member.user.showActive && !away.has(member.userId)).map((member) => member.userId);
+  if (told.length) tell(told, { what: "typing", conversationId, userId });
 }
 
 /** Deletes a message, and the photo sent with it. Only the person who sent it can. */

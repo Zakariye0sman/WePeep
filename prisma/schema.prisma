@@ -100,6 +100,7 @@ model User {
   blockedBy       Block[]           @relation("Blocked")
   saves           Save[]
   pollVotes       PollVote[]
+  messageReactions MessageReaction[]
   muting          Mute[]            @relation("Muter")
   mutedBy         Mute[]            @relation("Muted")
   mutedWords      MutedWord[]
@@ -816,6 +817,11 @@ model Conversation {
   startedById   String?
   createdAt     DateTime @default(now())
   lastMessageAt DateTime @default(now())
+  /// Disappearing messages (lib/messages.ts): the messages sent from `disappearFrom` on are deleted this many hours after
+  /// they were sent (one reported is kept until a moderator has decided). Null: off. `disappearById`: who set it.
+  disappearHours Int?
+  disappearFrom  DateTime?
+  disappearById  String?
 
   startedBy User?                @relation("ConversationStarter", fields: [startedById], references: [id], onDelete: SetNull)
   members   ConversationMember[]
@@ -865,6 +871,8 @@ model Message {
   /// Taken down by a moderator after someone in the conversation reported it: its content is gone, its place stays.
   removedAt      DateTime?
   createdAt      DateTime @default(now())
+  /// When its sender last changed its words: within a quarter of an hour of sending it, and never once it was reported.
+  editedAt       DateTime?
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
@@ -873,9 +881,24 @@ model Message {
   replyTo      Message?     @relation("MessageReply", fields: [replyToId], references: [id], onDelete: SetNull)
   answers      Message[]    @relation("MessageReply")
   flags        Flag[]
+  reactions    MessageReaction[]
 
   @@index([conversationId, createdAt])
   @@index([senderId, createdAt])
+}
+
+/// One person's reaction to a message (one of a few emoji): one each, changed or taken back by choosing again.
+model MessageReaction {
+  messageId String
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId])
+  @@index([userId])
 }
 
 /// One person has blocked another: neither can message the other.

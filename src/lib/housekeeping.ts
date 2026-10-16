@@ -3,10 +3,12 @@
 //   - sign-in links that have expired (a used one is deleted when it is used);
 //   - files someone uploaded but never posted, cited, sent, or made their profile picture or cover;
 //   - the records of background jobs that finished a while ago;
-//   - feedback that was dealt with a while ago, and any feedback after a year.
+//   - feedback that was dealt with a while ago, and any feedback after a year;
+//   - messages whose time is up, in conversations with disappearing messages on.
 // Run by the background worker about once an hour (lib/jobs/loop.ts).
 import { db } from "@/lib/db";
 import { forgetOldFeedback } from "@/lib/feedback";
+import { sweepDisappearedMessages } from "@/lib/messages";
 import { getStorage } from "@/lib/storage";
 import { queueUnnamedSpots } from "@/lib/places/spot";
 
@@ -16,7 +18,7 @@ const FINISHED_JOBS_KEPT_DAYS = 7;
 /** A notification that has been seen is deleted after this long. */
 export const READ_NOTIFICATIONS_KEPT_DAYS = 90;
 
-export async function housekeeping(now = new Date()): Promise<{ sessions: number; links: number; uploads: number; jobs: number; feedback: number }> {
+export async function housekeeping(now = new Date()): Promise<{ sessions: number; links: number; uploads: number; jobs: number; feedback: number; disappeared: number }> {
   const sessions = await db.session.deleteMany({ where: { expires: { lt: now } } });
   const links = await db.verificationToken.deleteMany({ where: { expires: { lt: now } } });
 
@@ -33,6 +35,7 @@ export async function housekeeping(now = new Date()): Promise<{ sessions: number
   await db.notification.deleteMany({ where: { readAt: { lt: new Date(now.getTime() - READ_NOTIFICATIONS_KEPT_DAYS * 86_400_000) } } });
   const jobs = await db.job.deleteMany({ where: { status: { in: ["DONE", "FAILED"] }, finishedAt: { lt: new Date(now.getTime() - FINISHED_JOBS_KEPT_DAYS * 86_400_000) } } });
   const feedback = await forgetOldFeedback(now);
+  const disappeared = await sweepDisappearedMessages(now);
   await queueUnnamedSpots();   // (exact positions not yet put into words, a few an hour)
-  return { sessions: sessions.count, links: links.count, uploads: stale.length, jobs: jobs.count, feedback };
+  return { sessions: sessions.count, links: links.count, uploads: stale.length, jobs: jobs.count, feedback, disappeared };
 }

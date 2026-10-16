@@ -9,7 +9,8 @@
 //
 // It also answers "is this person here now?", for the people they are talking with (and only if they allow it).
 
-export type LiveEvent = { what: "message" | "read" | "request" | "notification"; conversationId?: string };
+/** What changed. "typing": someone in a conversation is writing (`userId`: who); the page shows it and asks for nothing. */
+export type LiveEvent = { what: "message" | "read" | "request" | "notification" | "typing"; conversationId?: string; userId?: string };
 type Listener = (event: LiveEvent) => void;
 
 /** One person may have this many pages listening at once (a phone, a computer, a few tabs): more are turned away. */

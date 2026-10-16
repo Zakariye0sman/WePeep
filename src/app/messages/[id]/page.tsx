@@ -1,19 +1,21 @@
 // One private conversation, between two people or a group. It is shown only to its members: to anyone else, it does
 // not exist. A conversation its viewer has not accepted is a REQUEST: they read it (without its sender being told),
-// and accept it, decline it, or block whoever sent it.
+// and accept it, decline it, or block whoever sent it. A message can be reacted to, and one's own changed for a quarter
+// of an hour; messages can be set to disappear; who is typing is shown (lib/messages.ts).
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { addToGroupAction, answerRequestAction, blockAction, clearConversationAction, deleteMessageAction, leaveGroupAction, muteConversationAction, reportMessageAction } from "@/app/actions";
+import { addToGroupAction, answerRequestAction, blockAction, clearConversationAction, deleteMessageAction, disappearingAction, editMessageAction, leaveGroupAction, muteConversationAction, reactAction, reportMessageAction } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { Avatar } from "@/components/avatar";
 import { LinkedText } from "@/components/linked-text";
 import { StayAtNewest } from "@/components/messages/live";
 import { MessageForm } from "@/components/messages/message-form";
 import { SharedCard } from "@/components/messages/shared-card";
+import { TypingLine } from "@/components/messages/typing";
 import { fullDate, plural, timeAgo } from "@/lib/format";
-import { GROUP_MAX, thread } from "@/lib/messages";
+import { DISAPPEAR_HOURS, DISAPPEAR_LABEL, GROUP_MAX, REACTIONS, thread } from "@/lib/messages";
 import { REMOVAL_LABEL, REMOVAL_REASONS } from "@/lib/moderation";
 import { requireViewer } from "@/lib/session";
 
@@ -70,6 +72,18 @@ export default async function ConversationPage({ params, searchParams }: PagePro
                 <input type="hidden" name="conversationId" value={conversation.id} />
                 <button type="submit" className="button button-small button-quiet w-full justify-start">Delete conversation</button>
               </form>
+              {/* (disappearing messages, for everyone in it: the messages sent from now on go after this long) */}
+              <form action={disappearingAction} className="px-2 py-1">
+                <input type="hidden" name="conversationId" value={conversation.id} />
+                <label htmlFor="disappear" className="block text-sm font-semibold">Disappearing messages</label>
+                <span className="mt-1 flex gap-2">
+                  <select id="disappear" name="hours" defaultValue={conversation.disappearing?.hours ?? ""} className="field py-1 text-sm">
+                    <option value="">Off</option>
+                    {DISAPPEAR_HOURS.map((hours) => <option key={hours} value={hours}>{DISAPPEAR_LABEL[hours]}</option>)}
+                  </select>
+                  <button type="submit" className="button button-small">Set</button>
+                </span>
+              </form>
               {!isGroup && other ? (
                 <form action={blockAction}>
                   <input type="hidden" name="userId" value={other.id} />
@@ -107,6 +121,12 @@ export default async function ConversationPage({ params, searchParams }: PagePro
         </details>
       ) : null}
 
+      {conversation.disappearing ? (
+        <p className="mt-3 rounded-lg border border-rule bg-surface px-3 py-2 text-sm text-ink-soft" data-disappearing>
+          Messages sent since {fullDate(new Date(conversation.disappearing.since))} disappear {DISAPPEAR_LABEL[conversation.disappearing.hours as (typeof DISAPPEAR_HOURS)[number]] ?? `${conversation.disappearing.hours} hours`} after they are sent. Set by {conversation.disappearing.by}.
+        </p>
+      ) : null}
+
       <ol className="mt-4 space-y-3" aria-label="Messages">
         {messages.map((message) => (
           <li key={message.id} id={`m-${message.id}`} className={`flex scroll-mt-24 ${message.mine ? "justify-end" : "justify-start"}`}>
@@ -132,8 +152,45 @@ export default async function ConversationPage({ params, searchParams }: PagePro
                 </p>
               ) : null}
               {message.held ? <p className="text-sm italic opacity-80">Sent with {message.held}: accept to see it.</p> : null}
+              {message.reactions.length ? (
+                <p className="mt-1 flex flex-wrap gap-1" aria-label="Reactions">
+                  {message.reactions.map((one) => (
+                    <span key={one.emoji} className={`rounded-full px-2 py-0.5 text-sm ${one.mine ? (message.mine ? "bg-on-brand/25" : "bg-brand/20") : message.mine ? "bg-on-brand/10" : "bg-paper"}`}>
+                      {one.emoji} {one.count}
+                      {one.mine ? <span className="sr-only"> (yours)</span> : null}
+                    </span>
+                  ))}
+                </p>
+              ) : null}
               <div className={`mt-1 flex flex-wrap items-center justify-end gap-3 text-xs ${message.mine ? "text-on-brand/80" : "text-ink-soft"}`}>
                 <time dateTime={message.at} title={fullDate(new Date(message.at))}>{timeAgo(new Date(message.at), now)}</time>
+                {message.editedAt ? <span title={fullDate(new Date(message.editedAt))}>Edited</span> : null}
+                {!pending && !message.removed ? (
+                  <details className="text-left" data-acts>
+                    <summary className="cursor-pointer underline">React</summary>
+                    <span className="mt-1 flex gap-1 rounded-full border border-rule bg-raised p-1 text-ink shadow-sm">
+                      {REACTIONS.map((emoji) => (
+                        <form key={emoji} action={reactAction}>
+                          <input type="hidden" name="messageId" value={message.id} />
+                          <input type="hidden" name="emoji" value={emoji} />
+                          <button type="submit" className="rounded-full px-1.5 py-0.5 text-lg hover:bg-surface" aria-label={`React ${emoji}`} aria-pressed={message.reactions.some((one) => one.emoji === emoji && one.mine)}>{emoji}</button>
+                        </form>
+                      ))}
+                    </span>
+                  </details>
+                ) : null}
+                {message.editable ? (
+                  <details className="text-left" data-acts>
+                    <summary className="cursor-pointer underline">Edit</summary>
+                    <div className="mt-2 w-64 rounded-lg border border-rule bg-raised p-3 text-sm text-ink">
+                      <ActionForm action={editMessageAction} submitLabel="Save" submitClassName="button button-small" resetOnSuccess={false}>
+                        <input type="hidden" name="messageId" value={message.id} />
+                        <label htmlFor={`edit-${message.id}`} className="sr-only">The message</label>
+                        <textarea id={`edit-${message.id}`} name="body" required rows={3} defaultValue={message.body} className="field" />
+                      </ActionForm>
+                    </div>
+                  </details>
+                ) : null}
                 {message === lastMine && !isGroup ? <span>{seen ? "Seen" : "Sent"}</span> : null}
                 {!pending && !message.removed && !conversation.closed ? (
                   <Link href={`${here}?reply=${message.id}#message-body`} className="underline hover:no-underline" data-acts>Reply</Link>
@@ -168,7 +225,8 @@ export default async function ConversationPage({ params, searchParams }: PagePro
       {messages.length === 0 ? <p className="mt-4 text-ink-soft">No messages here.</p> : null}
       <StayAtNewest count={messages.length} />
 
-      <div className="sticky bottom-0 mt-4 border-t border-rule bg-paper pb-3 pt-3">
+      <div className="sticky bottom-0 mt-4 border-t border-rule bg-paper pb-3 pt-1">
+        {!pending ? <TypingLine conversationId={conversation.id} names={Object.fromEntries(members.map((member) => [member.id, nameOf(member)]))} /> : null}
         {pending ? (
           // a request: nothing is sent back, and nobody is told it was read, until it is accepted
           <div role="group" aria-label="This is a message request">

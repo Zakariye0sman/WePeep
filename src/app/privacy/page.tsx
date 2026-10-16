@@ -77,6 +77,9 @@ const sections: PolicySection[] = [
           <li>For each person in a conversation: whether they have accepted it or it is still a request to them, whether they declined it, whether they have muted it, and whether they deleted it from their own inbox (and when).</li>
           <li>A photo sent in a message is stripped of its hidden details like any upload, and only the people in that conversation can open it.</li>
           <li>Your choice of who may start a conversation with you, and who you have blocked.</li>
+          <li>Your reactions to messages (which emoji, on which message): the people in the conversation see how many chose each. If you change a message you sent (you can, for a quarter of an hour after sending it, unless it was reported), it says it was edited; the earlier words are not kept.</li>
+          <li>If someone in a conversation turns on disappearing messages, the messages sent after that are deleted for everyone the chosen time after they were sent (24 hours, 7 days or 90 days), with their photos. A message that was reported is kept until a moderator has decided on it.</li>
+          <li>While you type a message, the others in the conversation who have it open are told that you are typing, never what. That happens only between people who both show when they are active (Settings, &ldquo;Privacy&rdquo;), and nothing of it is stored.</li>
           <li>Messages are stored on our servers so that the people in the conversation can read them. They are not end-to-end encrypted.</li>
         </Points>
         <h3 className="pt-2 font-semibold">The camera, in the app</h3>

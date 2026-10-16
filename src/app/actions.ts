@@ -12,7 +12,7 @@ import { attachEvidence } from "@/lib/claims/attach";
 import { db } from "@/lib/db";
 import { FeedbackError, handleFeedback, sendFeedback } from "@/lib/feedback";
 import { LimitError, take } from "@/lib/limits";
-import { MessageError, acceptRequest, addToGroup, clearConversation, declineRequest, deleteMessage, leaveGroup, sendMessage, setBlocked, setMessagesFrom, setMuted, startGroup } from "@/lib/messages";
+import { MessageError, acceptRequest, addToGroup, clearConversation, declineRequest, deleteMessage, editMessage, leaveGroup, reactToMessage, sendMessage, setBlocked, setDisappearing, setMessagesFrom, setMuted, startGroup } from "@/lib/messages";
 import { FlagError, raiseFlag, resolveFlag } from "@/lib/moderation";
 import { MuteError, addMutedWord, removeMutedWord, toggleMute } from "@/lib/mutes";
 import { NOTIFICATION_CHOICES, setMutedNotifications } from "@/lib/notifications";
@@ -487,6 +487,38 @@ export async function reportMessageAction(_previous: ActionResult, form: FormDat
 export async function deleteMessageAction(form: FormData): Promise<void> {
   const viewer = await viewerOrSignIn("/messages");
   await deleteMessage(viewer.id, text(form, "messageId"));
+  refresh();
+}
+
+/** Reacts to a message, changes the reaction, or takes it back (lib/messages.ts). */
+export async function reactAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn("/messages");
+  await reactToMessage(viewer.id, text(form, "messageId"), text(form, "emoji")).catch((error: unknown) => {
+    if (!(error instanceof MessageError)) throw error;
+  });
+  refresh();
+}
+
+/** Changes the words of one's own message, soon after it was sent. */
+export async function editMessageAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/messages");
+  try {
+    await editMessage(viewer.id, text(form, "messageId"), String(form.get("body") ?? ""));
+  } catch (error) {
+    if (error instanceof MessageError) return { error: error.message };
+    throw error;
+  }
+  refresh();
+  return { ok: "Changed." };
+}
+
+/** Disappearing messages in a conversation: after so many hours, or off. */
+export async function disappearingAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn("/messages");
+  const hours = Number(text(form, "hours")) || null;
+  await setDisappearing(viewer.id, text(form, "conversationId"), hours).catch((error: unknown) => {
+    if (!(error instanceof MessageError)) throw error;
+  });
   refresh();
 }
 
