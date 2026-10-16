@@ -9,7 +9,9 @@ import { PostList } from "@/components/post-card";
 import { PlacesMap } from "@/components/places-map";
 import { ShareButton } from "@/components/share-button";
 import { db } from "@/lib/db";
+import { quietFor } from "@/lib/mutes";
 import { placePosts } from "@/lib/posts/queries";
+import { savedAmong } from "@/lib/saves";
 import { getViewer } from "@/lib/session";
 import { shareMeta } from "@/lib/share";
 
@@ -41,7 +43,7 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/di
   const kind = KINDS.find((item) => item.key === asked) ?? KINDS[0];
 
   const [all, me, follow] = await Promise.all([
-    placePosts(place.id, now),
+    placePosts(place.id, now, await quietFor(viewer?.id)),
     viewer ? db.user.findUnique({ where: { id: viewer.id }, select: { homeLocationId: true } }) : null,
     viewer ? db.follow.findFirst({ where: { followerId: viewer.id, locationId: place.id }, select: { id: true } }) : null,
   ]);
@@ -119,7 +121,7 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/di
         Recent first; among posts of the same age, the better evidenced one is higher. <Link href="/how-it-works#ranking" className="link">How ranking works</Link>
       </p>
       <div className="mt-4">
-        <PostList posts={posts.slice(0, 60)} now={now} empty="Nothing of this kind has been reported from here yet." />
+        <PostList posts={posts.slice(0, 60)} now={now} saved={await savedAmong(viewer?.id, posts.slice(0, 60).map((post) => post.id))} empty="Nothing of this kind has been reported from here yet." />
       </div>
     </div>
   );

@@ -49,16 +49,26 @@ model User {
   /// A picture the person chose for their profile: an upload of theirs, stripped of its hidden details like any other.
   avatarId        String?      @unique
   avatar          MediaAsset?  @relation("Avatar", fields: [avatarId], references: [id], onDelete: SetNull)
+  /// A wide picture across the top of their profile: an upload of theirs, stripped of its hidden details like any other.
+  coverId         String?      @unique
+  cover           MediaAsset?  @relation("Cover", fields: [coverId], references: [id], onDelete: SetNull)
+  /// A link of their own, shown on their profile (an https address).
+  website         String?
+  /// One of their own posts, shown first on their profile.
+  pinnedPostId    String?      @unique
+  pinnedPost      Post?        @relation("Pinned", fields: [pinnedPostId], references: [id], onDelete: SetNull)
   /// Their own choices about what others see and may do (Settings, "Privacy"). Each one changes something real:
   /// whether their place is on their profile; whether they are found by a search for people; who may reply to their
   /// posts; who may mention them (and so have them told); whether others see that they have read a message, and
-  /// when they were last here (each of those two works both ways: someone who hides theirs does not see others').
+  /// when they were last here (each of those two works both ways: someone who hides theirs does not see others');
+  /// whether others may see the lists of who follows them and whom they follow (how many is always shown).
   showPlace       Boolean      @default(true)
   searchable      Boolean      @default(true)
   repliesFrom     Audience     @default(EVERYONE)
   mentionsFrom    Audience     @default(EVERYONE)
   readReceipts    Boolean      @default(true)
   showActive      Boolean      @default(true)
+  showFollows     Boolean      @default(true)
   /// When they were last using Prosophic, to the minute. Shown (to people they are talking with) only if they allow it.
   lastActiveAt    DateTime?
   /// The kinds of notification they have switched off, by name, separated by commas (lib/notifications.ts).
@@ -88,6 +98,10 @@ model User {
   feedback        Feedback[]
   blocking        Block[]           @relation("Blocker")
   blockedBy       Block[]           @relation("Blocked")
+  saves           Save[]
+  muting          Mute[]            @relation("Muter")
+  mutedBy         Mute[]            @relation("Muted")
+  mutedWords      MutedWord[]
 }
 
 /// Who may START a conversation with someone. (Once two people are talking, either can write.)
@@ -242,6 +256,9 @@ model Post {
   /// How widely the post is shown. Worked out from its claims' evidence and verification (src/lib/ranking), never from
   /// likes or replies; kept here so a feed is one indexed query. `rankingVersion` says which formula wrote it.
   visibilityScore Float     @default(0)
+  /// How many times it was watched, for a clip (two seconds or more on the screen): a plain number, shown, and never
+  /// used to place anything. Who watched is not kept.
+  views           Int       @default(0)
   rankingVersion  Int       @default(1)
   rankedAt        DateTime?
 
@@ -274,6 +291,9 @@ model Post {
   notifications      Notification[]
   citedAsEvidence    Evidence[]        @relation("EvidencePost")
   citedAsCounterEvid CounterEvidence[] @relation("CounterEvidencePost")
+  saves              Save[]
+  /// The person who pinned it to the top of their profile (its author).
+  pinnedBy           User?             @relation("Pinned")
 
   @@index([type, createdAt])
   @@index([clip, createdAt])
@@ -347,8 +367,9 @@ model MediaAsset {
   createdAt         DateTime    @default(now())
 
   uploader        User              @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
-  /// The person whose profile picture this is, if it is one.
+  /// The person whose profile picture this is, if it is one; and whose profile's cover.
   avatarOf        User?             @relation("Avatar")
+  coverOf         User?             @relation("Cover")
   post            Post?             @relation(fields: [postId], references: [id], onDelete: Cascade)
   evidence        Evidence[]
   counterEvidence CounterEvidence[]
@@ -898,4 +919,43 @@ model Feedback {
 
   @@index([status, createdAt])
   @@index([userId, createdAt])
+}
+
+/// A post someone saved, to find again (Saved, on their You screen). Only they see it.
+model Save {
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+  @@index([userId, createdAt])
+}
+
+/// Someone a person muted: what they post, comment and repost stays out of that person's feeds, clips and comments,
+/// and does not notify them. The one muted is not told, and can still see them and write to them (a block is the
+/// stronger thing).
+model Mute {
+  muterId   String
+  mutedId   String
+  createdAt DateTime @default(now())
+
+  muter User @relation("Muter", fields: [muterId], references: [id], onDelete: Cascade)
+  muted User @relation("Muted", fields: [mutedId], references: [id], onDelete: Cascade)
+
+  @@id([muterId, mutedId])
+}
+
+/// A word or phrase a person muted: posts, clips and comments with it in them stay out of their feeds and comments.
+model MutedWord {
+  id        String   @id @default(cuid())
+  userId    String
+  word      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, word])
 }

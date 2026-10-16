@@ -31,6 +31,10 @@ export const RULES = {
   helpful: { max: 200, perMs: HOUR, say: `You have marked a lot of evidence in the last hour. ${soon}` },
   follow: { max: 100, perMs: HOUR, say: `You have followed a lot of people and places in the last hour. ${soon}` },
   block: { max: 60, perMs: HOUR, say: `You have blocked or unblocked a lot of people in the last hour. ${soon}` },
+  mute: { max: 100, perMs: HOUR, say: `You have muted or unmuted a lot in the last hour. ${soon}` },
+  save: { max: 300, perMs: HOUR, say: `You have saved a lot of posts in the last hour. ${soon}` },
+  // (a clip counted as watched, once a page: a reader going through the clips quickly sees a few hundred an hour)
+  view: { max: 600, perMs: HOUR, say: `You have watched a great many clips in the last hour. ${soon}` },
   settings: { max: 60, perMs: HOUR, say: `You have changed your settings many times in the last hour. ${soon}` },
   exportData: { max: 3, perMs: DAY, say: "You have downloaded your data three times today. Please try again tomorrow." },
   // (asking for a sign-in link: to one email address, and from one connection)

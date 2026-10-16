@@ -1,10 +1,15 @@
 // A person's profile: who they say they are (a pseudonym is fine), and their record -- what has become of the claims
 // they made. The record is counts, taken from the database as it stands; it is not a score and nobody is ranked by it.
+//
+// Since 15 October 2026 (the owner's list of what other platforms have): a cover picture across the top, a link of
+// their own, how many follow them and how many people and places they follow (each a list, unless they keep the lists
+// to themselves), and three tabs: their posts (the one they pinned first), their clips (a grid, with how often each was
+// watched), and what they reposted.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { blockAction } from "@/app/actions";
+import { blockAction, muteAction } from "@/app/actions";
 import { Avatar } from "@/components/avatar";
 import { StatusBadge } from "@/components/badge";
 import { FollowButton } from "@/components/follow-button";
@@ -12,51 +17,94 @@ import { PostList } from "@/components/post-card";
 import { ShareButton } from "@/components/share-button";
 import type { ClaimStatus } from "@/lib/claims/status";
 import { db } from "@/lib/db";
-import { dayOnly, plural } from "@/lib/format";
-import { PAGE_SIZE, postsBy, trackRecord } from "@/lib/posts/queries";
+import { dayOnly, plural, viewsWord } from "@/lib/format";
+import { CLIP_GRID, PAGE_SIZE, cardOf, profileClips, profilePosts, profileReposts, trackRecord, type PostCard } from "@/lib/posts/queries";
+import { followCounts } from "@/lib/profile";
+import { savedAmong } from "@/lib/saves";
 import { getViewer } from "@/lib/session";
 import { shareMeta } from "@/lib/share";
+import { hostOf } from "@/lib/text";
 
 export const dynamic = "force-dynamic";
 
 const ORDER: ClaimStatus[] = ["CORROBORATED", "SUPPORTED", "DISPUTED", "CONTRADICTED", "UNSUPPORTED"];
+const TABS = [
+  { key: "posts", label: "Posts" },
+  { key: "clips", label: "Clips" },
+  { key: "reposts", label: "Reposts" },
+] as const;
+type Tab = (typeof TABS)[number]["key"];
 
 export async function generateMetadata({ params }: PageProps<"/u/[username]">): Promise<Metadata> {
   const { username } = await params;
   const name = decodeURIComponent(username);
   const person = await db.user.findUnique({ where: { username: name }, select: { username: true, displayName: true, bio: true, avatarId: true } });
   if (!person?.username) return { title: `@${name}` };
-  return shareMeta({
-    title: person.displayName ? `${person.displayName} (@${person.username})` : `@${person.username}`,
-    description: person.bio || undefined,
-    picture: person.avatarId ? `/media/${person.avatarId}/small` : null,
-  });
+  // (the page's title, and the app's bar, say the username; a link to it shown in another app says the name too)
+  return {
+    ...shareMeta({
+      title: person.displayName ? `${person.displayName} (@${person.username})` : `@${person.username}`,
+      description: person.bio || undefined,
+      picture: person.avatarId ? `/media/${person.avatarId}/small` : null,
+    }),
+    title: `@${person.username}`,
+  };
 }
 
 export default async function ProfilePage({ params, searchParams }: PageProps<"/u/[username]">) {
   const { username } = await params;
   const query = await searchParams;
-  const page = Math.max(0, Number(Array.isArray(query.page) ? query.page[0] : query.page) || 0);
+  const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
+  const page = Math.max(0, Number(one(query.page)) || 0);
+  const tab: Tab = TABS.some((option) => option.key === one(query.tab)) ? (one(query.tab) as Tab) : "posts";
   const person = await db.user.findUnique({
     where: { username: decodeURIComponent(username).toLowerCase() },
-    select: { id: true, username: true, displayName: true, bio: true, role: true, createdAt: true, avatarId: true, showPlace: true, homeLocation: { select: { slug: true, name: true } }, _count: { select: { followers: true } } },
+    select: { id: true, username: true, displayName: true, bio: true, role: true, createdAt: true, avatarId: true, coverId: true, website: true, pinnedPostId: true, showPlace: true, showFollows: true, homeLocation: { select: { slug: true, name: true } } },
   });
   if (!person || !person.username) notFound();
   const viewer = await getViewer();
   const now = new Date();
-  const [record, found, follow, block] = await Promise.all([
-    trackRecord(person.id),
-    postsBy(person.id, page),
-    viewer ? db.follow.findFirst({ where: { followerId: viewer.id, userId: person.id }, select: { id: true } }) : null,
-    viewer ? db.block.findUnique({ where: { blockerId_blockedId: { blockerId: viewer.id, blockedId: person.id } }, select: { blockerId: true } }) : null,
-  ]);
   const own = viewer?.id === person.id;
+  const [record, counts, follow, block, mute] = await Promise.all([
+    trackRecord(person.id),
+    followCounts(person.id),
+    viewer && !own ? db.follow.findFirst({ where: { followerId: viewer.id, userId: person.id }, select: { id: true } }) : null,
+    viewer && !own ? db.block.findUnique({ where: { blockerId_blockedId: { blockerId: viewer.id, blockedId: person.id } }, select: { blockerId: true } }) : null,
+    viewer && !own ? db.mute.findUnique({ where: { muterId_mutedId: { muterId: viewer.id, mutedId: person.id } }, select: { mutedId: true } }) : null,
+  ]);
+  // what the tab shows
+  let cards: PostCard[] = [];
+  let pinned: PostCard | null = null;
+  let clips: Awaited<ReturnType<typeof profileClips>> = [];
+  let more = false;
+  if (tab === "clips") {
+    const found = await profileClips(person.id, page);
+    clips = found.slice(0, CLIP_GRID);
+    more = found.length > CLIP_GRID;
+  } else {
+    const found = tab === "reposts" ? await profileReposts(person.id, page) : await profilePosts(person.id, page);
+    more = found.length > PAGE_SIZE;
+    cards = found.slice(0, PAGE_SIZE);
+    if (tab === "posts" && person.pinnedPostId) {
+      // (the post they pinned comes first, on the first page, and is not listed again below it)
+      pinned = page === 0 ? await cardOf(person.pinnedPostId, person.id) : null;
+      cards = cards.filter((card) => card.id !== person.pinnedPostId);
+      if (pinned) cards = [pinned, ...cards];
+    }
+  }
+  const saved = await savedAmong(viewer?.id, cards.map((card) => card.id));
   // (their place is on their profile only if they chose to show it; they always see it themselves)
   const place = person.showPlace || own ? person.homeLocation : null;
   const here = `/u/${person.username}`;
+  const listsShown = person.showFollows || own;
+  const tabHref = (to: Tab, toPage = 0) => `${here}${to === "posts" && !toPage ? "" : `?${new URLSearchParams({ ...(to === "posts" ? {} : { tab: to }), ...(toPage ? { page: String(toPage) } : {}) })}`}`;
 
   return (
     <div className="max-w-3xl">
+      {person.coverId ? (
+        // eslint-disable-next-line @next/next/no-img-element -- an uploaded picture served by this site, stripped of its hidden details
+        <img src={`/media/${person.coverId}`} alt="" className="mb-4 aspect-[3/1] w-full rounded-xl border border-rule object-cover app:-mx-4 app:-mt-5 app:w-[calc(100%+2rem)] app:max-w-none app:rounded-none app:border-x-0 app:border-t-0" />
+      ) : null}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-4">
           <Avatar person={person} size={72} />
@@ -64,7 +112,13 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             <h1 className="headline text-3xl">{person.displayName || `@${person.username}`}</h1>
             <p className="text-ink-soft">
               @{person.username}
-              {person.role !== "USER" ? ` · ${person.role === "ADMIN" ? "Administrator" : "Moderator"}` : ""} · joined {dayOnly(person.createdAt)} · {plural(person._count.followers, "follower")}
+              {person.role !== "USER" ? ` · ${person.role === "ADMIN" ? "Administrator" : "Moderator"}` : ""} · joined {dayOnly(person.createdAt)}
+            </p>
+            {/* (how many is always shown; who, unless they keep the lists to themselves) */}
+            <p className="text-sm">
+              {listsShown ? <Link href={`${here}/followers`} className="hover:underline"><strong>{counts.followers}</strong> {counts.followers === 1 ? "follower" : "followers"}</Link> : <span><strong>{counts.followers}</strong> {counts.followers === 1 ? "follower" : "followers"}</span>}
+              {" · "}
+              {listsShown ? <Link href={`${here}/following`} className="hover:underline"><strong>{counts.following}</strong> following</Link> : <span><strong>{counts.following}</strong> following</span>}
             </p>
             {place ? (
               <p className="text-sm text-ink-soft">
@@ -77,25 +131,40 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
           // (your own profile: changing your name, a line about you, your place, and the rest is on the Settings screen)
           <div className="flex flex-wrap gap-2">
             <Link href="/settings" className="button button-small" data-acts>Settings</Link>
-            <ShareButton path={`/u/${person.username}`} title={person.displayName || `@${person.username}`} />
+            <ShareButton path={here} title={person.displayName || `@${person.username}`} />
           </div>
         ) : (
           <div className="flex flex-wrap gap-2">
             <FollowButton kind="user" id={person.id} following={Boolean(follow)} returnTo={here} what={`@${person.username}`} />
             <Link href={`/messages/new?to=${person.username}`} className="button button-small" data-acts>Message</Link>
-            <ShareButton path={`/u/${person.username}`} title={person.displayName || `@${person.username}`} />
+            <ShareButton path={here} title={person.displayName || `@${person.username}`} />
             {viewer ? (
-              <form action={blockAction} data-acts>
-                <input type="hidden" name="userId" value={person.id} />
-                <input type="hidden" name="block" value={block ? "no" : "yes"} />
-                <input type="hidden" name="returnTo" value={here} />
-                <button type="submit" className="button button-small button-quiet" aria-pressed={Boolean(block)}>{block ? "Unblock" : "Block"}</button>
-              </form>
+              <>
+                {/* (muted: what they do stays out of your feeds and clips, and does not notify you; they are not told) */}
+                <form action={muteAction} data-acts>
+                  <input type="hidden" name="userId" value={person.id} />
+                  <input type="hidden" name="mute" value={mute ? "no" : "yes"} />
+                  <input type="hidden" name="returnTo" value={here} />
+                  <button type="submit" className="button button-small button-quiet" aria-pressed={Boolean(mute)}>{mute ? "Unmute" : "Mute"}</button>
+                </form>
+                <form action={blockAction} data-acts>
+                  <input type="hidden" name="userId" value={person.id} />
+                  <input type="hidden" name="block" value={block ? "no" : "yes"} />
+                  <input type="hidden" name="returnTo" value={here} />
+                  <button type="submit" className="button button-small button-quiet" aria-pressed={Boolean(block)}>{block ? "Unblock" : "Block"}</button>
+                </form>
+              </>
             ) : null}
           </div>
         )}
       </div>
       {person.bio ? <p className="mt-3 whitespace-pre-wrap">{person.bio}</p> : null}
+      {person.website ? (
+        <p className="mt-2 flex items-center gap-1.5 text-sm">
+          <svg viewBox="0 0 24 24" className="h-4 w-4 text-ink-soft" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>
+          <a href={person.website} target="_blank" rel="nofollow ugc noopener noreferrer" className="link">{hostOf(person.website) ?? person.website}</a>
+        </p>
+      ) : null}
 
       <section aria-labelledby="record-title" className="card mt-5 p-4">
         <h2 id="record-title" className="kicker">Evidence record</h2>
@@ -121,19 +190,51 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
         <p className="hint mt-2">A count of what happened to this person&apos;s claims, not a rating of the person. Badges change as evidence is added.</p>
       </section>
 
-      <section aria-labelledby="posts-title" className="mt-8">
-        <h2 id="posts-title" className="headline text-2xl">Posts</h2>
-        <p className="hint mt-1">Newest first. Everything this person posted or reposted is here, whatever its evidence.</p>
-        <div className="mt-3">
-          <PostList posts={found.slice(0, PAGE_SIZE)} now={now} empty="Nothing posted yet." />
-        </div>
-        {page > 0 || found.length > PAGE_SIZE ? (
-          <nav aria-label="Pages" className="mt-6 flex justify-between">
-            {page > 0 ? <Link href={`${here}?page=${page - 1}`} className="button">Newer</Link> : <span />}
-            {found.length > PAGE_SIZE ? <Link href={`${here}?page=${page + 1}`} className="button">Older</Link> : <span />}
-          </nav>
-        ) : null}
-      </section>
+      <nav aria-label="What they posted" className="-mx-4 mt-8 flex overflow-x-auto border-b border-rule px-4">
+        {TABS.map((option) => (
+          <Link key={option.key} href={tabHref(option.key)} className="tab" aria-current={option.key === tab ? "page" : undefined}>
+            {option.label}
+          </Link>
+        ))}
+      </nav>
+      <div className="mt-4">
+        {tab === "clips" ? (
+          clips.length === 0 ? (
+            <div className="card p-6 text-ink-soft">No clips yet.</div>
+          ) : (
+            <ul className="grid grid-cols-3 gap-1">
+              {clips.map((clip) => (
+                <li key={clip.id}>
+                  <Link href={`/post/${clip.id}`} className="relative block aspect-[9/16] overflow-hidden rounded-md bg-black" aria-label={`Clip: ${clip.caption.slice(0, 80)}${clip.views ? `, ${viewsWord(clip.views)}` : ""}`}>
+                    {clip.media ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- the small picture the site makes of an upload (a video's first moment)
+                      <img src={`/media/${clip.media.id}/small`} alt="" loading="lazy" className="h-full w-full object-cover" />
+                    ) : null}
+                    <span className="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-gradient-to-t from-black/70 to-transparent p-1.5 text-xs font-semibold text-white" aria-hidden="true">
+                      {clip.media?.kind === "VIDEO" ? <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor"><path d="M8 5v14l11-7z" /></svg> : null}
+                      {clip.views ? viewsWord(clip.views).replace(/ views?$/, "") : null}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )
+        ) : (
+          <PostList
+            posts={cards}
+            now={now}
+            saved={saved}
+            pinnedId={pinned?.id ?? null}
+            empty={tab === "reposts" ? "Nothing reposted yet." : "Nothing posted yet."}
+          />
+        )}
+      </div>
+      {page > 0 || more ? (
+        <nav aria-label="Pages" className="mt-6 flex justify-between">
+          {page > 0 ? <Link href={tabHref(tab, page - 1)} className="button">Newer</Link> : <span />}
+          {more ? <Link href={tabHref(tab, page + 1)} className="button">Older</Link> : <span />}
+        </nav>
+      ) : null}
     </div>
   );
 }

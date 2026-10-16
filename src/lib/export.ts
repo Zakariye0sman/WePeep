@@ -20,10 +20,19 @@ export async function exportData(userId: string, site: string) {
       messagesFrom: true, showPlace: true, searchable: true, repliesFrom: true, mentionsFrom: true, readReceipts: true, showActive: true, mutedNotifications: true, lastActiveAt: true,
       homeLocation: { select: { name: true } },
       avatarId: true,
+      coverId: true,
+      website: true,
+      pinnedPostId: true,
+      showFollows: true,
       accounts: { select: { provider: true, createdAt: true } },
     },
   });
   if (!user) return null;
+  const [saves, mutes, mutedWords] = await Promise.all([
+    db.save.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { postId: true, createdAt: true } }),
+    db.mute.findMany({ where: { muterId: userId }, orderBy: { createdAt: "asc" }, select: { createdAt: true, muted: { select: { username: true } } } }),
+    db.mutedWord.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { word: true, createdAt: true } }),
+  ]);
   const [posts, evidence, counterEvidence, media, messages, follows, followers, blocks, votes, flags, feedback, notifications] = await Promise.all([
     db.post.findMany({
       where: { authorId: userId },
@@ -71,6 +80,9 @@ export async function exportData(userId: string, site: string) {
       about: user.bio,
       place: user.homeLocation?.name ?? null,
       profilePicture: file(user.avatarId),
+      cover: file(user.coverId),
+      link: user.website,
+      pinnedPost: page(user.pinnedPostId),
       role: user.role,
       joined: iso(user.createdAt),
       termsAgreed: user.termsVersion ? { version: user.termsVersion, at: iso(user.termsAcceptedAt) } : null,
@@ -85,6 +97,7 @@ export async function exportData(userId: string, site: string) {
       foundBySearch: user.searchable,
       othersSeeWhenYouHaveReadAMessage: user.readReceipts,
       othersSeeWhenYouWereLastHere: user.showActive,
+      othersSeeWhoYouFollowAndWhoFollowsYou: user.showFollows,
       notificationsSwitchedOff: user.mutedNotifications ? user.mutedNotifications.split(",") : [],
     },
     posts: posts.map((post) => ({
@@ -120,6 +133,9 @@ export async function exportData(userId: string, site: string) {
     following: follows.map((follow) => ({ person: handle(follow.user), place: follow.location?.name ?? null, newsTopic: follow.topic?.name ?? null, since: iso(follow.createdAt) })),
     followers: followers,
     blocked: blocks.map((block) => ({ person: handle(block.blocked), since: iso(block.createdAt) })),
+    muted: mutes.map((mute) => ({ person: handle(mute.muted), since: iso(mute.createdAt) })),
+    mutedWords: mutedWords.map((one) => ({ word: one.word, since: iso(one.createdAt) })),
+    saved: saves.map((save) => ({ post: page(save.postId), at: iso(save.createdAt) })),
     likesRepostsAndMarks: votes.map((vote) => ({ what: vote.kind, post: page(vote.postId), evidence: vote.evidenceId ?? vote.counterEvidenceId, at: iso(vote.createdAt) })),
     flagsYouRaised: flags.map((flag) => ({ about: flag.kind, post: page(flag.postId), reason: flag.reason, state: flag.status, decision: flag.resolution, at: iso(flag.createdAt) })),
     feedbackYouSent: feedback.map((item) => ({ kind: item.kind, message: item.message, page: item.page, at: iso(item.createdAt) })),

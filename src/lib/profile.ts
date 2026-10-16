@@ -1,4 +1,5 @@
-// A person's own profile picture, and their own choices about what others see and may do (Settings).
+// A person's own profile picture and cover, their link and pinned post, their own choices about what others see and
+// may do (Settings), and the lists of who follows them and whom they follow.
 //
 // The picture is an upload of theirs like any other: decoded and written again without its hidden details before it
 // is kept (lib/media/process.ts). It is public, as a profile is. Choosing another, or taking it off, deletes the old
@@ -41,6 +42,101 @@ export async function removeAvatar(userId: string): Promise<void> {
   await forget(user.avatar);
 }
 
+/** Makes one of the person's own uploaded pictures the wide one across the top of their profile. */
+export async function setCover(userId: string, mediaId: string): Promise<void> {
+  const [media, user] = await Promise.all([
+    db.mediaAsset.findUnique({
+      where: { id: mediaId },
+      select: { uploaderId: true, kind: true, status: true, postId: true, avatarOf: { select: { id: true } }, coverOf: { select: { id: true } }, _count: { select: { messages: true, evidence: true, counterEvidence: true } } },
+    }),
+    db.user.findUnique({ where: { id: userId }, select: { cover: { select: { id: true, storageKey: true } } } }),
+  ]);
+  const unused = media && !media.postId && !media.avatarOf && !media.coverOf && media._count.messages + media._count.evidence + media._count.counterEvidence === 0;
+  if (!media || media.uploaderId !== userId || media.status !== "READY" || !unused) throw new ProfileError("That picture is not available. Choose it again.");
+  if (media.kind !== "IMAGE") throw new ProfileError("A cover is a picture.");
+  await db.user.update({ where: { id: userId }, data: { coverId: mediaId } });
+  await forget(user?.cover);
+}
+
+/** Takes the cover off, and deletes it. */
+export async function removeCover(userId: string): Promise<void> {
+  const user = await db.user.findUnique({ where: { id: userId }, select: { cover: { select: { id: true, storageKey: true } } } });
+  if (!user?.cover) return;
+  await db.user.update({ where: { id: userId }, data: { coverId: null } });
+  await forget(user.cover);
+}
+
+/** How long a profile's link may be. */
+export const WEBSITE_MAX = 200;
+
+/** A link as it is kept: an https (or http) address, "https://" put in front when it was left off; null when empty. */
+export function websiteFrom(raw: string): string | null {
+  const typed = raw.trim();
+  if (!typed) return null;
+  let address: URL;
+  try {
+    address = new URL(/^[a-z][a-z0-9+.-]*:/i.test(typed) ? typed : `https://${typed}`);
+  } catch {
+    throw new ProfileError("That link is not a web address.");
+  }
+  if ((address.protocol !== "https:" && address.protocol !== "http:") || !address.hostname.includes(".")) throw new ProfileError("That link is not a web address.");
+  const kept = address.toString();
+  if (kept.length > WEBSITE_MAX) throw new ProfileError(`Keep the link to ${WEBSITE_MAX} characters.`);
+  return kept;
+}
+
+/** Pins one of the person's own posts to the top of their profile (one at a time), or unpins it (null). */
+export async function pinPost(userId: string, postId: string | null): Promise<void> {
+  if (postId) {
+    const post = await db.post.findUnique({ where: { id: postId }, select: { authorId: true, parentId: true, removedAt: true } });
+    if (!post || post.authorId !== userId || post.parentId || post.removedAt) throw new ProfileError("Only a post of your own can be pinned to your profile.");
+  }
+  await db.user.update({ where: { id: userId }, data: { pinnedPostId: postId } });
+}
+
+// ---------------------------------------------------------------- who follows them, and whom they follow
+
+export type Listed = { id: string; username: string; displayName: string | null; avatarId: string | null };
+export const LIST_PAGE = 50;
+
+/** How many follow the person, and how many people and places they follow. */
+export async function followCounts(userId: string): Promise<{ followers: number; following: number }> {
+  const [followers, following] = await Promise.all([
+    db.follow.count({ where: { userId } }),
+    db.follow.count({ where: { followerId: userId, OR: [{ userId: { not: null } }, { locationId: { not: null } }] } }),
+  ]);
+  return { followers, following };
+}
+
+/** The people who follow someone, the latest first. */
+export async function followersOf(userId: string, page = 0): Promise<{ people: Listed[]; more: boolean }> {
+  const rows = await db.follow.findMany({
+    where: { userId, follower: { username: { not: null } } },
+    orderBy: { createdAt: "desc" },
+    skip: Math.max(0, page) * LIST_PAGE,
+    take: LIST_PAGE + 1,
+    select: { follower: { select: { id: true, username: true, displayName: true, avatarId: true } } },
+  });
+  return { people: rows.slice(0, LIST_PAGE).map(({ follower }) => ({ ...follower, username: follower.username! })), more: rows.length > LIST_PAGE };
+}
+
+/** The people and places someone follows, the latest first. (The news topics they chose are not shown.) */
+export async function followingOf(userId: string, page = 0): Promise<{ people: Listed[]; places: { slug: string; name: string }[]; more: boolean }> {
+  const rows = await db.follow.findMany({
+    where: { followerId: userId, OR: [{ user: { username: { not: null } } }, { locationId: { not: null } }] },
+    orderBy: { createdAt: "desc" },
+    skip: Math.max(0, page) * LIST_PAGE,
+    take: LIST_PAGE + 1,
+    select: { user: { select: { id: true, username: true, displayName: true, avatarId: true } }, location: { select: { slug: true, name: true } } },
+  });
+  const shown = rows.slice(0, LIST_PAGE);
+  return {
+    people: shown.flatMap(({ user }) => (user?.username ? [{ ...user, username: user.username }] : [])),
+    places: shown.flatMap(({ location }) => (location ? [location] : [])),
+    more: rows.length > LIST_PAGE,
+  };
+}
+
 // ---------------------------------------------------------------- privacy
 
 export const AUDIENCES = ["EVERYONE", "FOLLOWING", "NOBODY"] as const;
@@ -54,10 +150,11 @@ const privacyInput = z.object({
   mentionsFrom: z.enum(AUDIENCES),
   readReceipts: z.boolean(),
   showActive: z.boolean(),
+  showFollows: z.boolean(),
 });
 export type Privacy = z.infer<typeof privacyInput>;
 
-export const privacySelect = { showPlace: true, searchable: true, repliesFrom: true, mentionsFrom: true, readReceipts: true, showActive: true } as const;
+export const privacySelect = { showPlace: true, searchable: true, repliesFrom: true, mentionsFrom: true, readReceipts: true, showActive: true, showFollows: true } as const;
 
 /** Saves a person's privacy choices: all of them at once, as the Settings screen sends them. */
 export async function setPrivacy(userId: string, raw: unknown): Promise<void> {

@@ -58,6 +58,13 @@ export function postKind(post: { type: string; clip?: boolean; parentId?: string
   return POST_TYPE_LABEL[post.type] ?? "Post";
 }
 
+/** How many times a clip was watched, as the apps people know say it: "1 view", "940 views", "12K views". */
+export function viewsWord(views: number): string {
+  if (views === 1) return "1 view";
+  const said = views < 10_000 ? views.toLocaleString("en") : new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(views);
+  return `${said} views`;
+}
+
 /** The word between what a post is and its place: "Footage from Mill Street", "Local issue in Mill Street". */
 export const placeWord = (type: string): string => (type === "LOCAL_ISSUE" ? "in" : "from");
 

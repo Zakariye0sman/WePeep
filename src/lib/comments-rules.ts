@@ -25,6 +25,8 @@ export type Comment = {
   liked: boolean;
   /** Gone, and what is said in its place. It is kept only where others answered it, so their answers make sense. */
   gone: string | null;
+  /** By someone the reader muted, or with a word they muted: folded away until they ask to see it (lib/mutes.ts). */
+  muted: boolean;
 };
 
 export type CommentList = { comments: Comment[]; total: number; more: boolean };

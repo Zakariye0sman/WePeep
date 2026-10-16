@@ -52,8 +52,9 @@ export async function setMutedNotifications(userId: string, keys: readonly strin
 /** Tells someone something. Returns whether they were told (not: it was their own doing, or they switched it off). */
 export async function notify(note: { userId: string | null | undefined; kind: NotificationKind; actorId?: string | null; postId?: string | null; claimId?: string | null; detail?: string | null }): Promise<boolean> {
   if (!note.userId || note.userId === note.actorId) return false;
-  // (what someone a person has blocked does is not put in front of them)
+  // (what someone a person has blocked, or muted, does is not put in front of them)
   if (note.actorId && (await db.block.count({ where: { blockerId: note.userId, blockedId: note.actorId } })) > 0) return false;
+  if (note.actorId && (await db.mute.count({ where: { muterId: note.userId, mutedId: note.actorId } })) > 0) return false;
   if (!ALWAYS_TOLD.includes(note.kind)) {
     const person = await db.user.findUnique({ where: { id: note.userId }, select: { mutedNotifications: true } });
     if (!person || isMuted(note.kind, person.mutedNotifications)) return false;

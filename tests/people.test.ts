@@ -307,7 +307,7 @@ describe("each person's own view of a conversation", () => {
     await thread(ben, conversationId);
     const seen = (await thread(ana, conversationId))!.seenUpTo;
     expect(seen && new Date(seen).getTime()).toBeGreaterThan(Date.now() - 60_000);
-    await setPrivacy(ben, { showPlace: true, searchable: true, repliesFrom: "EVERYONE", mentionsFrom: "EVERYONE", readReceipts: false, showActive: true });
+    await setPrivacy(ben, { showPlace: true, searchable: true, repliesFrom: "EVERYONE", mentionsFrom: "EVERYONE", readReceipts: false, showActive: true, showFollows: true });
     expect((await thread(ana, conversationId))!.seenUpTo).toBeNull();       // (he hides his)
     await sendMessage(ben, { conversationId, body: "I did." });
     await thread(ana, conversationId);
@@ -417,9 +417,9 @@ describe("a profile picture", () => {
 describe("privacy choices", () => {
   it("are saved together, and only as real choices", async () => {
     const ana = await person("ana");
-    await setPrivacy(ana, { showPlace: false, searchable: false, repliesFrom: "FOLLOWING", mentionsFrom: "NOBODY", readReceipts: false, showActive: false });
-    expect(await db.user.findUniqueOrThrow({ where: { id: ana }, select: { showPlace: true, searchable: true, repliesFrom: true, mentionsFrom: true, readReceipts: true, showActive: true } })).toEqual({ showPlace: false, searchable: false, repliesFrom: "FOLLOWING", mentionsFrom: "NOBODY", readReceipts: false, showActive: false });
-    await expect(setPrivacy(ana, { showPlace: true, searchable: true, repliesFrom: "FRIENDS", mentionsFrom: "EVERYONE", readReceipts: true, showActive: true })).rejects.toThrow(ProfileError);
+    await setPrivacy(ana, { showPlace: false, searchable: false, repliesFrom: "FOLLOWING", mentionsFrom: "NOBODY", readReceipts: false, showActive: false, showFollows: false });
+    expect(await db.user.findUniqueOrThrow({ where: { id: ana }, select: { showPlace: true, searchable: true, repliesFrom: true, mentionsFrom: true, readReceipts: true, showActive: true, showFollows: true } })).toEqual({ showPlace: false, searchable: false, repliesFrom: "FOLLOWING", mentionsFrom: "NOBODY", readReceipts: false, showActive: false, showFollows: false });
+    await expect(setPrivacy(ana, { showPlace: true, searchable: true, repliesFrom: "FRIENDS", mentionsFrom: "EVERYONE", readReceipts: true, showActive: true, showFollows: true })).rejects.toThrow(ProfileError);
   });
 
   it("keep someone who asked not to be found out of a search for people; their posts are public like anyone's", async () => {

@@ -4,7 +4,9 @@ import Link from "next/link";
 
 import { PostList } from "@/components/post-card";
 import { plural } from "@/lib/format";
+import { savedAmong } from "@/lib/saves";
 import { search, SEARCH_MAX } from "@/lib/search";
+import { getViewer } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Search" };
 export const dynamic = "force-dynamic";
@@ -13,6 +15,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const query = await searchParams;
   const asked = (Array.isArray(query.q) ? query.q[0] : query.q) ?? "";
   const results = await search(asked);
+  const saved = await savedAmong((await getViewer())?.id, results.posts.map((post) => post.id));
   const now = new Date();
   const nothing = results.query && !results.people.length && !results.posts.length && !results.places.length;
 
@@ -61,7 +64,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
         <section aria-labelledby="posts" className="mt-8">
           <h2 id="posts" className="kicker border-b-2 border-ink pb-2">Posts</h2>
           <p className="hint mt-2">The better evidenced first, then the newer.</p>
-          <div className="mt-3"><PostList posts={results.posts} now={now} empty="" /></div>
+          <div className="mt-3"><PostList posts={results.posts} now={now} saved={saved} empty="" /></div>
         </section>
       ) : null}
     </div>

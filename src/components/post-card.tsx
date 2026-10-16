@@ -6,6 +6,7 @@ import { InlineAvatar } from "@/components/avatar";
 import { ClaimSummary } from "@/components/badge";
 import { FeedVideos } from "@/components/feed-videos";
 import { MediaCarousel } from "@/components/media-carousel";
+import { SaveButton } from "@/components/save-button";
 import { ShareButton } from "@/components/share-button";
 import { excerpt, fullDate, placeWord, plural, postKind, timeAgo } from "@/lib/format";
 import type { PostCard as Card } from "@/lib/posts/queries";
@@ -39,9 +40,15 @@ export function Times({ createdAt, eventAt, now }: { createdAt: Date; eventAt: D
   );
 }
 
-export function PostCard({ post, now }: { post: Card; now: Date }) {
+export function PostCard({ post, now, saved = false, pinned = false }: { post: Card; now: Date; saved?: boolean; pinned?: boolean }) {
   return (
     <article className="card p-4">
+      {pinned ? (
+        <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-ink-soft">
+          <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7" /></svg>
+          Pinned
+        </p>
+      ) : null}
       {post.repostedBy ? (
         <p className="mb-2 text-sm text-ink-soft">
           Reposted by <Byline author={post.repostedBy} />
@@ -83,20 +90,24 @@ export function PostCard({ post, now }: { post: Card; now: Date }) {
         <p className="text-xs text-ink-soft">
           {plural(post._count.replies, "reply", "replies")} · {plural(post._count.votes, "like")}
         </p>
-        <ShareButton look="icon" className="-my-2 -mr-2" path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} />
+        <span className="-my-2 -mr-2 flex items-center">
+          <SaveButton postId={post.id} saved={saved} />
+          <ShareButton look="icon" path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} />
+        </span>
       </div>
     </article>
   );
 }
 
-export function PostList({ posts, now, empty }: { posts: Card[]; now: Date; empty: React.ReactNode }) {
+/** `saved`: which of the posts the reader saved (lib/saves.ts). `pinnedId`: the post its author pinned, said so. */
+export function PostList({ posts, now, empty, saved, pinnedId }: { posts: Card[]; now: Date; empty: React.ReactNode; saved?: ReadonlySet<string>; pinnedId?: string | null }) {
   if (posts.length === 0) return <div className="card p-6 text-ink-soft">{empty}</div>;
   return (
     <FeedVideos watch={posts.map((post) => post.id).join(" ")}>
       <ol className="space-y-3">
         {posts.map((post) => (
           <li key={post.id}>
-            <PostCard post={post} now={now} />
+            <PostCard post={post} now={now} saved={saved?.has(post.id)} pinned={post.id === pinnedId} />
           </li>
         ))}
       </ol>

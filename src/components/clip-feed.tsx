@@ -25,13 +25,18 @@ import { HeartBursts, inTheApp, likeOnce, useBursts } from "@/components/heart-b
 import { useOutbox } from "@/components/outbox";
 import { PhotoViewer } from "@/components/photo-viewer";
 import { REFRESH } from "@/components/pull-to-refresh";
+import { SaveButton } from "@/components/save-button";
 import { ShareButton } from "@/components/share-button";
 import { useTaps, type Spot } from "@/components/taps";
 import { clockOf } from "@/lib/camera";
 import type { ClipCard, ClipPage } from "@/lib/clips";
-import { timeAgo } from "@/lib/format";
+import { timeAgo, viewsWord } from "@/lib/format";
 
 const shadow = { textShadow: "0 1px 3px rgba(0,0,0,0.8)" } as const;
+/** The clips counted as watched on this page: each once, however often it comes back onto the screen. */
+const watched = new Set<string>();
+/** How long a clip is on the screen (and a video playing) before it counts as watched. */
+const WATCHED_MS = 2000;
 const SIGN_IN = "/signin?callbackUrl=%2Fclips";
 /** A screen wide enough for the comments to stand beside the clip, not over it. */
 const ROOM_BESIDE = "(min-width: 1024px)";
@@ -72,6 +77,7 @@ function Clip({ clip, active, paused, muted, commentsOpen, onPause, onSound, onC
   const bar = useRef<HTMLSpanElement>(null);
   const [clock, setClock] = useState({ now: 0, total: 0 });
   const [scrubbing, setScrubbing] = useState(false);
+  const [views, setViews] = useState(clip.views);
 
   // the clip on the screen plays from its start; one that is scrolled away stops
   useEffect(() => {
@@ -95,6 +101,22 @@ function Clip({ clip, active, paused, muted, commentsOpen, onPause, onSound, onC
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
   }, [active, kind]);
+
+  // watched: two seconds on the screen (a video playing then), once a page; only the number goes up (lib/clips.ts)
+  useEffect(() => {
+    if (!active || watched.has(clip.id)) return;
+    const timer = setTimeout(() => {
+      if (watched.has(clip.id) || (kind === "VIDEO" && (video.current?.paused ?? true))) return;
+      watched.add(clip.id);
+      void fetch(`/api/posts/${encodeURIComponent(clip.id)}/view`, { method: "POST" })
+        .then((answer) => (answer.ok ? (answer.json() as Promise<{ views: number }>) : null))
+        .then((now) => {
+          if (now) setViews(now.views);
+        })
+        .catch(() => undefined);
+    }, WATCHED_MS);
+    return () => clearTimeout(timer);
+  }, [active, clip.id, kind]);
 
   /** Moves the video to where the bar was touched. */
   function seek(event: PointerEvent<HTMLDivElement>) {
@@ -212,6 +234,7 @@ function Clip({ clip, active, paused, muted, commentsOpen, onPause, onSound, onC
             {/* (how long ago is worked out when the page is drawn, on the server and again on the device a moment
                 later: the two may differ by a second, and the server's is kept) */}
             <span className="font-normal text-white/80" suppressHydrationWarning> · {timeAgo(new Date(clip.createdAt))}</span>
+            {views ? <span className="font-normal text-white/80"> · {viewsWord(views)}</span> : null}
           </p>
           <p className={`mt-1 whitespace-pre-wrap break-words font-serif text-lg leading-snug ${open ? "" : "line-clamp-2"}`} onClick={() => setOpen((now) => !now)}>
             {clip.caption}
@@ -251,6 +274,7 @@ function Clip({ clip, active, paused, muted, commentsOpen, onPause, onSound, onC
           </span>
           {reposts}
         </button>
+        <SaveButton look="clip" postId={clip.id} saved={clip.saved} />
         <ShareButton look="clip" path={`/post/${clip.id}`} title={clip.caption.slice(0, 100)} message={`/messages/new?post=${clip.id}`} />
         <button type="button" className={pill} onClick={() => (signedIn ? onReport() : router.push(SIGN_IN))} aria-label="Report this clip" title="Report" data-acts>
           <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

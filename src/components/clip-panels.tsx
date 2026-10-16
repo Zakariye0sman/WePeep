@@ -48,6 +48,7 @@ function OneComment({ comment, to, postId, signedIn, onAnswer }: { comment: Comm
   const router = useRouter();
   const [liked, setLiked] = useState(comment.liked);
   const [likes, setLikes] = useState(comment.likes);
+  const [shown, setShown] = useState(false);
   const name = nameOf(comment.author);
 
   async function like() {
@@ -67,6 +68,17 @@ function OneComment({ comment, to, postId, signedIn, onAnswer }: { comment: Comm
     }
   }
 
+  // (by someone the reader muted, or with a word they muted: folded away until they ask to see it, lib/mutes.ts)
+  if (comment.muted && !shown) {
+    return (
+      <div data-comment={comment.id}>
+        <button type="button" className="flex min-h-9 items-center gap-2 text-sm text-ink-soft hover:text-ink" onClick={() => setShown(true)}>
+          <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.4 3.5M6.6 6.6C4.2 8 2.6 10.2 2 12c1 2.5 5 7 10 7a9.8 9.8 0 0 0 4.4-1" /></svg>
+          A muted comment: show it
+        </button>
+      </div>
+    );
+  }
   return (
     <div data-comment={comment.id}>
       <p className="text-sm text-ink-soft">

@@ -76,6 +76,7 @@ export default async function YouPage() {
 
       {viewer ? (
         <Group title="Yours">
+          <Row href="/saved">Saved posts</Row>
           <Row href="/settings">Settings</Row>
           <Row href="/outbox">Saved on this device</Row>
           {viewer.role === "MODERATOR" || viewer.role === "ADMIN" ? <Row href="/moderation">Moderation</Row> : null}

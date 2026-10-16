@@ -15,6 +15,7 @@ import { db } from "@/lib/db";
 import { newsService } from "@/lib/news";
 import { stepHref } from "@/lib/onboarding";
 import { feed } from "@/lib/posts/queries";
+import { savedAmong } from "@/lib/saves";
 import { getViewer } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -41,6 +42,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   // (someone who left setting up part-way through is reminded, until they finish it or skip the rest)
   const unfinished = viewer ? !(await db.user.findUnique({ where: { id: viewer.id }, select: { onboardedAt: true } }))?.onboardedAt : false;
   const result = await feed({ tab, viewerId: viewer?.id, page, now });
+  const saved = await savedAmong(viewer?.id, result.posts.map((post) => post.id));
   // (what the News page last fetched: Home never waits on a newsroom, and shows nothing rather than a stand-in)
   const news = await newsService().headlines().catch(() => ({ headlines: [], scoring: false }));
   const href = (to: HomeTab, toPage = 0) => `/?tab=${to}${toPage ? `&page=${toPage}` : ""}`;
@@ -83,6 +85,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           <PostList
             posts={result.posts}
             now={now}
+            saved={saved}
             empty={
               tab === "breaking" ? (
                 <>Nothing has been reported yet<span className="hidden app:inline">. <Link href="/new" className="link">Be the first to report</Link></span>.</>

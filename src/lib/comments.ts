@@ -3,6 +3,7 @@
 // read them: they are public posts.
 import { COMMENTS_SHOWN, type CommentList } from "@/lib/comments-rules";
 import { db } from "@/lib/db";
+import { hasMutedWord, quietFor } from "@/lib/mutes";
 import { REMOVAL_LABEL, type RemovalReason } from "@/lib/removal-reasons";
 
 /** Everything said under a post, oldest first. Null when there is no such post to comment on. */
@@ -23,6 +24,7 @@ export async function commentsOn(postId: string, viewerId: string | null): Promi
         challengesClaimId: true,
         removedAt: true,
         removalReason: true,
+        authorId: true,
         author: { select: { username: true, displayName: true, avatarId: true } },
         _count: { select: { votes: { where: { kind: "LIKE" } } } },
       },
@@ -37,6 +39,7 @@ export async function commentsOn(postId: string, viewerId: string | null): Promi
     if (row.parentId && (!row.removedAt || answered.has(row.id))) answered.add(row.parentId);
   }
   const kept = shown.filter((row) => !row.removedAt || answered.has(row.id));
+  const quiet = await quietFor(viewerId);
   const liked = viewerId && kept.length
     ? new Set((await db.vote.findMany({ where: { userId: viewerId, kind: "LIKE", postId: { in: kept.map((row) => row.id) } }, select: { postId: true } })).map((vote) => vote.postId))
     : new Set<string | null>();
@@ -52,6 +55,7 @@ export async function commentsOn(postId: string, viewerId: string | null): Promi
       likes: row.removedAt ? 0 : row._count.votes,
       liked: !row.removedAt && liked.has(row.id),
       gone: !row.removedAt ? null : row.removalReason ? `Removed by a moderator. Reason: ${REMOVAL_LABEL[row.removalReason as RemovalReason]}.` : "Deleted by its author.",
+      muted: !row.removedAt && (quiet.people.includes(row.authorId) || hasMutedWord(row.body, quiet.words)),
     })),
     total,
     more: rows.length > COMMENTS_SHOWN,

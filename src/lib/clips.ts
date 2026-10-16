@@ -9,6 +9,8 @@
 // moves it.
 import { CLIPS_PER_PAGE } from "@/lib/clips-rules";
 import { db } from "@/lib/db";
+import { take as brake } from "@/lib/limits";
+import { quietFor, quietWhere } from "@/lib/mutes";
 
 /** What a clip's one file can be. */
 const CLIP_KINDS: ("IMAGE" | "VIDEO")[] = ["IMAGE", "VIDEO"];
@@ -26,9 +28,12 @@ export type ClipCard = {
   comments: number;
   reposts: number;
   claims: number;
-  /** Whether the person looking has liked it, or reposted it (always false for a visitor). */
+  /** Whether the person looking has liked it, reposted it, or saved it (always false for a visitor). */
   liked: boolean;
   reposted: boolean;
+  saved: boolean;
+  /** How many times it was watched (two seconds or more on the screen): shown, never used to place anything. */
+  views: number;
   /** Whether the person looking made it (nobody reposts their own). */
   mine: boolean;
 };
@@ -42,13 +47,19 @@ export type ClipPage = { clips: ClipCard[]; next: string | null };
 export async function clipFeed(request: { after?: string | null; placeSlug?: string | null; viewerId?: string | null; take?: number } = {}): Promise<ClipPage> {
   const take = Math.min(Math.max(request.take ?? CLIPS_PER_PAGE, 1), 24);
   const after = request.after ? await db.post.findUnique({ where: { id: request.after }, select: { id: true } }) : null;
+  const keep = quietWhere(await quietFor(request.viewerId));   // (what the reader muted stays out: lib/mutes.ts)
   const rows = await db.post.findMany({
     where: {
-      clip: true,
-      parentId: null,
-      removedAt: null,
-      media: { some: { kind: { in: CLIP_KINDS }, status: "READY" } },
-      ...(request.placeSlug ? { location: { slug: request.placeSlug } } : {}),
+      AND: [
+        {
+          clip: true,
+          parentId: null,
+          removedAt: null,
+          media: { some: { kind: { in: CLIP_KINDS }, status: "READY" } },
+          ...(request.placeSlug ? { location: { slug: request.placeSlug } } : {}),
+        },
+        keep,
+      ],
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: take + 1,
@@ -58,6 +69,7 @@ export async function clipFeed(request: { after?: string | null; placeSlug?: str
       body: true,
       createdAt: true,
       authorId: true,
+      views: true,
       author: { select: { username: true, displayName: true, avatarId: true } },
       location: { select: { slug: true, name: true } },
       media: { where: { kind: { in: CLIP_KINDS }, status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, mimeType: true, width: true, height: true, durationSeconds: true, altText: true, faceBlurApplied: true } },
@@ -66,10 +78,12 @@ export async function clipFeed(request: { after?: string | null; placeSlug?: str
   });
   const shown = rows.slice(0, take);
   const ids = shown.map((row) => row.id);
-  const [reposts, marks] = await Promise.all([
+  const [reposts, marks, saves] = await Promise.all([
     ids.length ? db.vote.groupBy({ by: ["postId"], where: { kind: "REPOST", postId: { in: ids } }, _count: { _all: true } }) : [],
     request.viewerId && ids.length ? db.vote.findMany({ where: { userId: request.viewerId, kind: { in: ["LIKE", "REPOST"] }, postId: { in: ids } }, select: { postId: true, kind: true } }) : [],
+    request.viewerId && ids.length ? db.save.findMany({ where: { userId: request.viewerId, postId: { in: ids } }, select: { postId: true } }) : [],
   ]);
+  const saved = new Set(saves.map((save) => save.postId));
   const reposted = new Map(reposts.map((group) => [group.postId, group._count._all]));
   const marked = (kind: "LIKE" | "REPOST", id: string) => marks.some((mark) => mark.kind === kind && mark.postId === id);
   return {
@@ -95,8 +109,22 @@ export async function clipFeed(request: { after?: string | null; placeSlug?: str
       claims: row._count.claims,
       liked: marked("LIKE", row.id),
       reposted: marked("REPOST", row.id),
+      saved: saved.has(row.id),
+      views: row.views,
       mine: row.authorId === request.viewerId,
     })),
     next: rows.length > take ? shown[shown.length - 1].id : null,
   };
+}
+
+/**
+ * A clip watched (two seconds or more on the screen: the feed asks once a clip a page, components/clip-feed.tsx): one
+ * more on its count. Only the number is kept, never who watched; a clip that is not one (or is gone) counts nothing.
+ * Someone signed in is held to the brake on views (lib/limits.ts). Returns the count as it is now, or null.
+ */
+export async function countView(postId: string, viewerId?: string | null): Promise<number | null> {
+  if (viewerId) brake("view", viewerId);
+  const counted = await db.post.updateMany({ where: { id: postId, clip: true, removedAt: null }, data: { views: { increment: 1 } } });
+  if (!counted.count) return null;
+  return (await db.post.findUnique({ where: { id: postId }, select: { views: true } }))?.views ?? null;
 }

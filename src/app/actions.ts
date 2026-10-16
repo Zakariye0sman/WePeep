@@ -14,12 +14,13 @@ import { FeedbackError, handleFeedback, sendFeedback } from "@/lib/feedback";
 import { LimitError, take } from "@/lib/limits";
 import { MessageError, acceptRequest, addToGroup, clearConversation, declineRequest, deleteMessage, leaveGroup, sendMessage, setBlocked, setMessagesFrom, setMuted, startGroup } from "@/lib/messages";
 import { FlagError, raiseFlag, resolveFlag } from "@/lib/moderation";
+import { MuteError, addMutedWord, removeMutedWord, toggleMute } from "@/lib/mutes";
 import { NOTIFICATION_CHOICES, setMutedNotifications } from "@/lib/notifications";
 import { nearestPlaceName } from "@/lib/places/geocode";
 import { setHomePlace } from "@/lib/places/home";
 import { PostError } from "@/lib/posts/create";
 import { deletePost, editPost } from "@/lib/posts/manage";
-import { ProfileError, removeAvatar, setAvatar, setPrivacy } from "@/lib/profile";
+import { ProfileError, pinPost, removeAvatar, removeCover, setAvatar, setCover, setPrivacy, websiteFrom } from "@/lib/profile";
 import { getViewer, safeReturnPath, type Viewer } from "@/lib/session";
 import { ownPostId } from "@/lib/text";
 import { toggleFollow, toggleHelpful, toggleLike } from "@/lib/votes";
@@ -184,15 +185,78 @@ export async function handleFeedbackAction(_previous: ActionResult, form: FormDa
 /** A person's own display name and bio. */
 export async function updateProfileAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
   const viewer = await viewerOrSignIn("/");
+  let website: string | null;
   try {
     take("settings", viewer.id);
+    website = websiteFrom(text(form, "website"));
   } catch (error) {
     return { error: (error as Error).message };
   }
-  await db.user.update({ where: { id: viewer.id }, data: { displayName: text(form, "displayName").slice(0, 60) || null, bio: text(form, "bio").slice(0, 500) || null } });
+  await db.user.update({ where: { id: viewer.id }, data: { displayName: text(form, "displayName").slice(0, 60) || null, bio: text(form, "bio").slice(0, 500) || null, website } });
   if (form.has("place")) await setHomePlace(viewer.id, text(form, "place"));
   refresh();
   return { ok: "Saved." };
+}
+
+/** The wide picture across the top of a person's own profile: one of their uploads (its id), or none. */
+export async function coverAction(mediaId: string | null): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (!viewer) return { error: "Sign in first." };
+  try {
+    take("settings", viewer.id);
+    if (mediaId) await setCover(viewer.id, mediaId);
+    else await removeCover(viewer.id);
+  } catch (error) {
+    if (error instanceof ProfileError || error instanceof LimitError) return { error: error.message };
+    throw error;
+  }
+  refresh();
+  return { ok: mediaId ? "Cover saved." : "Cover taken off." };
+}
+
+/** Pins one of one's own posts to the top of one's profile, or unpins it. */
+export async function pinAction(form: FormData): Promise<void> {
+  const postId = text(form, "postId");
+  const viewer = await viewerOrSignIn(`/post/${postId}`);
+  await unlessFlooding(async () => {
+    take("settings", viewer.id);
+    await pinPost(viewer.id, text(form, "pin") === "yes" ? postId : null).catch((error: unknown) => {
+      if (!(error instanceof ProfileError)) throw error;
+    });
+  });
+  refresh();
+}
+
+/** Mutes someone, or unmutes them (lib/mutes.ts): they are not told. */
+export async function muteAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn(text(form, "returnTo") || "/settings");
+  await unlessFlooding(async () => {
+    const userId = text(form, "userId");
+    const muted = await db.mute.count({ where: { muterId: viewer.id, mutedId: userId } });
+    // (the form says which it is to be: pressed twice, it does not undo itself)
+    if ((text(form, "mute") === "yes") !== (muted > 0)) await toggleMute(viewer.id, userId);
+  });
+  refresh();
+}
+
+/** Mutes a word or phrase. */
+export async function mutedWordAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/settings");
+  try {
+    await addMutedWord(viewer.id, text(form, "word"));
+  } catch (error) {
+    if (error instanceof MuteError || error instanceof LimitError) return { error: error.message };
+    throw error;
+  }
+  refresh();
+  return { ok: "Muted." };
+}
+
+/** Unmutes a word or phrase. */
+export async function unmuteWordAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn("/settings");
+  await removeMutedWord(viewer.id, text(form, "wordId"));
+  refresh();
 }
 
 /** A person's own profile picture: one of their uploads (its id), or none. */
@@ -224,6 +288,7 @@ export async function privacyAction(_previous: ActionResult, form: FormData): Pr
       mentionsFrom: text(form, "mentionsFrom"),
       readReceipts: form.has("readReceipts"),
       showActive: form.has("showActive"),
+      showFollows: form.has("showFollows"),
     });
   } catch (error) {
     if (error instanceof ProfileError || error instanceof LimitError) return { error: error.message };

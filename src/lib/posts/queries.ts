@@ -6,6 +6,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { ClaimStatus } from "@/lib/claims/status";
 import { db } from "@/lib/db";
 import { breakdown as breakdownSchema, type Breakdown } from "@/lib/factcheck/schema";
+import { quietFor, quietWhere, type Quiet } from "@/lib/mutes";
 import { breakingScore, localScore, WIDE_FEED_THRESHOLD } from "@/lib/ranking";
 
 export const FEED_TABS = ["breaking", "local", "corroborated", "following"] as const;
@@ -15,7 +16,7 @@ export const PAGE_SIZE = 20;
 /** How many recent posts a time-ordered feed looks at before ordering them. */
 const WINDOW = 300;
 
-const cardSelect = {
+export const cardSelect = {
   id: true,
   type: true,
   clip: true,
@@ -45,13 +46,13 @@ const REPORTS = ["REPORT", "FOOTAGE", "LOCAL_ISSUE"] as const;
  * then says whose). A post is in the list once. Returned from the start of the page asked for, with one card more than
  * a page when there are more.
  */
-async function withReposts(where: Prisma.PostWhereInput, reposters: string[], page: number): Promise<PostCard[]> {
+async function withReposts(where: Prisma.PostWhereInput, reposters: string[], page: number, keep: Prisma.PostWhereInput = {}): Promise<PostCard[]> {
   const upTo = (page + 1) * PAGE_SIZE + 1;
   const [posts, reposts] = await Promise.all([
-    db.post.findMany({ where, orderBy: { createdAt: "desc" }, take: upTo, select: cardSelect }),
+    db.post.findMany({ where: { AND: [where, keep] }, orderBy: { createdAt: "desc" }, take: upTo, select: cardSelect }),
     reposters.length
       ? db.vote.findMany({
-          where: { kind: "REPOST", userId: { in: reposters }, post: live },
+          where: { kind: "REPOST", userId: { in: reposters }, post: { AND: [live, keep] } },
           orderBy: { createdAt: "desc" },
           distinct: ["postId"],   // (the latest repost of each post, when several of them reposted it)
           take: upTo,
@@ -74,10 +75,13 @@ const paged = (posts: PostCard[], page: number): Feed => ({ posts: posts.slice(p
 export async function feed(request: FeedRequest): Promise<Feed> {
   const page = Math.max(0, Math.floor(request.page ?? 0));
   const now = request.now ?? new Date();
+  // (what the reader muted, people and words, stays out of every feed: lib/mutes.ts)
+  const quiet = await quietFor(request.viewerId);
+  const keep = quietWhere(quiet);
 
   if (request.tab === "breaking") {
     // The newest reports, each fading with age; among reports of the same age the better evidenced one is higher.
-    const recent = await db.post.findMany({ where: { ...live, type: { in: [...REPORTS] } }, orderBy: { createdAt: "desc" }, take: WINDOW, select: cardSelect });
+    const recent = await db.post.findMany({ where: { AND: [{ ...live, type: { in: [...REPORTS] } }, keep] }, orderBy: { createdAt: "desc" }, take: WINDOW, select: cardSelect });
     const ordered = recent
       .map((post) => ({ post, score: breakingScore(post.visibilityScore, post.createdAt, now) }))
       .sort((a, b) => b.score - a.score || b.post.createdAt.getTime() - a.post.createdAt.getTime())
@@ -87,13 +91,13 @@ export async function feed(request: FeedRequest): Promise<Feed> {
 
   if (request.tab === "local") {
     if (!request.placeId) return { posts: [], hasMore: false, empty: request.viewerId ? "no-place" : "sign-in" };
-    return paged(await placePosts(request.placeId, now), page);
+    return paged(await placePosts(request.placeId, now, quiet), page);
   }
 
   if (request.tab === "corroborated") {
     // Best evidenced first. Only posts whose evidence carries them into the wide feeds.
     const posts = await db.post.findMany({
-      where: { ...live, visibilityScore: { gte: WIDE_FEED_THRESHOLD } },
+      where: { AND: [{ ...live, visibilityScore: { gte: WIDE_FEED_THRESHOLD } }, keep] },
       orderBy: [{ visibilityScore: "desc" }, { createdAt: "desc" }],
       skip: page * PAGE_SIZE,
       take: PAGE_SIZE + 1,
@@ -108,7 +112,8 @@ export async function feed(request: FeedRequest): Promise<Feed> {
   const follows = await db.follow.findMany({ where: { followerId: request.viewerId, OR: [{ userId: { not: null } }, { locationId: { not: null } }] }, select: { userId: true, locationId: true } });
   const pick = (key: "userId" | "locationId") => follows.map((follow) => follow[key]).filter((id): id is string => Boolean(id));
   if (follows.length === 0) return { posts: [], hasMore: false, empty: "nothing-followed" };
-  const posts = await withReposts({ ...live, OR: [{ authorId: { in: pick("userId") } }, { locationId: { in: pick("locationId") } }] }, pick("userId"), page);
+  const reposters = pick("userId").filter((id) => !quiet.people.includes(id));
+  const posts = await withReposts({ ...live, OR: [{ authorId: { in: pick("userId") } }, { locationId: { in: pick("locationId") } }] }, reposters, page, keep);
   return { posts: posts.slice(0, PAGE_SIZE), hasMore: posts.length > PAGE_SIZE, empty: null };
 }
 
@@ -118,7 +123,7 @@ export async function feed(request: FeedRequest): Promise<Feed> {
  * reader's own posts are not news to them.
  */
 export async function newPostsSince(request: { tab: FeedTab; viewerId?: string | null; since: Date }): Promise<number> {
-  const recent: Prisma.PostWhereInput = { ...live, createdAt: { gt: request.since }, ...(request.viewerId ? { authorId: { not: request.viewerId } } : {}) };
+  const recent: Prisma.PostWhereInput = { AND: [{ ...live, createdAt: { gt: request.since }, ...(request.viewerId ? { authorId: { not: request.viewerId } } : {}) }, quietWhere(await quietFor(request.viewerId))] };
   if (request.tab === "breaking") return db.post.count({ where: { ...recent, type: { in: [...REPORTS] } } });
   if (request.tab !== "following" || !request.viewerId) return 0;
   const follows = await db.follow.findMany({ where: { followerId: request.viewerId, OR: [{ userId: { not: null } }, { locationId: { not: null } }] }, select: { userId: true, locationId: true } });
@@ -128,8 +133,8 @@ export async function newPostsSince(request: { tab: FeedTab; viewerId?: string |
 }
 
 /** Everything reported from one place: recent first, better evidenced above worse among posts of the same age. */
-export async function placePosts(placeId: string, now = new Date()): Promise<PostCard[]> {
-  const recent = await db.post.findMany({ where: { ...live, locationId: placeId }, orderBy: { createdAt: "desc" }, take: WINDOW, select: cardSelect });
+export async function placePosts(placeId: string, now = new Date(), quiet?: Quiet): Promise<PostCard[]> {
+  const recent = await db.post.findMany({ where: { AND: [{ ...live, locationId: placeId }, quiet ? quietWhere(quiet) : {}] }, orderBy: { createdAt: "desc" }, take: WINDOW, select: cardSelect });
   return recent
     .map((post) => ({ post, score: localScore(post.visibilityScore, post.createdAt, now) }))
     .sort((a, b) => b.score - a.score || b.post.createdAt.getTime() - a.post.createdAt.getTime())
@@ -207,17 +212,19 @@ export async function getPost(id: string): Promise<{ post: FullPost; replies: Fu
 }
 
 /** What the viewer has already done on these posts and evidence, so buttons show their state. */
-export async function viewerMarks(viewerId: string | null, posts: FullPost[]): Promise<{ liked: Set<string>; helpful: Set<string> }> {
-  if (!viewerId || posts.length === 0) return { liked: new Set(), helpful: new Set() };
+export async function viewerMarks(viewerId: string | null, posts: FullPost[]): Promise<{ liked: Set<string>; helpful: Set<string>; saved: Set<string> }> {
+  if (!viewerId || posts.length === 0) return { liked: new Set(), helpful: new Set(), saved: new Set() };
   const evidenceIds = posts.flatMap((post) => post.claims.flatMap((claim) => claim.evidence.map((item) => item.id)));
   const counterIds = posts.flatMap((post) => post.claims.flatMap((claim) => claim.counterEvidence.map((item) => item.id)));
   const votes = await db.vote.findMany({
     where: { userId: viewerId, OR: [{ kind: "LIKE", postId: { in: posts.map((post) => post.id) } }, { kind: "HELPFUL_EVIDENCE", evidenceId: { in: evidenceIds } }, { kind: "HELPFUL_EVIDENCE", counterEvidenceId: { in: counterIds } }] },
     select: { postId: true, evidenceId: true, counterEvidenceId: true },
   });
+  const saves = await db.save.findMany({ where: { userId: viewerId, postId: { in: posts.map((post) => post.id) } }, select: { postId: true } });
   return {
     liked: new Set(votes.map((vote) => vote.postId).filter((id): id is string => Boolean(id))),
     helpful: new Set(votes.map((vote) => vote.evidenceId ?? vote.counterEvidenceId).filter((id): id is string => Boolean(id))),
+    saved: new Set(saves.map((save) => save.postId)),
   };
 }
 
@@ -252,4 +259,45 @@ export async function trackRecord(userId: string): Promise<TrackRecord> {
 /** What a person posted and what they reposted, newest first: a page of it, and one card more when there is more. */
 export async function postsBy(userId: string, page = 0): Promise<PostCard[]> {
   return withReposts({ ...live, authorId: userId }, [userId], page);
+}
+
+// ---------------------------------------------------------------- a profile's tabs (the owner, 15 October 2026)
+
+/** How many clips a page of a profile's Clips tab shows (a grid of three across). */
+export const CLIP_GRID = 24;
+
+/** A person's own posts, newest first (their clips are in a tab of their own); one card more than a page when there are more. */
+export async function profilePosts(userId: string, page = 0): Promise<PostCard[]> {
+  return db.post.findMany({ where: { ...live, authorId: userId, clip: false }, orderBy: { createdAt: "desc" }, skip: Math.max(0, page) * PAGE_SIZE, take: PAGE_SIZE + 1, select: cardSelect });
+}
+
+export type ProfileClip = { id: string; caption: string; views: number; media: { id: string; kind: string } | null };
+
+/** A person's clips, newest first, as the Clips tab's grid shows them: what each shows first, and how often it was watched. */
+export async function profileClips(userId: string, page = 0): Promise<ProfileClip[]> {
+  const rows = await db.post.findMany({
+    where: { ...live, authorId: userId, clip: true },
+    orderBy: { createdAt: "desc" },
+    skip: Math.max(0, page) * CLIP_GRID,
+    take: CLIP_GRID + 1,
+    select: { id: true, body: true, views: true, media: { where: { status: "READY", kind: { in: ["IMAGE", "VIDEO"] } }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true } } },
+  });
+  return rows.map((row) => ({ id: row.id, caption: row.body, views: row.views, media: row.media[0] ?? null }));
+}
+
+/** What a person reposted, the latest repost first, each saying so. */
+export async function profileReposts(userId: string, page = 0): Promise<PostCard[]> {
+  const reposts = await db.vote.findMany({
+    where: { kind: "REPOST", userId, post: live },
+    orderBy: { createdAt: "desc" },
+    skip: Math.max(0, page) * PAGE_SIZE,
+    take: PAGE_SIZE + 1,
+    select: { user: { select: { username: true, displayName: true } }, post: { select: cardSelect } },
+  });
+  return reposts.flatMap((repost) => (repost.post ? [{ ...repost.post, repostedBy: repost.user }] : []));
+}
+
+/** One post of a person's own, as a card (the one they pinned), if it is still there. */
+export async function cardOf(postId: string, authorId: string): Promise<PostCard | null> {
+  return db.post.findFirst({ where: { ...live, id: postId, authorId }, select: cardSelect });
 }

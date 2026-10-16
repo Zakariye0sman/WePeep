@@ -4,19 +4,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { deletePostAction, likeAction } from "@/app/actions";
+import { deletePostAction, likeAction, pinAction } from "@/app/actions";
 import { SignInOrGetApp } from "@/components/app-only";
 import { BreakdownOpener } from "@/components/breakdown-opener";
 import { ClaimPanel } from "@/components/claim-panel";
 import { ClaimText } from "@/components/claim-text";
 import { Byline, Times } from "@/components/post-card";
 import { ReportForm } from "@/components/report-form";
+import { SaveButton } from "@/components/save-button";
 import { ShareButton } from "@/components/share-button";
 import { ViewablePicture } from "@/components/viewable-picture";
 import { db } from "@/lib/db";
-import { dayOnly, excerpt, fullDate, placeWord, plural, postKind, timeAgo } from "@/lib/format";
+import { dayOnly, excerpt, fullDate, placeWord, plural, postKind, timeAgo, viewsWord } from "@/lib/format";
 import { asProvenance, describeProvenance } from "@/lib/media/credentials";
 import { REMOVAL_LABEL, type RemovalReason } from "@/lib/removal-reasons";
+import { hasMutedWord, quietFor } from "@/lib/mutes";
 import { getPost, viewerMarks, type FullPost } from "@/lib/posts/queries";
 import { getViewer } from "@/lib/session";
 import { shareMeta } from "@/lib/share";
@@ -57,10 +59,18 @@ function Edited({ post, revisions, now }: { post: FullPost; revisions: Revision[
 }
 
 /** For the person who wrote it: change it, or delete it. */
-function OwnerTools({ post }: { post: FullPost }) {
+function OwnerTools({ post, pinned = false }: { post: FullPost; pinned?: boolean }) {
   return (
     <>
       <Link href={`/post/${post.id}/edit`} className="button button-small">Edit</Link>
+      {/* (one post of one's own, shown first on one's profile) */}
+      {post.parentId ? null : (
+        <form action={pinAction}>
+          <input type="hidden" name="postId" value={post.id} />
+          <input type="hidden" name="pin" value={pinned ? "no" : "yes"} />
+          <button type="submit" className="button button-small" aria-pressed={pinned}>{pinned ? "Unpin from your profile" : "Pin to your profile"}</button>
+        </form>
+      )}
       <details className="relative">
         <summary className="button button-small button-quiet list-none">Delete</summary>
         <div className="mt-2 w-full max-w-sm rounded-lg border border-rule bg-raised p-3 text-sm sm:absolute sm:left-0 sm:z-10 sm:w-80 sm:shadow-lg">
@@ -161,9 +171,9 @@ function Claims({ post, viewer, helped, returnTo }: { post: FullPost; viewer: { 
   );
 }
 
-function Reply({ post, children, now, viewer, helped, returnTo, revisions }: { post: FullPost; children: React.ReactNode; now: Date; viewer: { id: string } | null; helped: ReadonlySet<string>; returnTo: string; revisions: Revision[] }) {
-  return (
-    <li id={`post-${post.id}`} className="scroll-mt-20">
+/** One reply in the thread. `muted`: by someone the reader muted, or with a word they muted: folded until asked for. */
+function Reply({ post, children, now, viewer, helped, returnTo, revisions, muted = false }: { post: FullPost; children: React.ReactNode; now: Date; viewer: { id: string } | null; helped: ReadonlySet<string>; returnTo: string; revisions: Revision[]; muted?: boolean }) {
+  const reply = (
       <article className="rounded-lg border border-rule bg-surface p-4">
         <p className="text-sm text-ink-soft">
           <Byline author={post.author} picture /> · <Times createdAt={post.createdAt} eventAt={null} now={now} />
@@ -192,6 +202,17 @@ function Reply({ post, children, now, viewer, helped, returnTo, revisions }: { p
           </>
         )}
       </article>
+  );
+  return (
+    <li id={`post-${post.id}`} className="scroll-mt-20">
+      {muted && !post.removedAt ? (
+        <details>
+          <summary className="cursor-pointer rounded-lg border border-rule bg-surface p-3 text-sm text-ink-soft">A muted reply: show it</summary>
+          <div className="mt-2">{reply}</div>
+        </details>
+      ) : (
+        reply
+      )}
       {children}
     </li>
   );
@@ -206,6 +227,11 @@ export default async function PostPage({ params }: PageProps<"/post/[id]">) {
   const now = new Date();
   const returnTo = `/post/${post.id}`;
   const marks = await viewerMarks(viewer?.id ?? null, [post, ...replies]);
+  // (a reply by someone the reader muted, or with a word they muted, is folded: lib/mutes.ts)
+  const quiet = await quietFor(viewer?.id);
+  const isMuted = (reply: FullPost) => quiet.people.includes(reply.authorId) || hasMutedWord(`${reply.headline ?? ""} ${reply.body}`, quiet.words);
+  // (the post its author pinned to their profile: they see Pin or Unpin)
+  const pinnedId = viewer?.id === post.authorId ? ((await db.user.findUnique({ where: { id: viewer.id }, select: { pinnedPostId: true } }))?.pinnedPostId ?? null) : null;
   // every earlier wording of anything in the thread that was edited
   const edited = [post, ...replies].filter((item) => item.editedAt).map((item) => item.id);
   const revisionRows = edited.length ? await db.postRevision.findMany({ where: { postId: { in: edited } }, orderBy: { replacedAt: "desc" }, select: { id: true, postId: true, headline: true, body: true, replacedAt: true } }) : [];
@@ -224,7 +250,7 @@ export default async function PostPage({ params }: PageProps<"/post/[id]">) {
     return (
       <ol className={`mt-3 space-y-3 ${depth > 0 && depth < 4 ? "border-l-2 border-rule pl-3 sm:pl-5" : ""}`}>
         {children.map((reply) => (
-          <Reply key={reply.id} post={reply} now={now} viewer={viewer} helped={marks.helpful} returnTo={returnTo} revisions={revisionsOf(reply.id)}>
+          <Reply key={reply.id} post={reply} now={now} viewer={viewer} helped={marks.helpful} returnTo={returnTo} revisions={revisionsOf(reply.id)} muted={isMuted(reply)}>
             {thread(reply.id, depth + 1)}
           </Reply>
         ))}
@@ -259,6 +285,7 @@ export default async function PostPage({ params }: PageProps<"/post/[id]">) {
             {post.headline ? <h1 className="headline mt-2 text-3xl sm:text-4xl">{post.headline}</h1> : <h1 className="sr-only">{excerpt(post.body, 80)}</h1>}
             <p className="mt-3 text-sm text-ink-soft">
               <Byline author={post.author} picture /> · <Times createdAt={post.createdAt} eventAt={post.eventAt} now={now} />
+              {post.clip && post.views ? <> · {viewsWord(post.views)}</> : null}
             </p>
             <Edited post={post} revisions={revisionsOf(post.id)} now={now} />
             {post.preciseLocationOptIn && post.preciseLatitude !== null && post.preciseLongitude !== null ? (
@@ -299,8 +326,9 @@ export default async function PostPage({ params }: PageProps<"/post/[id]">) {
                 </button>
               </form>
               <Link href={`/new?replyTo=${post.id}`} className="button button-small" data-acts>Reply</Link>
+              <SaveButton look="button" postId={post.id} saved={marks.saved.has(post.id)} />
               <ShareButton path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} />
-              {viewer?.id === post.authorId ? <span className="contents" data-acts><OwnerTools post={post} /></span> : null}
+              {viewer?.id === post.authorId ? <span className="contents" data-acts><OwnerTools post={post} pinned={pinnedId === post.id} /></span> : null}
               <details className="relative" data-acts>
                 <summary className="button button-small button-quiet list-none">Report this post</summary>
                 <div className="mt-2 w-full max-w-md rounded-lg border border-rule bg-raised p-3 sm:absolute sm:left-0 sm:z-10 sm:w-96 sm:shadow-lg">

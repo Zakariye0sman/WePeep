@@ -40,13 +40,14 @@ const sections: PolicySection[] = [
         <h3 className="font-semibold">Your account</h3>
         <Points>
           <li>Your email address. It is how you sign in, and it is never shown to anyone on the site. There is no password.</li>
-          <li>Your username, and a display name, a short bio and a profile picture if you add them. None of them has to be your real name or your face. A profile picture is stripped of its hidden details like any upload; when you change it or take it off, the old one is deleted.</li>
+          <li>Your username, and a display name, a short bio, a profile picture, a cover picture and a link if you add them. None of them has to be your real name or your face. A profile picture and a cover are stripped of their hidden details like any upload; when you change one or take it off, the old one is deleted.</li>
+          <li>The post you pinned to the top of your profile, if you pinned one.</li>
           <li>
             The town or neighbourhood you choose as your place, if you choose one. If you tap &ldquo;Use my current location&rdquo; to fill it in, your device asks you first; then its position is sent to our server rounded to about a kilometre, used once to find the name of the town, and not stored. Only the place name you save is kept.
           </li>
           <li>Which version of the Terms and this policy you agreed to, and when.</li>
           <li>Your sign-in sessions, and whether you are a moderator.</li>
-          <li>The choices you make in Settings: who may message you, reply to your posts and mention you; whether your place is on your profile and whether you are found by a search for people; whether others see that you have read their message and when you were last here; and which kinds of notification you have switched off.</li>
+          <li>The choices you make in Settings: who may message you, reply to your posts and mention you; whether your place is on your profile and whether you are found by a search for people; whether others see that you have read their message and when you were last here; whether others may see who follows you and whom you follow; and which kinds of notification you have switched off.</li>
           <li>When you were last using Prosophic, to the minute. Only the latest time is kept. It is shown only to someone you are in a conversation with, and only if you and they both allow it.</li>
           <li>If you sign in with Google: the account identifier, name, email address and picture Google sends us. We use the email address; the name and picture are not displayed.</li>
           <li>If you sign in with Apple: the account identifier and the email address Apple sends us. We do not ask Apple for your name. If you choose Apple&apos;s &ldquo;Hide My Email&rdquo;, the address we get is the private one Apple makes for you, and that is all we know.</li>
@@ -57,6 +58,9 @@ const sections: PolicySection[] = [
           <li>The place a post is tagged to, the time you posted it, and the time you say it happened.</li>
           <li>An exact position, <strong>only</strong> if you choose to share one for that post. By default a post carries the name of a town or neighbourhood and nothing more precise.</li>
           <li>Your likes, what you repost, the evidence you marked as helpful, the people and places you follow, and the flags you raise.</li>
+          <li>The posts you save, to find again. Only you see them: nobody is told, and nothing anyone sees depends on them.</li>
+          <li>The people, words and phrases you mute. Only you see them; nobody is told they were muted.</li>
+          <li>How many times each clip was watched (on the screen for two seconds or more): a number, and nothing else. Who watched is not kept.</li>
           <li>If you edit a post, its earlier wording is kept and stays public beside it, so that an edit never quietly changes what people answered.</li>
         </Points>
         <h3 className="pt-2 font-semibold">Notifications</h3>
@@ -153,10 +157,10 @@ const sections: PolicySection[] = [
     title: "Who can see what",
     body: (
       <Points>
-        <li><strong>Public, to anyone, without an account:</strong> your username, display name, bio and profile picture; your place, unless you choose not to show it; your posts, clips, comments and replies, and the posts you reposted; your claims, their badges and analyses; evidence you attached, with your username beside it; the count of your followers; and your evidence record.</li>
+        <li><strong>Public, to anyone, without an account:</strong> your username, display name, bio and profile picture; your place, unless you choose not to show it; your cover picture, your link and the post you pinned; your posts, clips, comments and replies, and the posts you reposted; your claims, their badges and analyses; evidence you attached, with your username beside it; how many follow you and how many people and places you follow, and who they are, unless you keep those lists to yourself; and your evidence record.</li>
         <li><strong>Shown to someone you are in a conversation with, only if you and they both allow it:</strong> that you have seen their message, and when you were last here. Never in a request you have not accepted: the sender is not told you have read it.</li>
         <li><strong>Public, with your username:</strong> a flag you raise saying a fact-check is wrong, with your reason and the moderator&apos;s decision.</li>
-        <li><strong>Shown as a number only:</strong> likes, and “this evidence helped” marks. Who gave them is not shown.</li>
+        <li><strong>Shown as a number only:</strong> likes, how many times a clip was watched, and “this evidence helped” marks. Who gave them is not shown.</li>
         <li><strong>Private messages</strong> are shown only to the people in the conversation. They are not public, they are not ranked or fact-checked, and they are never sent to the AI provider. Moderators cannot open a conversation. If someone in it reports a message, the moderators see that one message (and its photo, if it has one), and nothing else of the conversation.</li>
         <li><strong>Not shown to other members:</strong> your email address, the people and places you follow, who you have blocked, that you declined someone&apos;s request or muted or deleted a conversation, and that it was you who reported a post. Moderators see who reported a post while the report is open.</li>
         <li><strong>The person who runs Prosophic</strong> has access to the database and so to everything stored in it, including email addresses.</li>

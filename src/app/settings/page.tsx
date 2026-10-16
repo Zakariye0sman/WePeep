@@ -5,10 +5,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { blockAction, deleteAccountAction, messagesFromAction, newsTopicsAction, notificationChoicesAction, privacyAction, signOutEverywhereAction, updateProfileAction } from "@/app/actions";
+import { blockAction, deleteAccountAction, messagesFromAction, muteAction, mutedWordAction, newsTopicsAction, notificationChoicesAction, privacyAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
 import { signOut } from "@/auth";
 import { ActionForm } from "@/components/action-form";
 import { AvatarPicker } from "@/components/avatar-picker";
+import { CoverPicker } from "@/components/cover-picker";
 import { PlaceField } from "@/components/place-field";
 import { TopicChoices } from "@/components/topic-choices";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -17,7 +18,8 @@ import { newsTopicsOf } from "@/lib/interests";
 import { MESSAGES_FROM, MESSAGES_FROM_LABEL } from "@/lib/messages";
 import { NOTIFICATION_CHOICES, mutedChoices } from "@/lib/notifications";
 import { knownPlaceNames } from "@/lib/places/home";
-import { AUDIENCES, AUDIENCE_LABEL, privacySelect } from "@/lib/profile";
+import { WORD_MAX } from "@/lib/mutes";
+import { AUDIENCES, AUDIENCE_LABEL, WEBSITE_MAX, privacySelect } from "@/lib/profile";
 import { requireViewer } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -57,14 +59,16 @@ function Choice({ name, legend, value, options }: { name: string; legend: string
 
 export default async function SettingsPage() {
   const viewer = await requireViewer("/settings");
-  const [me, places, blocked, topics] = await Promise.all([
+  const [me, places, blocked, topics, mutedPeople, mutedWords] = await Promise.all([
     db.user.findUnique({
       where: { id: viewer.id },
-      select: { email: true, username: true, displayName: true, bio: true, avatarId: true, messagesFrom: true, mutedNotifications: true, homeLocation: { select: { name: true } }, ...privacySelect },
+      select: { email: true, username: true, displayName: true, bio: true, avatarId: true, coverId: true, website: true, messagesFrom: true, mutedNotifications: true, homeLocation: { select: { name: true } }, ...privacySelect },
     }),
     knownPlaceNames(),
     db.block.findMany({ where: { blockerId: viewer.id }, orderBy: { createdAt: "desc" }, select: { blocked: { select: { id: true, username: true, displayName: true } } } }),
     newsTopicsOf(viewer.id),
+    db.mute.findMany({ where: { muterId: viewer.id }, orderBy: { createdAt: "desc" }, select: { muted: { select: { id: true, username: true, displayName: true } } } }),
+    db.mutedWord.findMany({ where: { userId: viewer.id }, orderBy: { word: "asc" }, select: { id: true, word: true } }),
   ]);
   if (!me) return null;
   const muted = mutedChoices(me.mutedNotifications);
@@ -81,6 +85,9 @@ export default async function SettingsPage() {
         <div className="mt-3">
           <AvatarPicker person={{ avatarId: me.avatarId, username: me.username, displayName: me.displayName }} />
         </div>
+        <div className="mt-4">
+          <CoverPicker coverId={me.coverId} />
+        </div>
         <ActionForm action={updateProfileAction} submitLabel="Save profile" className="mt-4 space-y-3" resetOnSuccess={false}>
           <div>
             <label htmlFor="displayName" className="label">Display name (optional)</label>
@@ -90,6 +97,10 @@ export default async function SettingsPage() {
           <div>
             <label htmlFor="bio" className="label">About you (optional)</label>
             <textarea id="bio" name="bio" rows={3} maxLength={500} defaultValue={me.bio ?? ""} className="field" />
+          </div>
+          <div>
+            <label htmlFor="website" className="label">Link (optional)</label>
+            <input id="website" name="website" inputMode="url" autoComplete="url" maxLength={WEBSITE_MAX} defaultValue={me.website ?? ""} placeholder="example.com" className="field" />
           </div>
           <PlaceField
             id="home-place"
@@ -113,6 +124,7 @@ export default async function SettingsPage() {
             <legend className="label">Your profile</legend>
             <Tick name="showPlace" on={me.showPlace}>Show my place on my profile</Tick>
             <Tick name="searchable" on={me.searchable}>Let people find me by searching for my name</Tick>
+            <Tick name="showFollows" on={me.showFollows}>Show who I follow and who follows me</Tick>
           </fieldset>
           <fieldset className="space-y-3">
             <legend className="label">Your posts</legend>
@@ -172,6 +184,49 @@ export default async function SettingsPage() {
             ))}
           </ul>
         )}
+      </Part>
+
+      <Part id="settings-muted" title="Muted">
+        {/* (muted: what they post, comment and repost, and whatever has a muted word in it, stays out of your feeds and
+            clips and folds away in comments; they notify you of nothing; nobody is told: lib/mutes.ts) */}
+        <h3 className="font-semibold">People</h3>
+        {mutedPeople.length === 0 ? (
+          <p className="mt-1 text-ink-soft">Nobody. Mute someone from their profile.</p>
+        ) : (
+          <ul className="mt-2 divide-y divide-rule">
+            {mutedPeople.map(({ muted: person }) => (
+              <li key={person.id} className="flex items-center justify-between gap-3 py-2">
+                <span className="min-w-0 truncate">{person.displayName ? `${person.displayName} (@${person.username})` : `@${person.username}`}</span>
+                <form action={muteAction}>
+                  <input type="hidden" name="userId" value={person.id} />
+                  <input type="hidden" name="mute" value="no" />
+                  <input type="hidden" name="returnTo" value="/settings" />
+                  <button type="submit" className="button button-small">Unmute</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+        <h3 className="mt-5 font-semibold">Words and phrases</h3>
+        <ActionForm action={mutedWordAction} submitLabel="Mute" submitClassName="button button-small" className="mt-2 space-y-2">
+          <label htmlFor="muted-word" className="sr-only">A word or phrase to mute</label>
+          <input id="muted-word" name="word" required maxLength={WORD_MAX} autoComplete="off" className="field" />
+        </ActionForm>
+        {mutedWords.length ? (
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {mutedWords.map((one) => (
+              <li key={one.id}>
+                <form action={unmuteWordAction} className="flex items-center gap-1 rounded-full border border-rule bg-raised py-0.5 pl-3 pr-1 text-sm">
+                  <span>{one.word}</span>
+                  <input type="hidden" name="wordId" value={one.id} />
+                  <button type="submit" className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-surface" aria-label={`Unmute ${one.word}`} title="Unmute">
+                    <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </Part>
 
       <Part id="settings-look" title="Appearance">

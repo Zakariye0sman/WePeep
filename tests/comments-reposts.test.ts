@@ -138,7 +138,7 @@ describe("the comments on a post", () => {
 });
 
 describe("the panel's arrangement", () => {
-  const one = (id: string, parentId: string, username: string) => ({ id, parentId, body: id, createdAt: "2031-01-01T12:00:00.000Z", edited: false, challenges: false, author: { username, displayName: null, avatarId: null }, likes: 0, liked: false, gone: null });
+  const one = (id: string, parentId: string, username: string) => ({ id, parentId, body: id, createdAt: "2031-01-01T12:00:00.000Z", edited: false, challenges: false, author: { username, displayName: null, avatarId: null }, likes: 0, liked: false, gone: null, muted: false });
 
   it("keeps a comment whose parent is not among those shown, standing by itself", () => {
     const threads = threadsOf([one("a", "clip", "ana"), one("b", "not-shown", "ben"), one("c", "b", "cara")], "clip");
