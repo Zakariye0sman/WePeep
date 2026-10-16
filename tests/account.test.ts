@@ -98,14 +98,18 @@ describe("the hourly tidy-up", () => {
     const forgotten = await saveUpload(uploader, await photo());
     const recent = await saveUpload(uploader, await photo());
     const posted = await saveUpload(uploader, await photo());
+    // (a profile's picture and its cover are kept however old they are)
+    const avatar = await saveUpload(uploader, await photo());
+    const cover = await saveUpload(uploader, await photo());
+    await db.user.update({ where: { id: uploader }, data: { avatarId: avatar.id, coverId: cover.id } });
     await createPost(uploader, { type: "FOOTAGE", headline: "Posted", body: "A posted photo.", mediaIds: [posted.id] });
-    await db.mediaAsset.updateMany({ where: { id: { in: [forgotten.id, posted.id] } }, data: { createdAt: long } });
+    await db.mediaAsset.updateMany({ where: { id: { in: [forgotten.id, posted.id, avatar.id, cover.id] } }, data: { createdAt: long } });
     const before = storedFiles().length;
 
     expect(await housekeeping(now)).toMatchObject({ sessions: 1, links: 1, uploads: 1 });
     expect((await db.session.findMany({ select: { sessionToken: true } })).map((row) => row.sessionToken)).toEqual(["current"]);
     expect((await db.verificationToken.findMany({ select: { token: true } })).map((row) => row.token)).toEqual(["new"]);
-    expect((await db.mediaAsset.findMany({ where: { uploaderId: uploader }, select: { id: true } })).map((row) => row.id).sort()).toEqual([recent.id, posted.id].sort());
+    expect((await db.mediaAsset.findMany({ where: { uploaderId: uploader }, select: { id: true } })).map((row) => row.id).sort()).toEqual([recent.id, posted.id, avatar.id, cover.id].sort());
     expect(storedFiles().length).toBe(before - 1);
     expect(await housekeeping(now)).toMatchObject({ sessions: 0, links: 0, uploads: 0 });   // nothing left to do
   });

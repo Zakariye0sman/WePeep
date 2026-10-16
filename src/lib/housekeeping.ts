@@ -1,7 +1,7 @@
 // Things that are deleted on a schedule, so that the Privacy Policy's "how long we keep it" is what actually happens:
 //   - sign-in sessions that have expired;
 //   - sign-in links that have expired (a used one is deleted when it is used);
-//   - files someone uploaded but never posted, cited, sent, or made their profile picture;
+//   - files someone uploaded but never posted, cited, sent, or made their profile picture or cover;
 //   - the records of background jobs that finished a while ago;
 //   - feedback that was dealt with a while ago, and any feedback after a year.
 // Run by the background worker about once an hour (lib/jobs/loop.ts).
@@ -21,7 +21,7 @@ export async function housekeeping(now = new Date()): Promise<{ sessions: number
   const links = await db.verificationToken.deleteMany({ where: { expires: { lt: now } } });
 
   const stale = await db.mediaAsset.findMany({
-    where: { postId: null, avatarOf: { is: null }, evidence: { none: {} }, counterEvidence: { none: {} }, messages: { none: {} }, createdAt: { lt: new Date(now.getTime() - UNPOSTED_UPLOAD_HOURS * 3_600_000) } },
+    where: { postId: null, avatarOf: { is: null }, coverOf: { is: null }, evidence: { none: {} }, counterEvidence: { none: {} }, messages: { none: {} }, createdAt: { lt: new Date(now.getTime() - UNPOSTED_UPLOAD_HOURS * 3_600_000) } },
     select: { id: true, storageKey: true },
     take: 200,
   });
