@@ -30,6 +30,7 @@ import { SaveButton } from "@/components/save-button";
 import { ShareButton } from "@/components/share-button";
 import { useTaps, type Spot } from "@/components/taps";
 import { toast } from "@/components/toasts";
+import { TranslatePost } from "@/components/translate-post";
 import { useViewer } from "@/components/viewer";
 import { clockOf } from "@/lib/camera";
 import type { ClipCard, ClipPage } from "@/lib/clips";
@@ -268,6 +269,7 @@ function Clip({ clip, active, paused, muted, commentsOpen, onPause, onSound, onC
           <p className={`mt-1 whitespace-pre-wrap break-words font-serif text-lg leading-snug ${open ? "" : "line-clamp-2"}`} onClick={() => setOpen((now) => !now)}>
             {clip.caption}
           </p>
+          <TranslatePost postId={clip.id} language={clip.language} short tone="dark" />
           <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
             <Link href={`/post/${clip.id}`} className="font-semibold underline underline-offset-4">
               {clip.claims ? `${clip.claims === 1 ? "1 claim" : `${clip.claims} claims`} and the evidence` : "Open the report"}

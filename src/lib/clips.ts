@@ -18,6 +18,8 @@ const CLIP_KINDS: ("IMAGE" | "VIDEO")[] = ["IMAGE", "VIDEO"];
 export type ClipCard = {
   id: string;
   caption: string;
+  /** The language the caption is in, once told (lib/translation.ts). */
+  language: string | null;
   createdAt: string;
   author: { username: string | null; displayName: string | null; avatarId: string | null };
   place: { slug: string; name: string } | null;
@@ -69,6 +71,7 @@ export async function clipFeed(request: { after?: string | null; placeSlug?: str
     select: {
       id: true,
       body: true,
+      language: true,
       createdAt: true,
       authorId: true,
       views: true,
@@ -93,6 +96,7 @@ export async function clipFeed(request: { after?: string | null; placeSlug?: str
     clips: shown.map((row) => ({
       id: row.id,
       caption: row.body,
+      language: row.language,
       createdAt: row.createdAt.toISOString(),
       sensitive: row.sensitive,
       author: row.author,

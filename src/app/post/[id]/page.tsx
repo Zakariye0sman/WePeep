@@ -9,6 +9,7 @@ import { SignInOrGetApp } from "@/components/app-only";
 import { BreakdownOpener } from "@/components/breakdown-opener";
 import { ClaimPanel } from "@/components/claim-panel";
 import { ClaimText } from "@/components/claim-text";
+import { TranslatePost } from "@/components/translate-post";
 import { PollBlock } from "@/components/poll";
 import { Byline, Times } from "@/components/post-card";
 import { EventBlock } from "@/components/event-block";
@@ -196,6 +197,7 @@ function Reply({ post, children, now, viewer, helped, returnTo, revisions, muted
               </p>
             ) : null}
             <div className="mt-2"><ClaimText body={post.body} claims={post.claims} /></div>
+            <TranslatePost postId={post.id} language={post.language} />
             <Edited post={post} revisions={revisions} now={now} />
             {post.claims.length ? (
               <details className="mt-3">
@@ -312,6 +314,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
               <Media post={post} />
             </SensitiveCover>
             <div className="mt-4"><ClaimText body={post.body} claims={post.claims} /></div>
+            <TranslatePost postId={post.id} language={post.language} />
             {post.event ? <EventBlock event={post.event} /> : null}
             {post.poll ? <PollBlock poll={post.poll} authorId={post.authorId} /> : null}
             <QuotedPost post={post.quoteOf} quoted={post.quoted} />

@@ -7,6 +7,7 @@
 //   - messages whose time is up, in conversations with disappearing messages on.
 // Run by the background worker about once an hour (lib/jobs/loop.ts).
 import { db } from "@/lib/db";
+import { queueUntoldLanguages } from "@/lib/translation";
 import { forgetOldFeedback } from "@/lib/feedback";
 import { sweepDisappearedMessages } from "@/lib/messages";
 import { getStorage } from "@/lib/storage";
@@ -37,5 +38,6 @@ export async function housekeeping(now = new Date()): Promise<{ sessions: number
   const feedback = await forgetOldFeedback(now);
   const disappeared = await sweepDisappearedMessages(now);
   await queueUnnamedSpots();   // (exact positions not yet put into words, a few an hour)
+  await queueUntoldLanguages();   // (posts whose language is not yet told, a few an hour)
   return { sessions: sessions.count, links: links.count, uploads: stale.length, jobs: jobs.count, feedback, disappeared };
 }

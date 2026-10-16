@@ -9,6 +9,7 @@ import { nameTheSpot, SPOT_JOB } from "@/lib/places/spot";
 import { NEARBY_JOB, tellNearby } from "@/lib/nearby";
 import { deliverMessage, deliverNotification } from "@/lib/push";
 import { PUSH_MESSAGE_JOB, PUSH_NOTIFICATION_JOB } from "@/lib/push-jobs";
+import { LANGUAGE_JOB, tellLanguage } from "@/lib/translation";
 
 export function jobHandlers(options: { factCheck?: FactCheckOptions } = {}): JobHandlers {
   return {
@@ -28,6 +29,10 @@ export function jobHandlers(options: { factCheck?: FactCheckOptions } = {}): Job
     [EVENT_REMINDER_JOB]: async (payload) => {
       if (typeof payload.eventId !== "string") throw new Error("a reminder needs its event");
       await remindEvent(payload.eventId);
+    },
+    [LANGUAGE_JOB]: async (payload) => {
+      if (typeof payload.postId !== "string") throw new Error("telling a language needs a post");
+      await tellLanguage(payload.postId);
     },
     [NEARBY_JOB]: async (payload) => {
       if (typeof payload.postId !== "string") throw new Error("telling a place needs a post");

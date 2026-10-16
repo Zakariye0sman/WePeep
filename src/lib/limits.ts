@@ -39,6 +39,8 @@ export const RULES = {
   typing: { max: 1200, perMs: HOUR, say: "" },
   // (a clip counted as watched, once a page: a reader going through the clips quickly sees a few hundred an hour)
   view: { max: 600, perMs: HOUR, say: `You have watched a great many clips in the last hour. ${soon}` },
+  // (a post translated for someone, when no translation of it into their language is kept yet: the AI is asked)
+  translate: { max: 100, perMs: HOUR, say: `You have had a lot of posts translated in the last hour. ${soon}` },
   settings: { max: 60, perMs: HOUR, say: `You have changed your settings many times in the last hour. ${soon}` },
   exportData: { max: 3, perMs: DAY, say: "You have downloaded your data three times today. Please try again tomorrow." },
   // (asking for a sign-in link: to one email address, and from one connection)

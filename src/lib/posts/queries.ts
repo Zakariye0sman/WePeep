@@ -23,6 +23,7 @@ export const cardSelect = {
   parentId: true,
   headline: true,
   body: true,
+  language: true,
   createdAt: true,
   eventAt: true,
   visibilityScore: true,

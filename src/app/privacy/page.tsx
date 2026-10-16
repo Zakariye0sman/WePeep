@@ -17,7 +17,7 @@ const GLANCE = [
   "Your email signs you in and is never shown. You can post under a pseudonym.",
   "What you post is public. Location is a town or neighbourhood unless you choose to share more.",
   "Location, time and device details are removed from every file you upload.",
-  "Claims and their evidence go to our AI provider for the fact-check, without your email.",
+  "Claims and their evidence go to our AI provider for the fact-check, and a post's words to tell its language and translate it, without your email.",
   "Private messages are read only by the people in the conversation, and are never sent to the AI.",
   "Delete your account at any time from Settings, and what you posted goes with it.",
 ];
@@ -185,7 +185,7 @@ const sections: PolicySection[] = [
       <>
         <p>Only these receive personal data, and only what their job needs:</p>
         <Points>
-          <li><strong>Our AI provider</strong> (Groq today; Anthropic if we switch to it) writes the fact-check. It receives the text of a claim, the post it is in, and the text of the evidence attached to it, including any post cited as evidence. It does not receive your email address or your account. Everything it receives is already public on the site.</li>
+          <li><strong>Our AI provider</strong> (Groq today; Anthropic if we switch to it) writes the fact-check. It receives the text of a claim, the post it is in, and the text of the evidence attached to it, including any post cited as evidence. It also receives the headline and text of a post, to tell which language it is in and to translate it for someone who asks (never who asked). It does not receive your email address or your account. Everything it receives is already public on the site.</li>
           <li><strong>An email delivery service</strong>, where signing in by an emailed link is offered: it receives your email address and the message, to deliver the link.</li>
           <li><strong>Google</strong>, if you choose to sign in with Google.</li>
           <li><strong>Apple</strong>, if you choose to sign in with Apple.</li>

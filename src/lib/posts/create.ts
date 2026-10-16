@@ -12,6 +12,7 @@ import { db } from "@/lib/db";
 import { RULES, allowed, limitFor } from "@/lib/limits";
 import { closesAfter } from "@/lib/poll-rules";
 import { enqueue } from "@/lib/jobs/queue";
+import { queueLanguage } from "@/lib/translation";
 import { notify, notifyMentions } from "@/lib/notifications";
 import { postInput, type EvidenceInput } from "@/lib/posts/input";
 import { whyNotReply } from "@/lib/posts/replies";
@@ -225,8 +226,10 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
   // Anyone mentioned (@their_username) is told, unless they have just been told of this post for another reason.
   await notifyMentions(authorId, created.id, [input.headline ?? "", input.body].join(" "), [created.parentAuthorId, created.challenged?.authorId, created.quotedAuthorId]);
 
-  // An exact position is put into words in the background (lib/places/spot.ts).
+  // An exact position is put into words in the background (lib/places/spot.ts); and the language it is in is told
+  // (lib/translation.ts), so that readers in another language are offered a translation.
   if (input.precise) await queueSpotName(created.id);
+  await queueLanguage(created.id);
   // The people who asked to be told of reports from this place are, in the background (lib/nearby.ts): queued only
   // when someone there has asked.
   if (!input.parentId && input.place) {

@@ -308,6 +308,9 @@ model Post {
   /// It shows injury, violence or death (said by its author, or by a moderator): its pictures and videos are covered
   /// until the reader chooses to see them, unless the reader chose otherwise (User.coverSensitive).
   sensitive Boolean @default(false)
+  /// The language its words are in (ISO 639-1, as the AI told it; "und" when it could not be told): a reader whose
+  /// device is in another language is offered "Translate" (lib/translation.ts). Null until it is told.
+  language  String?
 
   author          User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
   location        Location? @relation(fields: [locationId], references: [id])
@@ -330,6 +333,7 @@ model Post {
   flags              Flag[]
   sharedInMessages   Message[]
   revisions          PostRevision[]
+  translations       PostTranslation[]
   notifications      Notification[]
   citedAsEvidence    Evidence[]        @relation("EvidencePost")
   citedAsCounterEvid CounterEvidence[] @relation("CounterEvidencePost")
@@ -974,6 +978,21 @@ model PostRevision {
   post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
 
   @@index([postId, replacedAt])
+}
+
+/// A post put into another language by the AI, for readers in that language (lib/translation.ts): made the first time
+/// someone asks, kept for the next, and dropped when the post is edited.
+model PostTranslation {
+  postId    String
+  /// The language it is in (ISO 639-1).
+  language  String
+  headline  String?
+  body      String
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([postId, language])
 }
 
 enum NotificationKind {

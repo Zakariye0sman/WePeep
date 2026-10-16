@@ -16,6 +16,7 @@ import { db } from "@/lib/db";
 import { PostError } from "@/lib/posts/create";
 import { LIMITS } from "@/lib/posts/input";
 import { getStorage } from "@/lib/storage";
+import { queueLanguage } from "@/lib/translation";
 
 const editInput = z.object({
   headline: z.string().trim().max(LIMITS.headline).optional().transform((value) => value || null),
@@ -92,9 +93,12 @@ export async function editPost(userId: string, postId: string, raw: unknown): Pr
     // (positions are moved out of the way first: each claim's position is unique within its post)
     for (const [index, claim] of kept.entries()) await tx.claim.update({ where: { id: claim.id }, data: { position: 10_000 + index } });
     for (const [index, claim] of kept.entries()) await tx.claim.update({ where: { id: claim.id }, data: { position: index, startOffset: claim.start, endOffset: claim.end } });
-    await tx.post.update({ where: { id: postId }, data: { headline, body, editedAt: new Date() } });
+    // (its translations were of the old words, and its language is told again)
+    await tx.postTranslation.deleteMany({ where: { postId } });
+    await tx.post.update({ where: { id: postId }, data: { headline, body, editedAt: new Date(), language: null } });
   });
   await refreshPostScore(postId);
+  await queueLanguage(postId);
   return { id: post.id, rootId: post.rootId ?? post.id, droppedClaims: dropped.length };
 }
 
