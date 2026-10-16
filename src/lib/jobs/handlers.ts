@@ -5,6 +5,7 @@ import type { JobHandlers } from "@/lib/jobs/queue";
 import { BLUR_JOB } from "@/lib/media/blur-video";
 import { blurQueuedVideo } from "@/lib/media/upload";
 import { nameTheSpot, SPOT_JOB } from "@/lib/places/spot";
+import { NEARBY_JOB, tellNearby } from "@/lib/nearby";
 import { deliverMessage, deliverNotification } from "@/lib/push";
 import { PUSH_MESSAGE_JOB, PUSH_NOTIFICATION_JOB } from "@/lib/push-jobs";
 
@@ -22,6 +23,10 @@ export function jobHandlers(options: { factCheck?: FactCheckOptions } = {}): Job
     [SPOT_JOB]: async (payload) => {
       if (typeof payload.postId !== "string") throw new Error("naming a spot needs a post");
       await nameTheSpot(payload.postId);
+    },
+    [NEARBY_JOB]: async (payload) => {
+      if (typeof payload.postId !== "string") throw new Error("telling a place needs a post");
+      await tellNearby(payload.postId);
     },
     [PUSH_NOTIFICATION_JOB]: async (payload) => {
       if (typeof payload.notificationId !== "string") throw new Error("a phone notification needs what it is about");

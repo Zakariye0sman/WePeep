@@ -191,6 +191,8 @@ export function notificationSentence(kind: NotificationKind, who: string, detail
       return `${who} reposted your post`;
     case "QUOTE":
       return `${who} quoted your post`;
+    case "NEARBY":
+      return `${who} reported from your place`;
     case "LIKE":
       return `${who} liked your post`;
     case "MENTION":

@@ -5,10 +5,12 @@
 import { Prisma } from "@/generated/prisma/client";
 import { claimChanged } from "@/lib/claims/changed";
 import { CLIP_MAX_SECONDS } from "@/lib/clips-rules";
+import { NEARBY_JOB } from "@/lib/nearby";
 import { refreshPostScore } from "@/lib/claims/refresh";
 import { db } from "@/lib/db";
 import { RULES, allowed, limitFor } from "@/lib/limits";
 import { closesAfter } from "@/lib/poll-rules";
+import { enqueue } from "@/lib/jobs/queue";
 import { notify, notifyMentions } from "@/lib/notifications";
 import { postInput, type EvidenceInput } from "@/lib/posts/input";
 import { whyNotReply } from "@/lib/posts/replies";
@@ -214,6 +216,13 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
 
   // An exact position is put into words in the background (lib/places/spot.ts).
   if (input.precise) await queueSpotName(created.id);
+  // The people who asked to be told of reports from this place are, in the background (lib/nearby.ts): queued only
+  // when someone there has asked.
+  if (!input.parentId && input.place) {
+    const placed = await db.post.findUnique({ where: { id: created.id }, select: { locationId: true } });
+    const listening = placed?.locationId ? await db.user.count({ where: { homeLocationId: placed.locationId, nearbyAlerts: true, id: { not: authorId } } }) : 0;
+    if (listening > 0) await enqueue(NEARBY_JOB, { postId: created.id }, { dedupeKey: created.id }).catch((error: unknown) => console.error("a report's place could not be told", error));
+  }
 
   // Badges and visibility, then the analysis in the background.
   for (const claimId of [...created.claimIds, ...(created.challengedClaimId ? [created.challengedClaimId] : [])]) await claimChanged(claimId);

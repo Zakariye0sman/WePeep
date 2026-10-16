@@ -66,7 +66,7 @@ export default async function SettingsPage() {
   const [me, places, blocked, topics, mutedPeople, mutedWords] = await Promise.all([
     db.user.findUnique({
       where: { id: viewer.id },
-      select: { email: true, username: true, displayName: true, bio: true, avatarId: true, coverId: true, website: true, messagesFrom: true, mutedNotifications: true, homeLocation: { select: { name: true } }, ...privacySelect },
+      select: { email: true, username: true, displayName: true, bio: true, avatarId: true, coverId: true, website: true, messagesFrom: true, mutedNotifications: true, nearbyAlerts: true, homeLocation: { select: { name: true } }, ...privacySelect },
     }),
     knownPlaceNames(),
     db.block.findMany({ where: { blockerId: viewer.id }, orderBy: { createdAt: "desc" }, select: { blocked: { select: { id: true, username: true, displayName: true } } } }),
@@ -156,6 +156,12 @@ export default async function SettingsPage() {
             {NOTIFICATION_CHOICES.map((choice) => (
               <Tick key={choice.key} name={`tell-${choice.key}`} on={!muted.includes(choice.key)}>{choice.label}</Tick>
             ))}
+          </fieldset>
+          {/* (reports from one's own place, as they come: off unless asked for; lib/nearby.ts) */}
+          <fieldset className="mt-3">
+            <legend className="label">Near you</legend>
+            <Tick name="nearbyAlerts" on={me.nearbyAlerts}>New reports from {me.homeLocation?.name ?? "my place"}, three a day at most</Tick>
+            {!me.homeLocation ? <p className="hint mt-1">Set your place first, under Profile.</p> : null}
           </fieldset>
           <p className="hint mt-1">You are always told of a sign-in to your account, a change to it, and a moderator&apos;s decision about your post or your flag.</p>
         </ActionForm>

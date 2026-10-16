@@ -15,6 +15,7 @@ import { LimitError, take } from "@/lib/limits";
 import { MessageError, acceptRequest, addToGroup, clearConversation, declineRequest, deleteMessage, editMessage, leaveGroup, reactToMessage, sendMessage, setBlocked, setDisappearing, setMessagesFrom, setMuted, startGroup } from "@/lib/messages";
 import { FlagError, raiseFlag, resolveFlag } from "@/lib/moderation";
 import { MuteError, addMutedWord, removeMutedWord, toggleMute } from "@/lib/mutes";
+import { setNearbyAlerts } from "@/lib/nearby";
 import { NOTIFICATION_CHOICES, setMutedNotifications } from "@/lib/notifications";
 import { nearestPlaceName } from "@/lib/places/geocode";
 import { setHomePlace } from "@/lib/places/home";
@@ -308,6 +309,7 @@ export async function notificationChoicesAction(_previous: ActionResult, form: F
     return { error: (error as Error).message };
   }
   await setMutedNotifications(viewer.id, NOTIFICATION_CHOICES.map((choice) => choice.key).filter((key) => !form.has(`tell-${key}`)));
+  await setNearbyAlerts(viewer.id, form.has("nearbyAlerts"));
   refresh();
   return { ok: "Saved." };
 }

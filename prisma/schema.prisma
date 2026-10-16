@@ -103,6 +103,8 @@ model User {
   /// Whether pictures and videos that show injury, violence or death are covered for this person until they choose to
   /// see each one (Settings; on unless they switch it off).
   coverSensitive  Boolean    @default(true)
+  /// Whether to be told of reports from the place they set as theirs (lib/nearby.ts; Settings; off unless they ask).
+  nearbyAlerts    Boolean    @default(false)
   messageReactions MessageReaction[]
   muting          Mute[]            @relation("Muter")
   mutedBy         Mute[]            @relation("Muted")
@@ -955,6 +957,8 @@ enum NotificationKind {
   REPOST
   /// Someone quoted one of your posts in a post of their own.
   QUOTE
+  /// Someone reported from the place you set as yours (only if you asked to be told: User.nearbyAlerts).
+  NEARBY
   /// Someone liked one of your posts.
   LIKE
   /// Someone mentioned you (@your_username) in a post or a reply.
