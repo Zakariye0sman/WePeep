@@ -189,6 +189,8 @@ describe("signing what Prosophic publishes", () => {
       ((publishedManifest(facts).assertions as { label: string; data: { actions?: { action: string }[] } }[])[0].data.actions ?? []).map((action) => action.action);
     expect(names({ rewritten: "re-encoded", facesBlurred: false, original: null })).toEqual(["c2pa.transcoded", "c2pa.edited.metadata", "c2pa.published"]);
     expect(names({ rewritten: "repackaged", facesBlurred: true, original: null })).toEqual(["c2pa.repackaged", "c2pa.edited.metadata", "c2pa.edited", "c2pa.published"]);
+    // a picture edited before it was posted says what was done to it (lib/picture-edits.ts)
+    expect(names({ rewritten: "re-encoded", facesBlurred: false, edits: ["text", "drawing", "filter"], original: null })).toEqual(["c2pa.transcoded", "c2pa.edited.metadata", "c2pa.filtered", "c2pa.drawing", "c2pa.edited", "c2pa.published"]);
   });
 
   it("signs every kind of picture it can, and the signature holds", async () => {

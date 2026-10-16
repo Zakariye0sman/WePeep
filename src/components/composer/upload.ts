@@ -23,13 +23,14 @@ export class UploadError extends Error {
  * `key`: an identifier this device made for the file (the outbox's). Sent again under the same key, the site gives
  * back the upload it already has.
  */
-export async function uploadFile(file: Blob, options: { altText?: string; faceBlurApplied?: boolean; blurAreas?: BlurArea[]; name?: string; key?: string } = {}): Promise<Uploaded> {
+export async function uploadFile(file: Blob, options: { altText?: string; faceBlurApplied?: boolean; blurAreas?: BlurArea[]; name?: string; key?: string; edits?: readonly string[] } = {}): Promise<Uploaded> {
   const form = new FormData();
   form.set("file", file, options.name ?? "upload");
   if (options.key) form.set("clientKey", options.key);
   if (options.altText) form.set("altText", options.altText);
   if (options.faceBlurApplied) form.set("faceBlurApplied", "1");
   if (options.blurAreas?.length) form.set("blurBoxes", JSON.stringify(options.blurAreas));
+  if (options.edits?.length) form.set("edits", options.edits.join(","));   // (an edited picture says so: lib/picture-edits.ts)
   let response: Response;
   try {
     response = await fetch("/api/media", { method: "POST", body: form });

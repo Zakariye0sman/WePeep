@@ -22,6 +22,14 @@
 // moment of a picture and all the while it records; for the camera facing the person, which has no light, the screen
 // itself lit white for the moment of a picture. Where there is no light to use, there is no flash button.
 //
+// The timer (the owner, 15 October 2026, from the list of what other apps have: "a self-timer"): off, 3 or 10 seconds.
+// With it on, a tap counts down on the screen (felt each second in the hand) and then takes the picture; another tap
+// stops the count. A hold still records at once.
+//
+// A picture or a clip looked over before it is posted can be saved to the phone, or kept as a draft on it (it waits
+// under "On this device" until it is opened again: /capture?draft=<id>). A picture can be edited first: words, a
+// drawing, a filter (components/picture-editor.tsx); the post then says it was edited.
+//
 // It opens looking at the person holding it; two taps on the picture (or the button in the corner) turn it round.
 // The whole of what the camera sees is on the screen, nothing cut off, so what is seen is what is recorded. Two
 // fingers, or the two buttons, zoom: with the camera's own zoom where the phone gives the page one, and otherwise by
@@ -34,10 +42,12 @@ import { FaceBlur } from "@/components/composer/face-blur";
 import type { BlurArea } from "@/components/composer/upload";
 import { VideoBlur } from "@/components/composer/video-blur";
 import { buzz } from "@/components/haptics";
+import { PictureEditor, editKinds, renderEdited, type Edits } from "@/components/picture-editor";
+import { toast } from "@/components/toasts";
 import { HOLD_MS, PICTURE_ZOOM, cameraAsk, clampZoom, clockOf, isDoubleTap, isTap, middleOf, pinched, slidOff, stepZoom, zoomLabel, zoomRangeOf, type Facing, type Press, type ZoomRange } from "@/lib/camera";
 import { CLIP_AUDIO_BITS, CLIP_MAX_SECONDS, CLIP_VIDEO_BITS } from "@/lib/clips-rules";
-import { newClientId } from "@/lib/outbox/logic";
-import { askToKeep, kickOutbox, putItem } from "@/lib/outbox/store";
+import { mine, newClientId, type OutboxFile } from "@/lib/outbox/logic";
+import { askToKeep, getItem, kickOutbox, putItem } from "@/lib/outbox/store";
 import { LIMITS } from "@/lib/posts/input";
 
 /** What a phone's recorder can write, best first: MP4 plays everywhere; WebM is what some browsers offer instead. */
@@ -50,7 +60,11 @@ const LIGHT_MS = 400;
 const CHOOSABLE = "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime";
 
 /** What was taken: a picture or a video. `blurred`: a picture whose faces were blurred here (what is kept is that one). */
-type Clip = { blob: Blob; url: string; name: string; kind: "IMAGE" | "VIDEO"; blurred?: boolean };
+/** What was taken. An edited picture: `blob` is the picture made, `base` the picture before the edits (faces blurred, if
+ *  they were), `edits` what was done (to edit it again, or to take the edits off). */
+type Clip = { blob: Blob; url: string; name: string; kind: "IMAGE" | "VIDEO"; blurred?: boolean; base?: Blob; edits?: Edits };
+/** The timer's settings, in seconds (0: off). */
+const TIMERS = [0, 3, 10] as const;
 /** (the camera's zoom and light are not yet in TypeScript's description of a camera) */
 type CameraAsk = MediaTrackConstraints & { advanced: (MediaTrackConstraintSet & { zoom?: number; torch?: boolean })[] };
 type Point = { x: number; y: number };
@@ -182,10 +196,44 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
   const [areas, setAreas] = useState<BlurArea[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [posting, setPosting] = useState(false);
+  const [editing, setEditing] = useState(false);
+  /** The draft on this phone this clip was opened from: posting it, or keeping it again, replaces it. */
+  const [draftId, setDraftId] = useState<string | null>(null);
+  /** Whether a draft asked for (/capture?draft=) has been looked for: until then the camera is not switched on. */
+  const [draftLooked, setDraftLooked] = useState(() => typeof window === "undefined" || !new URLSearchParams(window.location.search).has("draft"));
+  const [timer, setTimer] = useState<(typeof TIMERS)[number]>(0);
+  /** The seconds left before the timer's picture, while it counts. */
+  const [counting, setCounting] = useState<number | null>(null);
+  const countdown = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // A clip kept as a draft on this phone, opened again (/capture?draft=<id>): looked over, as it was left. (Before the
+  // camera's own effect, so that the camera is let go of at once when there is a draft to show.)
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("draft");
+    if (!id) return;
+    let live = true;
+    getItem(id)
+      .then((item) => {
+        const file = item?.files[0];
+        if (!live || !item || !file || item.kind !== "draft" || !item.draft?.clip || !mine(item, viewerId)) return;
+        const kind = file.blob.type.startsWith("image/") ? "IMAGE" : "VIDEO";
+        const layers = file.editLayers as Edits | undefined;
+        setDraftId(item.id);
+        setCaption(item.draft.body);
+        setPlace(item.draft.place);
+        setAreas(file.blurAreas?.length ? file.blurAreas : null);
+        setClip({ blob: file.blob, url: URL.createObjectURL(file.blob), name: file.name, kind, blurred: file.blurred, base: layers ? file.editBase : undefined, edits: layers });
+      })
+      .catch(() => undefined)
+      .finally(() => live && setDraftLooked(true));
+    return () => {
+      live = false;
+    };
+  }, [viewerId]);
 
   // The camera is on while this screen is the camera (not while a clip is being looked over), and off when it is left.
   useEffect(() => {
-    if (clip) return;
+    if (clip || !draftLooked) return;
     if (document.documentElement.dataset.app !== "1") return;   // (never on the website: see the top of this file)
     let live = true;
     let mine: MediaStream | null = null;
@@ -251,7 +299,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
       mine?.getTracks().forEach((track) => track.stop());   // (at once: the camera's light goes out as the screen does)
       if (stream.current === mine) stream.current = null;
     };
-  }, [facing, clip, again]);
+  }, [facing, clip, again, draftLooked]);
 
   // The camera's own zoom is set one change at a time, each time to the latest wish (a pinch makes many in a second).
   const setCameraZoom = useCallback((to: number) => {
@@ -376,6 +424,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
   // recording going by itself, until the next tap. A tap while recording ends it.
   function pressDown(id: number | string, x: number, y: number) {
     if (recording) return stop();
+    if (countdown.current) return stopCountdown();   // (a tap while the timer counts: no picture)
     if (keeping.current) return;
     const now = press.current;
     if (now.wait) clearTimeout(now.wait);
@@ -413,7 +462,10 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
     if (now.wait) clearTimeout(now.wait);
     now.wait = null;
     if (!now.began) {
-      if (!cancelled) void snap(now.shot);   // a tap: the picture
+      if (!cancelled) {
+        if (timer) startCountdown();   // a tap with the timer on: the picture once it has counted down
+        else void snap(now.shot);   // a tap: the picture
+      }
       return;
     }
     if (!lockedNow.current) stop();   // a hold: letting go ends it
@@ -437,6 +489,28 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
     keeping.current = false;
     keep(lit ?? shot, true);
   }
+  /** The timer's count: a number on the screen each second, felt in the hand, then the picture of that moment. */
+  function startCountdown() {
+    let left: number = timer;
+    setCounting(left);
+    buzz("tap");
+    countdown.current = setInterval(() => {
+      left -= 1;
+      if (left > 0) {
+        setCounting(left);
+        buzz("tap");
+        return;
+      }
+      stopCountdown();
+      void snap(preview.current ? frameOf(preview.current, range.native ? 1 : zoom) : null);
+    }, 1000);
+  }
+  function stopCountdown() {
+    if (countdown.current) clearInterval(countdown.current);
+    countdown.current = null;
+    setCounting(null);
+  }
+
   function toggleFlash() {
     const next = !flash;
     setFlash(next);
@@ -458,6 +532,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
 
   // (leaving the screen while recording throws the recording away, and lets go of the clip's memory)
   useEffect(() => () => {
+    if (countdown.current) clearInterval(countdown.current);
     if (press.current.wait) clearTimeout(press.current.wait);
     if (recorder.current && recorder.current.state !== "inactive") {
       recorder.current.onstop = null;
@@ -485,12 +560,93 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
   }
 
   function retake() {
+    setDraftId(null);
     setClip(null);
     setShutter({ count: 0, lit: false });   // (or the last picture's flash would play again as the camera comes back)
     setAreas(null);
     setBlurring(false);
     setProblem(null);
     setCamera("starting");
+  }
+
+  /** The edits made: the picture made from them in the picture's place (the editor closes once it is); with none left,
+   *  the picture as it was. */
+  async function edited(edits: Edits) {
+    if (!clip) return setEditing(false);
+    const base = clip.base ?? clip.blob;
+    if (editKinds(edits).length === 0) {
+      if (clip.base) setClip({ ...clip, blob: base, url: URL.createObjectURL(base), base: undefined, edits: undefined });
+      return setEditing(false);
+    }
+    try {
+      const made = await renderEdited(base, edits);
+      setClip({ ...clip, blob: made, url: URL.createObjectURL(made), name: "picture.jpg", base, edits });
+    } catch {
+      setProblem("The edited picture could not be made on this phone. It is as it was.");
+    }
+    setEditing(false);
+  }
+
+  /** Saves what was taken to the phone: an iPhone's share sheet (where "Save Image" is), elsewhere a download. */
+  async function saveToPhone() {
+    if (!clip) return;
+    const type = clip.blob.type || (clip.kind === "IMAGE" ? "image/jpeg" : "video/mp4");
+    const extension = clip.kind === "IMAGE" ? "jpg" : type.includes("webm") ? "webm" : "mp4";
+    const name = `prosophic-${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "")}.${extension}`;
+    const file = new File([clip.blob], name, { type });
+    const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (iPhone && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] });
+      } catch {
+        /* the sheet was closed: nothing saved, nothing to say */
+      }
+      return;
+    }
+    const link = document.createElement("a");
+    link.href = clip.url;
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    toast({ text: "Saved to this phone's downloads" });
+  }
+
+  /** What is taken, as the outbox keeps it (`withEdits`: for a draft, what is needed to edit it again). */
+  function fileOf(taken: Clip, withEdits: boolean): OutboxFile {
+    const kinds = taken.edits ? editKinds(taken.edits) : [];
+    return taken.kind === "IMAGE"
+      ? { key: newClientId(), blob: taken.blob, name: taken.name, blurred: Boolean(taken.blurred), edits: kinds.length ? kinds : undefined, ...(withEdits && taken.edits ? { editBase: taken.base, editLayers: taken.edits } : {}) }
+      : { key: newClientId(), blob: taken.blob, name: taken.name, blurred: Boolean(areas?.length), blurAreas: areas?.length ? areas : undefined };
+  }
+
+  /** Keeps it on this phone as a draft, to finish later (under "On this device"), and opens the camera again. */
+  async function keepDraft() {
+    if (!clip || posting) return;
+    try {
+      askToKeep();
+      await putItem({
+        id: draftId ?? newClientId(),
+        owner: viewerId,
+        kind: "draft",
+        createdAt: Date.now(),
+        post: null,
+        draft: { headline: "", body: caption, place: place.trim(), clip: true },
+        files: [fileOf(clip, true)],
+        state: "waiting",
+        problem: null,
+        attempts: 0,
+        nextTryAt: 0,
+        postUrl: null,
+        title: null,
+        sentAt: null,
+      });
+      toast({ text: "Kept as a draft on this phone, under On this device" });
+      setCaption("");
+      retake();
+    } catch {
+      setProblem("The draft could not be kept on this phone (it may have no room left).");
+    }
   }
 
   async function post() {
@@ -503,16 +659,15 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
     try {
       askToKeep();
       // Handed to the outbox: it is sent in the background, now or when there is a connection, and published once.
+      // (Opened from a draft, it takes the draft's place.)
       await putItem({
-        id: newClientId(),
+        id: draftId ?? newClientId(),
         owner: viewerId,
         kind: "post",
         createdAt: Date.now(),
         post: { type: "FOOTAGE", body: words, place: place.trim() || undefined, clip: true, mediaIds: [], links: [], claims: [] },
         draft: null,
-        files: [clip.kind === "IMAGE"
-          ? { key: newClientId(), blob: clip.blob, name: clip.name, blurred: Boolean(clip.blurred) }
-          : { key: newClientId(), blob: clip.blob, name: clip.name, blurred: Boolean(areas?.length), blurAreas: areas?.length ? areas : undefined }],
+        files: [fileOf(clip, false)],
         state: "waiting",
         problem: null,
         attempts: 0,
@@ -598,14 +753,29 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
           ) : (
             <video src={clip.url} className="mx-auto max-h-[52dvh] w-full object-contain" controls playsInline loop aria-label="Your clip" />
           )}
+          {/* (over the picture's top corner: edit a picture, and save either to the phone) */}
+          <div className="absolute right-3 top-3 flex gap-2 pt-[env(safe-area-inset-top)]">
+            {clip.kind === "IMAGE" ? (
+              <button type="button" className={round} aria-label="Edit: words, drawing, filters" title="Edit" onClick={() => setEditing(true)} disabled={posting || blurring}>
+                <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg>
+              </button>
+            ) : null}
+            <button type="button" className={round} aria-label="Save to phone" title="Save to phone" onClick={() => void saveToPhone()}>
+              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14" /></svg>
+            </button>
+          </div>
         </div>
+        {editing && clip.kind === "IMAGE" ? <PictureEditor picture={clip.base ?? clip.blob} start={clip.edits ?? null} onDone={edited} onCancel={() => setEditing(false)} /> : null}
         <div className="rise-in mx-auto w-full max-w-xl flex-1 space-y-4 px-4 pb-8 pt-4">
           {blurring && clip.kind === "IMAGE" ? (
             <FaceBlur
-              file={new File([clip.blob], clip.name, { type: clip.blob.type })}
+              file={new File([clip.base ?? clip.blob], clip.name, { type: (clip.base ?? clip.blob).type })}
               onDone={(blurred) => {
-                setClip({ ...clip, blob: blurred, url: URL.createObjectURL(blurred), name: "picture.jpg", blurred: true });
-                setBlurring(false);
+                // (an edited picture: the faces are blurred in the picture as it was, and the edits made again over it)
+                void (clip.edits ? renderEdited(blurred, clip.edits).catch(() => null) : Promise.resolve(null)).then((made) => {
+                  setClip({ ...clip, blob: made ?? blurred, url: URL.createObjectURL(made ?? blurred), name: "picture.jpg", blurred: true, base: made ? blurred : undefined, edits: made ? clip.edits : undefined });
+                  setBlurring(false);
+                });
               }}
               onCancel={() => setBlurring(false)}
             />
@@ -647,8 +817,10 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
                 )}
               </p>
               {problem ? <p role="alert" className="error">{problem}</p> : null}
+              {clip.edits ? <p className="text-sm text-ink-soft">The post will say it was edited.</p> : null}
               <div className="flex gap-3">
                 <button type="button" className="button min-h-12 flex-1" onClick={retake} disabled={posting}>Retake</button>
+                <button type="button" className="button min-h-12 flex-1" onClick={() => void keepDraft()} disabled={posting}>Draft</button>
                 <button type="button" className="button button-primary min-h-12 flex-[2]" onClick={() => void post()} disabled={posting}>
                   {posting ? "Posting…" : "Post"}
                 </button>
@@ -682,6 +854,13 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
         </div>
       </div>
 
+      {/* the timer counting down to the picture */}
+      {counting !== null ? (
+        <p className="pointer-events-none absolute inset-0 flex items-center justify-center" role="timer" aria-live="assertive" aria-label={`Picture in ${counting}`}>
+          <span key={counting} className="pop-in text-8xl font-bold tabular-nums drop-shadow-lg">{counting}</span>
+        </p>
+      ) : null}
+
       {/* (the rows of buttons let a finger between the buttons through to the picture) */}
       <div className="pointer-events-none absolute inset-x-0 top-0 grid grid-cols-[1fr_auto_1fr] items-center p-4 pt-[max(1rem,env(safe-area-inset-top))]">
         <Link href="/clips" aria-label="Close the camera" title="Close" className={`${round} pointer-events-auto justify-self-start`}>
@@ -699,6 +878,20 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
           <span />
         )}
         <div className="flex gap-2 justify-self-end">
+          <button
+            type="button"
+            aria-label={timer ? `Timer: ${timer} seconds` : "Timer: off"}
+            title={timer ? `Timer: ${timer} seconds` : "Timer"}
+            className={`${round} pointer-events-auto relative ${timer ? "text-yellow-300" : ""}`}
+            disabled={camera !== "ready" || recording || counting !== null}
+            onClick={() => setTimer(TIMERS[(TIMERS.indexOf(timer) + 1) % TIMERS.length])}
+          >
+            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="13" r="8" />
+              <path d="M12 9v4l2.5 2.5M9 2h6" />
+            </svg>
+            {timer ? <span className="absolute -bottom-0.5 -right-0.5 min-w-5 rounded-full bg-yellow-300 px-1 text-[0.6875rem] font-bold leading-5 text-black">{timer}</span> : null}
+          </button>
           {/* (only where there is a light to use: the screen, for the camera facing the person; a light of its own, for
               one that looks away. While the camera facing the person records, the flash has nothing to light.) */}
           {facing === "user" || torchable ? (

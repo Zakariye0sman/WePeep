@@ -12,6 +12,7 @@ import { enqueue } from "@/lib/jobs/queue";
 import { BLUR_JOB, BLUR_MAX_SECONDS, blurVideo, readBlurBoxes, type BlurBox } from "@/lib/media/blur-video";
 import { MediaError, processUpload, sniff, type Processed } from "@/lib/media/process";
 import { readProvenance, signPublished, type Provenance } from "@/lib/media/provenance";
+import type { EditKind } from "@/lib/picture-edits";
 import { getStorage } from "@/lib/storage";
 
 /** Uploads one person may make in an hour. */
@@ -61,7 +62,7 @@ const storageKeyFor = (extension: string, now = new Date()) =>
  * `clientKey`: the key the person's device made for this file; sent again under the same key, it is the upload
  * already here, and nothing is stored a second time.
  */
-export async function saveUpload(uploaderId: string, input: Buffer, options: { altText?: string; faceBlurApplied?: boolean; blurBoxes?: BlurBox[]; clientKey?: string } = {}): Promise<SavedUpload> {
+export async function saveUpload(uploaderId: string, input: Buffer, options: { altText?: string; faceBlurApplied?: boolean; blurBoxes?: BlurBox[]; clientKey?: string; edits?: readonly EditKind[] | null } = {}): Promise<SavedUpload> {
   const already = options.clientKey ? await uploadByKey(uploaderId, options.clientKey) : null;
   if (already) return already;
   const recent = await db.mediaAsset.count({ where: { uploaderId, createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } } });
@@ -74,6 +75,8 @@ export async function saveUpload(uploaderId: string, input: Buffer, options: { a
   // (read before the file is rewritten: rewriting removes its credentials with the rest of its metadata)
   const provenance = arrived ? await readProvenance(input, arrived.mimeType) : null;
   const processed = await processUpload(input);
+  // (only a picture is edited on a device: lib/picture-edits.ts)
+  const edits = processed.kind === "IMAGE" && options.edits?.length ? options.edits : null;
   if (blurring && (processed.durationSeconds ?? 0) > BLUR_MAX_SECONDS + 1) {
     throw new MediaError(`Faces can be blurred in videos up to ${BLUR_MAX_SECONDS / 60} minutes long. Trim the video, or upload it without blurring.`);
   }
@@ -83,6 +86,7 @@ export async function saveUpload(uploaderId: string, input: Buffer, options: { a
     : await signPublished(processed.data, processed.mimeType, {
         rewritten: processed.kind === "VIDEO" ? "repackaged" : "re-encoded",
         facesBlurred: Boolean(options.faceBlurApplied),
+        edits,
         original: provenance,
       });
   const storageKey = storageKeyFor(processed.extension);
@@ -107,6 +111,7 @@ export async function saveUpload(uploaderId: string, input: Buffer, options: { a
         metadataStripped: true,
         faceBlurRequested: blurring || Boolean(options.faceBlurApplied),
         faceBlurApplied: !blurring && Boolean(options.faceBlurApplied),
+        edits: edits ? edits.join(",") : null,
         clientKey: options.clientKey ?? null,
       },
       select: { id: true, kind: true, mimeType: true, width: true, height: true },

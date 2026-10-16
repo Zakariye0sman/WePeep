@@ -156,6 +156,7 @@ function Row({ item, signedIn }: { item: OutboxItem; signedIn: boolean }) {
 
   const status =
     item.state === "sent" ? "Published."
+    : item.kind === "draft" && item.draft?.clip ? "Kept from the camera. Open it to post it."
     : item.kind === "draft" ? "Written offline. Open it to check it over, blur any faces, mark its claims and publish it."
     : item.state === "needs-you" ? `Not published. ${item.problem ?? "The site would not take it."}`
     : !signedIn ? "Waiting. Sign in to publish it."

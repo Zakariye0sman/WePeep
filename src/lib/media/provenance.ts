@@ -152,6 +152,8 @@ export type PublishedFacts = {
   /** how the file was rewritten: a photo is re-encoded, a video copied into a new container or re-encoded */
   rewritten: "re-encoded" | "repackaged";
   facesBlurred: boolean;
+  /** an edited picture: what the person did to it (lib/picture-edits.ts) */
+  edits?: readonly string[] | null;
   /** what the original's credentials said, if it had any */
   original: Provenance | null;
 };
@@ -163,6 +165,9 @@ export function publishedManifest(facts: PublishedFacts): Record<string, unknown
     { action: "c2pa.edited.metadata", description: "Location, time and device details were removed, for the safety of the person who made this." },
   ];
   if (facts.facesBlurred) actions.push({ action: "c2pa.edited", description: "Faces were blurred by the person who made this." });
+  if (facts.edits?.includes("filter")) actions.push({ action: "c2pa.filtered", description: "A filter was put on it by the person who made this." });
+  if (facts.edits?.includes("drawing")) actions.push({ action: "c2pa.drawing", description: "Drawn on by the person who made this." });
+  if (facts.edits?.includes("text")) actions.push({ action: "c2pa.edited", description: "Words were written on it by the person who made this." });
   actions.push({ action: "c2pa.published", description: "Published on Prosophic." });
   const original = facts.original;
   return {

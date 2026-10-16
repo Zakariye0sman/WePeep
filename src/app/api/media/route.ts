@@ -7,6 +7,7 @@ import { readBlurBoxes } from "@/lib/media/blur-video";
 import { MediaError, MAX_BYTES } from "@/lib/media/process";
 import { saveUpload, uploadByKey } from "@/lib/media/upload";
 import { clientIdOk } from "@/lib/outbox/logic";
+import { readEdits } from "@/lib/picture-edits";
 import { getViewer } from "@/lib/session";
 
 const LARGEST = Math.max(...Object.values(MAX_BYTES));
@@ -46,6 +47,7 @@ export async function POST(request: Request) {
       faceBlurApplied: form.get("faceBlurApplied") === "1",
       blurBoxes,
       clientKey: clientIdOk(key) ? key : undefined,
+      edits: readEdits(form.get("edits")),
     });
     return Response.json({ ...saved, url: `/media/${saved.id}` }, { status: 201 });
   } catch (error) {

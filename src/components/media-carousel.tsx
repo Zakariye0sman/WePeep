@@ -12,7 +12,7 @@ import { HeartBursts, inTheApp, likeOnce, signInFor, useBursts } from "@/compone
 import { PhotoViewer, type Picture } from "@/components/photo-viewer";
 import { useTaps, type Spot } from "@/components/taps";
 
-export type CardMedia = { id: string; kind: string; altText: string | null; width: number | null; height: number | null };
+export type CardMedia = { id: string; kind: string; altText: string | null; width: number | null; height: number | null; edits?: string | null };
 
 /** The shape all of a card's pictures are shown in: the first one's own, kept between tall (4:5) and wide (1.91:1). */
 function shapeOf(first: CardMedia): number {
@@ -25,14 +25,16 @@ function PictureSlide({ item, onOpen, onLike }: { item: CardMedia; onOpen: () =>
   return (
     <button
       type="button"
-      className="block h-full w-full"
-      aria-label={item.altText ? `Open the picture: ${item.altText}` : "Open the picture"}
+      className="relative block h-full w-full"
+      aria-label={`${item.altText ? `Open the picture: ${item.altText}` : "Open the picture"}${item.edits ? " (edited)" : ""}`}
       {...taps}
       // (a key opens it at once; a finger or a mouse is told apart from a double tap first, above)
       onClick={(event) => event.detail === 0 && onOpen()}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- an uploaded picture served by this site, stripped of its hidden details */}
       <img src={`/media/${item.id}`} alt={item.altText ?? ""} loading="lazy" draggable={false} className="h-full w-full object-cover" />
+      {/* (edited before it was posted: words, a drawing, a filter. It always says so: lib/picture-edits.ts) */}
+      {item.edits ? <span className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-black/60 px-2 py-0.5 text-xs font-semibold text-white">Edited</span> : null}
     </button>
   );
 }

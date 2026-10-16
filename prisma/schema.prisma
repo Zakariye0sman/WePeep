@@ -383,6 +383,9 @@ model MediaAsset {
   provenance        Json?
   /// The stored copy carries Prosophic's own Content Credentials (what was done to it before it was published).
   signedBySite      Boolean     @default(false)
+  /// A picture edited before it was posted (lib/picture-edits.ts), what was done: "text", "drawing", "filter", joined
+  /// by commas. The post says it was edited. Null: as it was taken.
+  edits             String?
   /// Made up by the uploader's device for a file sent from its outbox. A file whose upload was cut short (the app was
   /// closed or loaded again while it was going up, or the answer was lost) is found again by it, and not stored twice.
   clientKey         String?

@@ -159,8 +159,9 @@ describe("what the person is told", () => {
     expect(countsFor(items, null)).toEqual({ waiting: 0, drafts: 0, needsYou: 0 });
   });
 
-  it("opens a saved report in the editor, and a reply where it was a reply", () => {
+  it("opens a saved report in the editor, and a reply where it was a reply; a draft kept from the camera in the camera", () => {
     expect(editHref({ id: "abc-123", post: null })).toBe("/new?draft=abc-123");
+    expect(editHref({ id: "abc-123", post: null, draft: { headline: "", body: "The flood.", place: "", clip: true } })).toBe("/capture?draft=abc-123");
     expect(editHref({ id: "abc-123", post: { body: "x", mediaIds: [], parentId: "post 1", challenge: { claimId: "claim&1" } } })).toBe("/new?replyTo=post%201&challenge=claim%261&draft=abc-123");
   });
 });

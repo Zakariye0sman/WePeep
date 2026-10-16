@@ -260,6 +260,7 @@ function Clip({ clip, active, paused, muted, commentsOpen, onPause, onSound, onC
               {clip.claims ? `${clip.claims === 1 ? "1 claim" : `${clip.claims} claims`} and the evidence` : "Open the report"}
             </Link>
             {clip.media.facesBlurred ? <span className="text-white/80">Faces blurred</span> : null}
+            {clip.media.edited ? <span className="text-white/80">Edited</span> : null}
           </p>
         </div>
       </div>

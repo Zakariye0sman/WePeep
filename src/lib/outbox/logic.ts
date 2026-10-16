@@ -32,6 +32,11 @@ export type OutboxFile = {
   blurred: boolean;
   /** The areas of a video the site is to blur before it is shown. */
   blurAreas?: OutboxArea[];
+  /** An edited picture: what was done ("text", "drawing", "filter"), which the site records and the post says. */
+  edits?: string[];
+  /** A draft's edited picture, to edit again: the picture before the edits, and the edits. Never sent. */
+  editBase?: Blob;
+  editLayers?: unknown;
   /** A try at sending it has begun. Before another, the site is asked whether the first arrived (send.ts). */
   tried?: boolean;
   /** Once the site has the file: its id there, and whether it is ready to be published. */
@@ -50,7 +55,8 @@ export type OutboxItem = {
   kind: "post" | "draft";
   createdAt: number;
   post: OutboxPost | null;
-  draft: { headline: string; body: string; place: string } | null;
+  /** A draft: written on the offline page, or kept from the camera (`clip`: opened again in the camera). */
+  draft: { headline: string; body: string; place: string; clip?: boolean } | null;
   files: OutboxFile[];
   state: "waiting" | "needs-you" | "sent";
   /** Why it needs the person, in a sentence they can act on. */
@@ -113,7 +119,8 @@ export function dueNow(items: OutboxItem[], viewerId: string, now: number): Outb
 export const forgettable = (items: OutboxItem[], now: number): OutboxItem[] => items.filter((item) => item.state === "sent" && (item.sentAt ?? 0) + SENT_KEPT_MS < now);
 
 /** Where an item is opened in the editor (a reply goes back to the post it answers). */
-export function editHref(item: Pick<OutboxItem, "id" | "post">): string {
+export function editHref(item: Pick<OutboxItem, "id" | "post"> & { draft?: OutboxItem["draft"] }): string {
+  if (item.draft?.clip) return `/capture?draft=${encodeURIComponent(item.id)}`;   // (kept from the camera: finished there)
   const parent = item.post?.parentId;
   const challenge = item.post?.challenge?.claimId;
   const query = parent ? `replyTo=${encodeURIComponent(parent)}${challenge ? `&challenge=${encodeURIComponent(challenge)}` : ""}&` : "";

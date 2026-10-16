@@ -29,7 +29,7 @@ export const cardSelect = {
   author: { select: { id: true, username: true, displayName: true, avatarId: true } },
   location: { select: { slug: true, name: true } },
   claims: { select: { status: true } },
-  media: { select: { id: true, kind: true, altText: true, width: true, height: true }, where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 10 },
+  media: { select: { id: true, kind: true, altText: true, width: true, height: true, edits: true }, where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 10 },
   _count: { select: { replies: { where: { removedAt: null } }, votes: { where: { kind: "LIKE" } } } },
 } satisfies Prisma.PostSelect;
 
@@ -182,7 +182,7 @@ const claimInclude = {
 const postInclude = {
   author: { select: { id: true, username: true, displayName: true, avatarId: true } },
   location: { select: { id: true, slug: true, name: true } },
-  media: { where: { status: "READY" }, orderBy: { createdAt: "asc" }, select: { id: true, kind: true, mimeType: true, altText: true, width: true, height: true, capturedAt: true, faceBlurApplied: true, provenance: true, signedBySite: true } },
+  media: { where: { status: "READY" }, orderBy: { createdAt: "asc" }, select: { id: true, kind: true, mimeType: true, altText: true, width: true, height: true, capturedAt: true, faceBlurApplied: true, edits: true, provenance: true, signedBySite: true } },
   links: { select: { id: true, url: true, title: true, source: { select: { name: true } } } },
   claims: { orderBy: { position: "asc" }, include: claimInclude },
   challengesClaim: { select: { id: true, text: true, postId: true } },

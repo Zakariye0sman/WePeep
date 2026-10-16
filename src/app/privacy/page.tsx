@@ -93,6 +93,7 @@ const sections: PolicySection[] = [
             If the file carries Content Credentials (a signature some cameras, phones and programs add, saying what made the file), they are checked before that too. We keep, and show with the post: whether the signature holds, the device or program that made the file, the company that signed it, whether it says it is a capture or made with AI, and the kinds of edit it records. We do not keep any name, position, serial number or picture those credentials hold. While checking them, our server contacts no one.
           </li>
           <li>The copy we publish may be signed with Prosophic&apos;s own Content Credentials. They say what we did to the file (removed its hidden details, and blurred faces if you asked) and repeat the short record above. They name Prosophic, not you.</li>
+          <li>If you edit a picture in the app before posting it (words, a drawing, a filter), that happens on your phone and only the edited picture reaches us. We keep which kinds of edit you made, and say on the post, on its picture and in its Content Credentials that it was edited. The picture as it was before is not kept by us.</li>
           <li>If you blur faces in a photo, that happens in your browser. The unblurred photo never reaches us.</li>
           <li>
             If you blur faces in a video, the video reaches us unblurred, with the areas you marked, because a browser cannot re-make a whole video reliably. Our server makes the blurred copy, usually within a few minutes, and deletes the unblurred one as soon as the blurred one is stored. The unblurred video is never shown to anyone, and if it cannot be blurred it is deleted.
@@ -104,7 +105,7 @@ const sections: PolicySection[] = [
           <li>If you publish a report, or write one on the &ldquo;You&apos;re offline&rdquo; page, while there is no connection, it is kept on your own device with the files you chose. We do not have it, and cannot see it, until it is sent.</li>
           <li>It is sent when Prosophic is next open with a connection and you are signed in. Once it is published it is removed from the device; a line saying it was published stays for a few days.</li>
           <li>Until then its files are on your device as you chose them. A photo whose faces you blurred is kept blurred; other files still carry their hidden details (location, device), which are removed when they reach us, as with every upload. Anyone who can open your browser on that device could open them.</li>
-          <li>A clip you take in the app is kept on your device in the same way, from the moment you press Post until it has been sent. With a connection that takes moments.</li>
+          <li>A clip you take in the app is kept on your device in the same way, from the moment you press Post until it has been sent. With a connection that takes moments. One you keep as a draft stays on your device until you post it or delete it (with the picture as it was before your edits, if you edited it, so that you can change them).</li>
           <li>You can see and delete what is kept on the <Link href="/outbox" className="link">On this device</Link> page. Clearing this site&apos;s data in your browser removes it too, for good.</li>
         </Points>
         <h3 className="pt-2 font-semibold">Feedback you send us</h3>

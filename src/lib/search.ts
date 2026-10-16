@@ -26,7 +26,7 @@ const cardSelect = {
   author: { select: { id: true, username: true, displayName: true, avatarId: true } },
   location: { select: { slug: true, name: true } },
   claims: { select: { status: true } },
-  media: { select: { id: true, kind: true, altText: true, width: true, height: true }, where: { status: "READY" as const }, orderBy: { createdAt: "asc" as const }, take: 10 },
+  media: { select: { id: true, kind: true, altText: true, width: true, height: true, edits: true }, where: { status: "READY" as const }, orderBy: { createdAt: "asc" as const }, take: 10 },
   _count: { select: { replies: { where: { removedAt: null } }, votes: { where: { kind: "LIKE" as const } } } },
 };
 

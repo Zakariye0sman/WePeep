@@ -22,7 +22,7 @@ export type ClipCard = {
   author: { username: string | null; displayName: string | null; avatarId: string | null };
   place: { slug: string; name: string } | null;
   /** Its picture or its video. */
-  media: { id: string; kind: "IMAGE" | "VIDEO"; mimeType: string; width: number | null; height: number | null; durationSeconds: number | null; altText: string | null; facesBlurred: boolean };
+  media: { id: string; kind: "IMAGE" | "VIDEO"; mimeType: string; width: number | null; height: number | null; durationSeconds: number | null; altText: string | null; facesBlurred: boolean; edited: boolean };
   likes: number;
   /** Everything said under it that is still there: comments, and the answers to them (lib/comments.ts). */
   comments: number;
@@ -72,7 +72,7 @@ export async function clipFeed(request: { after?: string | null; placeSlug?: str
       views: true,
       author: { select: { username: true, displayName: true, avatarId: true } },
       location: { select: { slug: true, name: true } },
-      media: { where: { kind: { in: CLIP_KINDS }, status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, mimeType: true, width: true, height: true, durationSeconds: true, altText: true, faceBlurApplied: true } },
+      media: { where: { kind: { in: CLIP_KINDS }, status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, mimeType: true, width: true, height: true, durationSeconds: true, altText: true, faceBlurApplied: true, edits: true } },
       _count: { select: { votes: { where: { kind: "LIKE" } }, thread: { where: { removedAt: null } }, claims: true } },
     },
   });
@@ -102,6 +102,7 @@ export async function clipFeed(request: { after?: string | null; placeSlug?: str
         durationSeconds: row.media[0].durationSeconds,
         altText: row.media[0].altText,
         facesBlurred: row.media[0].faceBlurApplied,
+        edited: Boolean(row.media[0].edits),
       },
       likes: row._count.votes,
       comments: row._count.thread,
