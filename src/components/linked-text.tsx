@@ -1,10 +1,12 @@
-// Text with what can be followed in it made into links: a web address opens in a new tab, and "@name" leads to that
-// person's profile. Everything else is shown exactly as written. (Only http and https addresses are linked, and a link
+// Text with what can be followed in it made into links: a web address opens in a new tab, "@name" leads to that
+// person's profile, and "#tag" to every post with it (lib/tags.ts). Everything else is shown exactly as written. (Only http and https addresses are linked, and a link
 // to another site says so to the browser: it is told nothing about where the reader came from, and search engines are
 // told the site does not vouch for it.)
 import Link from "next/link";
 
-const FOLLOWABLE = /(https?:\/\/[^\s<>"']+)|(^|[^A-Za-z0-9_@./-])@([A-Za-z0-9_]{3,30})(?![A-Za-z0-9_])/g;
+import { tagHref } from "@/lib/tags";
+
+const FOLLOWABLE = /(https?:\/\/[^\s<>"']+)|(^|[^A-Za-z0-9_@./-])@([A-Za-z0-9_]{3,30})(?![A-Za-z0-9_])|(^|[^\p{L}\p{N}_&/#])#([\p{L}\p{N}_]{2,40})(?![\p{L}\p{N}_])/gu;
 
 export function LinkedText({ text, addresses = true, mentions = false, linkClassName = "underline underline-offset-2" }: { text: string; addresses?: boolean; mentions?: boolean; linkClassName?: string }) {
   const parts: React.ReactNode[] = [];
@@ -22,6 +24,17 @@ export function LinkedText({ text, addresses = true, mentions = false, linkClass
         </a>,
       );
       at = start + address.length;
+    } else if (match[5] !== undefined) {
+      // a hashtag (not a number alone), linked wherever mentions are
+      if (!mentions || /^\d+$/.test(match[5])) continue;
+      const from = start + match[4].length;
+      if (from > at) parts.push(text.slice(at, from));
+      parts.push(
+        <Link key={start} href={tagHref(match[5])} className={linkClassName}>
+          #{match[5]}
+        </Link>,
+      );
+      at = from + 1 + match[5].length;
     } else if (mentions) {
       const from = start + match[2].length;
       if (from > at) parts.push(text.slice(at, from));

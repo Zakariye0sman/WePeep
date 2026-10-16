@@ -32,6 +32,8 @@ export const COOKIE_NOTICE_KEY = "prosophic.cookie-notice";
 export const THEME_KEY = "prosophic.theme";
 /** What the app remembers in the browser when taps felt in the hand are switched off (components/haptics.ts). */
 export const HAPTICS_KEY = "prosophic.haptics";
+/** What this device remembers of the latest searches made on it (components/recent-searches.tsx). */
+export const SEARCHES_KEY = "prosophic.searches";
 /**
  * Runs before the page is painted (app/layout.tsx), so a chosen look never flashes the other one first.
  *

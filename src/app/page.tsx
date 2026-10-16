@@ -10,6 +10,7 @@ import { SignInOrGetApp } from "@/components/app-only";
 import { NewsPicture } from "@/components/news/news-picture";
 import { NewPosts } from "@/components/new-posts";
 import { NewsScore, scoreWords } from "@/components/news/news-score";
+import { PeopleToFollow } from "@/components/people-to-follow";
 import { PostList } from "@/components/post-card";
 import { db } from "@/lib/db";
 import { newsService } from "@/lib/news";
@@ -17,6 +18,7 @@ import { stepHref } from "@/lib/onboarding";
 import { feed } from "@/lib/posts/queries";
 import { savedAmong } from "@/lib/saves";
 import { getViewer } from "@/lib/session";
+import { peopleToFollow } from "@/lib/discovery";
 
 export const dynamic = "force-dynamic";
 
@@ -80,7 +82,10 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             </p>
           </div>
         ) : result.empty === "nothing-followed" ? (
-          <div className="card p-6 text-ink-soft">You are not following anyone yet. Follow a reporter from their profile, or a place from its page.</div>
+          <>
+            <div className="card p-6 text-ink-soft">You are not following anyone yet. Follow a reporter from their profile, or a place from its page.</div>
+            {viewer ? <PeopleToFollow people={await peopleToFollow(viewer.id)} returnTo={href(tab)} /> : null}
+          </>
         ) : (
           <PostList
             posts={result.posts}
