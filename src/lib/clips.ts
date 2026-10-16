@@ -23,6 +23,8 @@ export type ClipCard = {
   place: { slug: string; name: string } | null;
   /** Its picture or its video. */
   media: { id: string; kind: "IMAGE" | "VIDEO"; mimeType: string; width: number | null; height: number | null; durationSeconds: number | null; altText: string | null; facesBlurred: boolean; edited: boolean };
+  /** It shows injury, violence or death: covered until the reader chooses to see it. */
+  sensitive: boolean;
   likes: number;
   /** Everything said under it that is still there: comments, and the answers to them (lib/comments.ts). */
   comments: number;
@@ -70,6 +72,7 @@ export async function clipFeed(request: { after?: string | null; placeSlug?: str
       createdAt: true,
       authorId: true,
       views: true,
+      sensitive: true,
       author: { select: { username: true, displayName: true, avatarId: true } },
       location: { select: { slug: true, name: true } },
       media: { where: { kind: { in: CLIP_KINDS }, status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, mimeType: true, width: true, height: true, durationSeconds: true, altText: true, faceBlurApplied: true, edits: true } },
@@ -91,6 +94,7 @@ export async function clipFeed(request: { after?: string | null; placeSlug?: str
       id: row.id,
       caption: row.body,
       createdAt: row.createdAt.toISOString(),
+      sensitive: row.sensitive,
       author: row.author,
       place: row.location,
       media: {

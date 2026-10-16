@@ -1,0 +1,30 @@
+"use client";
+
+// Pictures and videos that show injury, violence or death (Post.sensitive: said by the author or a moderator; the
+// owner's list, 15 October 2026: "blurring sensitive content"), covered until the reader chooses to see them: blurred,
+// with what they show and "Show". Someone who switched it off (Settings, "Privacy": User.coverSensitive) sees them as
+// they are; someone not signed in always has them covered. A covered video does not play by itself
+// (components/feed-videos.tsx looks for [data-covered]).
+import { useState } from "react";
+
+import { useViewer } from "@/components/viewer";
+
+export function SensitiveCover({ sensitive, children, className = "" }: { sensitive: boolean; children: React.ReactNode; className?: string }) {
+  const viewer = useViewer();
+  const [shown, setShown] = useState(false);
+  if (!sensitive || shown || viewer?.coverSensitive === false) return <>{children}</>;
+  return (
+    <div className={`relative overflow-hidden rounded-lg ${className}`} data-covered>
+      <div className="pointer-events-none select-none blur-2xl" aria-hidden="true">
+        {children}
+      </div>
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/55 p-4 text-center text-white">
+        <p className="font-semibold">This may be upsetting</p>
+        <p className="text-sm text-white/85">It shows injury, violence or death.</p>
+        <button type="button" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-black" onClick={() => setShown(true)}>
+          Show
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -10,6 +10,7 @@
 // itself for someone whose device asks for less motion.
 import { useEffect, useRef } from "react";
 
+import { autoplayOn } from "@/components/autoplay";
 import { watchFeedKeys } from "@/components/feed-keys";
 import { inFront, videoToward } from "@/lib/feed";
 
@@ -56,7 +57,8 @@ export function FeedVideos({ watch, children }: { watch: string; children: React
         if (front !== -1 || shares[index] === 0) stopped.delete(video);
       });
       const video = front === -1 ? null : videos[front];
-      if (video && video.paused && !stopped.has(video) && !still) start(video);
+      // (not by themselves where the reader switched that off or the phone saves data, nor behind a cover)
+      if (video && video.paused && !stopped.has(video) && !still && autoplayOn() && !video.closest("[data-covered]")) start(video);
     };
     const watcher = new IntersectionObserver(
       (entries) => {

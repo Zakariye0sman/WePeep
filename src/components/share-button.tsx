@@ -41,7 +41,7 @@ export async function copyLink(path: string, within?: HTMLElement | null): Promi
 
 type Look = "button" | "icon" | "clip";
 
-export function ShareButton({ path, title, text, message, look = "button", className = "" }: {
+export function ShareButton({ path, title, text, message, look = "button", className = "", label = "Share" }: {
   /** The page on this site to share: "/post/abc", "/u/someone". */
   path: string;
   title: string;
@@ -51,6 +51,8 @@ export function ShareButton({ path, title, text, message, look = "button", class
   message?: string | null;
   look?: Look;
   className?: string;
+  /** What the button says, where "Share" would not (the You screen's "Invite friends"). */
+  label?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
@@ -88,7 +90,7 @@ export function ShareButton({ path, title, text, message, look = "button", class
       {look === "button" ? (
         <button type="button" className={`button button-small ${className}`} onClick={open}>
           {icon}
-          Share
+          {label}
         </button>
       ) : look === "clip" ? (
         <button type="button" className={`flex h-12 w-12 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur ${className}`} onClick={open} aria-label="Share" title="Share">

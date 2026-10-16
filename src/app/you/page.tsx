@@ -7,6 +7,7 @@ import Link from "next/link";
 
 import { signOut } from "@/auth";
 import { Avatar } from "@/components/avatar";
+import { ShareButton } from "@/components/share-button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { newFeedbackCount } from "@/lib/feedback";
 import { getViewer } from "@/lib/session";
@@ -79,6 +80,11 @@ export default async function YouPage() {
           <Row href="/saved">Saved posts</Row>
           <Row href="/settings">Settings</Row>
           <Row href="/outbox">Saved on this device</Row>
+          {/* (the app's address, to whoever they choose: the phone's share sheet, or the link to copy) */}
+          <li className="flex min-h-14 items-center justify-between gap-3 pl-4 pr-2">
+            <span>Invite friends</span>
+            <ShareButton path="/app" title="Prosophic" text="Join me on Prosophic, where every claim carries its evidence." label="Invite" />
+          </li>
           {viewer.role === "MODERATOR" || viewer.role === "ADMIN" ? <Row href="/moderation">Moderation</Row> : null}
           {viewer.role === "ADMIN" ? <Row href="/feedback/inbox" count={feedback}>Feedback inbox</Row> : null}
         </Group>

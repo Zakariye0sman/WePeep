@@ -9,6 +9,7 @@ import { MediaCarousel } from "@/components/media-carousel";
 import { PollBlock } from "@/components/poll";
 import { PostMenu } from "@/components/post-menu";
 import { QuotedPost } from "@/components/quoted-post";
+import { SensitiveCover } from "@/components/sensitive-cover";
 import { SaveButton } from "@/components/save-button";
 import { ShareButton } from "@/components/share-button";
 import { excerpt, fullDate, placeWord, plural, postKind, timeAgo } from "@/lib/format";
@@ -82,7 +83,9 @@ export function PostCard({ post, now, saved = false, pinned = false }: { post: C
           itself, whole (the owner's decision: not a square that only says "Video"); in front of the reader it plays by
           itself, without sound, as in the feeds people know (components/feed-videos.tsx). A tap on a picture opens it
           full screen; two taps like the post. */}
-      <MediaCarousel postId={post.id} items={post.media} />
+      <SensitiveCover sensitive={post.sensitive && post.media.length > 0} className="mt-3">
+        <MediaCarousel postId={post.id} items={post.media} />
+      </SensitiveCover>
       {post.poll ? <PollBlock poll={post.poll} authorId={post.author.id} /> : null}
       <QuotedPost post={post.quoteOf} quoted={post.quoted} />
       <div className="mt-3">

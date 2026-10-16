@@ -34,6 +34,14 @@ export const THEME_KEY = "prosophic.theme";
 export const HAPTICS_KEY = "prosophic.haptics";
 /** What this device remembers of the latest searches made on it (components/recent-searches.tsx). */
 export const SEARCHES_KEY = "prosophic.searches";
+/** The size of the words on this device (Settings, "Appearance"), and whether videos play by themselves on it. */
+export const TEXT_SIZE_KEY = "prosophic.text-size";
+export const AUTOPLAY_KEY = "prosophic.autoplay";
+/** The sizes there are, as a share of the usual (everything on the page is measured from it). */
+export const TEXT_SIZES = { small: 0.9, usual: 1, large: 1.125, larger: 1.25 } as const;
+export type TextSize = keyof typeof TEXT_SIZES;
+/** Runs before the page is painted (app/layout.tsx), so a chosen size never flashes the usual one first. */
+export const TEXT_BOOT = `(function(){try{var s={small:"90%",large:"112.5%",larger:"125%"}[localStorage.getItem(${JSON.stringify(TEXT_SIZE_KEY)})];if(s)document.documentElement.style.fontSize=s}catch(e){}})();`;
 /**
  * Runs before the page is painted (app/layout.tsx), so a chosen look never flashes the other one first.
  *

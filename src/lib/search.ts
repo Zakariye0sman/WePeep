@@ -28,6 +28,7 @@ const cardSelect = {
   claims: { select: { status: true } },
   media: { select: { id: true, kind: true, altText: true, width: true, height: true, edits: true }, where: { status: "READY" as const }, orderBy: { createdAt: "asc" as const }, take: 10 },
   poll: { select: { id: true, closesAt: true, options: { orderBy: { position: "asc" as const }, select: { id: true, text: true, _count: { select: { votes: true } } } } } },
+  sensitive: true,
   quoted: true,
   quoteOf: { select: { id: true, headline: true, body: true, removedAt: true, clip: true, createdAt: true, author: { select: { id: true, username: true, displayName: true, avatarId: true } }, media: { where: { status: "READY" as const }, orderBy: { createdAt: "asc" as const }, take: 1, select: { id: true, kind: true, altText: true } } } },
   _count: { select: { replies: { where: { removedAt: null } }, votes: { where: { kind: "LIKE" as const } } } },

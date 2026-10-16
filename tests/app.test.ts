@@ -477,7 +477,7 @@ describe("the scripts that run before the page is drawn", () => {
     // look was forgotten at every page load)
     const layout = await readFile(path.join(process.cwd(), "src", "app", "layout.tsx"), "utf8");
     const inline = /__html:\s*([A-Z_+\s]+)\}\}/.exec(layout)?.[1].split("+").map((name) => name.trim()) ?? [];
-    expect(inline).toEqual(["THEME_BOOT", "APP_BOOT"]);
+    expect(inline).toEqual(["THEME_BOOT", "TEXT_BOOT", "APP_BOOT"]);
     for (const name of inline) {
       const from = layout.split("\n").find((line) => line.startsWith("import {") && line.split(/[{},\s]+/).includes(name))?.match(/from "@\/([^"]+)"/)?.[1];
       expect(from, name).toBeDefined();

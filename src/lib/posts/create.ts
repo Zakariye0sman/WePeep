@@ -150,6 +150,7 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
         challengesClaimId: challengedClaimId,
         quoteOfId: input.quoteOfId ?? null,
         quoted: Boolean(input.quoteOfId),
+        sensitive: Boolean(input.sensitive),
       },
       select: { id: true },
     });

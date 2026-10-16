@@ -86,6 +86,8 @@ export const postInput = z
     poll: pollInput.optional(),
     /** The post this one quotes, shown inside it. */
     quoteOfId: z.string().min(1).max(64).optional(),
+    /** It shows injury, violence or death: its pictures and videos are covered until the reader chooses to see them. */
+    sensitive: z.boolean().optional(),
   })
   .superRefine((post, context) => {
     const problem = (path: string, message: string) => context.addIssue({ code: "custom", path: [path], message });

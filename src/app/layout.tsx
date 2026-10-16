@@ -26,7 +26,7 @@ import { unreadCount } from "@/lib/messages";
 import { unreadNotificationCount } from "@/lib/notifications";
 import { getViewer } from "@/lib/session";
 import { SHARE_PICTURE, siteBase } from "@/lib/share";
-import { CONTACT_EMAIL, THEME_BOOT } from "@/lib/site";
+import { CONTACT_EMAIL, TEXT_BOOT, THEME_BOOT } from "@/lib/site";
 
 import "./globals.css";
 
@@ -59,16 +59,18 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const quiet = viewer
     ? [...(await db.mute.findMany({ where: { muterId: viewer.id }, select: { mutedId: true } })).map((row) => row.mutedId), ...(await db.block.findMany({ where: { blockerId: viewer.id }, select: { blockedId: true } })).map((row) => row.blockedId)]
     : [];
+  // (whether they have pictures and videos that show injury, violence or death covered: components/sensitive-cover.tsx)
+  const coverSensitive = viewer ? (await db.user.findUnique({ where: { id: viewer.id }, select: { coverSensitive: true } }))?.coverSensitive !== false : true;
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
         {/* Before anything is drawn: the chosen look (cream or dark), and whether this is the installed app. */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT + APP_BOOT }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT + TEXT_BOOT + APP_BOOT }} />
       </head>
       {/* (suppressHydrationWarning: browser extensions, Grammarly for one, add attributes of their own to <body>
           before the page starts; they are not a fault in the page and must not be reported as one) */}
       <body className="bg-paper text-ink antialiased" suppressHydrationWarning>
-        <ViewerProvider viewer={viewer ? { id: viewer.id, username: viewer.username ?? null, quiet } : null}>
+        <ViewerProvider viewer={viewer ? { id: viewer.id, username: viewer.username ?? null, quiet, coverSensitive } : null}>
         {/* As the installed app is opened: the logo and the name, over everything, for a moment (it shows nothing anywhere else). */}
         <AppOpening />
         {/* (a toggle pops as it is pressed: components/interactions.tsx) */}

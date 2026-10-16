@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { deletePostAction, likeAction, pinAction } from "@/app/actions";
+import { deletePostAction, likeAction, pinAction, sensitiveAction } from "@/app/actions";
 import { SignInOrGetApp } from "@/components/app-only";
 import { BreakdownOpener } from "@/components/breakdown-opener";
 import { ClaimPanel } from "@/components/claim-panel";
@@ -13,6 +13,7 @@ import { PollBlock } from "@/components/poll";
 import { Byline, Times } from "@/components/post-card";
 import { QuotedPost } from "@/components/quoted-post";
 import { ReportForm } from "@/components/report-form";
+import { SensitiveCover } from "@/components/sensitive-cover";
 import { SaveButton } from "@/components/save-button";
 import { ShareButton } from "@/components/share-button";
 import { ViewablePicture } from "@/components/viewable-picture";
@@ -34,7 +35,8 @@ export async function generateMetadata({ params }: PageProps<"/post/[id]">): Pro
   const found = await getPost(id);
   if (!found || found.post.removedAt) return { title: "Post" };
   // (its first picture, or what its video shows first, as the small picture the site makes of it)
-  const shown = found.post.media.find((file) => file.kind === "IMAGE" || file.kind === "VIDEO");
+  // (none for one that may be upsetting: another app would show it uncovered)
+  const shown = found.post.sensitive ? null : found.post.media.find((file) => file.kind === "IMAGE" || file.kind === "VIDEO");
   return shareMeta({ title: found.post.headline || excerpt(found.post.body, 70), description: excerpt(found.post.body, 160), picture: shown ? `/media/${shown.id}/small` : null });
 }
 
@@ -304,7 +306,9 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
                 Challenges the claim: <Link href={`/post/${post.challengesClaim.postId}#claim-${post.challengesClaim.id}`} className="link">“{excerpt(post.challengesClaim.text, 140)}”</Link>
               </p>
             ) : null}
-            <Media post={post} />
+            <SensitiveCover sensitive={post.sensitive && post.media.length > 0} className="mt-4">
+              <Media post={post} />
+            </SensitiveCover>
             <div className="mt-4"><ClaimText body={post.body} claims={post.claims} /></div>
             {post.poll ? <PollBlock poll={post.poll} authorId={post.authorId} /> : null}
             <QuotedPost post={post.quoteOf} quoted={post.quoted} />
@@ -337,6 +341,14 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
               <SaveButton look="button" postId={post.id} saved={marks.saved.has(post.id)} />
               <ShareButton path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} />
               {post.parentId ? null : <Link href={`/new?quote=${post.id}`} className="button button-small" data-acts>Quote</Link>}
+              {/* (its author, or a moderator: whether its pictures and videos are covered as upsetting) */}
+              {post.media.length && viewer && (viewer.id === post.authorId || viewer.role === "MODERATOR" || viewer.role === "ADMIN") ? (
+                <form action={sensitiveAction} data-acts>
+                  <input type="hidden" name="postId" value={post.id} />
+                  <input type="hidden" name="sensitive" value={post.sensitive ? "no" : "yes"} />
+                  <button type="submit" className="button button-small button-quiet" aria-pressed={post.sensitive}>{post.sensitive ? "Uncover" : "Cover as upsetting"}</button>
+                </form>
+              ) : null}
               {viewer?.id === post.authorId ? <span className="contents" data-acts><OwnerTools post={post} pinned={pinnedId === post.id} /></span> : null}
               <details id="report" className="relative scroll-mt-24" open={reporting} data-acts>
                 <summary className="button button-small button-quiet list-none">Report this post</summary>

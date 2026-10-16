@@ -10,6 +10,7 @@ import { signOut } from "@/auth";
 import { ActionForm } from "@/components/action-form";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { CoverPicker } from "@/components/cover-picker";
+import { DeviceSettings } from "@/components/device-settings";
 import { HapticsToggle } from "@/components/haptics-toggle";
 import { PhoneNotifications } from "@/components/phone-notifications";
 import { PlaceField } from "@/components/place-field";
@@ -141,6 +142,10 @@ export default async function SettingsPage() {
             <Tick name="showActive" on={me.showActive}>Show people I talk with when I was last here</Tick>
             <p className="hint mt-1">Each works both ways: switch one off and you do not see it for other people either.</p>
           </fieldset>
+          <fieldset>
+            <legend className="label">What you see</legend>
+            <Tick name="coverSensitive" on={me.coverSensitive}>Cover pictures and videos that show injury, violence or death until I choose to see them</Tick>
+          </fieldset>
         </ActionForm>
       </Part>
 
@@ -239,6 +244,7 @@ export default async function SettingsPage() {
           <ThemeToggle />
         </div>
         <HapticsToggle />
+        <DeviceSettings />
         <p className="hint mt-1">Kept on this device only.</p>
       </Part>
 

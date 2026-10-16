@@ -145,6 +145,22 @@ export async function deletePost(userId: string, postId: string): Promise<{ root
 }
 
 /** The earlier wordings of a post, the most recent first. */
+/**
+ * Says a post shows injury, violence or death, or that it does not: its pictures and videos are then covered until the
+ * reader chooses to see them. Its author may, and so may a moderator (who can cover what they would otherwise take
+ * down). Gives back what it is now.
+ */
+export async function setSensitive(userId: string, postId: string, sensitive: boolean): Promise<boolean> {
+  const [post, person] = await Promise.all([
+    db.post.findUnique({ where: { id: postId }, select: { authorId: true, removedAt: true } }),
+    db.user.findUnique({ where: { id: userId }, select: { role: true } }),
+  ]);
+  if (!post || post.removedAt) throw new PostError("That post is no longer there.");
+  if (post.authorId !== userId && person?.role !== "MODERATOR" && person?.role !== "ADMIN") throw new PostError("Only its author or a moderator can say that.");
+  await db.post.update({ where: { id: postId }, data: { sensitive } });
+  return sensitive;
+}
+
 export async function revisionsOf(postId: string) {
   return db.postRevision.findMany({ where: { postId }, orderBy: { replacedAt: "desc" }, select: { id: true, headline: true, body: true, replacedAt: true } });
 }

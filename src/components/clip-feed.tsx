@@ -21,6 +21,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Po
 import { InlineAvatar } from "@/components/avatar";
 import { ClipComments, ClipCommentsBeside, ClipReport } from "@/components/clip-panels";
 import { watchFeedKeys } from "@/components/feed-keys";
+import { autoplayOn } from "@/components/autoplay";
 import { HeartBursts, inTheApp, likeOnce, useBursts } from "@/components/heart-burst";
 import { useOutbox } from "@/components/outbox";
 import { PhotoViewer } from "@/components/photo-viewer";
@@ -29,6 +30,7 @@ import { SaveButton } from "@/components/save-button";
 import { ShareButton } from "@/components/share-button";
 import { useTaps, type Spot } from "@/components/taps";
 import { toast } from "@/components/toasts";
+import { useViewer } from "@/components/viewer";
 import { clockOf } from "@/lib/camera";
 import type { ClipCard, ClipPage } from "@/lib/clips";
 import { timeAgo, viewsWord } from "@/lib/format";
@@ -79,15 +81,19 @@ function Clip({ clip, active, paused, muted, commentsOpen, onPause, onSound, onC
   const [clock, setClock] = useState({ now: 0, total: 0 });
   const [scrubbing, setScrubbing] = useState(false);
   const [views, setViews] = useState(clip.views);
+  /** An upsetting clip, covered until the reader chooses to see it (components/sensitive-cover.tsx has the rule). */
+  const viewer = useViewer();
+  const [uncovered, setUncovered] = useState(false);
+  const covered = clip.sensitive && !uncovered && viewer?.coverSensitive !== false;
 
   // the clip on the screen plays from its start; one that is scrolled away stops
   useEffect(() => {
     const player = video.current;
     if (!player) return;
-    if (active && !paused && !held) void player.play().catch(() => undefined);
+    if (active && !paused && !held && !covered) void player.play().catch(() => undefined);
     else player.pause();
     if (!active) player.currentTime = 0;
-  }, [active, paused, held]);
+  }, [active, paused, held, covered]);
 
   // the bar along the foot follows the video on the screen, drawn each frame without drawing the page again
   const kind = clip.media.kind;
@@ -229,7 +235,14 @@ function Clip({ clip, active, paused, muted, commentsOpen, onPause, onSound, onC
         </button>
       ) : null}
       <HeartBursts bursts={bursts} onGone={gone} />
-      {paused && active && clip.media.kind === "VIDEO" ? (
+      {covered ? (
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-black/70 p-6 text-center backdrop-blur-2xl" data-covered>
+          <p className="font-semibold">This may be upsetting</p>
+          <p className="text-sm text-white/85">It shows injury, violence or death.</p>
+          <button type="button" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-black" onClick={() => setUncovered(true)}>Show</button>
+        </div>
+      ) : null}
+      {paused && active && clip.media.kind === "VIDEO" && !covered ? (
         <span className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden="true">
           <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/50">
             <svg viewBox="0 0 24 24" className="h-8 w-8" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
@@ -359,6 +372,11 @@ export function ClipFeed({ initial, signedIn, place }: { initial: ClipPage; sign
   const onScreen = useRef(0);   // (the same, for what is asked between one drawing of the page and the next)
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(true);
+  // (where videos are not to play by themselves, each waits to be tapped: components/autoplay.ts)
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the choice lives outside React (this device's storage): read once after mounting
+    if (!autoplayOn()) setPaused(true);
+  }, []);
   const [height, setHeight] = useState<string | undefined>(undefined);
   const [opened, setOpened] = useState<{ what: "comments" | "report"; id: string } | null>(null);
   const fetching = useRef(false);
@@ -370,7 +388,7 @@ export function ClipFeed({ initial, signedIn, place }: { initial: ClipPage; sign
     if (onScreen.current === index) return;
     onScreen.current = index;
     setAt(index);
-    setPaused(false);
+    setPaused(!autoplayOn());
   }, []);
   // (the panel says how many comments there are each time it reads them: the number on the clip's button follows)
   const commentsCounted = useCallback((id: string, total: number) => {

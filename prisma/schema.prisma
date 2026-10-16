@@ -100,6 +100,9 @@ model User {
   blockedBy       Block[]           @relation("Blocked")
   saves           Save[]
   pollVotes       PollVote[]
+  /// Whether pictures and videos that show injury, violence or death are covered for this person until they choose to
+  /// see each one (Settings; on unless they switch it off).
+  coverSensitive  Boolean    @default(true)
   messageReactions MessageReaction[]
   muting          Mute[]            @relation("Muter")
   mutedBy         Mute[]            @relation("Muted")
@@ -299,6 +302,9 @@ model Post {
   /// it quotes nothing, or when the post it quoted was deleted (`quoted` then says it did).
   quoteOfId String?
   quoted    Boolean @default(false)
+  /// It shows injury, violence or death (said by its author, or by a moderator): its pictures and videos are covered
+  /// until the reader chooses to see them, unless the reader chose otherwise (User.coverSensitive).
+  sensitive Boolean @default(false)
 
   author          User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
   location        Location? @relation(fields: [locationId], references: [id])

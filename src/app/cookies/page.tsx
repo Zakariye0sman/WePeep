@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 
 import { ContactLink, Points, Policy, type PolicySection } from "@/components/policy";
 import { OUTBOX_DB, OUTBOX_OWNER_KEY } from "@/lib/outbox/logic";
-import { COOKIE_NOTICE_KEY, HAPTICS_KEY, SEARCHES_KEY, SESSION_DAYS, THEME_KEY } from "@/lib/site";
+import { AUTOPLAY_KEY, COOKIE_NOTICE_KEY, HAPTICS_KEY, SEARCHES_KEY, SESSION_DAYS, TEXT_SIZE_KEY, THEME_KEY } from "@/lib/site";
 import { googleMaps } from "@/lib/map-provider";
 import { OPENING_KEY } from "@/lib/app";
 
@@ -79,6 +79,8 @@ const sections: PolicySection[] = [
             [<Name key="n">{THEME_KEY}</Name>, "Whether you chose the dark look or the cream one, with the button at the top of the page."],
             [<Name key="n">{HAPTICS_KEY}</Name>, "In the app on a phone that can vibrate: whether you switched off the small taps it gives as you use it (Settings, Appearance)."],
             [<Name key="n">{SEARCHES_KEY}</Name>, "Your last eight searches, shown under the search box to search again. Clear them there."],
+            [<Name key="n">{TEXT_SIZE_KEY}</Name>, "The text size you chose (Settings, Appearance)."],
+            [<Name key="n">{AUTOPLAY_KEY}</Name>, "That you switched off videos playing by themselves (Settings, Appearance)."],
             [<Name key="n">{COOKIE_NOTICE_KEY}</Name>, "That you have read the notice about cookies, so it is not shown again."],
             [<Name key="n">{OUTBOX_OWNER_KEY}</Name>, "While you are signed in: which account is signed in on this device, so that a report you write with no connection is kept under your name. Removed when you sign out."],
           ]}

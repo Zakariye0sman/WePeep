@@ -197,6 +197,8 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
   const [problem, setProblem] = useState<string | null>(null);
   const [posting, setPosting] = useState(false);
   const [editing, setEditing] = useState(false);
+  /** It shows injury, violence or death: covered until each person chooses to see it. */
+  const [sensitive, setSensitive] = useState(false);
   /** The draft on this phone this clip was opened from: posting it, or keeping it again, replaces it. */
   const [draftId, setDraftId] = useState<string | null>(null);
   /** Whether a draft asked for (/capture?draft=) has been looked for: until then the camera is not switched on. */
@@ -665,7 +667,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
         owner: viewerId,
         kind: "post",
         createdAt: Date.now(),
-        post: { type: "FOOTAGE", body: words, place: place.trim() || undefined, clip: true, mediaIds: [], links: [], claims: [] },
+        post: { type: "FOOTAGE", body: words, place: place.trim() || undefined, clip: true, mediaIds: [], links: [], claims: [], ...(sensitive ? { sensitive: true } : {}) },
         draft: null,
         files: [fileOf(clip, false)],
         state: "waiting",
@@ -817,6 +819,10 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
                 )}
               </p>
               {problem ? <p role="alert" className="error">{problem}</p> : null}
+              <label className="flex items-start gap-3">
+                <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={sensitive} onChange={(event) => setSensitive(event.target.checked)} />
+                <span>It shows injury, violence or death <span className="block text-sm text-ink-soft">Covered until each person chooses to see it.</span></span>
+              </label>
               {clip.edits ? <p className="text-sm text-ink-soft">The post will say it was edited.</p> : null}
               <div className="flex gap-3">
                 <button type="button" className="button min-h-12 flex-1" onClick={retake} disabled={posting}>Retake</button>

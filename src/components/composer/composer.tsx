@@ -50,6 +50,7 @@ type StoredPost = {
   claims: { start: number; end: number; evidence: StoredEvidence[] }[];
   poll?: { options: string[]; days: number };
   quoteOfId?: string;
+  sensitive?: boolean;
 };
 
 type PollDays = (typeof POLL_DAYS)[number];
@@ -125,6 +126,8 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   const [about, setAbout] = useState(aboutStory);
   const [quote, setQuote] = useState(quoting);
   const [poll, setPoll] = useState<{ options: string[]; days: PollDays } | null>(null);
+  /** Its pictures and videos show injury, violence or death: covered until each reader chooses to see them. */
+  const [sensitive, setSensitive] = useState(false);
   const [result, setResult] = useState<{ error?: string; field?: string }>({});
   const [publishing, startPublishing] = useTransition();
   const picker = useRef<HTMLInputElement>(null);
@@ -179,6 +182,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
         setMedia(post.mediaIds.map((mediaId) => ({ id: mediaId, kind: "IMAGE", status: "READY", mimeType: "", url: `/media/${mediaId}`, name: "A file already uploaded", blurred: false })));
         if (post.poll) setPoll({ options: post.poll.options, days: (POLL_DAYS as readonly number[]).includes(post.poll.days) ? (post.poll.days as PollDays) : 1 });
         if (post.quoteOfId) setQuote({ id: post.quoteOfId, summary: "The post you were quoting", by: "a post" });
+        if (post.sensitive) setSensitive(true);
         // (its files are as the reporter left them, blurred or not: they go with the post when it is published)
         setHeld(item.files.map(({ key, blob, name, blurred, blurAreas }) => ({ key, blob, name, blurred, blurAreas })));
       })
@@ -293,6 +297,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
       claims,
       poll: poll && !isReply ? { options: poll.options.map((option) => option.trim()).filter(Boolean), days: poll.days } : undefined,
       quoteOfId: quote && !isReply ? quote.id : undefined,
+      sensitive: sensitive || undefined,
     };
     const id = draftId ?? (clientId.current ||= newClientId());
     startPublishing(async () => {
@@ -489,6 +494,12 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
               }}
             />
             {uploadProblem ? <p role="alert" className="error mt-2">{uploadProblem}</p> : null}
+            {media.length || held.length ? (
+              <label className="mt-3 flex items-start gap-3">
+                <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={sensitive} onChange={(event) => setSensitive(event.target.checked)} />
+                <span>It shows injury, violence or death <span className="block text-sm text-ink-soft">Covered until each person chooses to see it.</span></span>
+              </label>
+            ) : null}
             <p className="hint mt-2">Location, time and device details are removed from every file before it is published. You can blur faces in a photo or a video before it is published.</p>
           </fieldset>
 

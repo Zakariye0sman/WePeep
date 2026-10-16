@@ -19,7 +19,7 @@ import { NOTIFICATION_CHOICES, setMutedNotifications } from "@/lib/notifications
 import { nearestPlaceName } from "@/lib/places/geocode";
 import { setHomePlace } from "@/lib/places/home";
 import { PostError } from "@/lib/posts/create";
-import { deletePost, editPost } from "@/lib/posts/manage";
+import { deletePost, editPost, setSensitive } from "@/lib/posts/manage";
 import { ProfileError, pinPost, removeAvatar, removeCover, setAvatar, setCover, setPrivacy, websiteFrom } from "@/lib/profile";
 import { getViewer, safeReturnPath, type Viewer } from "@/lib/session";
 import { ownPostId } from "@/lib/text";
@@ -289,6 +289,7 @@ export async function privacyAction(_previous: ActionResult, form: FormData): Pr
       readReceipts: form.has("readReceipts"),
       showActive: form.has("showActive"),
       showFollows: form.has("showFollows"),
+      coverSensitive: form.has("coverSensitive"),
     });
   } catch (error) {
     if (error instanceof ProfileError || error instanceof LimitError) return { error: error.message };
@@ -487,6 +488,19 @@ export async function reportMessageAction(_previous: ActionResult, form: FormDat
 export async function deleteMessageAction(form: FormData): Promise<void> {
   const viewer = await viewerOrSignIn("/messages");
   await deleteMessage(viewer.id, text(form, "messageId"));
+  refresh();
+}
+
+/** Says a post shows injury, violence or death, or not (its author, or a moderator). */
+export async function sensitiveAction(form: FormData): Promise<void> {
+  const postId = text(form, "postId");
+  const viewer = await viewerOrSignIn(`/post/${postId}`);
+  await unlessFlooding(async () => {
+    take("settings", viewer.id);
+    await setSensitive(viewer.id, postId, text(form, "sensitive") === "yes").catch((error: unknown) => {
+      if (!(error instanceof PostError)) throw error;
+    });
+  });
   refresh();
 }
 

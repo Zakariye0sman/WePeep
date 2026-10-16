@@ -8,6 +8,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import QRCode from "qrcode";
 
 import { blockAction } from "@/app/actions";
 import { Avatar } from "@/components/avatar";
@@ -23,7 +24,7 @@ import { CLIP_GRID, PAGE_SIZE, cardOf, profileClips, profilePosts, profileRepost
 import { followCounts } from "@/lib/profile";
 import { savedAmong } from "@/lib/saves";
 import { getViewer } from "@/lib/session";
-import { shareMeta } from "@/lib/share";
+import { shareMeta, siteBase } from "@/lib/share";
 import { hostOf } from "@/lib/text";
 
 export const dynamic = "force-dynamic";
@@ -97,6 +98,8 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   // (their place is on their profile only if they chose to show it; they always see it themselves)
   const place = person.showPlace || own ? person.homeLocation : null;
   const here = `/u/${person.username}`;
+  // (one's own profile: a code to scan, that opens it on another phone; the owner's list: "A QR code to share your profile")
+  const code = own ? await QRCode.toString(new URL(here, siteBase()).toString(), { type: "svg", margin: 2, errorCorrectionLevel: "M" }) : null;
   const listsShown = person.showFollows || own;
   const tabHref = (to: Tab, toPage = 0) => `${here}${to === "posts" && !toPage ? "" : `?${new URLSearchParams({ ...(to === "posts" ? {} : { tab: to }), ...(toPage ? { page: String(toPage) } : {}) })}`}`;
 
@@ -133,6 +136,16 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
           <div className="flex flex-wrap gap-2">
             <Link href="/settings" className="button button-small" data-acts>Settings</Link>
             <ShareButton path={here} title={person.displayName || `@${person.username}`} />
+            {code ? (
+              <details className="relative" data-acts>
+                <summary className="button button-small cursor-pointer list-none">QR code</summary>
+                <div className="absolute right-0 z-10 mt-2 w-56 rounded-lg border border-rule bg-raised p-3 shadow-lg">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a picture drawn here from this profile's own address */}
+                  <img src={`data:image/svg+xml;utf8,${encodeURIComponent(code)}`} alt="A code that opens your profile on another phone" width={200} height={200} className="h-auto w-full rounded border border-rule bg-white" />
+                  <p className="hint mt-2">Scan it with a phone&apos;s camera to open your profile.</p>
+                </div>
+              </details>
+            ) : null}
           </div>
         ) : (
           <div className="flex flex-wrap gap-2">
