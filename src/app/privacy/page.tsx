@@ -1,10 +1,12 @@
 // The Privacy Policy. It describes what the software actually does: each statement here corresponds to code (the data
-// model in prisma/schema.prisma, uploads in lib/media, the fact-check in lib/factcheck, housekeeping in lib/housekeeping).
-// When the software changes in a way that makes a sentence untrue, the sentence is changed with it.
+// model in prisma/schema.prisma, uploads in lib/media, the fact-check in lib/factcheck, housekeeping in lib/housekeeping,
+// copies of the database in lib/backups). When the software changes in a way that makes a sentence untrue, the sentence
+// is changed with it.
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ContactLink, Points, Policy, type PolicySection } from "@/components/policy";
+import { BACKUP_KEPT_DAYS } from "@/lib/backups";
 import { FEEDBACK_KEPT_DAYS, HANDLED_FEEDBACK_KEPT_DAYS } from "@/lib/feedback";
 import { UNPOSTED_UPLOAD_HOURS } from "@/lib/housekeeping";
 import { DATA_LOCATION, OPERATOR_COUNTRY, SESSION_DAYS, SIGNIN_LINK_MINUTES } from "@/lib/site";
@@ -222,7 +224,7 @@ const sections: PolicySection[] = [
         <li>A private message: until you delete it, or delete your account, which deletes every message you sent. The other person&apos;s messages are theirs and stay until they delete them. Deleting a conversation from your inbox hides it from you at once; the other people in it keep theirs.</li>
         <li>A profile picture you replace or take off: deleted at once.</li>
         <li>Flags and moderation decisions are part of the public record. When an account is deleted, its posts and the flags it raised are deleted with it.</li>
-        <li>Backup copies of the database are made before changes to the site, for recovery from failures. They are kept on the same server, only as long as they are needed for that; what you delete leaves them as they are replaced.</li>
+        <li>A copy of the database is made every day, and before any update of the site that changes how it is stored, to put things right after a failure. The copies are kept on the same server and deleted after {BACKUP_KEPT_DAYS} days, so what you delete is gone from them within {BACKUP_KEPT_DAYS} days.</li>
       </Points>
     ),
   },

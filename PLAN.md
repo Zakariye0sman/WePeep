@@ -29,7 +29,7 @@ The brief, the decisions and the reasoning are in the reviewed plan, [`docs/revi
 | Sign in with Apple | Built, not switched on: it appears on the sign-in page once the four Apple settings are given (README, "Sign in with Apple"), which needs an Apple Developer account (US$99 a year). What the site asks Apple for is checked; a whole sign-in through Apple has not been run. |
 | 2. Posts and uploads | Done. Composer, uploads with metadata stripping, face blur in photos (in the browser) and in videos (on the server). |
 | The website is look-only | Done (the owner's decision, 4 October 2026). In a browser tab people read; signing in, reporting, replying, messages and settings are in the installed app. The browser tests run as the app, with tests of the website proving it offers nothing to act with. |
-| Clips, and the camera | Done. The app opens on its camera; a clip (a video of a minute at most, with a line about it) is posted in the background and read in a swipe-through feed, `/clips`, which the website shows too. A clip is a post like any other. Beside each clip: like, comments (a panel from the side, where a comment can be written, answered and liked), repost (shown on the reposter's profile and in their followers' Following feed, and nowhere else) and report. The camera opens facing the person, shows the whole of its picture, zooms (two fingers, or two buttons) and turns round on a double tap. Browser-tested with a stand-in camera. The owner's first try on a real phone (8 October 2026) found the picture far too close; that is changed, and not yet tried on a phone again. Direct upload to Cloudflare R2 and ads are not built (see "Not done yet"). |
+| Clips, and the camera | Done. The app opens on Home (on its camera until 14 October 2026); the round button opens the camera, facing the person: a tap takes a picture, a hold records, and a held finger slid away keeps recording until a tap. A clip (a picture, or a video of two minutes at most, a limit the app never shows, with a line about it) is posted in the background and read in a swipe-through feed, `/clips`, which the website shows too. A clip is a post like any other. Beside each clip: like, comments (a panel from the side, where a comment can be written, answered and liked), repost (shown on the reposter's profile and in their followers' Following feed, and nowhere else) and report. The camera shows the whole of its picture, zooms (two fingers, or two buttons), turns round on a double tap, and has a flash and a timer. Browser-tested with a stand-in camera. The owner's first try on a real phone (8 October 2026) found the picture far too close; that is changed, and not yet tried on a phone again. Direct upload to Cloudflare R2 and ads are not built (see "Not done yet"). |
 | Feedback | Done. Anyone can send it from `/feedback` (website and app); it is private, read only by an administrator at `/feedback/inbox`, braked against floods, and deleted on a schedule. Browser-tested. |
 | Reporting with no connection | Done. A report published with no connection is kept on the device with its files and published, once, when the connection returns; the "You're offline" page has a form to write one, which is finished in the editor (face blur, claims) once online. `/outbox` shows what is waiting. Browser-tested with the network switched off; not yet on a real phone. Sent only while Prosophic is open. |
 | Content Credentials (C2PA) | Done. A file's own credentials are checked and shown with the post (what made it, who signed, capture or AI, whether the signature holds), keeping nothing about a person; the published copy is signed as Prosophic's. Signing uses a development certificate here: the live site needs one from an authority on the C2PA trust list. |
@@ -62,8 +62,9 @@ that failed when the browser still held the cookie of a session already ended), 
 - It is online at https://prosophic.com since 4 October 2026, from the owner's own computer through a Cloudflare
   Tunnel (README, "Putting it online"): good for showing it and testing on a phone, not for a public launch. Still to
   come before that: a mail service (so sign-in links are really sent; only Google sign-in works now), the two facts
-  the policies lack (governing state, where the servers are), backups, and a rented server in place of the owner's
-  computer.
+  the policies lack (governing state, where the servers are), copies of the data kept away from that computer (a copy
+  of the database is made on it each day: README, "Copies of the database"), and a rented server in place of the
+  owner's computer.
 - Asked for on 8 October 2026 and not built, each waiting on the owner:
   - **Ads (Google AdMob).** AdMob is for apps built with Android's or Apple's own tools; this app is the website
     installed, where Google's ads are AdSense. Either needs the owner's own Google account and Google's approval of
@@ -74,7 +75,8 @@ that failed when the browser still held the cookie of a session already ended), 
   - **Sending clips straight to Cloudflare R2.** Needs an R2 bucket and its keys, and a step that strips a file's
     hidden details after it has landed in the bucket (today that happens as the file passes through the server).
 - Not carried over from the Python site, and not decided: communities, Ask AI, the other languages, the help pages.
-- The app's later stages (`APP.md`): notifications on the phone, Google Play, the App Store.
+- The app's later stages (`APP.md`): Google Play and the App Store (notifications on the phone were built on 15 October
+  2026).
 - See "Known limits" in the README: a screen for source groups, and the parts not yet run against a real service (S3
   storage, mail, Anthropic, Postgres).
 

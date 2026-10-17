@@ -50,8 +50,18 @@ function liveSettings() {
 
 const what = process.argv[2];
 if (what === "build") {
-  const env = { ...process.env, ...liveSettings(), NEXT_DIST_DIR: NEXT_BUILD, NEXT_TELEMETRY_DISABLED: "1" };
+  const settings = liveSettings();
+  const env = { ...process.env, ...settings, NEXT_DIST_DIR: NEXT_BUILD, NEXT_TELEMETRY_DISABLED: "1" };
   rmSync(NEXT_BUILD, { recursive: true, force: true });
+  // (a migration waiting: the live database is copied first, and nothing is changed if it cannot be; scripts/live-copy.mjs)
+  try {
+    const { copyBeforeChange, sqliteFile } = await import("./live-copy.mjs");
+    const copied = await copyBeforeChange({ file: sqliteFile(settings.DATABASE_URL), folder: settings.DATABASE_BACKUPS || "backups" });
+    if (copied) console.log(`The live database as it was before this change: ${copied}`);
+  } catch (error) {
+    console.error(`The live database could not be copied before changing it, so nothing was changed: ${error instanceof Error ? error.message : error}`);
+    process.exit(1);
+  }
   const migrated = spawnSync(npx, ["prisma", "migrate", "deploy"], { env, stdio: "inherit", shell });
   if (migrated.status !== 0) process.exit(migrated.status ?? 1);
   // (building adds its own folder to tsconfig.json's list; that is put back, so the project's files stay as committed)
@@ -62,7 +72,9 @@ if (what === "build") {
   else rmSync(NEXT_BUILD, { recursive: true, force: true });   // (a build that failed is never put online)
   process.exit(built.status ?? 1);
 } else if (what === "start") {
-  const env = { ...process.env, ...liveSettings(), NEXT_DIST_DIR: DIST, NEXT_TELEMETRY_DISABLED: "1", NODE_ENV: "production" };
+  // (DATABASE_BACKUPS: a copy of the live database each day, kept a week, in backups/ unless .env.production.local says
+  // otherwise; src/lib/backups.ts. Only the live site makes them.)
+  const env = { ...process.env, DATABASE_BACKUPS: "backups", ...liveSettings(), NEXT_DIST_DIR: DIST, NEXT_TELEMETRY_DISABLED: "1", NODE_ENV: "production" };
   if (existsSync(`${NEXT_BUILD}/BUILD_ID`)) {
     // a finished new build is waiting: it takes the old one's place now
     rmSync(DIST, { recursive: true, force: true });
