@@ -7,8 +7,9 @@
 //
 // Two kinds of item:
 //   - "post": finished in the editor (claims marked, faces blurred or not, as the reporter chose). Sent by itself.
-//   - "draft": written on the "You're offline" page, where there is no editor. Never sent by itself: the reporter
-//     opens it in the editor once online, where the face-blur step and the claims are, and publishes it there.
+//   - "draft": written on the "You're offline" page, where there is no editor; kept from the camera; or kept by the
+//     editor as a new post is written (`editor`, with all of it in `post`). Never sent by itself: the reporter opens it
+//     in the editor (or the camera), and publishes it there.
 //
 // This file is the part with no browser in it (what an item is, when to try again), so it can be tested. The storage
 // is store.ts (IndexedDB), the sending is send.ts. public/offline.html writes drafts into the same store with a few
@@ -32,6 +33,8 @@ export type OutboxFile = {
   blurred: boolean;
   /** The areas of a video the site is to blur before it is shown. */
   blurAreas?: OutboxArea[];
+  /** A description of the picture or the video, for people who cannot see it. */
+  altText?: string;
   /** An edited picture: what was done ("text", "drawing", "filter"), which the site records and the post says. */
   edits?: string[];
   /** A draft's edited picture, to edit again: the picture before the edits, and the edits. Never sent. */
@@ -59,7 +62,7 @@ export type OutboxItem = {
   createdAt: number;
   post: OutboxPost | null;
   /** A draft: written on the offline page, or kept from the camera (`clip`: opened again in the camera). */
-  draft: { headline: string; body: string; place: string; clip?: boolean } | null;
+  draft: { headline: string; body: string; place: string; clip?: boolean; editor?: boolean; media?: { id: string; name: string; kind: string; altText?: string | null }[] } | null;
   files: OutboxFile[];
   state: "waiting" | "needs-you" | "sent";
   /** Why it needs the person, in a sentence they can act on. */
@@ -106,7 +109,8 @@ export function countsFor(items: OutboxItem[], viewerId: string | null): { waiti
   const own = items.filter((item) => mine(item, viewerId));
   return {
     waiting: own.filter((item) => item.kind === "post" && item.state === "waiting").length,
-    drafts: own.filter((item) => item.kind === "draft" && item.state !== "sent").length,
+    // (what the editor keeps as a post is written is not called for: it is offered when the editor is opened again)
+    drafts: own.filter((item) => item.kind === "draft" && item.state !== "sent" && !item.draft?.editor).length,
     needsYou: own.filter((item) => item.kind === "post" && item.state === "needs-you").length,
   };
 }

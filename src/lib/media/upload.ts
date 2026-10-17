@@ -13,13 +13,15 @@ import { enqueue } from "@/lib/jobs/queue";
 import { BLUR_JOB, BLUR_MAX_SECONDS, editVideo, readBlurBoxes, type BlurBox, type VideoPlan } from "@/lib/media/blur-video";
 import { MediaError, processUpload, sniff, type Processed } from "@/lib/media/process";
 import { readProvenance, signPublished, type Provenance } from "@/lib/media/provenance";
+import { LIMITS } from "@/lib/posts/input";
 import type { EditKind } from "@/lib/picture-edits";
 import { TRIM_SHORTEST, VIDEO_EDIT_MAX_SECONDS, readTrim, videoEditKinds, type Trim, type VideoEdits } from "@/lib/video-edits";
 import { getStorage } from "@/lib/storage";
 
 /** Uploads one person may make in an hour. */
 export const UPLOADS_PER_HOUR = 40;
-export const ALT_TEXT_MAX = 500;
+/** How long a picture's or a video's description may be (its "alt text", for people who cannot see it). */
+export const ALT_TEXT_MAX = LIMITS.altText;
 
 /**
  * When a photo says it was taken, from its EXIF data. This is the one thing read from a file's metadata before the
@@ -220,6 +222,17 @@ export async function editQueuedVideo(mediaId: string, payload: Record<string, u
 /** A video with faces to blur (the job before it could trim): editQueuedVideo with these areas alone. */
 export function blurQueuedVideo(mediaId: string, rawBoxes: unknown, blur?: (input: Buffer, boxes: BlurBox[]) => Promise<Processed>): Promise<void> {
   return editQueuedVideo(mediaId, { boxes: rawBoxes }, blur ? (input, plan) => blur(input, plan.boxes ?? []) : undefined);
+}
+
+/**
+ * The description of a picture or a video (for people who cannot see it: read out by screen readers, and shown under it
+ * on its post), set by the person who uploaded it while the post it is for is written. Empty: none. False: it is not
+ * theirs, or it is in a post already.
+ */
+export async function describeUpload(uploaderId: string, mediaId: string, altText: string): Promise<boolean> {
+  const text = altText.replace(/\s+/g, " ").trim().slice(0, ALT_TEXT_MAX) || null;
+  const changed = await db.mediaAsset.updateMany({ where: { id: mediaId, uploaderId, postId: null, kind: { in: ["IMAGE", "VIDEO"] } }, data: { altText: text } });
+  return changed.count > 0;
 }
 
 /**

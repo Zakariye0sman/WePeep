@@ -14,18 +14,19 @@
 // published; both are sent as soon as there is a connection. A report written on the "You're offline" page, or one
 // the site would not take, is opened here again by /new?draft=<its id>.
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, useTransition } from "react";
 
 import { EvidenceRows, newRow, rowAsInput, type EvidenceRow } from "@/components/composer/evidence-rows";
 import { FaceBlur } from "@/components/composer/face-blur";
-import { ACCEPTED_FILES, UploadError, uploadFile, uploadStatus, type BlurArea, type Uploaded } from "@/components/composer/upload";
+import { FileRow } from "@/components/composer/file-row";
+import { ACCEPTED_FILES, UploadError, describeUpload, uploadFile, uploadStatus, type BlurArea, type Uploaded } from "@/components/composer/upload";
 import { VideoBlur } from "@/components/composer/video-blur";
 import { VideoTrimmer } from "@/components/video-trimmer";
 import { useMentions } from "@/components/mentions";
-import { OutboxReceipt } from "@/components/outbox";
+import { OutboxReceipt, useOutbox } from "@/components/outbox";
 import type { EvidenceType } from "@/lib/claims/status";
 import { POST_TYPE_LABEL } from "@/lib/format";
-import { mine, newClientId, type OutboxFile } from "@/lib/outbox/logic";
+import { editHref, mine, newClientId, titleOf, type OutboxFile } from "@/lib/outbox/logic";
 import { EVENT_PLACE_MAX } from "@/lib/event-rules";
 import { POLL_DAYS, POLL_OPTION_MAX, POLL_OPTIONS_MAX, POLL_OPTIONS_MIN } from "@/lib/poll-rules";
 import { submitPost } from "@/lib/outbox/send";
@@ -35,7 +36,7 @@ import { splitSentences } from "@/lib/text";
 import { clock, type VideoEdits } from "@/lib/video-edits";
 import { spotNameAction } from "@/app/actions";
 
-type Attached = Uploaded & { name: string; blurred: boolean; video?: VideoEdits | null };
+type Attached = Uploaded & { name: string; blurred: boolean; video?: VideoEdits | null; altText?: string | null };
 
 /** What was asked of a file, in words ("faces blurred, trimmed"), and the same while the site is doing it. */
 const asked = (file: { blurred: boolean; video?: VideoEdits | null }) => [file.blurred ? "faces blurred" : "", file.video?.trim ? "trimmed" : "", file.video?.mute ? "without sound" : ""].filter(Boolean).join(", ");
@@ -161,8 +162,13 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   const [trimming, setTrimming] = useState(false);
   /** The time it is to be published at, while "Schedule" is chosen (the device's own time); null: published now. */
   const [scheduling, setScheduling] = useState<string | null>(null);
-  /** The report on this device being finished here, if this is one. */
+  /** The report on this device being finished here, if this is one, and what it was: a draft, or a post waiting to go. */
   const [draftId, setDraftId] = useState<string | null>(null);
+  const [openedFrom, setOpenedFrom] = useState<"draft" | "post" | null>(null);
+  /** Published, scheduled or handed to the outbox: nothing more is kept as a draft. */
+  const finished = useRef(false);
+  /** When what is being written was first kept on this device as a draft. */
+  const keptSince = useRef<number | null>(null);
   /** Once the post has been kept on the device instead of published: its id, and whether there was a connection. */
   const [queued, setQueued] = useState<{ id: string; online: boolean } | null>(null);
   /** This post's identifier, made here: sent twice, it is published once. */
@@ -177,7 +183,11 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
       .then((item) => {
         if (!live || !item || item.state === "sent" || !mine(item, viewerId)) return;
         setDraftId(item.id);
-        if (item.kind === "draft" && item.draft) {
+        setOpenedFrom(item.kind);
+        if (item.kind === "draft") keptSince.current = item.createdAt;
+        // (written on the offline page or kept from the camera: what was written, and its files to be offered the face-blur
+        // step; a draft the editor kept has all of it, below)
+        if (item.kind === "draft" && item.draft && !item.post) {
           setHeadline(item.draft.headline);
           setBody(item.draft.body);
           if (item.draft.place) setPlace(item.draft.place);
@@ -205,13 +215,29 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
           setExplanation(post.challenge.explanation);
           setCounter(post.challenge.evidence.map((evidence) => asRow(evidence, window.location.origin)));
         }
-        setMedia(post.mediaIds.map((mediaId) => ({ id: mediaId, kind: "IMAGE", status: "READY", mimeType: "", url: `/media/${mediaId}`, name: "A file already uploaded", blurred: false })));
+        const known = new Map((item.draft?.media ?? []).map((file) => [file.id, file]));
+        setMedia(
+          post.mediaIds.map((mediaId) => {
+            const file = known.get(mediaId);
+            const kind = file?.kind === "VIDEO" || file?.kind === "DOCUMENT" || file?.kind === "AUDIO" ? file.kind : "IMAGE";
+            return { id: mediaId, kind, status: "READY", mimeType: "", url: `/media/${mediaId}`, name: file?.name ?? "A file already uploaded", blurred: false, altText: file?.altText ?? null };
+          }),
+        );
+        // (a file sent but never posted is kept by the site for a day: one gone since the draft was kept is said, and left out)
+        if (item.kind === "draft" && post.mediaIds.length) {
+          void Promise.all(post.mediaIds.map(async (mediaId) => [mediaId, await uploadStatus(mediaId)] as const)).then((found) => {
+            const gone = found.filter(([, status]) => status === "GONE" || status === "FAILED").map(([mediaId]) => mediaId);
+            if (!live || gone.length === 0) return;
+            setMedia((current) => current.filter((file) => !gone.includes(file.id)));
+            setUploadProblem(gone.length === 1 ? "A file you added before is no longer on the site (a file never posted is kept for a day). Add it again." : `${gone.length} files you added before are no longer on the site (a file never posted is kept for a day). Add them again.`);
+          });
+        }
         if (post.poll) setPoll({ options: post.poll.options, days: (POLL_DAYS as readonly number[]).includes(post.poll.days) ? (post.poll.days as PollDays) : 1 });
         if (post.quoteOfId) setQuote({ id: post.quoteOfId, summary: "The post you were quoting", by: "a post" });
         if (post.sensitive) setSensitive(true);
         if (post.event) setEvent({ startsAt: asLocalInput(post.event.startsAt), endsAt: post.event.endsAt ? asLocalInput(post.event.endsAt) : "", place: post.event.place });
         // (its files are as the reporter left them, blurred or not: they go with the post when it is published)
-        setHeld(item.files.map(({ key, blob, name, blurred, blurAreas, videoEdits: video }) => ({ key, blob, name, blurred, blurAreas, videoEdits: video })));
+        setHeld(item.files.map(({ key, blob, name, blurred, blurAreas, videoEdits: video, altText }) => ({ key, blob, name, blurred, blurAreas, videoEdits: video, altText })));
       })
       .catch(() => undefined);
     return () => {
@@ -339,14 +365,16 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
     setResult({});
     const payload = payloadOf();
     const id = draftId ?? (clientId.current ||= newClientId());
+    finished.current = true;   // (nothing kept as a draft meanwhile; again if it is not published)
     startPublishing(async () => {
       if (held.length === 0) {
         const outcome = await submitPost(id, payload);
         if (outcome.kind === "published") {
-          if (draftId) await removeItem(draftId).catch(() => undefined);   // (published: no longer kept on this device)
+          await removeItem(id).catch(() => undefined);   // (published: no longer kept on this device)
           router.push(outcome.url);
           return;
         }
+        finished.current = false;
         if (outcome.kind === "refused") {
           setResult({ error: outcome.error, field: outcome.field });
           if (outcome.field && outcome.field !== "claims" && outcome.field !== "challenge") setStep("write");
@@ -356,12 +384,14 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
         if (outcome.kind === "failed") return setResult({ error: "That could not be published. Please try again." });
       }
       // No connection (or files kept for want of one): the post is kept on this device, and sent when there is one.
+      finished.current = true;
       try {
         askToKeep();
         await putItem({ id, owner: viewerId, kind: "post", createdAt: Date.now(), post: payload, draft: null, files: held, state: "waiting", problem: null, attempts: 0, nextTryAt: 0, postUrl: null, title: null, sentAt: null });
         setQueued({ id, online: navigator.onLine !== false });
         kickOutbox();
       } catch {
+        finished.current = false;
         setResult({ error: "There is no connection, and the report could not be saved on this device (it may have no room left). Keep this page open and publish when you are back online." });
       }
     });
@@ -374,24 +404,66 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
     const payload = payloadOf();
     const id = draftId ?? (clientId.current ||= newClientId());
     const at = new Date(scheduling);
+    finished.current = true;
     startPublishing(async () => {
       let response: Response;
       try {
         response = await fetch("/api/posts/scheduled", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ clientId: id, post: payload, publishAt: Number.isNaN(at.getTime()) ? scheduling : at.toISOString() }) });
       } catch {
+        finished.current = false;
         return setResult({ error: "There is no connection, and a post can be scheduled only online. Publish it instead: it is sent when there is one." });
       }
-      if (response.status === 401) return setResult({ error: "Your sign-in has ended. Sign in again in another tab, then schedule it (what you wrote is kept on this page)." });
       const data = (await response.json().catch(() => null)) as { url?: string; error?: string; field?: string } | null;
       if (response.ok && data?.url) {
-        if (draftId) await removeItem(draftId).catch(() => undefined);   // (kept on the site now)
+        await removeItem(id).catch(() => undefined);   // (kept on the site now)
         router.push(data.url);
         return;
       }
+      finished.current = false;
+      if (response.status === 401) return setResult({ error: "Your sign-in has ended. Sign in again in another tab, then schedule it (what you wrote is kept on this page)." });
       setResult({ error: data?.error ?? "That could not be scheduled. Please try again.", field: data?.field });
       if (data?.field && !["claims", "challenge", "publishAt", "event"].includes(data.field)) setStep("write");
     });
   }
+
+  // A new post is kept on this device as it is written (a second after each change), under "Saved on this device", so
+  // that leaving the page loses nothing: not a reply or a challenge, nor a post already waiting to go. Emptied, it is
+  // deleted; published or scheduled, it goes.
+  const keeps = Boolean(viewerId) && !isReply && !challenge && openedFrom !== "post" && !queued;
+  const keepDraft = useEffectEvent(() => {
+    if (!keeps || finished.current || !viewerId) return;
+    const id = draftId ?? (clientId.current ||= newClientId());
+    if (!headline.trim() && !body.trim() && media.length === 0 && held.length === 0) {
+      if (keptSince.current !== null) void removeItem(id).catch(() => undefined);
+      keptSince.current = null;
+      return;
+    }
+    keptSince.current ??= Date.now();
+    void putItem({
+      id,
+      owner: viewerId,
+      kind: "draft",
+      createdAt: keptSince.current,
+      post: payloadOf(),
+      draft: { headline: headline.trim(), body: body.trim(), place: place.trim(), editor: true, media: media.map((file) => ({ id: file.id, name: file.name, kind: file.kind, altText: file.altText ?? null })) },
+      files: held,
+      state: "waiting",
+      problem: null,
+      attempts: 0,
+      nextTryAt: 0,
+      postUrl: null,
+      title: null,
+      sentAt: null,
+    }).catch(() => undefined);
+  });
+  useEffect(() => {
+    const timer = setTimeout(() => keepDraft(), 1000);
+    return () => clearTimeout(timer);
+  }, [headline, body, place, type, marked, media, held, poll, event, sensitive, quote, eventAt, exact, about]);
+  // Opened afresh: the newest draft the editor kept, offered to be finished.
+  const items = useOutbox();
+  const afresh = keeps && !draftId && !aboutStory && !quoting && !headline && !body && media.length === 0 && held.length === 0;
+  const left = afresh && items ? (items.filter((item) => item.kind === "draft" && item.draft?.editor && item.state !== "sent" && mine(item, viewerId)).sort((a, b) => b.createdAt - a.createdAt)[0] ?? null) : null;
 
   const canSchedule = !isReply && !challenge && held.length === 0;
   const canContinue = text.length > 0 && !uploading && !reviewing && !blurring && (!challenge || explanation.trim().length > 0);
@@ -400,6 +472,13 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
 
   return (
     <div className="max-w-2xl">
+      {left ? (
+        <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-rule-strong bg-raised p-3 text-sm" role="status" data-draft-offer>
+          <span className="min-w-0 flex-1">You were writing “{titleOf(left)}”.</span>
+          {/* (a page of its own: the editor reads a draft as it opens) */}
+          <a href={editHref(left)} className="link font-semibold">Continue it</a>
+        </p>
+      ) : null}
       {draftId ? (
         <p className="mb-3 rounded-lg border border-rule-strong bg-raised p-3 text-sm" role="status">
           This report was saved on this device. Check it over, then publish it: once it is published it is no longer kept here.
@@ -474,21 +553,34 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
             {media.length || held.length ? (
               <ul className="mb-2 space-y-1 text-sm">
                 {media.map((file) => (
-                  <li key={file.id} className="flex items-center justify-between gap-2 rounded border border-rule bg-raised px-3 py-2">
-                    <span className="min-w-0 truncate">
-                      {file.name}
-                      {file.status === "PROCESSING" ? ` (${doing(file)}: this takes a minute or two, and you can keep writing)` : asked(file) ? ` (${asked(file)})` : ""}
-                    </span>
-                    <button type="button" className="link shrink-0 text-sm" onClick={() => setMedia((current) => current.filter((other) => other.id !== file.id))}>Remove</button>
-                  </li>
+                  <FileRow
+                    key={file.id}
+                    name={file.name}
+                    status={file.status === "PROCESSING" ? ` (${doing(file)}: this takes a minute or two, and you can keep writing)` : asked(file) ? ` (${asked(file)})` : ""}
+                    description={file.altText}
+                    describable={file.kind === "IMAGE" || file.kind === "VIDEO"}
+                    onDescribe={async (text) => {
+                      const problem = await describeUpload(file.id, text);
+                      if (!problem) setMedia((current) => current.map((other) => (other.id === file.id ? { ...other, altText: text || null } : other)));
+                      return problem;
+                    }}
+                    onRemove={() => setMedia((current) => current.filter((other) => other.id !== file.id))}
+                  />
                 ))}
                 {held.map((file) => (
-                  <li key={file.key} data-held-file className="flex items-center justify-between gap-2 rounded border border-rule bg-raised px-3 py-2">
-                    <span className="min-w-0 truncate">
-                      {file.name} (kept on this device{asked({ blurred: file.blurred, video: file.videoEdits }) ? `, ${asked({ blurred: file.blurred, video: file.videoEdits })}` : ""}: it is sent with the report)
-                    </span>
-                    <button type="button" className="link shrink-0 text-sm" onClick={() => setHeld((current) => current.filter((other) => other.key !== file.key))}>Remove</button>
-                  </li>
+                  <FileRow
+                    key={file.key}
+                    held
+                    name={file.name}
+                    status={` (kept on this device${asked({ blurred: file.blurred, video: file.videoEdits }) ? `, ${asked({ blurred: file.blurred, video: file.videoEdits })}` : ""}: it is sent with the report)`}
+                    description={file.altText}
+                    describable={/^(image|video)\//.test(file.blob.type)}
+                    onDescribe={async (text) => {
+                      setHeld((current) => current.map((other) => (other.key === file.key ? { ...other, altText: text || undefined } : other)));
+                      return null;
+                    }}
+                    onRemove={() => setHeld((current) => current.filter((other) => other.key !== file.key))}
+                  />
                 ))}
               </ul>
             ) : null}
@@ -611,7 +703,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                 <button type="button" className="button button-small button-quiet mt-3" onClick={() => setEvent(null)}>Take the event out</button>
               </fieldset>
             ) : (
-              <button type="button" className="button button-small" onClick={() => setEvent({ startsAt: "", endsAt: "", place: "" })}>Add an event</button>
+              <button type="button" className="button button-small me-2" onClick={() => setEvent({ startsAt: "", endsAt: "", place: "" })}>Add an event</button>
             )
           ) : null}
 

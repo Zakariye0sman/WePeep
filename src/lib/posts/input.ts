@@ -15,7 +15,7 @@ export type PostType = (typeof POST_TYPES)[number];
  */
 export const REPLY_TYPE = "DEBATE";
 
-export const LIMITS = { clipCaption: 300, headline: 160, body: 20_000, claims: 30, evidencePerClaim: 12, media: 10, links: 10, note: 1000, title: 200 } as const;
+export const LIMITS = { clipCaption: 300, headline: 160, body: 20_000, claims: 30, evidencePerClaim: 12, media: 10, links: 10, note: 1000, title: 200, altText: 500 } as const;
 
 const webAddress = z
   .string()

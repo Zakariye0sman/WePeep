@@ -58,6 +58,18 @@ export async function uploadedUnder(key: string): Promise<Uploaded | null> {
   }
 }
 
+/** Sets the description of a file already sent. Gives back why not, or null when it was set. */
+export async function describeUpload(id: string, altText: string): Promise<string | null> {
+  try {
+    const response = await fetch(`/api/media/${encodeURIComponent(id)}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ altText }) });
+    if (response.ok) return null;
+    const data = (await response.json().catch(() => null)) as { error?: string } | null;
+    return data?.error ?? "The description could not be saved. Please try again.";
+  } catch {
+    return "There is no connection just now. Please try again.";
+  }
+}
+
 /** Where the site is with an upload: READY, PROCESSING, FAILED, or GONE (deleted, or not this person's). */
 export async function uploadStatus(id: string): Promise<"READY" | "PROCESSING" | "FAILED" | "GONE" | null> {
   try {
