@@ -159,6 +159,8 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   /** The video at the face-blur step: the part to keep and whether its sound goes (chosen in the trimmer, open or not). */
   const [videoEdits, setVideoEdits] = useState<VideoEdits | null>(null);
   const [trimming, setTrimming] = useState(false);
+  /** The time it is to be published at, while "Schedule" is chosen (the device's own time); null: published now. */
+  const [scheduling, setScheduling] = useState<string | null>(null);
   /** The report on this device being finished here, if this is one. */
   const [draftId, setDraftId] = useState<string | null>(null);
   /** Once the post has been kept on the device instead of published: its id, and whether there was a connection. */
@@ -303,8 +305,8 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
     );
   }
 
-  function publish() {
-    setResult({});
+  /** The post as it is sent: to be published now, or kept until its time (lib/scheduled.ts). */
+  function payloadOf(): StoredPost {
     const origin = window.location.origin;
     const rows = (list: EvidenceRow[]) => list.map((row) => rowAsInput(row, origin)).filter((row) => row !== null);
     // each marked sentence, where it sits in the text as it will be stored
@@ -330,6 +332,12 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
       sensitive: sensitive || undefined,
       event: event && !isReply ? { startsAt: asInstant(event.startsAt), endsAt: event.endsAt ? asInstant(event.endsAt) : undefined, place: event.place.trim() } : undefined,
     };
+    return payload;
+  }
+
+  function publish() {
+    setResult({});
+    const payload = payloadOf();
     const id = draftId ?? (clientId.current ||= newClientId());
     startPublishing(async () => {
       if (held.length === 0) {
@@ -359,6 +367,33 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
     });
   }
 
+  /** Keeps the post to be published at the time chosen (lib/scheduled.ts): online only, with every file sent. */
+  function schedule() {
+    if (scheduling === null) return;
+    setResult({});
+    const payload = payloadOf();
+    const id = draftId ?? (clientId.current ||= newClientId());
+    const at = new Date(scheduling);
+    startPublishing(async () => {
+      let response: Response;
+      try {
+        response = await fetch("/api/posts/scheduled", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ clientId: id, post: payload, publishAt: Number.isNaN(at.getTime()) ? scheduling : at.toISOString() }) });
+      } catch {
+        return setResult({ error: "There is no connection, and a post can be scheduled only online. Publish it instead: it is sent when there is one." });
+      }
+      if (response.status === 401) return setResult({ error: "Your sign-in has ended. Sign in again in another tab, then schedule it (what you wrote is kept on this page)." });
+      const data = (await response.json().catch(() => null)) as { url?: string; error?: string; field?: string } | null;
+      if (response.ok && data?.url) {
+        if (draftId) await removeItem(draftId).catch(() => undefined);   // (kept on the site now)
+        router.push(data.url);
+        return;
+      }
+      setResult({ error: data?.error ?? "That could not be scheduled. Please try again.", field: data?.field });
+      if (data?.field && !["claims", "challenge", "publishAt", "event"].includes(data.field)) setStep("write");
+    });
+  }
+
+  const canSchedule = !isReply && !challenge && held.length === 0;
   const canContinue = text.length > 0 && !uploading && !reviewing && !blurring && (!challenge || explanation.trim().length > 0);
 
   if (queued) return <OutboxReceipt id={queued.id} sendingNow={queued.online} />;
@@ -712,11 +747,27 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
             {claimCount === 0 ? "No claims marked. The post will be published, but it will not be carried into the wide feeds." : `${claimCount} ${claimCount === 1 ? "claim" : "claims"} marked.`}
           </p>
           {result.error ? <p role="alert" className="error">{result.error}</p> : null}
+          {scheduling !== null ? (
+            <label className="block" data-schedule>
+              <span className="label">Publish at</span>
+              <input type="datetime-local" className="field" value={scheduling} onChange={(event) => setScheduling(event.target.value)} aria-invalid={result.field === "publishAt" || undefined} />
+            </label>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             <button type="button" className="button" onClick={() => setStep("write")} disabled={publishing}>Back to the text</button>
-            <button type="button" className="button button-primary" onClick={publish} disabled={publishing}>
-              {publishing ? "Publishing…" : isReply ? "Publish reply" : "Publish"}
-            </button>
+            {scheduling === null ? (
+              <>
+                <button type="button" className="button button-primary" onClick={publish} disabled={publishing}>
+                  {publishing ? "Publishing…" : isReply ? "Publish reply" : "Publish"}
+                </button>
+                {canSchedule ? <button type="button" className="button" onClick={() => setScheduling(asLocalInput(new Date(Date.now() + 3_600_000).toISOString()))} disabled={publishing}>Schedule</button> : null}
+              </>
+            ) : (
+              <>
+                <button type="button" className="button button-primary" onClick={schedule} disabled={publishing || !scheduling}>{publishing ? "Scheduling…" : "Schedule"}</button>
+                <button type="button" className="button button-quiet" onClick={() => setScheduling(null)} disabled={publishing}>Publish now instead</button>
+              </>
+            )}
           </div>
         </div>
       )}

@@ -28,13 +28,14 @@ export async function exportData(userId: string, site: string) {
     },
   });
   if (!user) return null;
-  const [saves, mutes, mutedWords, pollAnswers, reactions, eventAnswers] = await Promise.all([
+  const [saves, mutes, mutedWords, pollAnswers, reactions, eventAnswers, scheduled] = await Promise.all([
     db.save.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { postId: true, createdAt: true } }),
     db.mute.findMany({ where: { muterId: userId }, orderBy: { createdAt: "asc" }, select: { createdAt: true, muted: { select: { username: true } } } }),
     db.mutedWord.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { word: true, createdAt: true } }),
     db.pollVote.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { createdAt: true, option: { select: { text: true } }, poll: { select: { postId: true } } } }),
     db.messageReaction.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { emoji: true, createdAt: true, message: { select: { id: true, conversationId: true } } } }),
     db.eventAnswer.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { going: true, createdAt: true, event: { select: { postId: true } } } }),
+    db.scheduledPost.findMany({ where: { authorId: userId }, orderBy: { publishAt: "asc" }, select: { post: true, publishAt: true, problem: true, createdAt: true } }),
   ]);
   const [posts, evidence, counterEvidence, media, messages, follows, followers, blocks, votes, flags, feedback, notifications] = await Promise.all([
     db.post.findMany({
@@ -141,6 +142,7 @@ export async function exportData(userId: string, site: string) {
     saved: saves.map((save) => ({ post: page(save.postId), at: iso(save.createdAt) })),
     pollAnswers: pollAnswers.map((answer) => ({ post: page(answer.poll.postId), answer: answer.option.text, at: iso(answer.createdAt) })),
     eventAnswers: eventAnswers.map((answer) => ({ post: page(answer.event.postId), answer: answer.going ? "going" : "interested", at: iso(answer.createdAt) })),
+    scheduledPosts: scheduled.map((row) => ({ toBePublished: iso(row.publishAt), whatYouWrote: row.post, couldNotBePublished: row.problem, scheduled: iso(row.createdAt) })),
     reactionsToMessages: reactions.map((reaction) => ({ conversation: reaction.message.conversationId, message: reaction.message.id, reaction: reaction.emoji, at: iso(reaction.createdAt) })),
     likesRepostsAndMarks: votes.map((vote) => ({ what: vote.kind, post: page(vote.postId), evidence: vote.evidenceId ?? vote.counterEvidenceId, at: iso(vote.createdAt) })),
     flagsYouRaised: flags.map((flag) => ({ about: flag.kind, post: page(flag.postId), reason: flag.reason, state: flag.status, decision: flag.resolution, at: iso(flag.createdAt) })),

@@ -9,6 +9,7 @@ import { signOut } from "@/auth";
 import { Avatar } from "@/components/avatar";
 import { ShareButton } from "@/components/share-button";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { db } from "@/lib/db";
 import { newFeedbackCount } from "@/lib/feedback";
 import { getViewer } from "@/lib/session";
 import { CONTACT_EMAIL } from "@/lib/site";
@@ -52,6 +53,8 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 export default async function YouPage() {
   const viewer = await getViewer();
   const feedback = viewer ? await newFeedbackCount(viewer) : 0;
+  // (shown once there is one: scheduling is offered where a post is published)
+  const scheduled = viewer ? await db.scheduledPost.count({ where: { authorId: viewer.id } }) : 0;
 
   return (
     <div className="mx-auto max-w-xl">
@@ -78,6 +81,7 @@ export default async function YouPage() {
       {viewer ? (
         <Group title="Yours">
           <Row href="/saved">Saved posts</Row>
+          {scheduled ? <Row href="/you/scheduled" count={scheduled}>Scheduled posts</Row> : null}
           <Row href="/settings">Settings</Row>
           <Row href="/outbox">Saved on this device</Row>
           {/* (the app's address, to whoever they choose: the phone's share sheet, or the link to copy) */}

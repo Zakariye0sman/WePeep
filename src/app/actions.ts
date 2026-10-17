@@ -26,6 +26,7 @@ import { getViewer, safeReturnPath, type Viewer } from "@/lib/session";
 import { ownPostId } from "@/lib/text";
 import { toggleFollow, toggleHelpful, toggleLike } from "@/lib/votes";
 import { setNewsTopics } from "@/lib/interests";
+import { cancelScheduled, publishScheduled, reschedule, ScheduleError } from "@/lib/scheduled";
 import { spotName } from "@/lib/places/geocode";
 
 export type ActionResult = { error?: string; field?: string; ok?: string };
@@ -504,6 +505,36 @@ export async function sensitiveAction(form: FormData): Promise<void> {
     });
   });
   refresh();
+}
+
+/** Publishes a scheduled post now (lib/scheduled.ts): where it is, or why it cannot be published. */
+export async function publishScheduledAction(scheduledId: string): Promise<{ url?: string; error?: string }> {
+  const viewer = await viewerOrSignIn("/you/scheduled");
+  try {
+    const published = await publishScheduled(String(scheduledId), { byAuthor: viewer.id });
+    return published ? { url: published.url } : { error: "That post is no longer waiting to be published." };
+  } catch (error) {
+    if (error instanceof ScheduleError) return { error: error.message };
+    throw error;
+  }
+}
+
+/** Sets a scheduled post for another time. */
+export async function rescheduleAction(scheduledId: string, when: string): Promise<{ error?: string }> {
+  const viewer = await viewerOrSignIn("/you/scheduled");
+  try {
+    await reschedule(viewer.id, String(scheduledId), String(when));
+    return {};
+  } catch (error) {
+    if (error instanceof ScheduleError) return { error: error.message };
+    throw error;
+  }
+}
+
+/** Cancels a scheduled post: what was written goes. */
+export async function cancelScheduledAction(scheduledId: string): Promise<void> {
+  const viewer = await viewerOrSignIn("/you/scheduled");
+  await cancelScheduled(viewer.id, String(scheduledId));
 }
 
 /** Reacts to a message, changes the reaction, or takes it back (lib/messages.ts). */

@@ -10,6 +10,7 @@ import { NEARBY_JOB, tellNearby } from "@/lib/nearby";
 import { deliverMessage, deliverNotification } from "@/lib/push";
 import { PUSH_MESSAGE_JOB, PUSH_NOTIFICATION_JOB } from "@/lib/push-jobs";
 import { LANGUAGE_JOB, tellLanguage } from "@/lib/translation";
+import { publishScheduled, SCHEDULED_JOB } from "@/lib/scheduled";
 
 export function jobHandlers(options: { factCheck?: FactCheckOptions } = {}): JobHandlers {
   return {
@@ -29,6 +30,10 @@ export function jobHandlers(options: { factCheck?: FactCheckOptions } = {}): Job
     [EVENT_REMINDER_JOB]: async (payload) => {
       if (typeof payload.eventId !== "string") throw new Error("a reminder needs its event");
       await remindEvent(payload.eventId);
+    },
+    [SCHEDULED_JOB]: async (payload) => {
+      if (typeof payload.scheduledId !== "string") throw new Error("publishing a scheduled post needs the post");
+      await publishScheduled(payload.scheduledId);
     },
     [LANGUAGE_JOB]: async (payload) => {
       if (typeof payload.postId !== "string") throw new Error("telling a language needs a post");

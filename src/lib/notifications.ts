@@ -32,7 +32,7 @@ export type NotificationChoice = (typeof NOTIFICATION_CHOICES)[number]["key"];
 const CHOICE_KEYS = NOTIFICATION_CHOICES.map((choice) => choice.key) as readonly string[];
 
 /** Always told, whatever the person has switched off. */
-export const ALWAYS_TOLD: readonly NotificationKind[] = ["SIGN_IN", "ACCOUNT", "POST_REMOVED", "POST_RESTORED", "FLAG_DECIDED"];
+export const ALWAYS_TOLD: readonly NotificationKind[] = ["SIGN_IN", "ACCOUNT", "POST_REMOVED", "POST_RESTORED", "FLAG_DECIDED", "SCHEDULED_PUBLISHED", "SCHEDULED_FAILED"];
 
 /** The choices a person has switched off, from how they are stored (names separated by commas). */
 export function mutedChoices(stored: string | null | undefined): NotificationChoice[] {
@@ -196,6 +196,10 @@ export function notificationSentence(kind: NotificationKind, who: string, detail
       return `${who} reported from your place`;
     case "EVENT_SOON":
       return "An event you are going to starts within the hour";
+    case "SCHEDULED_PUBLISHED":
+      return "Your scheduled post was published";
+    case "SCHEDULED_FAILED":
+      return `Your scheduled post could not be published${detail ? `: ${detail}` : ""}`;
     case "LIKE":
       return `${who} liked your post`;
     case "MENTION":
@@ -219,6 +223,7 @@ export function notificationHref(row: { kind: NotificationKind; claimId: string 
   if (row.kind === "SIGN_IN" || row.kind === "ACCOUNT") return "/settings#settings-account";
   if (row.kind === "FOLLOW" && row.actor?.username) return `/u/${row.actor.username}`;
   if (row.kind === "FLAG_DECIDED") return "/flags";
+  if (row.kind === "SCHEDULED_FAILED") return "/you/scheduled";
   if (thread && row.post) return `/post/${thread}${row.claimId ? `#claim-${row.claimId}` : row.post.rootId ? `#post-${row.post.id}` : ""}`;
   return "/";
 }

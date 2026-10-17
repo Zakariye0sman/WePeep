@@ -101,6 +101,7 @@ model User {
   saves           Save[]
   pollVotes       PollVote[]
   eventAnswers    EventAnswer[]
+  scheduledPosts  ScheduledPost[]
   /// Whether pictures and videos that show injury, violence or death are covered for this person until they choose to
   /// see each one (Settings; on unless they switch it off).
   coverSensitive  Boolean    @default(true)
@@ -503,6 +504,8 @@ model MediaAsset {
   evidence        Evidence[]
   counterEvidence CounterEvidence[]
   messages        Message[]
+  /// Kept for a scheduled post until it is published (not swept away as a file never posted).
+  scheduledIn     ScheduledMedia?
 
   @@index([postId])
   @@index([sha256])
@@ -980,6 +983,37 @@ model PostRevision {
   @@index([postId, replacedAt])
 }
 
+/// A post its author asked to be published later (lib/scheduled.ts). It is not a post until then: only its author sees
+/// it, and nothing about it is told to anyone. Kept as the editor sent it, and checked again when it is published.
+model ScheduledPost {
+  id        String   @id @default(cuid())
+  authorId  String
+  /// What was written, as the editor sends it to be published.
+  post      Json
+  /// The identifier its device made: whatever happens, it is published once (lib/posts/create.ts).
+  clientId  String   @unique
+  publishAt DateTime
+  /// Why it could not be published at its time, in a sentence its author can act on. Null while it waits.
+  problem   String?
+  createdAt DateTime @default(now())
+
+  author User             @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  media  ScheduledMedia[]
+
+  @@index([authorId, publishAt])
+}
+
+/// A file kept for a scheduled post, so that it is not swept away as a file never posted (lib/housekeeping.ts).
+model ScheduledMedia {
+  scheduledPostId String
+  mediaId         String @unique
+
+  scheduledPost ScheduledPost @relation(fields: [scheduledPostId], references: [id], onDelete: Cascade)
+  media         MediaAsset    @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@id([scheduledPostId, mediaId])
+}
+
 /// A post put into another language by the AI, for readers in that language (lib/translation.ts): made the first time
 /// someone asks, kept for the next, and dropped when the post is edited.
 model PostTranslation {
@@ -1016,6 +1050,10 @@ enum NotificationKind {
   NEARBY
   /// An event you said you are going to starts within the hour.
   EVENT_SOON
+  /// A post you scheduled was published at its time.
+  SCHEDULED_PUBLISHED
+  /// A post you scheduled could not be published at its time (`detail` says why).
+  SCHEDULED_FAILED
   /// Someone liked one of your posts.
   LIKE
   /// Someone mentioned you (@your_username) in a post or a reply.
