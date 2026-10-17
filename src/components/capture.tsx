@@ -42,7 +42,7 @@ import { FaceBlur } from "@/components/composer/face-blur";
 import type { BlurArea } from "@/components/composer/upload";
 import { VideoBlur } from "@/components/composer/video-blur";
 import { buzz } from "@/components/haptics";
-import { PictureEditor, editKinds, renderEdited, type Edits } from "@/components/picture-editor";
+import { PictureEditor, editKinds, renderEdited, untouched, type Edits } from "@/components/picture-editor";
 import { TrimmedVideo, VideoTrimmer } from "@/components/video-trimmer";
 import type { VideoEdits } from "@/lib/video-edits";
 import { toast } from "@/components/toasts";
@@ -580,7 +580,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
   async function edited(edits: Edits) {
     if (!clip) return setEditing(false);
     const base = clip.base ?? clip.blob;
-    if (editKinds(edits).length === 0) {
+    if (untouched(edits)) {
       if (clip.base) setClip({ ...clip, blob: base, url: URL.createObjectURL(base), base: undefined, edits: undefined });
       return setEditing(false);
     }
@@ -762,7 +762,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
           {/* (over the picture's top corner: edit a picture, and save either to the phone) */}
           <div className="absolute right-3 top-3 flex gap-2 pt-[env(safe-area-inset-top)]">
             {clip.kind === "IMAGE" ? (
-              <button type="button" className={round} aria-label="Edit: words, drawing, filters" title="Edit" onClick={() => setEditing(true)} disabled={posting || blurring}>
+              <button type="button" className={round} aria-label="Edit: words, drawing, filters, crop" title="Edit" onClick={() => setEditing(true)} disabled={posting || blurring}>
                 <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg>
               </button>
             ) : (
@@ -844,7 +844,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
                 <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={sensitive} onChange={(event) => setSensitive(event.target.checked)} />
                 <span>It shows injury, violence or death <span className="block text-sm text-ink-soft">Covered until each person chooses to see it.</span></span>
               </label>
-              {clip.edits || clip.video ? <p className="text-sm text-ink-soft">The post will say it was edited.</p> : null}
+              {(clip.edits && editKinds(clip.edits).length > 0) || clip.video ? <p className="text-sm text-ink-soft">The post will say it was edited.</p> : null}
               <div className="flex gap-3">
                 <button type="button" className="button min-h-12 flex-1" onClick={retake} disabled={posting}>Retake</button>
                 <button type="button" className="button min-h-12 flex-1" onClick={() => void keepDraft()} disabled={posting}>Draft</button>

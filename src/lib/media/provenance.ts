@@ -165,6 +165,7 @@ export function publishedManifest(facts: PublishedFacts): Record<string, unknown
     { action: "c2pa.edited.metadata", description: "Location, time and device details were removed, for the safety of the person who made this." },
   ];
   if (facts.facesBlurred) actions.push({ action: "c2pa.edited", description: "Faces were blurred by the person who made this." });
+  if (facts.edits?.includes("crop")) actions.push({ action: "c2pa.cropped", description: "Cropped by the person who made this: part of the picture is not here." });
   if (facts.edits?.includes("filter")) actions.push({ action: "c2pa.filtered", description: "A filter was put on it by the person who made this." });
   if (facts.edits?.includes("drawing")) actions.push({ action: "c2pa.drawing", description: "Drawn on by the person who made this." });
   if (facts.edits?.includes("text")) actions.push({ action: "c2pa.edited", description: "Words were written on it by the person who made this." });
