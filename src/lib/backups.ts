@@ -15,7 +15,8 @@ import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 
 import { PrismaClient } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
-import { localUploadsFolder } from "@/lib/storage";
+import { getStorage } from "@/lib/storage";
+import { LocalStorage } from "@/lib/storage/local";
 
 /** How long a copy is kept. */
 export const BACKUP_KEPT_DAYS = 7;
@@ -116,8 +117,11 @@ async function checkCopy(file: string): Promise<void> {
 
 /** Every finished upload, linked (or, where that cannot be done, copied) into `target` under its own key. How many. */
 async function copyUploads(target: string): Promise<number> {
-  const root = localUploadsFolder();
-  if (!root) return 0;
+  // (only where they are a folder on this computer: S3-compatible storage keeps its own copies)
+  if ((process.env.STORAGE_DRIVER ?? "local").toLowerCase() !== "local") return 0;
+  const storage = getStorage();
+  if (!(storage instanceof LocalStorage)) return 0;
+  const root = storage.root;
   const partial = `${target}.partial`;
   await rm(partial, { recursive: true, force: true });
   await mkdir(partial, { recursive: true });
