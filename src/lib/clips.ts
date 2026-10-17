@@ -40,6 +40,11 @@ export type ClipCard = {
   views: number;
   /** Whether the person looking made it (nobody reposts their own). */
   mine: boolean;
+  /**
+   * The post it was made to answer ("Answer with a clip": it quotes it): who wrote it, or that it is gone. Null for
+   * a clip that answers nothing.
+   */
+  answering: { id: string | null; authorId: string | null; by: string; clip: boolean; gone: "deleted" | "taken down" | null } | null;
 };
 
 export type ClipPage = { clips: ClipCard[]; next: string | null };
@@ -76,6 +81,8 @@ export async function clipFeed(request: { after?: string | null; placeSlug?: str
       authorId: true,
       views: true,
       sensitive: true,
+      quoted: true,
+      quoteOf: { select: { id: true, clip: true, removedAt: true, author: { select: { id: true, username: true, displayName: true } } } },
       author: { select: { username: true, displayName: true, avatarId: true } },
       location: { select: { slug: true, name: true } },
       media: { where: { kind: { in: CLIP_KINDS }, status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, mimeType: true, width: true, height: true, durationSeconds: true, altText: true, faceBlurApplied: true, edits: true } },
@@ -121,6 +128,15 @@ export async function clipFeed(request: { after?: string | null; placeSlug?: str
       saved: saved.has(row.id),
       views: row.views,
       mine: row.authorId === request.viewerId,
+      answering: row.quoted
+        ? {
+            id: row.quoteOf?.id ?? null,
+            authorId: row.quoteOf?.author.id ?? null,
+            by: row.quoteOf ? row.quoteOf.author.displayName || (row.quoteOf.author.username ? `@${row.quoteOf.author.username}` : "a reporter") : "",
+            clip: row.quoteOf?.clip ?? false,
+            gone: !row.quoteOf ? "deleted" : row.quoteOf.removedAt ? "taken down" : null,
+          }
+        : null,
     })),
     next: rows.length > take ? shown[shown.length - 1].id : null,
   };

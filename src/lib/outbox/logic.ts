@@ -14,6 +14,7 @@
 // This file is the part with no browser in it (what an item is, when to try again), so it can be tested. The storage
 // is store.ts (IndexedDB), the sending is send.ts. public/offline.html writes drafts into the same store with a few
 // lines of its own, since it can load nothing: the names below are repeated there (and a test checks they match).
+import type { ClipAnswer } from "@/lib/clips-rules";
 
 export const OUTBOX_DB = "prosophic-outbox";
 export const OUTBOX_VERSION = 1;
@@ -62,7 +63,7 @@ export type OutboxItem = {
   createdAt: number;
   post: OutboxPost | null;
   /** A draft: written on the offline page, or kept from the camera (`clip`: opened again in the camera). */
-  draft: { headline: string; body: string; place: string; clip?: boolean; editor?: boolean; media?: { id: string; name: string; kind: string; altText?: string | null }[] } | null;
+  draft: { headline: string; body: string; place: string; clip?: boolean; editor?: boolean; media?: { id: string; name: string; kind: string; altText?: string | null }[]; answering?: ClipAnswer } | null;
   files: OutboxFile[];
   state: "waiting" | "needs-you" | "sent";
   /** Why it needs the person, in a sentence they can act on. */

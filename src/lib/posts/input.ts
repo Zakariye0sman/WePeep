@@ -109,7 +109,8 @@ export const postInput = z
     }
     if (post.challenge && !post.parentId) problem("challenge", "A challenge is a reply to the post whose claim it challenges.");
     if (post.poll && (post.parentId || post.clip)) problem("poll", "A poll is asked in a post of your own.");
-    if (post.quoteOfId && (post.parentId || post.clip)) problem("quoteOfId", "A quote is a post of your own.");
+    // (a clip may quote: that is a clip made to answer a post, "Answer with a clip")
+    if (post.quoteOfId && post.parentId) problem("quoteOfId", "A quote is a post of your own.");
     if (post.event && (post.parentId || post.clip)) problem("event", "An event is announced in a post of your own.");
     if (post.eventAt && post.eventAt.getTime() > Date.now() + 5 * 60 * 1000) problem("eventAt", "That time is in the future.");
     // claims: inside the body, not empty, not overlapping

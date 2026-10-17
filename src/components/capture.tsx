@@ -47,7 +47,7 @@ import { TrimmedVideo, VideoTrimmer } from "@/components/video-trimmer";
 import type { VideoEdits } from "@/lib/video-edits";
 import { toast } from "@/components/toasts";
 import { HOLD_MS, PICTURE_ZOOM, cameraAsk, clampZoom, clockOf, isDoubleTap, isTap, middleOf, pinched, slidOff, stepZoom, zoomLabel, zoomRangeOf, type Facing, type Press, type ZoomRange } from "@/lib/camera";
-import { CLIP_AUDIO_BITS, CLIP_MAX_SECONDS, CLIP_VIDEO_BITS } from "@/lib/clips-rules";
+import { CLIP_AUDIO_BITS, CLIP_MAX_SECONDS, CLIP_VIDEO_BITS, type ClipAnswer } from "@/lib/clips-rules";
 import { mine, newClientId, type OutboxFile } from "@/lib/outbox/logic";
 import { askToKeep, getItem, kickOutbox, putItem } from "@/lib/outbox/store";
 import { LIMITS } from "@/lib/posts/input";
@@ -146,7 +146,8 @@ function lengthOf(url: string): Promise<number | null> {
 /** Where someone not signed in goes to sign in, and comes back to the camera from. */
 const SIGN_IN = "/signin?callbackUrl=%2Fcapture";
 
-export function Capture({ viewerId, homePlace, places }: { viewerId: string | null; homePlace: string | null; places: string[] }) {
+/** `answering`: the post this clip is made to answer (/capture?answer=<post>), which it quotes. */
+export function Capture({ viewerId, homePlace, places, answering = null }: { viewerId: string | null; homePlace: string | null; places: string[]; answering?: ClipAnswer | null }) {
   const router = useRouter();
   const preview = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
@@ -194,6 +195,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
   const [screenLight, setScreenLight] = useState(false);
   const [clip, setClip] = useState<Clip | null>(null);
   const [caption, setCaption] = useState("");
+  const [answer, setAnswer] = useState<ClipAnswer | null>(answering);
   const [place, setPlace] = useState(homePlace ?? "");
   const [blurring, setBlurring] = useState(false);
   const [areas, setAreas] = useState<BlurArea[] | null>(null);
@@ -227,6 +229,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
         setDraftId(item.id);
         setCaption(item.draft.body);
         setPlace(item.draft.place);
+        setAnswer(item.draft.answering ?? null);
         setAreas(file.blurAreas?.length ? file.blurAreas : null);
         setClip({ blob: file.blob, url: URL.createObjectURL(file.blob), name: file.name, kind, blurred: file.blurred, base: layers ? file.editBase : undefined, edits: layers, video: kind === "VIDEO" ? file.videoEdits : undefined });
       })
@@ -637,7 +640,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
         kind: "draft",
         createdAt: Date.now(),
         post: null,
-        draft: { headline: "", body: caption, place: place.trim(), clip: true },
+        draft: { headline: "", body: caption, place: place.trim(), clip: true, ...(answer ? { answering: answer } : {}) },
         files: [fileOf(clip, true)],
         state: "waiting",
         problem: null,
@@ -671,7 +674,7 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
         owner: viewerId,
         kind: "post",
         createdAt: Date.now(),
-        post: { type: "FOOTAGE", body: words, place: place.trim() || undefined, clip: true, mediaIds: [], links: [], claims: [], ...(sensitive ? { sensitive: true } : {}) },
+        post: { type: "FOOTAGE", body: words, place: place.trim() || undefined, clip: true, mediaIds: [], links: [], claims: [], ...(sensitive ? { sensitive: true } : {}), ...(answer ? { quoteOfId: answer.id } : {}) },
         draft: null,
         files: [fileOf(clip, false)],
         state: "waiting",
@@ -813,6 +816,12 @@ export function Capture({ viewerId, homePlace, places }: { viewerId: string | nu
             />
           ) : (
             <>
+              {answer ? (
+                <p className="flex items-start justify-between gap-3 rounded-lg border border-rule bg-surface p-3 text-sm" data-answering>
+                  <span>Answering {answer.by}: <strong>{answer.summary}</strong></span>
+                  <button type="button" className="link shrink-0" onClick={() => setAnswer(null)}>Remove</button>
+                </p>
+              ) : null}
               <div>
                 <label htmlFor="clip-caption" className="label">What does it show?</label>
                 <textarea id="clip-caption" className="field font-serif text-lg" rows={3} maxLength={LIMITS.clipCaption} value={caption} onChange={(event) => setCaption(event.target.value)} />

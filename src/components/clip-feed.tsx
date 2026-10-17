@@ -65,6 +65,19 @@ type ClipProps = {
   signedIn: boolean;
 };
 
+/** What a clip made as an answer answers (it quotes it), unless that is gone or by someone the reader muted or blocked. */
+function Answering({ answering }: { answering: NonNullable<ClipCard["answering"]> }) {
+  const viewer = useViewer();
+  const kept = answering.authorId !== null && Boolean(viewer?.quiet.includes(answering.authorId));
+  const said = answering.gone ? `Answering a post since ${answering.gone}` : kept || !answering.id ? "Answering a post by someone you muted or blocked" : null;
+  return (
+    <p className="mb-1 flex items-center gap-1.5 text-sm font-semibold">
+      <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2" /></svg>
+      {said ?? <Link href={`/post/${answering.id}`} className="underline underline-offset-4">Answering {answering.by}{answering.clip ? "’s clip" : ""}</Link>}
+    </p>
+  );
+}
+
 function Clip({ clip, active, paused, muted, commentsOpen, onPause, onSound, onComments, onReport, signedIn }: ClipProps) {
   const router = useRouter();
   const video = useRef<HTMLVideoElement>(null);
@@ -253,6 +266,7 @@ function Clip({ clip, active, paused, muted, commentsOpen, onPause, onSound, onC
 
       <div className={`pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-4 pb-4 pt-16 transition-opacity duration-200 ${held ? "opacity-0" : ""}`}>
         <div className="pointer-events-auto max-w-[calc(100%-4.5rem)]" style={shadow}>
+          {clip.answering ? <Answering answering={clip.answering} /> : null}
           <p className="text-sm font-semibold">
             {clip.author.username ? <Link href={`/u/${clip.author.username}`} className="hover:underline"><InlineAvatar person={clip.author} size={28} />{name}</Link> : <><InlineAvatar person={clip.author} size={28} />{name}</>}
             {clip.place ? (
@@ -276,6 +290,7 @@ function Clip({ clip, active, paused, muted, commentsOpen, onPause, onSound, onC
             </Link>
             {clip.media.facesBlurred ? <span className="text-white/80">Faces blurred</span> : null}
             {clip.media.edited ? <span className="text-white/80">Edited</span> : null}
+            <Link href={`/capture?answer=${clip.id}`} className="font-semibold underline underline-offset-4" data-acts>Answer with a clip</Link>
           </p>
         </div>
       </div>
