@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { addToGroupAction, answerRequestAction, blockAction, clearConversationAction, deleteMessageAction, disappearingAction, editMessageAction, leaveGroupAction, muteConversationAction, reactAction, reportMessageAction } from "@/app/actions";
+import { addToGroupAction, answerRequestAction, archiveConversationAction, blockAction, clearConversationAction, deleteMessageAction, disappearingAction, editMessageAction, leaveGroupAction, muteConversationAction, pinConversationAction, reactAction, reportMessageAction } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { Avatar } from "@/components/avatar";
 import { LinkedText } from "@/components/linked-text";
@@ -67,6 +67,16 @@ export default async function ConversationPage({ params, searchParams }: PagePro
                 <input type="hidden" name="conversationId" value={conversation.id} />
                 <input type="hidden" name="mute" value={conversation.muted ? "no" : "yes"} />
                 <button type="submit" className="button button-small button-quiet w-full justify-start">{conversation.muted ? "Unmute" : "Mute"}</button>
+              </form>
+              <form action={pinConversationAction}>
+                <input type="hidden" name="conversationId" value={conversation.id} />
+                <input type="hidden" name="pin" value={conversation.pinned ? "no" : "yes"} />
+                <button type="submit" className="button button-small button-quiet w-full justify-start">{conversation.pinned ? "Unpin" : "Pin to the top"}</button>
+              </form>
+              <form action={archiveConversationAction}>
+                <input type="hidden" name="conversationId" value={conversation.id} />
+                <input type="hidden" name="archive" value={conversation.archived ? "no" : "yes"} />
+                <button type="submit" className="button button-small button-quiet w-full justify-start">{conversation.archived ? "Back to the inbox" : "Archive"}</button>
               </form>
               <form action={clearConversationAction}>
                 <input type="hidden" name="conversationId" value={conversation.id} />

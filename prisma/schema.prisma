@@ -898,6 +898,10 @@ model ConversationMember {
   /// They deleted it from their own inbox: what was said up to this moment is no longer shown to THEM (the others
   /// still have it), and the conversation stays out of their inbox until something new is said.
   clearedAt      DateTime?
+  /// They pinned it to the top of their inbox (three at most: pinning a fourth unpins the one pinned longest ago).
+  pinnedAt       DateTime?
+  /// They archived it: out of their inbox, under "Archived", until something new is said in it.
+  archivedAt     DateTime?
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)

@@ -6,7 +6,7 @@ import Link from "next/link";
 
 import { Avatar } from "@/components/avatar";
 import { timeAgo } from "@/lib/format";
-import { SEARCH_MESSAGES_MAX, conversationsFor, requestCount } from "@/lib/messages";
+import { SEARCH_MESSAGES_MAX, archivedCount, conversationsFor, requestCount } from "@/lib/messages";
 import { requireViewer } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Messages" };
@@ -18,8 +18,9 @@ export default async function MessagesPage({ searchParams }: PageProps<"/message
   const query = await searchParams;
   const viewer = await requireViewer("/messages");
   const requests = one(query.box) === "requests";
+  const archived = one(query.box) === "archived";
   const looked = one(query.q).replace(/\s+/g, " ").trim().slice(0, SEARCH_MESSAGES_MAX);
-  const [conversations, waiting] = await Promise.all([conversationsFor(viewer.id, { box: requests ? "requests" : "inbox", query: looked }), requestCount(viewer.id)]);
+  const [conversations, waiting, putAway] = await Promise.all([conversationsFor(viewer.id, { box: requests ? "requests" : archived ? "archived" : "inbox", query: looked }), requestCount(viewer.id), archivedCount(viewer.id)]);
   const now = new Date();
 
   return (
@@ -30,23 +31,26 @@ export default async function MessagesPage({ searchParams }: PageProps<"/message
       </div>
 
       <form action="/messages" role="search" className="mt-4 flex gap-2">
-        {requests ? <input type="hidden" name="box" value="requests" /> : null}
+        {requests || archived ? <input type="hidden" name="box" value={requests ? "requests" : "archived"} /> : null}
         <label htmlFor="find-conversation" className="sr-only">Search your conversations</label>
         <input id="find-conversation" name="q" type="search" defaultValue={looked} maxLength={SEARCH_MESSAGES_MAX} placeholder="Search your conversations" className="field min-w-0 flex-1" />
         <button type="submit" className="button">Search</button>
       </form>
 
-      {waiting > 0 || requests ? (
+      {waiting > 0 || requests || putAway > 0 || archived ? (
         <nav aria-label="Which messages" className="mt-4 flex border-b border-rule">
-          <Link href="/messages" className="tab" aria-current={requests ? undefined : "page"}>Inbox</Link>
-          <Link href="/messages?box=requests" className="tab" aria-current={requests ? "page" : undefined}>
-            Requests{waiting ? <span className="ml-2 rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-on-brand">{waiting}</span> : null}
-          </Link>
+          <Link href="/messages" className="tab" aria-current={requests || archived ? undefined : "page"}>Inbox</Link>
+          {waiting > 0 || requests ? (
+            <Link href="/messages?box=requests" className="tab" aria-current={requests ? "page" : undefined}>
+              Requests{waiting ? <span className="ml-2 rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-on-brand">{waiting}</span> : null}
+            </Link>
+          ) : null}
+          {putAway > 0 || archived ? <Link href="/messages?box=archived" className="tab" aria-current={archived ? "page" : undefined}>Archived</Link> : null}
         </nav>
       ) : null}
 
       {conversations.length ? (
-        <ul className="mt-2 divide-y divide-rule border-b border-rule" aria-label={requests ? "Requests" : "Conversations"}>
+        <ul className="mt-2 divide-y divide-rule border-b border-rule" aria-label={requests ? "Requests" : archived ? "Archived conversations" : "Conversations"}>
           {conversations.map((conversation) => {
             const bold = conversation.unread > 0 && !conversation.muted;
             return (
@@ -57,6 +61,9 @@ export default async function MessagesPage({ searchParams }: PageProps<"/message
                     <span className={`block truncate ${bold ? "font-bold" : "font-semibold"}`}>
                       {conversation.isGroup ? <span className="mr-1 rounded bg-surface px-1 text-xs font-normal text-ink-soft">Group</span> : null}
                       {conversation.name}
+                      {conversation.pinned ? (
+                        <svg viewBox="0 0 24 24" className="ml-1.5 inline h-3.5 w-3.5 align-[-1px] text-ink-soft" role="img" aria-label="Pinned" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 17v5M5 17h14l-1.5-4.5V6a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v6.5z" /></svg>
+                      ) : null}
                       {conversation.muted ? <span className="ml-2 text-xs font-normal text-ink-soft">Muted</span> : null}
                     </span>
                     {conversation.found ? (
@@ -85,6 +92,8 @@ export default async function MessagesPage({ searchParams }: PageProps<"/message
             <>Nothing found for “{looked}”.</>
           ) : requests ? (
             <>No requests.</>
+          ) : archived ? (
+            <>Nothing archived.</>
           ) : (
             <>
               No conversations yet. Write to someone from their profile, or send them a news story from the <Link href="/news" className="link">News</Link> page.

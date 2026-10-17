@@ -461,6 +461,9 @@ export type ConversationSummary = {
   last: { text: string; mine: boolean; at: string } | null;
   unread: number;
   muted: boolean;
+  /** Pinned to the top of the inbox; archived (out of it until something new is said). */
+  pinned: boolean;
+  archived: boolean;
   /** When it was looked for: the message in it that has the words looked for (null: its name has them). */
   found?: string | null;
 };
@@ -469,6 +472,12 @@ function conversationName(isGroup: boolean, title: string | null, others: Person
   if (isGroup) return title || (others.length ? others.slice(0, 3).map(nameOf).join(", ") + (others.length > 3 ? ` and ${others.length - 3} more` : "") : "A group");
   return others[0] ? nameOf(others[0]) : "Someone who has left Prosophic";
 }
+
+/** Conversations one person may pin to the top of their inbox. */
+export const PINNED_MAX = 3;
+
+/** Archived, and nothing said in it since. */
+const stillArchived = (archivedAt: Date | null, lastMessageAt: Date) => Boolean(archivedAt && lastMessageAt <= archivedAt);
 
 /** The later of two moments either of which may be missing. */
 const later = (a: Date | null, b: Date | null): Date | null => (a && b ? (a > b ? a : b) : a ?? b);
@@ -483,11 +492,12 @@ const blockedBy = async (userId: string) => (await db.block.findMany({ where: { 
 export const SEARCH_MESSAGES_MAX = 80;
 
 /**
- * A person's conversations, the most recent first, each with how many messages they have not seen.
- * `box`: their inbox (what they have accepted), or their requests (what waits for them to accept or decline).
- * `query`: only the conversations whose name, or one of whose messages, has these words.
+ * A person's conversations, the most recent first (in the inbox, those pinned before the rest), each with how many
+ * messages they have not seen. `box`: their inbox (what they have accepted, not archived), their requests (what waits
+ * for them to accept or decline), or what they archived. `query`: only the conversations whose name, or one of whose
+ * messages, has these words (the archived ones looked through with the inbox).
  */
-export async function conversationsFor(userId: string, options: { box?: "inbox" | "requests"; query?: string } = {}): Promise<ConversationSummary[]> {
+export async function conversationsFor(userId: string, options: { box?: "inbox" | "requests" | "archived"; query?: string } = {}): Promise<ConversationSummary[]> {
   const requests = options.box === "requests";
   const blocked = await blockedBy(userId);
   const memberships = await db.conversationMember.findMany({
@@ -498,6 +508,8 @@ export async function conversationsFor(userId: string, options: { box?: "inbox" 
       lastReadAt: true,
       clearedAt: true,
       mutedAt: true,
+      pinnedAt: true,
+      archivedAt: true,
       conversation: {
         select: {
           id: true,
@@ -513,9 +525,13 @@ export async function conversationsFor(userId: string, options: { box?: "inbox" 
 
   const words = (options.query ?? "").replace(/\s+/g, " ").trim().slice(0, SEARCH_MESSAGES_MAX).toLowerCase();
   const summaries: ConversationSummary[] = [];
-  for (const { lastReadAt, clearedAt, mutedAt, conversation } of memberships) {
+  const pinnedAt = new Map<string, number>();
+  for (const { lastReadAt, clearedAt, mutedAt, pinnedAt: pinned, archivedAt, conversation } of memberships) {
     // deleted from this person's inbox, and nothing said since: it is not in it
     if (clearedAt && conversation.lastMessageAt <= clearedAt) continue;
+    // archived, and nothing said since: under "Archived", not in the inbox
+    const archived = !requests && stillArchived(archivedAt, conversation.lastMessageAt);
+    if (!requests && !words && archived !== (options.box === "archived")) continue;
     // (a request from someone this person has blocked is not put in front of them)
     if (requests && conversation.startedById && blocked.includes(conversation.startedById)) continue;
     const others = conversation.members.map((member) => member.user);
@@ -538,20 +554,54 @@ export async function conversationsFor(userId: string, options: { box?: "inbox" 
       last: last ? { text: requests && !last.body.trim() ? "Sent you something" : gist(last), mine: last.senderId === userId, at: last.createdAt.toISOString() } : null,
       unread: await unseen(userId, conversation.id, later(lastReadAt, clearedAt), blocked),
       muted: Boolean(mutedAt),
+      pinned: Boolean(pinned) && !archived,
+      archived,
       ...(words ? { found } : {}),
     });
+    if (pinned && !archived) pinnedAt.set(conversation.id, pinned.getTime());
   }
-  return summaries;
+  // (the pinned first, the latest pinned at the top; the rest as they were, the most recent first)
+  return requests ? summaries : summaries.sort((a, b) => (pinnedAt.get(b.id) ?? 0) - (pinnedAt.get(a.id) ?? 0));
 }
 
-/** How many messages are waiting for this person in their inbox (muted conversations and requests are not counted). */
+/** How many conversations this person has archived (and nothing said in them since). */
+export async function archivedCount(userId: string): Promise<number> {
+  const rows = await db.conversationMember.findMany({ where: { userId, acceptedAt: { not: null }, archivedAt: { not: null } }, select: { archivedAt: true, clearedAt: true, conversation: { select: { lastMessageAt: true } } } });
+  return rows.filter((row) => stillArchived(row.archivedAt, row.conversation.lastMessageAt) && !(row.clearedAt && row.conversation.lastMessageAt <= row.clearedAt)).length;
+}
+
+/** Pins a conversation to the top of this person's inbox, or unpins it. A fourth pinned unpins the one pinned longest ago. */
+export async function setPinned(userId: string, conversationId: string, pinned: boolean): Promise<void> {
+  const mine = await db.conversationMember.findUnique({ where: { conversationId_userId: { conversationId, userId } }, select: { acceptedAt: true } });
+  if (!mine?.acceptedAt) throw new MessageError("That conversation is not in your inbox.");
+  if (pinned) {
+    const others = await db.conversationMember.findMany({ where: { userId, pinnedAt: { not: null }, conversationId: { not: conversationId } }, orderBy: { pinnedAt: "desc" }, select: { conversationId: true } });
+    const over = others.slice(PINNED_MAX - 1).map((row) => row.conversationId);
+    if (over.length) await db.conversationMember.updateMany({ where: { userId, conversationId: { in: over } }, data: { pinnedAt: null } });
+  }
+  // (pinned, it is in the inbox: no longer archived)
+  await db.conversationMember.update({ where: { conversationId_userId: { conversationId, userId } }, data: pinned ? { pinnedAt: new Date(), archivedAt: null } : { pinnedAt: null } });
+}
+
+/** Archives a conversation (out of the inbox until something new is said in it), or brings it back to the inbox. */
+export async function setArchived(userId: string, conversationId: string, archived: boolean): Promise<void> {
+  const mine = await db.conversationMember.findUnique({ where: { conversationId_userId: { conversationId, userId } }, select: { acceptedAt: true } });
+  if (!mine?.acceptedAt) throw new MessageError("That conversation is not in your inbox.");
+  // (archived, it is no longer pinned; nothing in it is marked as read by being put away)
+  await db.conversationMember.update({ where: { conversationId_userId: { conversationId, userId } }, data: archived ? { archivedAt: new Date(), pinnedAt: null } : { archivedAt: null } });
+}
+
+/** How many messages are waiting for this person in their inbox (muted and archived conversations and requests are not counted). */
 export async function unreadCount(userId: string): Promise<number> {
   const [memberships, blocked] = await Promise.all([
-    db.conversationMember.findMany({ where: { userId, acceptedAt: { not: null }, mutedAt: null }, select: { conversationId: true, lastReadAt: true, clearedAt: true } }),
+    db.conversationMember.findMany({ where: { userId, acceptedAt: { not: null }, mutedAt: null }, select: { conversationId: true, lastReadAt: true, clearedAt: true, archivedAt: true, conversation: { select: { lastMessageAt: true } } } }),
     blockedBy(userId),
   ]);
   let total = 0;
-  for (const member of memberships) total += await unseen(userId, member.conversationId, later(member.lastReadAt, member.clearedAt), blocked);
+  for (const member of memberships) {
+    if (stillArchived(member.archivedAt, member.conversation.lastMessageAt)) continue;
+    total += await unseen(userId, member.conversationId, later(member.lastReadAt, member.clearedAt), blocked);
+  }
   return total;
 }
 
@@ -577,6 +627,8 @@ export type Thread = {
   /** The viewer started it and the other person has not accepted yet: how many more messages can be sent meanwhile. */
   awaiting: { left: number } | null;
   muted: boolean;
+  pinned: boolean;
+  archived: boolean;
   /** Between two people who both allow it: the moment up to which the other has read. */
   seenUpTo: string | null;
   /** Between two people who both allow it: whether the other is here now, and when they last were. */
@@ -600,7 +652,8 @@ export async function thread(viewerId: string, conversationId: string, options: 
       disappearHours: true,
       disappearFrom: true,
       disappearById: true,
-      members: { select: { userId: true, lastReadAt: true, acceptedAt: true, clearedAt: true, mutedAt: true, user: { select: { ...personSelect, readReceipts: true, showActive: true, lastActiveAt: true } } } },
+      lastMessageAt: true,
+      members: { select: { userId: true, lastReadAt: true, acceptedAt: true, clearedAt: true, mutedAt: true, pinnedAt: true, archivedAt: true, user: { select: { ...personSelect, readReceipts: true, showActive: true, lastActiveAt: true } } } },
     },
   });
   const mine = conversation?.members.find((member) => member.userId === viewerId);
@@ -648,6 +701,8 @@ export async function thread(viewerId: string, conversationId: string, options: 
     pending,
     awaiting: theirs && !theirs.acceptedAt && !pending ? { left: Math.max(0, REQUEST_MESSAGES_MAX - sent) } : null,
     muted: Boolean(mine.mutedAt),
+    pinned: Boolean(mine.pinnedAt) && !stillArchived(mine.archivedAt, conversation.lastMessageAt),
+    archived: stillArchived(mine.archivedAt, conversation.lastMessageAt),
     // (each of these two works both ways, and never in a request: someone who has not accepted is not watched)
     seenUpTo: theirs && theirs.acceptedAt && !pending && theirs.user.readReceipts && me?.readReceipts && theirs.lastReadAt ? theirs.lastReadAt.toISOString() : null,
     activity: theirs && theirs.acceptedAt && !pending && !blockedByMe && !closed && theirs.user.showActive && me?.showActive ? { now: isHere(theirs.userId), at: theirs.user.lastActiveAt?.toISOString() ?? null } : null,

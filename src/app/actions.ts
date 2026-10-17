@@ -12,7 +12,7 @@ import { attachEvidence } from "@/lib/claims/attach";
 import { db } from "@/lib/db";
 import { FeedbackError, handleFeedback, sendFeedback } from "@/lib/feedback";
 import { LimitError, take } from "@/lib/limits";
-import { MessageError, acceptRequest, addToGroup, clearConversation, declineRequest, deleteMessage, editMessage, leaveGroup, reactToMessage, sendMessage, setBlocked, setDisappearing, setMessagesFrom, setMuted, startGroup } from "@/lib/messages";
+import { MessageError, acceptRequest, addToGroup, clearConversation, declineRequest, deleteMessage, editMessage, leaveGroup, reactToMessage, sendMessage, setArchived, setBlocked, setDisappearing, setMessagesFrom, setMuted, setPinned, startGroup } from "@/lib/messages";
 import { FlagError, raiseFlag, resolveFlag } from "@/lib/moderation";
 import { MuteError, addMutedWord, removeMutedWord, toggleMute } from "@/lib/mutes";
 import { setNearbyAlerts } from "@/lib/nearby";
@@ -437,6 +437,30 @@ export async function muteConversationAction(form: FormData): Promise<void> {
   } catch (error) {
     if (!(error instanceof MessageError)) throw error;
   }
+  refresh();
+}
+
+/** Pins a conversation to the top of the inbox, or unpins it (form field "pin": "yes" or "no"). */
+export async function pinConversationAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn("/messages");
+  try {
+    await setPinned(viewer.id, text(form, "conversationId"), text(form, "pin") === "yes");
+  } catch (error) {
+    if (!(error instanceof MessageError)) throw error;
+  }
+  refresh();
+}
+
+/** Archives a conversation, or brings it back to the inbox (form field "archive": "yes" or "no"). */
+export async function archiveConversationAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn("/messages");
+  const archive = text(form, "archive") === "yes";
+  try {
+    await setArchived(viewer.id, text(form, "conversationId"), archive);
+  } catch (error) {
+    if (!(error instanceof MessageError)) throw error;
+  }
+  if (archive) redirect("/messages");
   refresh();
 }
 
