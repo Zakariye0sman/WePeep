@@ -56,6 +56,7 @@ next-env.d.ts
 /.c2pa/
 
 # the live site run from this folder (scripts/live.mjs): its build, its uploads, its log
+/backups/
 /.next-live/
 /.next-live-build/
 /storage-live/
