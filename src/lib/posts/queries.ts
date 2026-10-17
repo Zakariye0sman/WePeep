@@ -27,6 +27,7 @@ export const cardSelect = {
   createdAt: true,
   eventAt: true,
   visibilityScore: true,
+  links: { select: { url: true }, orderBy: { id: "asc" as const }, take: 1 },
   author: { select: { id: true, username: true, displayName: true, avatarId: true } },
   location: { select: { slug: true, name: true } },
   claims: { select: { status: true } },

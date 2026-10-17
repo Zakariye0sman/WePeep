@@ -9,6 +9,7 @@ import { SignInOrGetApp } from "@/components/app-only";
 import { BreakdownOpener } from "@/components/breakdown-opener";
 import { ClaimPanel } from "@/components/claim-panel";
 import { ClaimText } from "@/components/claim-text";
+import { LinkCard } from "@/components/link-card";
 import { TranslatePost } from "@/components/translate-post";
 import { PollBlock } from "@/components/poll";
 import { Byline, Times } from "@/components/post-card";
@@ -23,12 +24,13 @@ import { db } from "@/lib/db";
 import { dayOnly, excerpt, fullDate, placeWord, plural, postKind, timeAgo, viewsWord } from "@/lib/format";
 import { asProvenance, describeProvenance } from "@/lib/media/credentials";
 import { REMOVAL_LABEL, type RemovalReason } from "@/lib/removal-reasons";
+import { linkOf } from "@/lib/link-rules";
 import { editsSentence } from "@/lib/picture-edits";
 import { videoEditsSentence } from "@/lib/video-edits";
 import { hasMutedWord, quietFor } from "@/lib/mutes";
 import { getPost, viewerMarks, type FullPost } from "@/lib/posts/queries";
 import { getViewer } from "@/lib/session";
-import { shareMeta } from "@/lib/share";
+import { shareMeta, siteBase } from "@/lib/share";
 import { hostOf } from "@/lib/text";
 
 export const dynamic = "force-dynamic";
@@ -315,6 +317,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
             </SensitiveCover>
             <div className="mt-4"><ClaimText body={post.body} claims={post.claims} /></div>
             <TranslatePost postId={post.id} language={post.language} />
+            {post.media.length === 0 && !post.poll && !post.event && !post.quoteOf && linkOf(post, siteBase().host) ? <LinkCard postId={post.id} /> : null}
             {post.event ? <EventBlock event={post.event} /> : null}
             {post.poll ? <PollBlock poll={post.poll} authorId={post.authorId} /> : null}
             <QuotedPost post={post.quoteOf} quoted={post.quoted} />

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { InlineAvatar } from "@/components/avatar";
 import { ClaimSummary } from "@/components/badge";
 import { FeedVideos } from "@/components/feed-videos";
+import { LinkCard } from "@/components/link-card";
 import { TranslatePost } from "@/components/translate-post";
 import { MediaCarousel } from "@/components/media-carousel";
 import { PollBlock } from "@/components/poll";
@@ -14,6 +15,8 @@ import { SensitiveCover } from "@/components/sensitive-cover";
 import { SaveButton } from "@/components/save-button";
 import { ShareButton } from "@/components/share-button";
 import { excerpt, fullDate, placeWord, plural, postKind, timeAgo } from "@/lib/format";
+import { linkOf } from "@/lib/link-rules";
+import { siteBase } from "@/lib/share";
 import type { PostCard as Card } from "@/lib/posts/queries";
 import { EventBlock } from "@/components/event-block";
 
@@ -82,6 +85,8 @@ export function PostCard({ post, now, saved = false, pinned = false }: { post: C
         {post.headline ? <p className="mt-1 text-ink-soft">{excerpt(post.body, 200)}</p> : null}
         <TranslatePost postId={post.id} language={post.language} short />
       </div>
+      {/* (the link it gives, as a card, when it has no pictures or anything else of its own to show) */}
+      {post.media.length === 0 && !post.poll && !post.event && !post.quoteOf && linkOf(post, siteBase().host) ? <LinkCard postId={post.id} /> : null}
       {/* Its pictures and videos, all of them, a swipe apart (components/media-carousel.tsx). A video is on the card
           itself, whole (the owner's decision: not a square that only says "Video"); in front of the reader it plays by
           itself, without sound, as in the feeds people know (components/feed-videos.tsx). A tap on a picture opens it

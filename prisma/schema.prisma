@@ -983,6 +983,22 @@ model PostRevision {
   @@index([postId, replacedAt])
 }
 
+/// What a page a post links to says of itself (its title, a line about it, its site and its picture), read by this
+/// server the first time the link's card is shown and kept for a week (lib/link-previews.ts), so that a reader's
+/// browser is never sent to the page until they choose to go. A page that could not be read is kept as such for a day.
+model LinkPreview {
+  id          String   @id @default(cuid())
+  url         String   @unique
+  title       String?
+  description String?
+  siteName    String?
+  /// The address of the page's picture: fetched and made small by this server when it is shown (lib/news/images.ts).
+  imageUrl    String?
+  /// It said something usable (a title at least).
+  ok          Boolean  @default(false)
+  fetchedAt   DateTime @default(now())
+}
+
 /// A post its author asked to be published later (lib/scheduled.ts). It is not a post until then: only its author sees
 /// it, and nothing about it is told to anyone. Kept as the editor sent it, and checked again when it is published.
 model ScheduledPost {
