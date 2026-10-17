@@ -38,7 +38,9 @@ export const cardSelect = {
   event: { select: { id: true, startsAt: true, endsAt: true, place: true } },
   quoted: true,
   quoteOf: { select: { id: true, headline: true, body: true, removedAt: true, clip: true, createdAt: true, author: { select: { id: true, username: true, displayName: true, avatarId: true } }, media: { where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, altText: true } } } },
-  _count: { select: { replies: { where: { removedAt: null } }, votes: { where: { kind: "LIKE" } } } },
+  // (the whole discussion under it, and the parts of its thread among them: lib/posts/threads.ts)
+  threadParts: true,
+  _count: { select: { replies: { where: { removedAt: null } }, thread: { where: { removedAt: null } }, votes: { where: { kind: "LIKE" } } } },
 } satisfies Prisma.PostSelect;
 
 /** A post as a feed shows it; in Following and on a profile, with who put it there by reposting it. */
@@ -211,13 +213,13 @@ export function readBreakdown(value: unknown): Breakdown | null {
 }
 
 /** A post with everything on it, and its thread (every reply, oldest first). Null when there is no such post. */
-export async function getPost(id: string): Promise<{ post: FullPost; replies: FullPost[]; root: { id: string; headline: string | null; body: string } | null } | null> {
+export async function getPost(id: string): Promise<{ post: FullPost; replies: FullPost[]; root: { id: string; authorId: string; headline: string | null; body: string } | null } | null> {
   const post = await db.post.findUnique({ where: { id }, include: postInclude });
   if (!post) return null;
   const threadRoot = post.rootId ?? post.id;
   const [replies, root] = await Promise.all([
     post.rootId ? db.post.findMany({ where: { parentId: post.id }, orderBy: { createdAt: "asc" }, include: postInclude }) : db.post.findMany({ where: { rootId: threadRoot }, orderBy: { createdAt: "asc" }, include: postInclude }),
-    post.rootId ? db.post.findUnique({ where: { id: post.rootId }, select: { id: true, headline: true, body: true } }) : null,
+    post.rootId ? db.post.findUnique({ where: { id: post.rootId }, select: { id: true, authorId: true, headline: true, body: true } }) : null,
   ]);
   return { post, replies, root };
 }

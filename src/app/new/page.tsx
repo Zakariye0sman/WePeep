@@ -8,6 +8,7 @@ import { sharedStory } from "@/lib/app";
 import { db } from "@/lib/db";
 import { excerpt } from "@/lib/format";
 import { POST_TYPES, type PostType } from "@/lib/posts/input";
+import { placeInThread } from "@/lib/posts/threads";
 import { requireViewer } from "@/lib/session";
 
 export const metadata: Metadata = { title: "New post" };
@@ -28,12 +29,14 @@ export default async function NewPostPage({ searchParams }: PageProps<"/new">) {
   const back = `/new${replyToId ? `?replyTo=${encodeURIComponent(replyToId)}${challengeId ? `&challenge=${encodeURIComponent(challengeId)}` : ""}` : `?type=${encodeURIComponent(askedType ?? "REPORT")}${story}${quoteId ? `&quote=${encodeURIComponent(quoteId)}` : ""}`}`;
   const viewer = await requireViewer(back);
 
-  let replyTo: { id: string; summary: string } | null = null;
+  let replyTo: { id: string; summary: string; thread: boolean } | null = null;
   let challenge: { claimId: string; text: string } | null = null;
   if (replyToId) {
-    const parent = await db.post.findUnique({ where: { id: replyToId }, select: { id: true, rootId: true, headline: true, body: true, removedAt: true } });
+    const parent = await db.post.findUnique({ where: { id: replyToId }, select: { id: true, authorId: true, rootId: true, headline: true, body: true, removedAt: true } });
     if (!parent || parent.removedAt) notFound();
-    replyTo = { id: parent.id, summary: parent.headline || excerpt(parent.body, 120) };
+    // (their own post, or a part of their own thread: what they write is added to the thread, lib/posts/threads.ts)
+    const thread = parent.authorId === viewer.id && !challengeId && (!parent.rootId || Boolean(await placeInThread(parent)));
+    replyTo = { id: parent.id, summary: parent.headline || excerpt(parent.body, 120), thread };
     if (challengeId) {
       const claim = await db.claim.findUnique({ where: { id: challengeId }, select: { id: true, text: true, postId: true } });
       // (a claim of the post being answered, or of the post that started its thread)
@@ -57,7 +60,7 @@ export default async function NewPostPage({ searchParams }: PageProps<"/new">) {
 
   return (
     <div>
-      <h1 className="headline text-3xl">{challenge ? "Challenge a claim" : replyTo ? "Reply" : "New post"}</h1>
+      <h1 className="headline text-3xl">{challenge ? "Challenge a claim" : replyTo?.thread ? "Add to thread" : replyTo ? "Reply" : "New post"}</h1>
       <Composer
         initialType={POST_TYPES.includes(askedType as PostType) ? (askedType as PostType) : "REPORT"}
         replyTo={replyTo}

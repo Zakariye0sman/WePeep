@@ -2,7 +2,7 @@
 // claim, the Breakdown, and the discussion.
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { deletePostAction, likeAction, pinAction, sensitiveAction } from "@/app/actions";
 import { SignInOrGetApp } from "@/components/app-only";
@@ -29,6 +29,7 @@ import { editsSentence } from "@/lib/picture-edits";
 import { videoEditsSentence } from "@/lib/video-edits";
 import { hasMutedWord, quietFor } from "@/lib/mutes";
 import { getPost, viewerMarks, type FullPost } from "@/lib/posts/queries";
+import { partsOf, placeInThread } from "@/lib/posts/threads";
 import { getViewer } from "@/lib/session";
 import { shareMeta, siteBase } from "@/lib/share";
 import { hostOf } from "@/lib/text";
@@ -182,13 +183,18 @@ function Claims({ post, viewer, helped, returnTo }: { post: FullPost; viewer: { 
   );
 }
 
-/** One reply in the thread. `muted`: by someone the reader muted, or with a word they muted: folded until asked for. */
-function Reply({ post, children, now, viewer, helped, returnTo, revisions, muted = false }: { post: FullPost; children: React.ReactNode; now: Date; viewer: { id: string } | null; helped: ReadonlySet<string>; returnTo: string; revisions: Revision[]; muted?: boolean }) {
+/**
+ * One reply, or one part of the thread (`label`: "2/4"). `muted`: by someone the reader muted, or with a word they
+ * muted: folded until asked for. `answers`: the part of the thread an answer at the top of the discussion answers.
+ */
+function Reply({ post, children, now, viewer, helped, returnTo, revisions, muted = false, label, answers }: { post: FullPost; children: React.ReactNode; now: Date; viewer: { id: string } | null; helped: ReadonlySet<string>; returnTo: string; revisions: Revision[]; muted?: boolean; label?: string; answers?: { id: string; label: string } | null }) {
   const reply = (
       <article className="rounded-lg border border-rule bg-surface p-4">
         <p className="text-sm text-ink-soft">
+          {label ? <><strong className="font-semibold text-ink">{label}</strong> · </> : null}
           <Byline author={post.author} picture /> · <Times createdAt={post.createdAt} eventAt={null} now={now} />
         </p>
+        {answers ? <p className="mt-1 text-sm"><a href={`#post-${answers.id}`} className="link">Answers {answers.label}</a></p> : null}
         {post.removedAt ? (
           <div className="mt-2"><Removed post={post} /></div>
         ) : (
@@ -197,6 +203,12 @@ function Reply({ post, children, now, viewer, helped, returnTo, revisions, muted
               <p className="mt-2 rounded-lg border border-rule-strong bg-raised p-2 text-sm">
                 Challenges the claim: <a href={`#claim-${post.challengesClaim.id}`} className="link">“{excerpt(post.challengesClaim.text, 140)}”</a>
               </p>
+            ) : null}
+            {/* (its pictures, videos and documents, as on a post: a reply may have them too) */}
+            {post.media.length ? (
+              <SensitiveCover sensitive={post.sensitive} className="mt-2">
+                <Media post={post} />
+              </SensitiveCover>
             ) : null}
             <div className="mt-2"><ClaimText body={post.body} claims={post.claims} /></div>
             <TranslatePost postId={post.id} language={post.language} />
@@ -235,6 +247,9 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
   const found = await getPost(id);
   if (!found) notFound();
   const { post, replies, root } = found;
+  // (a part of a thread is read in its thread, at its place: lib/posts/threads.ts)
+  const place = await placeInThread(post);
+  if (place) redirect(place);
   const viewer = await getViewer();
   const now = new Date();
   const returnTo = `/post/${post.id}`;
@@ -251,21 +266,42 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
   const revisionRows = edited.length ? await db.postRevision.findMany({ where: { postId: { in: edited } }, orderBy: { replacedAt: "desc" }, select: { id: true, postId: true, headline: true, body: true, replacedAt: true } }) : [];
   const revisionsOf = (id: string) => revisionRows.filter((row) => row.postId === id);
 
-  // the thread as a tree: each reply under the post it answers
+  // The thread: what its author added to it, in order (lib/posts/threads.ts), numbered while they are up. The rest is
+  // the discussion, where an answer to a part of the thread is at the top, saying which part it answers.
+  const parts = post.parentId ? [] : partsOf(post, replies);
+  const partIds = new Set(parts.map((part) => part.id));
+  const standing = parts.filter((part) => !part.removedAt);
+  const partLabel = (id: string) => {
+    const at = standing.findIndex((part) => part.id === id);
+    return at < 0 ? null : `${at + 2}/${standing.length + 1}`;
+  };
+  const latest = standing.at(-1) ?? post;
+  const discussion = replies.filter((reply) => !partIds.has(reply.id));
+
+  // the discussion as a tree: each reply under the reply it answers
   const childrenOf = new Map<string, FullPost[]>();
-  for (const reply of replies) {
-    const siblings = childrenOf.get(reply.parentId ?? post.id) ?? [];
-    siblings.push(reply);
-    childrenOf.set(reply.parentId ?? post.id, siblings);
+  for (const reply of discussion) {
+    const under = reply.parentId && !partIds.has(reply.parentId) ? reply.parentId : post.id;
+    childrenOf.set(under, [...(childrenOf.get(under) ?? []), reply]);
   }
-  const thread = (parentId: string, depth: number): React.ReactNode => {
+  const tree = (parentId: string, depth: number): React.ReactNode => {
     const children = childrenOf.get(parentId);
     if (!children?.length) return null;
     return (
       <ol className={`mt-3 space-y-3 ${depth > 0 && depth < 4 ? "border-l-2 border-rule pl-3 sm:pl-5" : ""}`}>
         {children.map((reply) => (
-          <Reply key={reply.id} post={reply} now={now} viewer={viewer} helped={marks.helpful} returnTo={returnTo} revisions={revisionsOf(reply.id)} muted={isMuted(reply)}>
-            {thread(reply.id, depth + 1)}
+          <Reply
+            key={reply.id}
+            post={reply}
+            now={now}
+            viewer={viewer}
+            helped={marks.helpful}
+            returnTo={returnTo}
+            revisions={revisionsOf(reply.id)}
+            muted={isMuted(reply)}
+            answers={reply.parentId && partIds.has(reply.parentId) ? { id: reply.parentId, label: partLabel(reply.parentId) ?? "a deleted part of the thread" } : null}
+          >
+            {tree(reply.id, depth + 1)}
           </Reply>
         ))}
       </ol>
@@ -347,6 +383,8 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
                 </button>
               </form>
               <Link href={`/new?replyTo=${post.id}`} className="button button-small" data-acts>Reply</Link>
+              {/* (its author continues it: a reply to its latest part, lib/posts/threads.ts) */}
+              {viewer?.id === post.authorId && !post.parentId ? <Link href={`/new?replyTo=${latest.id}`} className="button button-small" data-acts>Add to thread</Link> : null}
               <SaveButton look="button" postId={post.id} saved={marks.saved.has(post.id)} />
               <ShareButton path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} />
               {post.parentId ? null : <Link href={`/new?quote=${post.id}`} className="button button-small" data-acts>Quote</Link>}
@@ -374,6 +412,16 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
         )}
       </article>
 
+      {parts.length ? (
+        <ol id="thread" aria-label="Thread" className="mt-4 scroll-mt-20 space-y-3 border-l-2 border-brand pl-3 sm:pl-5">
+          {parts.map((part) => (
+            <Reply key={part.id} post={part} now={now} viewer={viewer} helped={marks.helpful} returnTo={returnTo} revisions={revisionsOf(part.id)} label={partLabel(part.id) ?? undefined}>
+              {null}
+            </Reply>
+          ))}
+        </ol>
+      ) : null}
+
       {!post.removedAt && post.claims.length ? (
         <section aria-labelledby="claims-title" className="mt-8">
           <h2 id="claims-title" className="headline text-2xl">Claims and evidence</h2>
@@ -382,9 +430,9 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
       ) : null}
 
       <section aria-labelledby="discussion-title" className="mt-8">
-        <h2 id="discussion-title" className="headline text-2xl">Discussion ({replies.filter((reply) => !reply.removedAt).length})</h2>
+        <h2 id="discussion-title" className="headline text-2xl">Discussion ({discussion.filter((reply) => !reply.removedAt).length})</h2>
         <p className="hint mt-1">Replies are shown in the order they were written. A reply can challenge one claim with evidence.</p>
-        {replies.length ? thread(post.id, 0) : <p className="mt-3 text-ink-soft">No replies yet.</p>}
+        {discussion.length ? tree(post.id, 0) : <p className="mt-3 text-ink-soft">No replies yet.</p>}
       </section>
     </div>
   );

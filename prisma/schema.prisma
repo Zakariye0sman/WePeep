@@ -312,6 +312,9 @@ model Post {
   /// The language its words are in (ISO 639-1, as the AI told it; "und" when it could not be told): a reader whose
   /// device is in another language is offered "Translate" (lib/translation.ts). Null until it is told.
   language  String?
+  /// How many posts its author added to it as a thread, still up (lib/posts/threads.ts): kept here so a card can say
+  /// "Thread of 4" in the same query. 0 for a reply.
+  threadParts Int @default(0)
 
   author          User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
   location        Location? @relation(fields: [locationId], references: [id])

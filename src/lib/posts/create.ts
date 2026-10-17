@@ -20,6 +20,7 @@ import { postedAlready } from "@/lib/spam";
 import { sourceForReporter, sourceForUrl } from "@/lib/sources";
 import { slugify } from "@/lib/text";
 import { queueSpotName } from "@/lib/places/spot";
+import { recountThread } from "@/lib/posts/threads";
 
 type Tx = Prisma.TransactionClient;
 
@@ -206,6 +207,8 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
       throw error;
     });
   if ("again" in created) return { id: created.id, rootId: created.rootId };
+  // A reply by the person whose post it is may continue their thread (lib/posts/threads.ts): its count kept right.
+  if (input.parentId) await recountThread(created.rootId, { by: authorId });
 
   // The person whose claim is challenged is told so; the person replied to is told of the reply (once, not twice).
   if (created.challenged && created.challengedClaimId) {

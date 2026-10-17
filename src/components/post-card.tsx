@@ -105,7 +105,13 @@ export function PostCard({ post, now, saved = false, pinned = false }: { post: C
       </p>
       <div className="mt-1 flex items-center justify-between gap-2">
         <p className="text-xs text-ink-soft">
-          {plural(post._count.replies, "reply", "replies")} · {plural(post._count.votes, "like")}
+          {/* (a thread: the post and what its author added to it, lib/posts/threads.ts; the replies are everyone else's) */}
+          {post.threadParts ? (
+            <>
+              <Link href={`/post/${post.id}#thread`} className="font-semibold text-ink hover:underline">Thread of {post.threadParts + 1}</Link> ·{" "}
+            </>
+          ) : null}
+          {plural(post._count.thread - post.threadParts, "reply", "replies")} · {plural(post._count.votes, "like")}
         </p>
         <span className="-my-2 -mr-2 flex items-center">
           <SaveButton postId={post.id} saved={saved} />

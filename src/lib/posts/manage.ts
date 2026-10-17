@@ -15,6 +15,7 @@ import { refreshPostScore } from "@/lib/claims/refresh";
 import { db } from "@/lib/db";
 import { PostError } from "@/lib/posts/create";
 import { LIMITS } from "@/lib/posts/input";
+import { recountThread } from "@/lib/posts/threads";
 import { getStorage } from "@/lib/storage";
 import { queueLanguage } from "@/lib/translation";
 
@@ -138,6 +139,7 @@ export async function deletePost(userId: string, postId: string): Promise<{ root
   } else {
     await db.post.delete({ where: { id: postId } });
   }
+  if (post.rootId) await recountThread(post.rootId);   // (it may have been part of a thread: lib/posts/threads.ts)
   for (const file of post.media) {
     try {
       await getStorage().delete(file.storageKey);

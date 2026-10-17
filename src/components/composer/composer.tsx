@@ -101,7 +101,8 @@ const asRow = (evidence: StoredEvidence, origin: string): EvidenceRow =>
 export type ComposerProps = {
   initialType: PostType;
   /** The post being answered, when this is a reply. */
-  replyTo: { id: string; summary: string } | null;
+  /** `thread`: the writer's own post, or the latest part of their thread, which this continues (lib/posts/threads.ts). */
+  replyTo: { id: string; summary: string; thread?: boolean } | null;
   /** The claim being challenged, when this reply is a challenge. */
   challenge: { claimId: string; text: string } | null;
   places: string[];
@@ -486,7 +487,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
       ) : null}
       {replyTo ? (
         <p className="rounded-lg border border-rule bg-surface p-3 text-sm">
-          Replying to: <strong>{replyTo.summary}</strong>
+          {replyTo.thread ? "Continuing" : "Replying to"}: <strong>{replyTo.summary}</strong>
         </p>
       ) : null}
       {challenge ? (
@@ -533,7 +534,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
           ) : null}
 
           <div>
-            <label htmlFor="body" className="label">{isReply ? "Your reply" : type === "FOOTAGE" ? "What does it show?" : "What happened?"}</label>
+            <label htmlFor="body" className="label">{isReply ? (replyTo?.thread ? "What comes next" : "Your reply") : type === "FOOTAGE" ? "What does it show?" : "What happened?"}</label>
             <div className="relative">
               <textarea id="body" className="field font-serif text-lg" rows={8} maxLength={LIMITS.body} value={body} {...mention.field} aria-invalid={result.field === "body" || undefined} />
               {mention.list}
@@ -850,7 +851,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
             {scheduling === null ? (
               <>
                 <button type="button" className="button button-primary" onClick={publish} disabled={publishing}>
-                  {publishing ? "Publishing…" : isReply ? "Publish reply" : "Publish"}
+                  {publishing ? "Publishing…" : isReply ? (replyTo?.thread ? "Add to thread" : "Publish reply") : "Publish"}
                 </button>
                 {canSchedule ? <button type="button" className="button" onClick={() => setScheduling(asLocalInput(new Date(Date.now() + 3_600_000).toISOString()))} disabled={publishing}>Schedule</button> : null}
               </>

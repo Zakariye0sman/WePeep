@@ -16,6 +16,7 @@ import { FACTCHECK_JOB } from "@/lib/claims/changed";
 import { db } from "@/lib/db";
 import { enqueue } from "@/lib/jobs/queue";
 import { notify } from "@/lib/notifications";
+import { recountThreadOf } from "@/lib/posts/threads";
 import { REMOVAL_LABEL, REMOVAL_REASONS, type RemovalReason } from "@/lib/removal-reasons";
 import { getStorage } from "@/lib/storage";
 
@@ -106,6 +107,7 @@ export async function resolveFlag(moderator: { id: string; role: string }, raw: 
       await tx.post.update({ where: { id: flag.postId }, data: { removedAt: now, removalReason: flag.kind as RemovalReason, removalNote: resolution, removedById: moderator.id } });
     }
   });
+  if (upheld && flag.postId) await recountThreadOf(flag.postId);   // (a part of a thread: lib/posts/threads.ts)
 
   if (upheld && flag.message?.media) {
     await db.mediaAsset.delete({ where: { id: flag.message.media.id } }).catch(() => undefined);
@@ -147,6 +149,7 @@ export async function takeDown(moderator: { id: string; role: string }, raw: unk
     if (open.length > 0) await tx.flag.updateMany({ where: { id: { in: open.map((flag) => flag.id) } }, data: { status: "UPHELD", resolution, resolvedById: moderator.id, resolvedAt: now } });
     await tx.post.update({ where: { id: postId }, data: { removedAt: now, removalReason: kind, removalNote: resolution, removedById: moderator.id } });
   });
+  await recountThreadOf(postId);
   for (const flag of open) await notify({ userId: flag.raisedById, kind: "FLAG_DECIDED", actorId: moderator.id, postId, detail: `Upheld: ${resolution}` });
   await notify({ userId: post.authorId, kind: "POST_REMOVED", actorId: moderator.id, postId, detail: resolution });
 }
@@ -177,5 +180,6 @@ export async function restorePost(moderator: { id: string; role: string }, raw: 
     }
     await tx.post.update({ where: { id: postId }, data: { removedAt: null, removalReason: null, removalNote: null, removedById: null } });
   });
+  await recountThreadOf(postId);
   await notify({ userId: post.authorId, kind: "POST_RESTORED", actorId: moderator.id, postId, detail: resolution });
 }
