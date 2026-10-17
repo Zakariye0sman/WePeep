@@ -1,6 +1,6 @@
 // The Privacy Policy. It describes what the software actually does: each statement here corresponds to code (the data
 // model in prisma/schema.prisma, uploads in lib/media, the fact-check in lib/factcheck, housekeeping in lib/housekeeping,
-// copies of the database in lib/backups). When the software changes in a way that makes a sentence untrue, the sentence
+// copies of the data in lib/backups). When the software changes in a way that makes a sentence untrue, the sentence
 // is changed with it.
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -224,7 +224,7 @@ const sections: PolicySection[] = [
         <li>A private message: until you delete it, or delete your account, which deletes every message you sent. The other person&apos;s messages are theirs and stay until they delete them. Deleting a conversation from your inbox hides it from you at once; the other people in it keep theirs.</li>
         <li>A profile picture you replace or take off: deleted at once.</li>
         <li>Flags and moderation decisions are part of the public record. When an account is deleted, its posts and the flags it raised are deleted with it.</li>
-        <li>A copy of the database is made every day, and before any update of the site that changes how it is stored, to put things right after a failure. The copies are kept on the same server and deleted after {BACKUP_KEPT_DAYS} days, so what you delete is gone from them within {BACKUP_KEPT_DAYS} days.</li>
+        <li>Every day a copy is made of the database and of the pictures, videos and sound recordings kept with it, and of the database also before any update of the site that changes how it is stored, to put things right after a failure. A video waiting to have its faces blurred or to be trimmed is never copied. The copies are kept on the same server and deleted after {BACKUP_KEPT_DAYS} days, so what you delete is gone from them within {BACKUP_KEPT_DAYS} days.</li>
       </Points>
     ),
   },

@@ -1,7 +1,7 @@
 // The worker's loop: take a job, run it, repeat; rest when there is nothing to do. One loop per process.
 import { randomUUID } from "node:crypto";
 
-import { backupDatabase } from "@/lib/backups";
+import { backUp } from "@/lib/backups";
 import { housekeeping } from "@/lib/housekeeping";
 import { jobHandlers } from "@/lib/jobs/handlers";
 import { runOne } from "@/lib/jobs/queue";
@@ -34,7 +34,7 @@ export function startWorker(label = "worker"): { stop: () => void } {
     }
     if (wait === IDLE_MS && !stopped && Date.now() - tidiedAt > HOUSEKEEPING_EVERY_MS) {
       // About once an hour: what the Privacy Policy says is deleted on a schedule (expired sessions and sign-in links,
-      // files uploaded but never posted), and once a day a copy of the database, where one is wanted.
+      // files uploaded but never posted), and once a day copies of the database and the uploads, where they are wanted.
       tidiedAt = Date.now();
       try {
         await housekeeping();
@@ -42,7 +42,7 @@ export function startWorker(label = "worker"): { stop: () => void } {
         console.error("[worker] the hourly tidy-up failed", error);
       }
       try {
-        await backupDatabase();
+        await backUp();
       } catch (error) {
         console.error("[worker]", error);
       }

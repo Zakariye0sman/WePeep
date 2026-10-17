@@ -56,7 +56,7 @@ if (what === "build") {
   // (a migration waiting: the live database is copied first, and nothing is changed if it cannot be; scripts/live-copy.mjs)
   try {
     const { copyBeforeChange, sqliteFile } = await import("./live-copy.mjs");
-    const copied = await copyBeforeChange({ file: sqliteFile(settings.DATABASE_URL), folder: settings.DATABASE_BACKUPS || "backups" });
+    const copied = await copyBeforeChange({ file: sqliteFile(settings.DATABASE_URL), folder: settings.BACKUPS_DIR || "backups" });
     if (copied) console.log(`The live database as it was before this change: ${copied}`);
   } catch (error) {
     console.error(`The live database could not be copied before changing it, so nothing was changed: ${error instanceof Error ? error.message : error}`);
@@ -72,9 +72,9 @@ if (what === "build") {
   else rmSync(NEXT_BUILD, { recursive: true, force: true });   // (a build that failed is never put online)
   process.exit(built.status ?? 1);
 } else if (what === "start") {
-  // (DATABASE_BACKUPS: a copy of the live database each day, kept a week, in backups/ unless .env.production.local says
-  // otherwise; src/lib/backups.ts. Only the live site makes them.)
-  const env = { ...process.env, DATABASE_BACKUPS: "backups", ...liveSettings(), NEXT_DIST_DIR: DIST, NEXT_TELEMETRY_DISABLED: "1", NODE_ENV: "production" };
+  // (BACKUPS_DIR: copies of the live database and uploads each day, kept a week, in backups/ unless .env.production.local
+  // says otherwise; src/lib/backups.ts. Only the live site makes them.)
+  const env = { ...process.env, BACKUPS_DIR: "backups", ...liveSettings(), NEXT_DIST_DIR: DIST, NEXT_TELEMETRY_DISABLED: "1", NODE_ENV: "production" };
   if (existsSync(`${NEXT_BUILD}/BUILD_ID`)) {
     // a finished new build is waiting: it takes the old one's place now
     rmSync(DIST, { recursive: true, force: true });

@@ -33,9 +33,10 @@ applied.run("20260102000000_second", new Date().toISOString());
 setup.prepare("insert into Thing values (?)").run("a lantern");
 setup.close();
 process.env.DATABASE_URL = `file:${file.replace(/\\/g, "/")}`;
+process.env.STORAGE_DRIVER = "s3";   // (the uploads are not what this tests: with them elsewhere, only the database is copied)
 
 const { copyBeforeChange, sqliteFile, waitingMigrations } = await import("../scripts/live-copy.mjs");
-const { backupDatabase } = await import("@/lib/backups");
+const { backUp } = await import("@/lib/backups");
 
 describe("the copy made before the live database is changed", () => {
   it("is made when a migration is waiting, whole, and named for it", async () => {
@@ -59,7 +60,7 @@ describe("the copy made before the live database is changed", () => {
   });
 
   it("goes after a week, with the daily copies", async () => {
-    const { made, deleted } = await backupDatabase(new Date(Date.now() + 8 * 24 * 3_600_000), folder);
+    const { made, deleted } = await backUp(new Date(Date.now() + 8 * 24 * 3_600_000), folder);
     expect(made).toMatch(/^site-\d{4}-\d{2}-\d{2}-\d{4}\.db$/);
     expect(deleted).toEqual([expect.stringMatching(/^site-\d{4}-\d{2}-\d{2}-\d{4}-before-third_change\.db$/)]);
   });
