@@ -1155,6 +1155,8 @@ model Feedback {
 model Save {
   userId    String
   postId    String
+  /// The folder it is kept in, by its name (lib/saves.ts): a folder is there while something is in it. Null: none.
+  folder    String?
   createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

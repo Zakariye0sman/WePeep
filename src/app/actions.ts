@@ -27,6 +27,7 @@ import { ownPostId } from "@/lib/text";
 import { toggleFollow, toggleHelpful, toggleLike } from "@/lib/votes";
 import { setNewsTopics } from "@/lib/interests";
 import { cancelScheduled, publishScheduled, reschedule, ScheduleError } from "@/lib/scheduled";
+import { removeFolder, SaveError, setSaveFolder } from "@/lib/saves";
 import { spotName } from "@/lib/places/geocode";
 
 export type ActionResult = { error?: string; field?: string; ok?: string };
@@ -529,6 +530,24 @@ export async function sensitiveAction(form: FormData): Promise<void> {
     });
   });
   refresh();
+}
+
+/** Puts a saved post in a folder, a new one, or none (lib/saves.ts): the folder it is in now, or why not. */
+export async function saveFolderAction(postId: string, folder: string | null): Promise<{ folder?: string | null; error?: string }> {
+  const viewer = await viewerOrSignIn("/saved");
+  try {
+    return { folder: await setSaveFolder(viewer.id, String(postId), folder === null ? null : String(folder)) };
+  } catch (error) {
+    if (error instanceof SaveError || error instanceof LimitError) return { error: error.message };
+    throw error;
+  }
+}
+
+/** Takes a folder away: what was in it stays saved. */
+export async function removeFolderAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn("/saved");
+  await removeFolder(viewer.id, text(form, "folder"));
+  redirect("/saved");
 }
 
 /** Publishes a scheduled post now (lib/scheduled.ts): where it is, or why it cannot be published. */

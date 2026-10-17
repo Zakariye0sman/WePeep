@@ -29,7 +29,7 @@ export async function exportData(userId: string, site: string) {
   });
   if (!user) return null;
   const [saves, mutes, mutedWords, pollAnswers, reactions, eventAnswers, scheduled] = await Promise.all([
-    db.save.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { postId: true, createdAt: true } }),
+    db.save.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { postId: true, folder: true, createdAt: true } }),
     db.mute.findMany({ where: { muterId: userId }, orderBy: { createdAt: "asc" }, select: { createdAt: true, muted: { select: { username: true } } } }),
     db.mutedWord.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { word: true, createdAt: true } }),
     db.pollVote.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { createdAt: true, option: { select: { text: true } }, poll: { select: { postId: true } } } }),
@@ -139,7 +139,7 @@ export async function exportData(userId: string, site: string) {
     blocked: blocks.map((block) => ({ person: handle(block.blocked), since: iso(block.createdAt) })),
     muted: mutes.map((mute) => ({ person: handle(mute.muted), since: iso(mute.createdAt) })),
     mutedWords: mutedWords.map((one) => ({ word: one.word, since: iso(one.createdAt) })),
-    saved: saves.map((save) => ({ post: page(save.postId), at: iso(save.createdAt) })),
+    saved: saves.map((save) => ({ post: page(save.postId), folder: save.folder, at: iso(save.createdAt) })),
     pollAnswers: pollAnswers.map((answer) => ({ post: page(answer.poll.postId), answer: answer.option.text, at: iso(answer.createdAt) })),
     eventAnswers: eventAnswers.map((answer) => ({ post: page(answer.event.postId), answer: answer.going ? "going" : "interested", at: iso(answer.createdAt) })),
     scheduledPosts: scheduled.map((row) => ({ toBePublished: iso(row.publishAt), whatYouWrote: row.post, couldNotBePublished: row.problem, scheduled: iso(row.createdAt) })),

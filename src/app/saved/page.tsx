@@ -1,30 +1,71 @@
-// What a person saved to find again (lib/saves.ts), the latest saved first. Only they see it. In the app only.
+// What a person saved to find again (lib/saves.ts), the latest saved first, and the folders they keep it in: one folder
+// at a time, or all. Only they see it. In the app only.
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { PostList } from "@/components/post-card";
-import { savedPosts } from "@/lib/saves";
+import { removeFolderAction } from "@/app/actions";
+import { FeedVideos } from "@/components/feed-videos";
+import { PostCard } from "@/components/post-card";
+import { SaveFolderPicker } from "@/components/save-folder-picker";
+import { foldersOf, savedPosts } from "@/lib/saves";
 import { requireViewer } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Saved posts" };
 export const dynamic = "force-dynamic";
 
+const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
+
 export default async function SavedPage({ searchParams }: PageProps<"/saved">) {
   const viewer = await requireViewer("/saved");
   const query = await searchParams;
-  const page = Math.max(0, Number(Array.isArray(query.page) ? query.page[0] : query.page) || 0);
-  const { posts, hasMore } = await savedPosts(viewer.id, page);
+  const page = Math.max(0, Number(one(query.page)) || 0);
+  const folders = await foldersOf(viewer.id);
+  const chosen = folders.find((folder) => folder.name === one(query.folder))?.name ?? null;
+  const { posts, folderOf, hasMore } = await savedPosts(viewer.id, page, chosen);
+  const now = new Date();
+  const pageAt = (to: number) => `/saved?${new URLSearchParams({ ...(chosen ? { folder: chosen } : {}), page: String(to) })}`;
+  const chip = (on: boolean) => `shrink-0 rounded-full border-2 px-3 py-1 text-sm font-semibold ${on ? "border-brand text-brand-ink" : "border-transparent text-ink-soft"}`;
+
   return (
     <div className="max-w-3xl">
       <h1 className="headline text-3xl app:sr-only">Saved posts</h1>
-      <div className="mt-4 app:mt-0">
-        <PostList posts={posts} now={new Date()} saved={new Set(posts.map((post) => post.id))} empty="Nothing saved yet." />
+      {folders.length ? (
+        <nav aria-label="Folders" className="mt-3 flex gap-2 overflow-x-auto pb-1 app:mt-0">
+          <Link href="/saved" aria-current={chosen ? undefined : "page"} className={chip(!chosen)}>All</Link>
+          {folders.map((folder) => (
+            <Link key={folder.name} href={`/saved?folder=${encodeURIComponent(folder.name)}`} aria-current={chosen === folder.name ? "page" : undefined} className={chip(chosen === folder.name)}>
+              {folder.name} <span className="font-normal">{folder.count}</span>
+            </Link>
+          ))}
+        </nav>
+      ) : null}
+      <div className="mt-4 app:mt-2">
+        {posts.length === 0 ? (
+          <div className="card p-6 text-ink-soft">Nothing saved yet.</div>
+        ) : (
+          <FeedVideos watch={posts.map((post) => post.id).join(" ")}>
+            <ol className="space-y-3">
+              {posts.map((post) => (
+                <li key={post.id}>
+                  <PostCard post={post} now={now} saved />
+                  <SaveFolderPicker postId={post.id} folder={folderOf[post.id] ?? null} folders={folders.map((folder) => folder.name)} />
+                </li>
+              ))}
+            </ol>
+          </FeedVideos>
+        )}
       </div>
       {page > 0 || hasMore ? (
         <nav aria-label="Pages" className="mt-6 flex justify-between">
-          {page > 0 ? <Link href={`/saved?page=${page - 1}`} className="button">Newer</Link> : <span />}
-          {hasMore ? <Link href={`/saved?page=${page + 1}`} className="button">Older</Link> : <span />}
+          {page > 0 ? <Link href={pageAt(page - 1)} className="button">Newer</Link> : <span />}
+          {hasMore ? <Link href={pageAt(page + 1)} className="button">Older</Link> : <span />}
         </nav>
+      ) : null}
+      {chosen ? (
+        <form action={removeFolderAction} className="mt-6">
+          <input type="hidden" name="folder" value={chosen} />
+          <button type="submit" className="button button-small button-quiet">Take this folder away (its posts stay saved)</button>
+        </form>
       ) : null}
     </div>
   );
