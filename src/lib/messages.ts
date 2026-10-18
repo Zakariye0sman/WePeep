@@ -28,6 +28,7 @@ import { RULES, allowed, limitFor } from "@/lib/limits";
 import { isHere, tell } from "@/lib/live";
 import { MESSAGE_MAX } from "@/lib/message-limits";
 import { sentToMany } from "@/lib/spam";
+import { copyUpload } from "@/lib/media/upload";
 import { getStorage } from "@/lib/storage";
 
 export { MESSAGE_MAX };
@@ -39,6 +40,8 @@ export const REQUEST_MESSAGES_MAX = 3;
 /** The most people in a group, counting whoever started it. */
 export const GROUP_MAX = 20;
 export const GROUP_TITLE_MAX = 80;
+/** How long one answer of a poll in a group may be. */
+export const CHAT_POLL_ANSWER_MAX = 80;
 export const MESSAGES_FROM = ["EVERYONE", "FOLLOWING", "NOBODY"] as const;
 export type MessagesFrom = (typeof MESSAGES_FROM)[number];
 export const MESSAGES_FROM_LABEL: Record<MessagesFrom, string> = { EVERYONE: "Anyone on Prosophic", FOLLOWING: "Only people I follow", NOBODY: "Nobody" };
@@ -67,8 +70,15 @@ const contentInput = {
   mediaId: z.string().min(1).max(64).optional(),
   /** The earlier message this one answers. */
   replyToId: z.string().min(1).max(64).optional(),
+  /** A poll (in a group only): the message's words are its question; two to four different answers. */
+  poll: z
+    .object({ options: z.array(z.string().trim().min(1, "Write each answer.").max(CHAT_POLL_ANSWER_MAX, `An answer can be ${CHAT_POLL_ANSWER_MAX} characters at most.`)).min(2, "A poll needs two answers at least.").max(4, "A poll can have four answers at most.") })
+    .refine((poll) => new Set(poll.options.map((one) => one.toLowerCase())).size === poll.options.length, "Each answer must be different.")
+    .optional(),
+  /** A place shared ("Location"): where the sender's phone says it is, and that place in words. */
+  location: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180), label: z.string().trim().max(160).optional() }).optional(),
 };
-const hasContent = (input: { body: string; share?: unknown; mediaId?: string }) => input.body.length > 0 || Boolean(input.share) || Boolean(input.mediaId);
+const hasContent = (input: { body: string; share?: unknown; mediaId?: string; location?: unknown }) => input.body.length > 0 || Boolean(input.share) || Boolean(input.mediaId) || Boolean(input.location);
 
 const sendInput = z
   .object({ toUserId: z.string().min(1).max(64).optional(), conversationId: z.string().min(1).max(64).optional(), ...contentInput })
@@ -144,8 +154,10 @@ async function checkNewConversation(senderId: string): Promise<void> {
 }
 
 /** What a message carries besides its words, checked: a share, and a photo the sender uploaded and has not used elsewhere. */
-async function attachments(senderId: string, input: { share?: Share; mediaId?: string }) {
-  const data: { sharedUrl?: string; sharedTitle?: string; sharedSource?: string | null; sharedPostId?: string; mediaId?: string } = {};
+async function attachments(senderId: string, input: { share?: Share; mediaId?: string; location?: { latitude: number; longitude: number; label?: string } }) {
+  const data: { sharedUrl?: string; sharedTitle?: string; sharedSource?: string | null; sharedPostId?: string; mediaId?: string; latitude?: number; longitude?: number; placeLabel?: string | null } = {};
+  // (a place to within about a metre: closer than that says nothing more)
+  if (input.location) Object.assign(data, { latitude: Number(input.location.latitude.toFixed(5)), longitude: Number(input.location.longitude.toFixed(5)), placeLabel: input.location.label || null });
   if (input.share?.kind === "article") {
     Object.assign(data, { sharedUrl: input.share.url, sharedTitle: input.share.title, sharedSource: input.share.source || null });
   } else if (input.share?.kind === "post") {
@@ -157,7 +169,6 @@ async function attachments(senderId: string, input: { share?: Share; mediaId?: s
     const media = await db.mediaAsset.findUnique({ where: { id: input.mediaId }, select: { uploaderId: true, status: true, kind: true, durationSeconds: true, postId: true, avatarOf: { select: { id: true } }, _count: { select: { messages: true, evidence: true, counterEvidence: true } } } });
     const unused = media && !media.postId && !media.avatarOf && media._count.messages + media._count.evidence + media._count.counterEvidence === 0;
     if (!media || media.uploaderId !== senderId || media.status !== "READY" || !unused) throw new MessageError("That file is not available. Send it again.");
-    if (media.kind === "DOCUMENT") throw new MessageError("A photo, a video or a voice message can be sent in a message.");
     // (a video or a voice message: two minutes at most, as a clip)
     if ((media.kind === "VIDEO" || media.kind === "AUDIO") && (media.durationSeconds === null || media.durationSeconds > MESSAGE_MEDIA_SECONDS + 1)) {
       throw new MessageError(media.kind === "AUDIO" ? "A voice message can be two minutes long at most." : "A video in a message can be two minutes long at most.");
@@ -178,11 +189,14 @@ async function answered(conversationId: string, replyToId: string | undefined): 
 }
 
 /** Writes the message, and tells the pages the others have open. Whoever writes in a conversation has accepted it. */
-async function write(conversationId: string, senderId: string, body: string, extra: Awaited<ReturnType<typeof attachments>>, replyToId: string | null) {
+async function write(conversationId: string, senderId: string, body: string, extra: Awaited<ReturnType<typeof attachments>>, replyToId: string | null, more: { poll?: string[]; forwarded?: boolean } = {}) {
   const now = new Date();
   const mine = await db.conversationMember.findUnique({ where: { conversationId_userId: { conversationId, userId: senderId } }, select: { acceptedAt: true } });
   const [message] = await db.$transaction([
-    db.message.create({ data: { conversationId, senderId, body, ...extra, replyToId, createdAt: now }, select: { id: true } }),
+    db.message.create({
+      data: { conversationId, senderId, body, ...extra, replyToId, createdAt: now, forwarded: Boolean(more.forwarded), pollOptions: more.poll ? { create: more.poll.map((text, position) => ({ text, position })) } : undefined },
+      select: { id: true },
+    }),
     db.conversation.update({ where: { id: conversationId }, data: { lastMessageAt: now } }),
     db.conversationMember.update({ where: { conversationId_userId: { conversationId, userId: senderId } }, data: { lastReadAt: now, acceptedAt: mine?.acceptedAt ?? now, declinedAt: null } }),
   ]);
@@ -200,16 +214,18 @@ async function write(conversationId: string, senderId: string, body: string, ext
 }
 
 /** Sends a message: in a conversation the sender is in, or to one person (starting the conversation if need be). */
-export async function sendMessage(senderId: string, raw: unknown): Promise<{ conversationId: string; messageId: string }> {
+export async function sendMessage(senderId: string, raw: unknown, options: { forwarded?: boolean } = {}): Promise<{ conversationId: string; messageId: string }> {
   const parsed = sendInput.safeParse(raw);
   if (!parsed.success) throw new MessageError(parsed.error.issues[0]?.message ?? "That message could not be sent.");
   const input = parsed.data;
 
   let conversationId = input.conversationId ?? null;
   let toId = input.toUserId ?? null;
+  let isGroup = false;
   if (conversationId) {
     const conversation = await db.conversation.findUnique({ where: { id: conversationId }, select: { isGroup: true, members: { select: { userId: true } } } });
     if (!conversation || !conversation.members.some((member) => member.userId === senderId)) throw new MessageError("That conversation is not yours.");
+    isGroup = conversation.isGroup;
     if (!conversation.isGroup) {
       toId = conversation.members.find((member) => member.userId !== senderId)?.userId ?? null;
       if (!toId) throw new MessageError("The other person has left Prosophic.");
@@ -219,6 +235,8 @@ export async function sendMessage(senderId: string, raw: unknown): Promise<{ con
     const reason = await whyNotMessage(senderId, toId);
     if (reason) throw new MessageError(reason);
   }
+  if (input.poll && !isGroup) throw new MessageError("A poll is asked in a group.");
+  if (input.poll && !input.body) throw new MessageError("Write the question first.");
   await checkRate(senderId, input.body, conversationId);
   const extra = await attachments(senderId, input);
 
@@ -245,7 +263,7 @@ export async function sendMessage(senderId: string, raw: unknown): Promise<{ con
       throw new MessageError("They have not answered your request yet. You can write again once they accept it.");
     }
   }
-  return { conversationId, messageId: await write(conversationId, senderId, input.body, extra, await answered(conversationId, input.replyToId)) };
+  return { conversationId, messageId: await write(conversationId, senderId, input.body, extra, await answered(conversationId, input.replyToId), { poll: input.poll?.options, forwarded: options.forwarded }) };
 }
 
 /** Starts a group conversation with a first message. Everyone added must be taking messages from its starter. */
@@ -259,6 +277,7 @@ export async function startGroup(senderId: string, raw: unknown): Promise<{ conv
     const reason = await whyNotInvite(senderId, id);
     if (reason) throw new MessageError(reason);
   }
+  if (input.poll && !input.body) throw new MessageError("Write the question first.");
   await checkRate(senderId, input.body, null);
   await checkNewConversation(senderId);
   const extra = await attachments(senderId, input);
@@ -267,7 +286,7 @@ export async function startGroup(senderId: string, raw: unknown): Promise<{ conv
   const members = [{ userId: senderId, acceptedAt: now as Date | null }];
   for (const userId of others) members.push({ userId, acceptedAt: (await follows(userId, senderId)) ? now : null });
   const created = await db.conversation.create({ data: { isGroup: true, title: input.title || null, startedById: senderId, members: { create: members } }, select: { id: true } });
-  return { conversationId: created.id, messageId: await write(created.id, senderId, input.body, extra, null) };
+  return { conversationId: created.id, messageId: await write(created.id, senderId, input.body, extra, null, { poll: input.poll?.options }) };
 }
 
 /** Adds someone to a group the adder is in, if they are taking messages from the adder. */
@@ -357,9 +376,14 @@ const messageSelect = {
   sender: { select: { username: true, displayName: true } },
   media: { select: { id: true, altText: true, status: true, kind: true } },
   reactions: { select: { userId: true, emoji: true } },
+  forwarded: true,
+  latitude: true,
+  longitude: true,
+  placeLabel: true,
+  pollOptions: { orderBy: { position: "asc" }, select: { id: true, text: true, votes: { select: { userId: true, user: { select: { username: true, displayName: true } } } } } },
   _count: { select: { flags: true } },
   sharedPost: { select: { id: true, headline: true, body: true, removedAt: true, author: { select: { username: true } } } },
-  replyTo: { select: { id: true, senderId: true, body: true, sharedTitle: true, sharedPostId: true, mediaId: true, media: { select: { kind: true } }, removedAt: true, createdAt: true, sender: { select: { username: true, displayName: true } } } },
+  replyTo: { select: { id: true, senderId: true, body: true, sharedTitle: true, sharedPostId: true, mediaId: true, latitude: true, media: { select: { kind: true } }, removedAt: true, createdAt: true, sender: { select: { username: true, displayName: true } } } },
 } as const;
 
 export type ShownMessage = {
@@ -375,6 +399,14 @@ export type ShownMessage = {
   /** A video sent with it, or a voice message (two minutes at most). */
   video: { id: string } | null;
   voice: { id: string } | null;
+  /** A document (a PDF) sent with it. (Its file's name is not kept: names can say more than their sender meant.) */
+  document: { id: string } | null;
+  /** A place shared: where, and its name in words (as its sender was shown it). */
+  location: { latitude: number; longitude: number; label: string | null } | null;
+  /** A poll (in a group): each answer, how many chose it and who (the group sees that), and whether the viewer did. */
+  poll: { options: { id: string; text: string; count: number; who: string[]; mine: boolean }[]; total: number } | null;
+  /** Passed on from another conversation (never saying who wrote it first). */
+  forwarded: boolean;
   /** In a request not yet accepted, what came with the message is held back: this says what there is. */
   held: string | null;
   /** The earlier message this one answers, as a line of it. */
@@ -388,7 +420,7 @@ export type ShownMessage = {
 };
 
 type Sender = { username: string | null; displayName: string | null };
-type Gist = { body: string; sharedTitle: string | null; sharedPostId: string | null; mediaId?: string | null; media?: { kind: string } | null; removedAt: Date | null };
+type Gist = { body: string; sharedTitle: string | null; sharedPostId: string | null; mediaId?: string | null; media?: { kind: string } | null; latitude?: number | null; removedAt: Date | null };
 type MessageRow = {
   id: string;
   senderId: string;
@@ -402,6 +434,11 @@ type MessageRow = {
   sender: Sender;
   media: { id: string; altText: string | null; status: string; kind: string } | null;
   reactions: { userId: string; emoji: string }[];
+  forwarded: boolean;
+  latitude: number | null;
+  longitude: number | null;
+  placeLabel: string | null;
+  pollOptions: { id: string; text: string; votes: { userId: string; user: Sender }[] }[];
   _count: { flags: number };
   sharedPost: { id: string; headline: string | null; body: string; removedAt: Date | null; author: { username: string | null } } | null;
   replyTo: (Gist & { id: string; senderId: string; createdAt: Date; sender: Sender }) | null;
@@ -412,8 +449,8 @@ const nameOf = (person: Sender) => person.displayName || (person.username ? `@${
 /** A message in a line: its words, or what it carried. */
 function gist(message: Gist): string {
   if (message.removedAt) return "A message was removed";
-  const sent = message.media?.kind === "AUDIO" ? "Sent a voice message" : message.media?.kind === "VIDEO" ? "Sent a video" : "Sent a photo";
-  return message.body.replace(/\s+/g, " ").trim() || (message.sharedTitle ? `Shared: ${message.sharedTitle}` : message.sharedPostId ? "Shared a post" : message.mediaId ? sent : "");
+  const sent = message.media?.kind === "AUDIO" ? "Sent a voice message" : message.media?.kind === "VIDEO" ? "Sent a video" : message.media?.kind === "DOCUMENT" ? "Sent a document" : "Sent a photo";
+  return message.body.replace(/\s+/g, " ").trim() || (message.sharedTitle ? `Shared: ${message.sharedTitle}` : message.sharedPostId ? "Shared a post" : message.mediaId ? sent : message.latitude != null ? "Shared a location" : "");
 }
 
 function shown(row: MessageRow, viewerId: string, view: { pending: boolean; hidden: readonly string[]; since: Date | null }): ShownMessage {
@@ -424,9 +461,17 @@ function shown(row: MessageRow, viewerId: string, view: { pending: boolean; hidd
   const photo = file && file.kind === "IMAGE" ? { id: file.id, alt: file.altText } : null;
   const video = file && file.kind === "VIDEO" ? { id: file.id } : null;
   const voice = file && file.kind === "AUDIO" ? { id: file.id } : null;
+  const document = file && file.kind === "DOCUMENT" ? { id: file.id } : null;
+  const location = !removed && row.latitude !== null && row.longitude !== null ? { latitude: row.latitude, longitude: row.longitude, label: row.placeLabel } : null;
+  const poll = !removed && row.pollOptions.length
+    ? {
+        options: row.pollOptions.map((option) => ({ id: option.id, text: option.text, count: option.votes.length, who: option.votes.map((vote) => (vote.userId === viewerId ? "You" : nameOf(vote.user))), mine: option.votes.some((vote) => vote.userId === viewerId) })),
+        total: row.pollOptions.reduce((sum, option) => sum + option.votes.length, 0),
+      }
+    : null;
   // (in a request, from someone the viewer does not follow: a photo or a link is not put in front of them unasked)
   const hold = view.pending && row.senderId !== viewerId;
-  const held = hold ? [photo ? "a photo" : null, video ? "a video" : null, voice ? "a voice message" : null, article ? "a link" : null, post ? "a post" : null].filter(Boolean).join(" and ") || null : null;
+  const held = hold ? [photo ? "a photo" : null, video ? "a video" : null, voice ? "a voice message" : null, document ? "a document" : null, location ? "a location" : null, article ? "a link" : null, post ? "a post" : null].filter(Boolean).join(" and ") || null : null;
   const earlier = row.replyTo && !view.hidden.includes(row.replyTo.senderId) && (!view.since || row.replyTo.createdAt > view.since) ? row.replyTo : null;
   return {
     id: row.id,
@@ -440,6 +485,10 @@ function shown(row: MessageRow, viewerId: string, view: { pending: boolean; hidd
     photo: hold ? null : photo,
     video: hold ? null : video,
     voice: hold ? null : voice,
+    document: hold ? null : document,
+    location: hold ? null : location,
+    poll,
+    forwarded: row.forwarded,
     held,
     replyTo: earlier ? { id: earlier.id, from: nameOf(earlier.sender), mine: earlier.senderId === viewerId, text: gist(earlier).slice(0, 140) } : null,
     editedAt: row.editedAt?.toISOString() ?? null,
@@ -544,7 +593,7 @@ export async function conversationsFor(userId: string, options: { box?: "inbox" 
       if (!inName && !match) continue;
       found = match ? match.body.replace(/\s+/g, " ").trim().slice(0, 160) : null;
     }
-    const last = await db.message.findFirst({ where: visible, orderBy: { createdAt: "desc" }, select: { body: true, senderId: true, createdAt: true, sharedTitle: true, sharedPostId: true, mediaId: true, media: { select: { kind: true } }, removedAt: true } });
+    const last = await db.message.findFirst({ where: visible, orderBy: { createdAt: "desc" }, select: { body: true, senderId: true, createdAt: true, sharedTitle: true, sharedPostId: true, mediaId: true, latitude: true, media: { select: { kind: true } }, removedAt: true } });
     summaries.push({
       id: conversation.id,
       isGroup: conversation.isGroup,
@@ -838,6 +887,53 @@ export async function deleteMessage(userId: string, messageId: string): Promise<
   const members = await db.conversationMember.findMany({ where: { conversationId: message.conversationId }, select: { userId: true } });
   tell(members.map((member) => member.userId), { what: "message", conversationId: message.conversationId });
   return true;
+}
+
+/**
+ * Passes a message on ("Forward"): to another conversation, or to one person. Its words, what it shares, its file (a
+ * copy, so each conversation keeps its own) and its place go, marked as forwarded, never saying who wrote it first. Not
+ * a message removed, a poll, one set to disappear, or one in a request not accepted. The usual brakes apply (the same
+ * words sent to many people are refused).
+ */
+export async function forwardMessage(userId: string, messageId: string, to: { conversationId?: string; toUserId?: string }): Promise<{ conversationId: string; messageId: string }> {
+  const message = await db.message.findUnique({
+    where: { id: messageId },
+    select: {
+      body: true, sharedUrl: true, sharedTitle: true, sharedSource: true, sharedPostId: true, mediaId: true, latitude: true, longitude: true, placeLabel: true, removedAt: true, createdAt: true,
+      _count: { select: { pollOptions: true } },
+      conversation: { select: { disappearHours: true, disappearFrom: true, members: { where: { userId }, select: { acceptedAt: true } } } },
+    },
+  });
+  if (!message || !message.conversation.members[0]?.acceptedAt) throw new MessageError("That message is not there to forward.");
+  if (message.removedAt) throw new MessageError("A message removed by a moderator cannot be forwarded.");
+  if (message._count.pollOptions) throw new MessageError("A poll cannot be forwarded.");
+  const { disappearHours, disappearFrom } = message.conversation;
+  if (disappearHours && disappearFrom && message.createdAt >= disappearFrom) throw new MessageError("This message is set to disappear, so it cannot be forwarded.");
+  const share: Share | undefined = message.sharedPostId ? { kind: "post", postId: message.sharedPostId } : message.sharedUrl ? { kind: "article", url: message.sharedUrl, title: message.sharedTitle || message.sharedUrl, source: message.sharedSource ?? undefined } : undefined;
+  const location = message.latitude !== null && message.longitude !== null ? { latitude: message.latitude, longitude: message.longitude, label: message.placeLabel ?? undefined } : undefined;
+  const mediaId = message.mediaId ? await copyUpload(userId, message.mediaId).catch(() => {
+    throw new MessageError("Its file could not be copied. Please try again.");
+  }) : undefined;
+  return sendMessage(userId, { ...to, body: message.body, share, mediaId, location }, { forwarded: true });
+}
+
+/**
+ * An answer to a poll in a group (one each): chosen, changed, or taken back by choosing it again. Gives back the answer
+ * now chosen, or null. Only someone in the conversation, which they have accepted.
+ */
+export async function answerChatPoll(userId: string, messageId: string, optionId: string): Promise<string | null> {
+  const option = await db.chatPollOption.findFirst({ where: { id: optionId, messageId }, select: { id: true, message: { select: { conversationId: true, removedAt: true } } } });
+  if (!option || option.message.removedAt) throw new MessageError("That poll is not there any more.");
+  const { conversationId } = option.message;
+  const member = await db.conversationMember.findUnique({ where: { conversationId_userId: { conversationId, userId } }, select: { acceptedAt: true } });
+  if (!member?.acceptedAt) throw new MessageError("That poll is not in a conversation of yours.");
+  const key = { messageId_userId: { messageId, userId } };
+  const before = await db.chatPollVote.findUnique({ where: key, select: { optionId: true } });
+  const now = before?.optionId === optionId ? null : optionId;
+  if (now) await db.chatPollVote.upsert({ where: key, create: { messageId, userId, optionId }, update: { optionId, createdAt: new Date() } });
+  else await db.chatPollVote.delete({ where: key });
+  tell(await membersOf(conversationId), { what: "message", conversationId });
+  return now;
 }
 
 /** Blocks or unblocks someone. Returns whether they are now blocked. */

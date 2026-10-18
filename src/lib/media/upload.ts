@@ -8,6 +8,7 @@ import { createHash, randomUUID } from "node:crypto";
 
 import sharp from "sharp";
 
+import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { enqueue } from "@/lib/jobs/queue";
 import { BLUR_JOB, BLUR_MAX_SECONDS, editVideo, readBlurBoxes, type BlurBox, type VideoPlan } from "@/lib/media/blur-video";
@@ -253,4 +254,50 @@ export function parseRange(header: string | null, size: number): { start: number
   }
   if (start >= size || start > end) return "unsatisfiable";
   return { start, end };
+}
+
+/**
+ * A copy of an upload, made this person's: a message forwarded (lib/messages.ts), so that each conversation keeps its
+ * own file, which goes when its message goes. The same bytes under a new key, with what was said of them (their kind
+ * and size, their credentials as read, whether faces were blurred, how they were edited, their description).
+ */
+export async function copyUpload(userId: string, mediaId: string): Promise<string> {
+  const asset = await db.mediaAsset.findUnique({ where: { id: mediaId } });
+  if (!asset || asset.status !== "READY") throw new MediaError("That file is not there any more.");
+  const storage = getStorage();
+  const data = await storage.get(asset.storageKey);
+  if (!data) throw new MediaError("That file is not there any more.");
+  const storageKey = storageKeyFor(asset.storageKey.split(".").pop() || "bin");
+  await storage.put(storageKey, data, asset.mimeType);
+  try {
+    const copy = await db.mediaAsset.create({
+      data: {
+        uploaderId: userId,
+        storageKey,
+        kind: asset.kind,
+        status: "READY",
+        originalName: asset.originalName,
+        mimeType: asset.mimeType,
+        bytes: asset.bytes,
+        sha256: asset.sha256,
+        width: asset.width,
+        height: asset.height,
+        durationSeconds: asset.durationSeconds,
+        capturedAt: asset.capturedAt,
+        altText: asset.altText,
+        metadataStripped: asset.metadataStripped,
+        faceBlurRequested: asset.faceBlurRequested,
+        faceBlurApplied: asset.faceBlurApplied,
+        provenance: asset.provenance === null ? undefined : (asset.provenance as Prisma.InputJsonValue),
+        signedBySite: asset.signedBySite,
+        edits: asset.edits,
+        trimmedFrom: asset.trimmedFrom,
+      },
+      select: { id: true },
+    });
+    return copy.id;
+  } catch (error) {
+    await storage.delete(storageKey).catch(() => undefined);
+    throw error;
+  }
 }

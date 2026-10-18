@@ -13,7 +13,7 @@ import { attachEvidence } from "@/lib/claims/attach";
 import { db } from "@/lib/db";
 import { FeedbackError, handleFeedback, sendFeedback } from "@/lib/feedback";
 import { LimitError, take } from "@/lib/limits";
-import { MessageError, acceptRequest, addToGroup, clearConversation, declineRequest, deleteMessage, editMessage, leaveGroup, reactToMessage, sendMessage, setArchived, setBlocked, setDisappearing, setMessagesFrom, setMuted, setPinned, startGroup } from "@/lib/messages";
+import { MessageError, acceptRequest, addToGroup, answerChatPoll, clearConversation, declineRequest, deleteMessage, editMessage, forwardMessage, leaveGroup, reactToMessage, sendMessage, setArchived, setBlocked, setDisappearing, setMessagesFrom, setMuted, setPinned, startGroup } from "@/lib/messages";
 import { FlagError, raiseFlag, resolveFlag } from "@/lib/moderation";
 import { MuteError, addMutedWord, removeMutedWord, toggleMute } from "@/lib/mutes";
 import { setNearbyAlerts } from "@/lib/nearby";
@@ -381,6 +381,20 @@ function shareFrom(form: FormData) {
   return undefined;
 }
 
+/** A poll asked with a message (in a group): its answers, when the form opened one. */
+function pollFrom(form: FormData) {
+  if (!text(form, "poll")) return undefined;
+  return { options: form.getAll("pollOption").map((value) => String(value).trim()).filter(Boolean) };
+}
+
+/** A place shared with a message ("Location"): where, and its name in words. */
+function locationFrom(form: FormData) {
+  const latitude = Number(text(form, "latitude"));
+  const longitude = Number(text(form, "longitude"));
+  if (!text(form, "latitude") || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return undefined;
+  return { latitude, longitude, label: text(form, "placeLabel") || undefined };
+}
+
 /**
  * Sends a private message: in a conversation the person is in, or to one or more usernames ("to", separated by commas
  * or spaces). To one person, it starts the conversation or finds the one the two already have; to several, it starts a
@@ -389,7 +403,7 @@ function shareFrom(form: FormData) {
 export async function sendMessageAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
   const viewer = await viewerOrSignIn(text(form, "returnTo") || "/messages");
   const conversationId = text(form, "conversationId");
-  const content = { body: text(form, "body"), share: shareFrom(form), mediaId: text(form, "mediaId") || undefined, replyToId: text(form, "replyToId") || undefined };
+  const content = { body: text(form, "body"), share: shareFrom(form), mediaId: text(form, "mediaId") || undefined, replyToId: text(form, "replyToId") || undefined, poll: pollFrom(form), location: locationFrom(form) };
   let sent: { conversationId: string };
   try {
     if (conversationId) {
@@ -415,6 +429,41 @@ export async function sendMessageAction(_previous: ActionResult, form: FormData)
   if (!conversationId || content.replyToId) redirect(`/messages/${sent.conversationId}`);
   refresh();
   return {};
+}
+
+/** "Forward" (lib/messages.ts): a message passed on to one of the person's conversations, or to someone by username. */
+export async function forwardMessageAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/messages");
+  const messageId = text(form, "messageId");
+  const conversationId = text(form, "conversationId");
+  let sent: { conversationId: string };
+  try {
+    if (conversationId) {
+      sent = await forwardMessage(viewer.id, messageId, { conversationId });
+    } else {
+      const username = text(form, "to").replace(/^@/, "").toLowerCase();
+      if (!username) return { error: "Say who it is for.", field: "to" };
+      const person = await db.user.findUnique({ where: { username }, select: { id: true } });
+      if (!person) return { error: `There is no one called @${username} on Prosophic.`, field: "to" };
+      if (person.id === viewer.id) return { error: "That is you.", field: "to" };
+      sent = await forwardMessage(viewer.id, messageId, { toUserId: person.id });
+    }
+  } catch (error) {
+    if (error instanceof MessageError) return { error: error.message };
+    throw error;
+  }
+  redirect(`/messages/${sent.conversationId}`);
+}
+
+/** An answer to a poll in a group: chosen, changed, or taken back (lib/messages.ts). */
+export async function chatPollAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn("/messages");
+  try {
+    await answerChatPoll(viewer.id, text(form, "messageId"), text(form, "optionId"));
+  } catch (error) {
+    if (!(error instanceof MessageError)) throw error;
+  }
+  refresh();
 }
 
 /** A request, accepted (it joins the inbox) or declined (it goes, and its sender cannot write again). */

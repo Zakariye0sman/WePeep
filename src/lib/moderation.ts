@@ -101,7 +101,8 @@ export async function resolveFlag(moderator: { id: string; role: string }, raw: 
       if (flag.factCheckId && flag.factCheck && !flag.factCheck.supersededAt) await tx.factCheck.update({ where: { id: flag.factCheckId }, data: { supersededAt: now } });
     } else if (flag.messageId) {
       // the message's content goes; its place in the conversation says a moderator removed it
-      await tx.message.update({ where: { id: flag.messageId }, data: { removedAt: now, body: "", sharedUrl: null, sharedTitle: null, sharedSource: null, sharedPostId: null, mediaId: null } });
+      await tx.message.update({ where: { id: flag.messageId }, data: { removedAt: now, body: "", sharedUrl: null, sharedTitle: null, sharedSource: null, sharedPostId: null, mediaId: null, latitude: null, longitude: null, placeLabel: null } });
+      await tx.chatPollOption.deleteMany({ where: { messageId: flag.messageId } });   // (a poll's answers, and who chose them)
     } else if (flag.postId) {
       // (the removal reason is the flag's kind: one of the four on /rules, by construction)
       await tx.post.update({ where: { id: flag.postId }, data: { removedAt: now, removalReason: flag.kind as RemovalReason, removalNote: resolution, removedById: moderator.id } });

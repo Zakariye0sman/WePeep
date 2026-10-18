@@ -108,6 +108,7 @@ model User {
   /// Whether to be told of reports from the place they set as theirs (lib/nearby.ts; Settings; off unless they ask).
   nearbyAlerts    Boolean    @default(false)
   messageReactions MessageReaction[]
+  chatPollVotes    ChatPollVote[]
   muting          Mute[]            @relation("Muter")
   mutedBy         Mute[]            @relation("Muted")
   mutedWords      MutedWord[]
@@ -933,6 +934,13 @@ model Message {
   createdAt      DateTime @default(now())
   /// When its sender last changed its words: within a quarter of an hour of sending it, and never once it was reported.
   editedAt       DateTime?
+  /// Passed on from another conversation ("Forward", lib/messages.ts): it says so, never who wrote it first.
+  forwarded      Boolean   @default(false)
+  /// A place its sender shared ("Location"): seen by the conversation only, gone with the message. Null: none.
+  latitude       Float?
+  longitude      Float?
+  /// That place in words (the street, the neighbourhood, the town), as the sender was shown it.
+  placeLabel     String?
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
@@ -942,9 +950,39 @@ model Message {
   answers      Message[]    @relation("MessageReply")
   flags        Flag[]
   reactions    MessageReaction[]
+  pollOptions  ChatPollOption[]
+  pollVotes    ChatPollVote[]
 
   @@index([conversationId, createdAt])
   @@index([senderId, createdAt])
+}
+
+/// A poll asked in a group conversation (lib/messages.ts): the message's words are its question, these its answers.
+model ChatPollOption {
+  id        String @id @default(cuid())
+  messageId String
+  text      String
+  position  Int
+
+  message Message        @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  votes   ChatPollVote[]
+
+  @@index([messageId])
+}
+
+/// One person's answer to a poll in a group: one each, changed or taken back with a tap. The group sees who chose what.
+model ChatPollVote {
+  messageId String
+  userId    String
+  optionId  String
+  createdAt DateTime @default(now())
+
+  message Message        @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  option  ChatPollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId])
+  @@index([optionId])
 }
 
 /// One person's reaction to a message (one of a few emoji): one each, changed or taken back by choosing again.

@@ -268,8 +268,8 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
    one, so that what is put on the map stands out from it. (The colours are laid over the map's pictures as they are
    shown; the pictures themselves are OpenStreetMap's.) */
 :root .leaflet-container { background: var(--surface); font-family: var(--font-sans); }
-.leaflet-tile-pane { filter: saturate(0.42) sepia(0.24) brightness(1.03) contrast(0.93); }
-:root[data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(0.45) sepia(0.18) brightness(0.9) contrast(0.88); }
+.leaflet-tile-pane, .location-tiles { filter: saturate(0.42) sepia(0.24) brightness(1.03) contrast(0.93); }
+:root[data-theme="dark"] .leaflet-tile-pane, :root[data-theme="dark"] .location-tiles { filter: invert(1) hue-rotate(180deg) saturate(0.45) sepia(0.18) brightness(0.9) contrast(0.88); }
 /* The credit in a map's corner (components/map-credit.ts): whose data the map is drawn from, linked to their licence.
    It is readable when the map comes in front of the reader, then folds away into the small "i" beside it, which
    brings it back. It is never hidden while open: OpenStreetMap's rules allow the folding and nothing less. */

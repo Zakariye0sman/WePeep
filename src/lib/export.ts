@@ -28,7 +28,7 @@ export async function exportData(userId: string, site: string) {
     },
   });
   if (!user) return null;
-  const [saves, mutes, mutedWords, pollAnswers, reactions, eventAnswers, scheduled] = await Promise.all([
+  const [saves, mutes, mutedWords, pollAnswers, reactions, eventAnswers, scheduled, chatPollAnswers] = await Promise.all([
     db.save.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { postId: true, folder: true, createdAt: true } }),
     db.mute.findMany({ where: { muterId: userId }, orderBy: { createdAt: "asc" }, select: { createdAt: true, muted: { select: { username: true } } } }),
     db.mutedWord.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { word: true, createdAt: true } }),
@@ -36,6 +36,7 @@ export async function exportData(userId: string, site: string) {
     db.messageReaction.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { emoji: true, createdAt: true, message: { select: { id: true, conversationId: true } } } }),
     db.eventAnswer.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { going: true, createdAt: true, event: { select: { postId: true } } } }),
     db.scheduledPost.findMany({ where: { authorId: userId }, orderBy: { publishAt: "asc" }, select: { post: true, publishAt: true, problem: true, createdAt: true } }),
+    db.chatPollVote.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { createdAt: true, option: { select: { text: true } }, message: { select: { body: true, conversationId: true } } } }),
   ]);
   const [posts, evidence, counterEvidence, media, messages, follows, followers, blocks, votes, flags, feedback, notifications] = await Promise.all([
     db.post.findMany({
@@ -57,7 +58,7 @@ export async function exportData(userId: string, site: string) {
     db.message.findMany({
       where: { senderId: userId },
       orderBy: { createdAt: "asc" },
-      select: { body: true, createdAt: true, sharedUrl: true, sharedTitle: true, sharedPostId: true, mediaId: true, removedAt: true, conversation: { select: { id: true, isGroup: true, title: true, members: { where: { userId: { not: userId } }, select: { user: { select: { username: true } } } } } } },
+      select: { body: true, createdAt: true, sharedUrl: true, sharedTitle: true, sharedPostId: true, mediaId: true, removedAt: true, forwarded: true, latitude: true, longitude: true, placeLabel: true, pollOptions: { orderBy: { position: "asc" }, select: { text: true } }, conversation: { select: { id: true, isGroup: true, title: true, members: { where: { userId: { not: userId } }, select: { user: { select: { username: true } } } } } } },
     }),
     db.follow.findMany({ where: { followerId: userId }, orderBy: { createdAt: "asc" }, select: { createdAt: true, user: { select: { username: true } }, location: { select: { name: true } }, topic: { select: { name: true } } } }),
     db.follow.count({ where: { userId } }),
@@ -132,6 +133,9 @@ export async function exportData(userId: string, site: string) {
       at: iso(message.createdAt),
       shared: message.sharedUrl ? { address: message.sharedUrl, title: message.sharedTitle } : message.sharedPostId ? { post: page(message.sharedPostId) } : null,
       photo: file(message.mediaId),
+      place: message.latitude !== null && message.longitude !== null ? { latitude: message.latitude, longitude: message.longitude, name: message.placeLabel } : null,
+      pollAnswers: message.pollOptions.length ? message.pollOptions.map((option) => option.text) : null,
+      forwarded: message.forwarded,
       takenDownByAModerator: Boolean(message.removedAt),
     })),
     following: follows.map((follow) => ({ person: handle(follow.user), place: follow.location?.name ?? null, newsTopic: follow.topic?.name ?? null, since: iso(follow.createdAt) })),
@@ -141,6 +145,7 @@ export async function exportData(userId: string, site: string) {
     mutedWords: mutedWords.map((one) => ({ word: one.word, since: iso(one.createdAt) })),
     saved: saves.map((save) => ({ post: page(save.postId), folder: save.folder, at: iso(save.createdAt) })),
     pollAnswers: pollAnswers.map((answer) => ({ post: page(answer.poll.postId), answer: answer.option.text, at: iso(answer.createdAt) })),
+    pollAnswersInGroups: chatPollAnswers.map((answer) => ({ conversation: answer.message.conversationId, question: answer.message.body, answer: answer.option.text, at: iso(answer.createdAt) })),
     eventAnswers: eventAnswers.map((answer) => ({ post: page(answer.event.postId), answer: answer.going ? "going" : "interested", at: iso(answer.createdAt) })),
     scheduledPosts: scheduled.map((row) => ({ toBePublished: iso(row.publishAt), whatYouWrote: row.post, couldNotBePublished: row.problem, scheduled: iso(row.createdAt) })),
     reactionsToMessages: reactions.map((reaction) => ({ conversation: reaction.message.conversationId, message: reaction.message.id, reaction: reaction.emoji, at: iso(reaction.createdAt) })),

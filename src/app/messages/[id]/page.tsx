@@ -1,21 +1,23 @@
 // One private conversation, between two people or a group. It is shown only to its members: to anyone else, it does
 // not exist. A conversation its viewer has not accepted is a REQUEST: they read it (without its sender being told),
 // and accept it, decline it, or block whoever sent it. A message can be reacted to, and one's own changed for a quarter
-// of an hour; messages can be set to disappear; who is typing is shown (lib/messages.ts).
+// of an hour; messages can be set to disappear; who is typing is shown; a message can be passed on ("Forward"); it can
+// carry a document, a place, or, in a group, a poll (lib/messages.ts).
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { addToGroupAction, answerRequestAction, archiveConversationAction, blockAction, clearConversationAction, deleteMessageAction, disappearingAction, editMessageAction, leaveGroupAction, muteConversationAction, pinConversationAction, reactAction, reportMessageAction } from "@/app/actions";
+import { addToGroupAction, answerRequestAction, archiveConversationAction, blockAction, chatPollAction, clearConversationAction, deleteMessageAction, disappearingAction, editMessageAction, leaveGroupAction, muteConversationAction, pinConversationAction, reactAction, reportMessageAction } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { Avatar } from "@/components/avatar";
 import { LinkedText } from "@/components/linked-text";
 import { StayAtNewest } from "@/components/messages/live";
+import { LocationCard } from "@/components/messages/location-card";
 import { MessageForm } from "@/components/messages/message-form";
 import { SharedCard } from "@/components/messages/shared-card";
 import { TypingLine } from "@/components/messages/typing";
 import { fullDate, plural, timeAgo } from "@/lib/format";
-import { DISAPPEAR_HOURS, DISAPPEAR_LABEL, GROUP_MAX, REACTIONS, thread } from "@/lib/messages";
+import { DISAPPEAR_HOURS, DISAPPEAR_LABEL, GROUP_MAX, REACTIONS, thread, type ShownMessage } from "@/lib/messages";
 import { REMOVAL_LABEL, REMOVAL_REASONS } from "@/lib/moderation";
 import { requireViewer } from "@/lib/session";
 
@@ -23,6 +25,30 @@ export const metadata: Metadata = { title: "Messages" };
 export const dynamic = "force-dynamic";
 
 const nameOf = (person: { username: string | null; displayName: string | null }) => person.displayName || (person.username ? `@${person.username}` : "Someone");
+
+/** A poll asked in the group: each answer, how many chose it and who (the group sees that); a tap answers, changes or takes back. */
+function ChatPoll({ message }: { message: ShownMessage & { poll: NonNullable<ShownMessage["poll"]> } }) {
+  const { poll } = message;
+  return (
+    <div className="mt-2 space-y-1.5" data-chat-poll>
+      {poll.options.map((option) => (
+        <form key={option.id} action={chatPollAction} data-acts>
+          <input type="hidden" name="messageId" value={message.id} />
+          <input type="hidden" name="optionId" value={option.id} />
+          <button type="submit" className="relative block w-full overflow-hidden rounded-lg border border-rule bg-paper px-3 py-2 text-left text-sm text-ink" aria-pressed={option.mine}>
+            <span className="absolute inset-y-0 left-0 bg-brand/15" style={{ width: `${poll.total ? Math.round((option.count / poll.total) * 100) : 0}%` }} aria-hidden="true" />
+            <span className="relative flex justify-between gap-3">
+              <span className={option.mine ? "font-semibold" : ""}>{option.mine ? "✓ " : ""}{option.text}</span>
+              <span className="tabular-nums">{option.count}</span>
+            </span>
+            {option.who.length ? <span className="relative mt-0.5 block text-xs text-ink-soft">{option.who.join(", ")}</span> : null}
+          </button>
+        </form>
+      ))}
+      <p className="text-xs opacity-80">{plural(poll.total, "answer")} · the group sees who chose what</p>
+    </div>
+  );
+}
 
 export default async function ConversationPage({ params, searchParams }: PageProps<"/messages/[id]">) {
   const { id } = await params;
@@ -40,6 +66,8 @@ export default async function ConversationPage({ params, searchParams }: PagePro
   const lastMine = [...messages].reverse().find((message) => message.mine) ?? null;
   const seen = Boolean(lastMine && conversation.seenUpTo && new Date(lastMine.at) <= new Date(conversation.seenUpTo));
   const activity = conversation.activity ? (conversation.activity.now ? "Active now" : conversation.activity.at ? `Active ${timeAgo(new Date(conversation.activity.at), now)}` : null) : null;
+  // (a message set to disappear is not passed on: lib/messages.ts, forwardMessage)
+  const disappears = (message: ShownMessage) => Boolean(conversation.disappearing && new Date(message.at) >= new Date(conversation.disappearing.since));
 
   return (
     <div className="max-w-2xl">
@@ -142,6 +170,7 @@ export default async function ConversationPage({ params, searchParams }: PagePro
           <li key={message.id} id={`m-${message.id}`} className={`flex scroll-mt-24 ${message.mine ? "justify-end" : "justify-start"}`}>
             <div className={`max-w-[85%] rounded-2xl px-4 py-2 ${message.mine ? "bg-brand text-on-brand" : "border border-rule bg-surface"}`}>
               {isGroup && !message.mine ? <p className="text-xs font-semibold">{nameOf(message.from)}</p> : <p className="sr-only">{message.mine ? "You" : nameOf(message.from)}:</p>}
+              {message.forwarded ? <p className="mb-1 text-xs italic opacity-80">Forwarded</p> : null}
               {message.replyTo ? (
                 <a href={`#m-${message.replyTo.id}`} className={`mb-1 block truncate border-l-2 pl-2 text-xs ${message.mine ? "border-on-brand/60 text-on-brand/85" : "border-rule-strong text-ink-soft"}`}>
                   <span className="font-semibold">{message.replyTo.mine ? "You" : message.replyTo.from}:</span> {message.replyTo.text}
@@ -158,6 +187,13 @@ export default async function ConversationPage({ params, searchParams }: PagePro
                 <video src={`/media/${message.video.id}`} controls playsInline preload="metadata" className="mb-2 max-h-72 w-full rounded-lg bg-black" aria-label="A video" />
               ) : null}
               {message.voice ? <audio src={`/media/${message.voice.id}`} controls preload="metadata" className="mb-2 w-64 max-w-full" aria-label="A voice message" /> : null}
+              {message.document ? (
+                <a href={`/media/${message.document.id}`} target="_blank" rel="noopener noreferrer" className="mb-2 flex items-center gap-2 underline" data-document>
+                  <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"><path d="M14 3H6v18h12V7z" /><path d="M14 3v4h4M9 13h6M9 17h6" /></svg>
+                  <span>A document</span> <span className="text-xs">PDF</span>
+                </a>
+              ) : null}
+              {message.location ? <LocationCard latitude={message.location.latitude} longitude={message.location.longitude} label={message.location.label} /> : null}
               {message.article || message.post ? <div className={message.body ? "mb-2" : ""}><SharedCard article={message.article} post={message.post} /></div> : null}
               {message.body ? (
                 <p className="whitespace-pre-wrap break-words">
@@ -165,6 +201,7 @@ export default async function ConversationPage({ params, searchParams }: PagePro
                   {pending && !message.mine ? message.body : <LinkedText text={message.body} />}
                 </p>
               ) : null}
+              {message.poll ? <ChatPoll message={{ ...message, poll: message.poll }} /> : null}
               {message.held ? <p className="text-sm italic opacity-80">Sent with {message.held}: accept to see it.</p> : null}
               {message.reactions.length ? (
                 <p className="mt-1 flex flex-wrap gap-1" aria-label="Reactions">
@@ -208,6 +245,9 @@ export default async function ConversationPage({ params, searchParams }: PagePro
                 {message === lastMine && !isGroup ? <span>{seen ? "Seen" : "Sent"}</span> : null}
                 {!pending && !message.removed && !conversation.closed ? (
                   <Link href={`${here}?reply=${message.id}#message-body`} className="underline hover:no-underline" data-acts>Reply</Link>
+                ) : null}
+                {!pending && !message.removed && !message.poll && !disappears(message) ? (
+                  <Link href={`/messages/forward?m=${message.id}`} className="underline hover:no-underline" data-acts>Forward</Link>
                 ) : null}
                 {message.mine ? (
                   <form action={deleteMessageAction}>
@@ -276,7 +316,7 @@ export default async function ConversationPage({ params, searchParams }: PagePro
             {conversation.awaiting ? (
               <p role="status" className="hint mb-2">A request until they accept: you can send {plural(conversation.awaiting.left, "more message")} meanwhile.</p>
             ) : null}
-            <MessageForm conversationId={conversation.id} autoFocus replyTo={answering ? { id: answering.id, from: answering.mine ? "You" : nameOf(answering.from), text: answering.body || "A message", cancel: here } : undefined} />
+            <MessageForm conversationId={conversation.id} group={isGroup} autoFocus replyTo={answering ? { id: answering.id, from: answering.mine ? "You" : nameOf(answering.from), text: answering.body || "A message", cancel: here } : undefined} />
           </>
         )}
       </div>
