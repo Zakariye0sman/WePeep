@@ -51,15 +51,23 @@ function watchWidth(changed: () => void) {
   return () => query.removeEventListener("change", changed);
 }
 
+/** How fast the videos may play: a tap on the speed goes to the next, round again. */
+const SPEEDS = [1, 1.5, 2, 0.5];
+const nextSpeed = (now: number) => SPEEDS[(SPEEDS.indexOf(now) + 1) % SPEEDS.length];
+const speedWord = (speed: number) => `${speed}×`;
+
 type ClipProps = {
   clip: ClipCard;
   active: boolean;
   /** Stopped by the reader (a tap on it, or the space bar). Only the clip on the screen can be. */
   paused: boolean;
   muted: boolean;
+  /** How fast the videos play (SPEEDS): the reader's choice, for every clip while the feed is open. */
+  speed: number;
   commentsOpen: boolean;
   onPause: () => void;
   onSound: () => void;
+  onSpeed: () => void;
   onComments: () => void;
   onReport: () => void;
   signedIn: boolean;
@@ -78,9 +86,15 @@ function Answering({ answering }: { answering: NonNullable<ClipCard["answering"]
   );
 }
 
-function Clip({ clip, active, paused, muted, commentsOpen, onPause, onSound, onComments, onReport, signedIn }: ClipProps) {
+function Clip({ clip, active, paused, muted, speed, commentsOpen, onPause, onSound, onSpeed, onComments, onReport, signedIn }: ClipProps) {
   const router = useRouter();
   const video = useRef<HTMLVideoElement>(null);
+  // (set on the video as the default too, which it keeps when it loads its source again)
+  useEffect(() => {
+    if (!video.current) return;
+    video.current.defaultPlaybackRate = speed;
+    video.current.playbackRate = speed;
+  }, [speed]);
   const [liked, setLiked] = useState(clip.liked);
   const [likes, setLikes] = useState(clip.likes);
   const [reposted, setReposted] = useState(clip.reposted);
@@ -337,6 +351,11 @@ function Clip({ clip, active, paused, muted, commentsOpen, onPause, onSound, onC
             </svg>
           </button>
         ) : null}
+        {clip.media.kind === "VIDEO" ? (
+          <button type="button" className={`${pill} text-sm font-semibold`} onClick={onSpeed} aria-label={`Speed: ${speedWord(speed)}`} title="Speed">
+            {speedWord(speed)}
+          </button>
+        ) : null}
       </div>
       {kind === "VIDEO" ? (
         <div
@@ -389,6 +408,7 @@ export function ClipFeed({ initial, signedIn, place }: { initial: ClipPage; sign
   const onScreen = useRef(0);   // (the same, for what is asked between one drawing of the page and the next)
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(true);
+  const [speed, setSpeed] = useState(1);
   // (where videos are not to play by themselves, each waits to be tapped: components/autoplay.ts)
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the choice lives outside React (this device's storage): read once after mounting
@@ -554,9 +574,11 @@ export function ClipFeed({ initial, signedIn, place }: { initial: ClipPage; sign
                 active={index === at}
                 paused={index === at && paused}
                 muted={muted}
+                speed={speed}
                 commentsOpen={opened?.what === "comments" && (beside || opened.id === clip.id)}
                 onPause={() => setPaused((now) => !now)}
                 onSound={() => setMuted((now) => !now)}
+                onSpeed={() => setSpeed(nextSpeed)}
                 onComments={() => setOpened((now) => (wide && now?.what === "comments" ? null : { what: "comments", id: clip.id }))}
                 onReport={() => setOpened({ what: "report", id: clip.id })}
                 signedIn={signedIn}
