@@ -3,12 +3,15 @@
 // the policies, and signing out. (Messages, notifications and search are not listed: they are in the top bar of every
 // screen.) It works in a browser too, but nothing there leads to it.
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 
 import { signOut } from "@/auth";
-import { Avatar } from "@/components/avatar";
+import { Avatar, InlineAvatar } from "@/components/avatar";
+import { AddAccount, SignOutPhone, SwitchAccount } from "@/components/phone-accounts";
 import { ShareButton } from "@/components/share-button";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { ACCOUNTS_COOKIE, ACCOUNTS_MAX, keptAccounts, tokensIn } from "@/lib/accounts";
 import { db } from "@/lib/db";
 import { newFeedbackCount } from "@/lib/feedback";
 import { getViewer } from "@/lib/session";
@@ -55,6 +58,8 @@ export default async function YouPage() {
   const feedback = viewer ? await newFeedbackCount(viewer) : 0;
   // (shown once there is one: scheduling is offered where a post is published)
   const scheduled = viewer ? await db.scheduledPost.count({ where: { authorId: viewer.id } }) : 0;
+  // (the other accounts signed in on this phone: lib/accounts.ts)
+  const others = await keptAccounts(tokensIn((await cookies()).get(ACCOUNTS_COOKIE)?.value), viewer?.id ?? null);
 
   return (
     <div className="mx-auto max-w-xl">
@@ -77,6 +82,30 @@ export default async function YouPage() {
           <Link href="/signin?callbackUrl=%2Fyou" className="button button-primary mt-4 w-full">Sign in or create an account</Link>
         </div>
       )}
+
+      {viewer || others.length ? (
+        <Group title="Accounts on this phone">
+          {others.map((account) => (
+            <li key={account.userId}>
+              <SwitchAccount userId={account.userId} className={`${ROW} w-full text-left`}>
+                <span className="flex min-w-0 items-center gap-3">
+                  <InlineAvatar person={account} size={28} />
+                  <span className="truncate">{account.displayName ? <>{account.displayName} <span className="text-ink-soft">@{account.username}</span></> : `@${account.username}`}</span>
+                </span>
+                <span className="shrink-0 text-sm font-semibold text-brand-ink">{viewer ? "Switch" : "Continue"}</span>
+              </SwitchAccount>
+            </li>
+          ))}
+          {viewer && others.length + 1 < ACCOUNTS_MAX ? (
+            <li>
+              <AddAccount className={`${ROW} w-full text-left`}>
+                <span>Add another account</span>
+                <Chevron />
+              </AddAccount>
+            </li>
+          ) : null}
+        </Group>
+      ) : null}
 
       {viewer ? (
         <Group title="Yours">
@@ -128,9 +157,10 @@ export default async function YouPage() {
             await signOut({ redirectTo: "/" });
           }}
         >
-          <button type="submit" className="button w-full">Sign out</button>
+          <button type="submit" className="button w-full">{others.length ? `Sign out of @${viewer.username}` : "Sign out"}</button>
         </form>
       ) : null}
+      {others.length ? <SignOutPhone className="button button-quiet mt-3 w-full">Sign out of every account on this phone</SignOutPhone> : null}
       <p className="mt-6 text-center text-sm text-ink-soft">Reach is earned by evidence.</p>
     </div>
   );

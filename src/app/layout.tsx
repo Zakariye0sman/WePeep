@@ -12,6 +12,7 @@ import { BackButton } from "@/components/back-button";
 import { CookieNotice } from "@/components/cookie-notice";
 import { ExceptOn } from "@/components/except-on";
 import { LiveRefresh } from "@/components/live";
+import { PushFollows } from "@/components/push-follows";
 import { Wordmark } from "@/components/logo";
 import { NavigationSkeleton } from "@/components/navigation-skeleton";
 import { OutboxRunner } from "@/components/outbox";
@@ -22,6 +23,7 @@ import { Toasts } from "@/components/toasts";
 import { ViewerProvider } from "@/components/viewer";
 import { APP_BACKGROUND, APP_BOOT, APP_NAME } from "@/lib/app";
 import { db } from "@/lib/db";
+import { pushPublicKey } from "@/lib/push";
 import { unreadCount } from "@/lib/messages";
 import { unreadNotificationCount } from "@/lib/notifications";
 import { getViewer } from "@/lib/session";
@@ -87,6 +89,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <OutboxRunner viewerId={viewer?.id ?? null} />
         {/* A message, a request, a notification: the page a signed-in person has open shows it as it happens. */}
         {viewer ? <LiveRefresh /> : null}
+        {/* (this phone's notifications go to the account in use: components/push-follows.tsx) */}
+        {viewer && pushPublicKey() ? <PushFollows userId={viewer.id} /> : null}
         {/* (in the app, room at the foot of every screen for the tabs) */}
         <main id="main" className="mx-auto max-w-6xl px-4 pb-24 pt-5 app:pb-32">
           <BackButton />

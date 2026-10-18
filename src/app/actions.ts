@@ -3,11 +3,12 @@
 // Everything a signed-in person can do, as server functions. Each one checks who is asking before it does anything:
 // these can be called directly, not only from this site's own forms.
 import { refresh } from "next/cache";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { signOut } from "@/auth";
 import { deleteAccount } from "@/lib/account";
+import { ACCOUNTS_COOKIE, SESSION_COOKIE, clearCookie, cookieOptions, endKept, keepForAnother, switchTo, tokensIn, writeKept } from "@/lib/accounts";
 import { attachEvidence } from "@/lib/claims/attach";
 import { db } from "@/lib/db";
 import { FeedbackError, handleFeedback, sendFeedback } from "@/lib/feedback";
@@ -541,6 +542,37 @@ export async function saveFolderAction(postId: string, folder: string | null): P
     if (error instanceof SaveError || error instanceof LimitError) return { error: error.message };
     throw error;
   }
+}
+
+/**
+ * "Add another account" (You; lib/accounts.ts): the account in use stays signed in on this phone, kept aside, and the
+ * page then opens the sign-in. False when nobody is signed in, or the phone has as many accounts as it may.
+ */
+export async function addAccountAction(): Promise<boolean> {
+  const jar = await cookies();
+  const keep = await keepForAnother(jar.get(SESSION_COOKIE)?.value ?? null, tokensIn(jar.get(ACCOUNTS_COOKIE)?.value));
+  if (!keep) return false;
+  writeKept(jar, keep);
+  clearCookie(jar, SESSION_COOKIE);
+  return true;
+}
+
+/** Switches to an account kept on this phone; the one in use is kept, and this phone's notifications go along. */
+export async function switchAccountAction(userId: string): Promise<boolean> {
+  const jar = await cookies();
+  const to = await switchTo(jar.get(SESSION_COOKIE)?.value ?? null, tokensIn(jar.get(ACCOUNTS_COOKIE)?.value), String(userId));
+  if (!to) return false;
+  jar.set(SESSION_COOKIE, to.token, cookieOptions(to.expires));
+  writeKept(jar, to.keep);
+  return true;
+}
+
+/** Signs out every account on this phone: the ones kept aside, then the one in use. */
+export async function signOutPhoneAction(): Promise<void> {
+  const jar = await cookies();
+  await endKept(tokensIn(jar.get(ACCOUNTS_COOKIE)?.value));
+  clearCookie(jar, ACCOUNTS_COOKIE);
+  await signOut({ redirect: false });
 }
 
 /** Takes a folder away: what was in it stays saved. */

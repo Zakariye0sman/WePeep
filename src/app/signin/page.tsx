@@ -5,7 +5,7 @@
 // headlines from the newsrooms with their scores, and photos members actually posted -- never a stock picture or an
 // invented example. When there is nothing real to show yet, nothing is shown there.
 import type { Metadata } from "next";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -13,10 +13,13 @@ import { z } from "zod";
 
 import { appleIsConfigured, auth, googleIsConfigured, signIn } from "@/auth";
 import { AppleLogo } from "@/components/apple-logo";
+import { InlineAvatar } from "@/components/avatar";
 import { GoogleLogo } from "@/components/google-logo";
 import { NewsPicture } from "@/components/news/news-picture";
 import { NewsScore } from "@/components/news/news-score";
 import { Logo } from "@/components/logo";
+import { SwitchAccount } from "@/components/phone-accounts";
+import { ACCOUNTS_COOKIE, keptAccounts, tokensIn } from "@/lib/accounts";
 import { emailSignInWorks } from "@/lib/dev-mail";
 import { db } from "@/lib/db";
 import { excerpt, POST_TYPE_LABEL } from "@/lib/format";
@@ -60,6 +63,8 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
   const returnTo = safeReturnPath(query.callbackUrl);
   const session = await auth();
   if (session?.user?.id) redirect(session.user.username ? returnTo : `/welcome?next=${encodeURIComponent(returnTo)}`);
+  // (other accounts still signed in on this phone, lib/accounts.ts: one tap back into any of them)
+  const kept = await keptAccounts(tokensIn((await cookies()).get(ACCOUNTS_COOKIE)?.value), null);
   const errorKey = Array.isArray(query.error) ? query.error[0] : query.error;
   const error = errorKey ? ERRORS[errorKey] ?? "Signing in did not work. Please try again." : null;
   const creating = (Array.isArray(query.new) ? query.new[0] : query.new) === "1";
@@ -110,6 +115,16 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
             <Logo className="h-12 w-12" />
           </Link>
           <h1 id="signin-title" className="text-xl font-bold">{creating ? "Create your Prosophic account" : "Sign in to Prosophic"}</h1>
+          {kept.length && !creating ? (
+            <div className="mt-4 space-y-2">
+              {kept.map((account) => (
+                <SwitchAccount key={account.userId} userId={account.userId} className="button min-h-12 w-full justify-start gap-3 rounded-full">
+                  <InlineAvatar person={account} size={24} />
+                  Continue as @{account.username}
+                </SwitchAccount>
+              ))}
+            </div>
+          ) : null}
           {error ? <p role="alert" className="error mt-4">{error}</p> : null}
           {signedOutEverywhere ? <p role="status" className="mt-4 font-semibold text-brand-ink">You are signed out on every device.</p> : null}
           {emailWorks ? (
