@@ -12,6 +12,7 @@
     "e2e": "playwright test",
     "worker": "tsx src/worker.ts",
     "admin": "tsx admin/start.ts",
+    "app:preview": "node scripts/app-preview.mjs",
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
     "db:unseed": "tsx prisma/seed.ts --remove",
