@@ -64,6 +64,7 @@ type StoredPost = {
   poll?: { options: string[]; days: number };
   quoteOfId?: string;
   sensitive?: boolean;
+  aiMade?: boolean;
   event?: { startsAt: string; endsAt?: string; place: string };
 };
 
@@ -149,6 +150,8 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   const [poll, setPoll] = useState<{ options: string[]; days: PollDays } | null>(null);
   /** Its pictures and videos show injury, violence or death: covered until each reader chooses to see them. */
   const [sensitive, setSensitive] = useState(false);
+  /** Its pictures or videos were made or changed with AI (lib/credibility.ts): the post says so. */
+  const [aiMade, setAiMade] = useState(false);
   /** An event it announces (lib/events.ts): when (the device's own time), until when, where. */
   const [event, setEvent] = useState<{ startsAt: string; endsAt: string; place: string } | null>(null);
   const [result, setResult] = useState<{ error?: string; field?: string }>({});
@@ -236,6 +239,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
         if (post.poll) setPoll({ options: post.poll.options, days: (POLL_DAYS as readonly number[]).includes(post.poll.days) ? (post.poll.days as PollDays) : 1 });
         if (post.quoteOfId) setQuote({ id: post.quoteOfId, summary: "The post you were quoting", by: "a post" });
         if (post.sensitive) setSensitive(true);
+        if (post.aiMade) setAiMade(true);
         if (post.event) setEvent({ startsAt: asLocalInput(post.event.startsAt), endsAt: post.event.endsAt ? asLocalInput(post.event.endsAt) : "", place: post.event.place });
         // (its files are as the reporter left them, blurred or not: they go with the post when it is published)
         setHeld(item.files.map(({ key, blob, name, blurred, blurAreas, videoEdits: video, altText }) => ({ key, blob, name, blurred, blurAreas, videoEdits: video, altText })));
@@ -357,6 +361,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
       poll: poll && !isReply ? { options: poll.options.map((option) => option.trim()).filter(Boolean), days: poll.days } : undefined,
       quoteOfId: quote && !isReply ? quote.id : undefined,
       sensitive: sensitive || undefined,
+      aiMade: aiMade || undefined,
       event: event && !isReply ? { startsAt: asInstant(event.startsAt), endsAt: event.endsAt ? asInstant(event.endsAt) : undefined, place: event.place.trim() } : undefined,
     };
     return payload;
@@ -460,7 +465,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   useEffect(() => {
     const timer = setTimeout(() => keepDraft(), 1000);
     return () => clearTimeout(timer);
-  }, [headline, body, place, type, marked, media, held, poll, event, sensitive, quote, eventAt, exact, about]);
+  }, [headline, body, place, type, marked, media, held, poll, event, sensitive, aiMade, quote, eventAt, exact, about]);
   // Opened afresh: the newest draft the editor kept, offered to be finished.
   const items = useOutbox();
   const afresh = keeps && !draftId && !aboutStory && !quoting && !headline && !body && media.length === 0 && held.length === 0;
@@ -670,6 +675,12 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
               <label className="mt-3 flex items-start gap-3">
                 <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={sensitive} onChange={(event) => setSensitive(event.target.checked)} />
                 <span>It shows injury, violence or death <span className="block text-sm text-ink-soft">Covered until each person chooses to see it.</span></span>
+              </label>
+            ) : null}
+            {media.length || held.length ? (
+              <label className="mt-3 flex items-start gap-3">
+                <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={aiMade} onChange={(event) => setAiMade(event.target.checked)} />
+                <span>Made or changed with AI <span className="block text-sm text-ink-soft">The post says so wherever it is shown.</span></span>
               </label>
             ) : null}
             <p className="hint mt-2">Location, time and device details are removed from every file before it is published. You can blur faces in a photo or a video, and trim a video, before it is published.</p>

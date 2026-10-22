@@ -96,6 +96,8 @@ export const postInput = z
     quoteOfId: z.string().min(1).max(64).optional(),
     /** It shows injury, violence or death: its pictures and videos are covered until the reader chooses to see them. */
     sensitive: z.boolean().optional(),
+    /** Its pictures or videos were made or changed with AI, as its author says (lib/credibility.ts). */
+    aiMade: z.boolean().optional(),
     /** An event it announces: when, until when, where (lib/events.ts). */
     event: eventInput.optional(),
   })

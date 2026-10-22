@@ -42,7 +42,7 @@ export default async function ModerationPage() {
       <ol className="mt-5 space-y-4">
         {flags.map((flag) => (
           <li key={flag.id} className="card p-4">
-            <p className="kicker">{flag.kind === "BREAKDOWN_WRONG" ? "A fact-check is said to be wrong" : `${flag.message ? "A message" : "A post"} is reported: ${REMOVAL_LABEL[flag.kind as RemovalReason]}`}</p>
+            <p className="kicker">{flag.kind === "BREAKDOWN_WRONG" ? "A fact-check is said to be wrong" : flag.kind === "MISLEADING" ? "A post is said to be false or misleading (its claims are being checked again)" : `${flag.message ? "A message" : "A post"} is reported: ${REMOVAL_LABEL[flag.kind as RemovalReason]}`}</p>
             {flag.factCheck ? (
               <p className="mt-2">
                 The analysis (version {flag.factCheck.version}) of{" "}
@@ -77,10 +77,10 @@ export default async function ModerationPage() {
               <fieldset>
                 <legend className="label">Decision</legend>
                 <label className="mr-4 inline-flex items-center gap-2">
-                  <input type="radio" name="decision" value="reject" defaultChecked /> {flag.kind === "BREAKDOWN_WRONG" ? "Not upheld: the analysis stands" : flag.message ? "Not upheld: the message stays" : "Not upheld: the post stays"}
+                  <input type="radio" name="decision" value="reject" defaultChecked /> {flag.kind === "BREAKDOWN_WRONG" ? "Not upheld: the analysis stands" : flag.kind === "MISLEADING" ? "Not upheld: no context is added" : flag.message ? "Not upheld: the message stays" : "Not upheld: the post stays"}
                 </label>
                 <label className="inline-flex items-center gap-2">
-                  <input type="radio" name="decision" value="uphold" /> {flag.kind === "BREAKDOWN_WRONG" ? "Upheld: withdraw the analysis" : flag.message ? "Upheld: remove the message" : "Upheld: remove the post"}
+                  <input type="radio" name="decision" value="uphold" /> {flag.kind === "BREAKDOWN_WRONG" ? "Upheld: withdraw the analysis" : flag.kind === "MISLEADING" ? "Upheld: show the reason below with the post, as context (it stays up)" : flag.message ? "Upheld: remove the message" : "Upheld: remove the post"}
                 </label>
               </fieldset>
               <label htmlFor={`why-${flag.id}`} className="label mt-3">Why? (published)</label>

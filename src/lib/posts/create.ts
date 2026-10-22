@@ -165,6 +165,7 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
         quoteOfId: input.quoteOfId ?? null,
         quoted: Boolean(input.quoteOfId),
         sensitive: Boolean(input.sensitive),
+        aiMade: Boolean(input.aiMade),
         // (a clip's genre: the feed of the clips it is in, lib/genres.ts; its Topic row is made the first time)
         topicId: input.clip && input.genre ? await genreTopic(tx, input.genre) : null,
       },

@@ -290,7 +290,7 @@ export function ClipCommentsBeside({ postId, signedIn, onClose, onCount, height 
 }
 
 /** Reporting a clip: the same form, the same four rules, as on its own page. */
-export function ClipReport({ postId, onClose }: { postId: string; onClose: () => void }) {
+export function ClipReport({ postId, onClose, kind }: { postId: string; onClose: () => void; kind?: string }) {
   const dialog = useOpened();
   return (
     <dialog
@@ -307,7 +307,7 @@ export function ClipReport({ postId, onClose }: { postId: string; onClose: () =>
           <button type="button" className="button button-small button-quiet" onClick={() => dialog.current?.close()}>Close</button>
         </div>
         <div className="mt-3">
-          <ReportForm postId={postId} returnTo="/clips" />
+          <ReportForm postId={postId} returnTo="/clips" kind={kind} />
         </div>
       </div>
     </dialog>

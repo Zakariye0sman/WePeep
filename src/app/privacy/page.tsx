@@ -11,6 +11,7 @@ import { FEEDBACK_KEPT_DAYS, HANDLED_FEEDBACK_KEPT_DAYS } from "@/lib/feedback";
 import { UNPOSTED_UPLOAD_HOURS } from "@/lib/housekeeping";
 import { DATA_LOCATION, OPERATOR_COUNTRY, SESSION_DAYS, SIGNIN_LINK_MINUTES } from "@/lib/site";
 import { googleMaps } from "@/lib/map-provider";
+import { STORY_HOURS } from "@/lib/story-rules";
 
 export const metadata: Metadata = { title: "Privacy Policy", description: "What Prosophic collects, why, who else sees it, how long it is kept, and what you can do about it." };
 
@@ -90,6 +91,7 @@ const sections: PolicySection[] = [
           <li>If someone in a conversation turns on disappearing messages, the messages sent after that are deleted for everyone the chosen time after they were sent (24 hours, 7 days or 90 days), with their photos. A message that was reported is kept until a moderator has decided on it.</li>
           <li>While you type a message, the others in the conversation who have it open are told that you are typing, never what. That happens only between people who both show when they are active (Settings, &ldquo;Privacy&rdquo;), and nothing of it is stored.</li>
           <li>Messages are stored on our servers so that the people in the conversation can read them. They are not end-to-end encrypted.</li>
+          <li>A story you add (a picture, a video or a few words): it is up for {STORY_HOURS} hours for you and the people who follow you, then deleted with its file. A duet plays beside the story it answers only while that one is up. We note who has seen each story, only so that it is not shown to them as new again, and that note goes with the story; you see how many people saw yours and how many liked it, never who. A like on your story tells you who liked it. An answer to a story is a private message, as above, and says it answered a story.</li>
         </Points>
         <h3 className="pt-2 font-semibold">The camera, in the app</h3>
         <Points>
@@ -219,6 +221,7 @@ const sections: PolicySection[] = [
         <li>A sign-in session: {SESSION_DAYS} days, or until you sign out. Expired sessions are deleted automatically.</li>
         <li>A sign-in link: it works once, for {SIGNIN_LINK_MINUTES} minutes, and is stored only as a one-way fingerprint. Used and expired links are deleted automatically.</li>
         <li>A file you uploaded but did not post: {UNPOSTED_UPLOAD_HOURS} hours.</li>
+        <li>A story: {STORY_HOURS} hours, or until you take it down; its file goes with it.</li>
         <li>A notification you have seen: 90 days.</li>
         <li>Feedback you sent: {HANDLED_FEEDBACK_KEPT_DAYS} days after it has been dealt with, and never more than {FEEDBACK_KEPT_DAYS} days. Deleting your account deletes the feedback you sent while signed in.</li>
         <li>A post you delete: its words, claims, files and links go at once. If others replied to it, an empty place saying you deleted it stays, so their replies still make sense.</li>

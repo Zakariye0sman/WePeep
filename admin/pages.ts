@@ -10,7 +10,7 @@ export type Body = { title: string; at: string; body: Html };
 type Rows<T extends (...args: never[]) => Promise<unknown>> = Awaited<ReturnType<T>>;
 
 const KIND_LABEL: Record<string, string> = { REPORT: "Report", FOOTAGE: "Footage", LOCAL_ISSUE: "Local issue", DEBATE: "Discussion" };
-const FLAG_LABEL = (kind: string) => (kind === "BREAKDOWN_WRONG" ? "Fact-check is wrong" : REMOVAL_LABEL[kind as RemovalReason] ?? kind);
+const FLAG_LABEL = (kind: string) => (kind === "BREAKDOWN_WRONG" ? "Fact-check is wrong" : kind === "MISLEADING" ? "False or misleading" : REMOVAL_LABEL[kind as RemovalReason] ?? kind);
 const FLAG_STATUS: Record<string, [string, Tone]> = { OPEN: ["Open", "warn"], UPHELD: ["Upheld", "bad"], REJECTED: ["Not upheld", "plain"] };
 const CLAIM_TONE: Record<string, Tone> = { SUPPORTED: "good", CORROBORATED: "good", DISPUTED: "warn", CONTRADICTED: "bad", UNSUPPORTED: "plain" };
 const ROLE_LABEL: Record<string, string> = { USER: "Member", MODERATOR: "Moderator", ADMIN: "Administrator" };
@@ -123,6 +123,11 @@ export function flagsPage(list: Rows<typeof data.flags>, show: "open" | "decided
     let uphold = "Uphold: take the post down";
     let audience = "It is public, on the record of decisions.";
     if (flag.post) {
+      // (false or misleading: never taken down; upheld, the reason is shown with the post as context)
+      if (flag.kind === "MISLEADING") {
+        uphold = "Uphold: show the reason with the post, as context";
+        audience = "It is public: shown with the post, and on the record of decisions.";
+      }
       const picture = flag.post.media[0];
       target = html`<div class="row">${picture && picture.kind === "IMAGE" ? html`<img class="thumb" src="/media/${picture.id}" alt="">` : ""}<div>Post by ${who(flag.post.author)}: <a href="/posts/${flag.post.id}">${excerpt(flag.post.headline || flag.post.body, 120) || "(no words)"}</a>${flag.post.removedAt ? html` ${badge("Already down", "plain")}` : ""}</div></div>`;
     } else if (flag.message) {

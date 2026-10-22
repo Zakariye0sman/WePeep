@@ -37,7 +37,7 @@ export default function RulesPage() {
         <h2 id="not-removed" className="headline text-2xl">What is never a reason</h2>
         <ul className="mt-3 list-disc space-y-2 pl-5">
           <li><strong>A viewpoint.</strong> No post is removed, hidden or ranked lower for the political, religious or other position it takes.</li>
-          <li><strong>Being wrong.</strong> A claim you believe is false stays up. Challenge it with counter-evidence: the claim is marked Disputed or Contradicted, and the evidence against it sits beside it for everyone to read.</li>
+          <li><strong>Being wrong.</strong> A claim you believe is false stays up. Challenge it with counter-evidence: the claim is marked Disputed or Contradicted, and the evidence against it sits beside it for everyone to read. Or report the post as <em>false or misleading</em>: it stays up, its claims are checked again at once, and a moderator who agrees adds context, shown with it and on the <Link href="/flags" className="link">public record</Link>.</li>
           <li><strong>Being unpopular, or offending someone.</strong></li>
           <li><strong>Criticising a government, a company, a public figure, or this site.</strong></li>
         </ul>

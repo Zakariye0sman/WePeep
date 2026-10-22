@@ -19,7 +19,7 @@ const DETAIL_MAX = 200;
 /** The kinds a person may switch off, as the choices Settings offers. (One choice may cover several kinds.) */
 export const NOTIFICATION_CHOICES = [
   { key: "FOLLOW", label: "New followers", kinds: ["FOLLOW"] },
-  { key: "LIKE", label: "Likes on your posts", kinds: ["LIKE"] },
+  { key: "LIKE", label: "Likes on your posts and stories", kinds: ["LIKE", "STORY_LIKE"] },
   { key: "REPLY", label: "Replies to your posts", kinds: ["REPLY"] },
   { key: "MENTION", label: "Mentions of you", kinds: ["MENTION"] },
   { key: "REPOST", label: "Reposts and quotes of your posts", kinds: ["REPOST", "QUOTE"] },
@@ -214,6 +214,10 @@ export function notificationSentence(kind: NotificationKind, who: string, detail
       return "A moderator put your post back up";
     case "FLAG_DECIDED":
       return "A moderator decided on a flag you raised";
+    case "STORY_LIKE":
+      return `${who} liked your story`;
+    case "CONTEXT_ADDED":
+      return "A moderator added context to your post";
   }
 }
 
@@ -224,6 +228,7 @@ export function notificationHref(row: { kind: NotificationKind; claimId: string 
   if (row.kind === "FOLLOW" && row.actor?.username) return `/u/${row.actor.username}`;
   if (row.kind === "FLAG_DECIDED") return "/flags";
   if (row.kind === "SCHEDULED_FAILED") return "/you/scheduled";
+  if (row.kind === "STORY_LIKE") return "/stories/me";   // (their own stories, while they are up)
   if (thread && row.post) return `/post/${thread}${row.claimId ? `#claim-${row.claimId}` : row.post.rootId ? `#post-${row.post.id}` : ""}`;
   return "/";
 }

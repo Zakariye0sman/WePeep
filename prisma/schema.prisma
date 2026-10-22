@@ -28,95 +28,98 @@ enum Role {
 /// a pseudonym -- nothing requires a real name. (`name` and `image` are what a sign-in provider sends: kept for
 /// Auth.js, not displayed unless the person chooses a display name or picture themselves.)
 model User {
-  id             String    @id @default(cuid())
-  email          String    @unique
-  emailVerified  DateTime?
-  name           String?
-  image          String?
-  username       String?   @unique
-  displayName    String?
-  bio            String?
-  role           Role      @default(USER)
-  homeLocationId String?
-  homeLocation   Location? @relation("HomeLocation", fields: [homeLocationId], references: [id])
+  id                 String       @id @default(cuid())
+  email              String       @unique
+  emailVerified      DateTime?
+  name               String?
+  image              String?
+  username           String?      @unique
+  displayName        String?
+  bio                String?
+  role               Role         @default(USER)
+  homeLocationId     String?
+  homeLocation       Location?    @relation("HomeLocation", fields: [homeLocationId], references: [id])
   /// Which version of the Terms of Service and Privacy Policy the person agreed to (its date), and when.
-  termsVersion    String?
-  termsAcceptedAt DateTime?
+  termsVersion       String?
+  termsAcceptedAt    DateTime?
   /// When they finished (or skipped the rest of) setting up: the steps after choosing a username. Null: not yet.
-  onboardedAt     DateTime?
+  onboardedAt        DateTime?
   /// Who may start a conversation with this person.
-  messagesFrom    MessagesFrom @default(EVERYONE)
+  messagesFrom       MessagesFrom @default(EVERYONE)
   /// A picture the person chose for their profile: an upload of theirs, stripped of its hidden details like any other.
-  avatarId        String?      @unique
-  avatar          MediaAsset?  @relation("Avatar", fields: [avatarId], references: [id], onDelete: SetNull)
+  avatarId           String?      @unique
+  avatar             MediaAsset?  @relation("Avatar", fields: [avatarId], references: [id], onDelete: SetNull)
   /// A wide picture across the top of their profile: an upload of theirs, stripped of its hidden details like any other.
-  coverId         String?      @unique
-  cover           MediaAsset?  @relation("Cover", fields: [coverId], references: [id], onDelete: SetNull)
+  coverId            String?      @unique
+  cover              MediaAsset?  @relation("Cover", fields: [coverId], references: [id], onDelete: SetNull)
   /// A link of their own, shown on their profile (an https address).
-  website         String?
+  website            String?
   /// What Prosophic confirmed this account to be ("Reporter at the Star Tribune"; lib/verified.ts): a check mark beside
   /// the name. Given and taken only by an administrator; changing one's display name takes it away. Null: not verified.
-  verifiedAs      String?
-  verifiedAt      DateTime?
+  verifiedAs         String?
+  verifiedAt         DateTime?
   /// One of their own posts, shown first on their profile.
-  pinnedPostId    String?      @unique
-  pinnedPost      Post?        @relation("Pinned", fields: [pinnedPostId], references: [id], onDelete: SetNull)
+  pinnedPostId       String?      @unique
+  pinnedPost         Post?        @relation("Pinned", fields: [pinnedPostId], references: [id], onDelete: SetNull)
   /// Their own choices about what others see and may do (Settings, "Privacy"). Each one changes something real:
   /// whether their place is on their profile; whether they are found by a search for people; who may reply to their
   /// posts; who may mention them (and so have them told); whether others see that they have read a message, and
   /// when they were last here (each of those two works both ways: someone who hides theirs does not see others');
   /// whether others may see the lists of who follows them and whom they follow (how many is always shown).
-  showPlace       Boolean      @default(true)
-  searchable      Boolean      @default(true)
-  repliesFrom     Audience     @default(EVERYONE)
-  mentionsFrom    Audience     @default(EVERYONE)
-  readReceipts    Boolean      @default(true)
-  showActive      Boolean      @default(true)
-  showFollows     Boolean      @default(true)
+  showPlace          Boolean      @default(true)
+  searchable         Boolean      @default(true)
+  repliesFrom        Audience     @default(EVERYONE)
+  mentionsFrom       Audience     @default(EVERYONE)
+  readReceipts       Boolean      @default(true)
+  showActive         Boolean      @default(true)
+  showFollows        Boolean      @default(true)
   /// When they were last using Prosophic, to the minute. Shown (to people they are talking with) only if they allow it.
-  lastActiveAt    DateTime?
+  lastActiveAt       DateTime?
   /// The kinds of notification they have switched off, by name, separated by commas (lib/notifications.ts).
-  mutedNotifications String    @default("")
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  mutedNotifications String       @default("")
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
 
-  accounts        Account[]
-  sessions        Session[]
-  posts           Post[]
-  media           MediaAsset[]
-  evidence        Evidence[]
-  counterEvidence CounterEvidence[]
-  votes           Vote[]
-  flagsRaised     Flag[]            @relation("FlagRaisedBy")
-  flagsResolved   Flag[]            @relation("FlagResolvedBy")
-  postsRemoved    Post[]            @relation("RemovedBy")
-  following       Follow[]          @relation("Follower")
-  followers       Follow[]          @relation("FollowedUser")
+  accounts             Account[]
+  sessions             Session[]
+  posts                Post[]
+  media                MediaAsset[]
+  evidence             Evidence[]
+  counterEvidence      CounterEvidence[]
+  votes                Vote[]
+  flagsRaised          Flag[]               @relation("FlagRaisedBy")
+  flagsResolved        Flag[]               @relation("FlagResolvedBy")
+  postsRemoved         Post[]               @relation("RemovedBy")
+  following            Follow[]             @relation("Follower")
+  followers            Follow[]             @relation("FollowedUser")
   /// This person as a source of evidence (their own footage, a document they uploaded).
-  reporterSource  Source?
-  conversations   ConversationMember[]
-  conversationsStarted Conversation[] @relation("ConversationStarter")
-  messagesSent    Message[]
-  notifications   Notification[]    @relation("NotificationFor")
-  notificationsCaused Notification[] @relation("NotificationBy")
-  feedback        Feedback[]
-  blocking        Block[]           @relation("Blocker")
-  blockedBy       Block[]           @relation("Blocked")
-  saves           Save[]
-  pollVotes       PollVote[]
-  eventAnswers    EventAnswer[]
-  scheduledPosts  ScheduledPost[]
+  reporterSource       Source?
+  conversations        ConversationMember[]
+  conversationsStarted Conversation[]       @relation("ConversationStarter")
+  messagesSent         Message[]
+  notifications        Notification[]       @relation("NotificationFor")
+  notificationsCaused  Notification[]       @relation("NotificationBy")
+  feedback             Feedback[]
+  blocking             Block[]              @relation("Blocker")
+  blockedBy            Block[]              @relation("Blocked")
+  saves                Save[]
+  pollVotes            PollVote[]
+  eventAnswers         EventAnswer[]
+  scheduledPosts       ScheduledPost[]
   /// Whether pictures and videos that show injury, violence or death are covered for this person until they choose to
   /// see each one (Settings; on unless they switch it off).
-  coverSensitive  Boolean    @default(true)
+  coverSensitive       Boolean              @default(true)
   /// Whether to be told of reports from the place they set as theirs (lib/nearby.ts; Settings; off unless they ask).
-  nearbyAlerts    Boolean    @default(false)
-  messageReactions MessageReaction[]
-  chatPollVotes    ChatPollVote[]
-  muting          Mute[]            @relation("Muter")
-  mutedBy         Mute[]            @relation("Muted")
-  mutedWords      MutedWord[]
-  phones          PushSubscription[]
+  nearbyAlerts         Boolean              @default(false)
+  messageReactions     MessageReaction[]
+  chatPollVotes        ChatPollVote[]
+  muting               Mute[]               @relation("Muter")
+  mutedBy              Mute[]               @relation("Muted")
+  mutedWords           MutedWord[]
+  phones               PushSubscription[]
+  stories              Story[]
+  storyLikes           StoryLike[]
+  storiesSeen          StorySeen[]
 }
 
 /// Who may START a conversation with someone. (Once two people are talking, either can write.)
@@ -204,17 +207,17 @@ model VerificationToken {
 /// A place a post can be tagged to: a city, town or neighbourhood. Its coordinates are the centre of the PLACE (for
 /// the map on /local/[place]) -- never where a reporter stood.
 model Location {
-  id        String   @id @default(cuid())
-  slug      String   @unique
-  name      String
-  region    String?
-  country   String?
-  latitude  Float?
-  longitude Float?
+  id         String    @id @default(cuid())
+  slug       String    @unique
+  name       String
+  region     String?
+  country    String?
+  latitude   Float?
+  longitude  Float?
   /// When the place's name was last looked up on the map (with no coordinates found, it is not looked up again soon).
   geocodedAt DateTime?
-  parentId  String?
-  createdAt DateTime @default(now())
+  parentId   String?
+  createdAt  DateTime  @default(now())
 
   parent    Location?  @relation("Within", fields: [parentId], references: [id])
   children  Location[] @relation("Within")
@@ -258,7 +261,7 @@ enum RemovalReason {
 /// A report, a piece of footage, a local issue or a debate post -- and every reply to one (a reply is a Post with a
 /// parent). A reply may challenge one specific claim rather than the whole post.
 model Post {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   type      PostType
   authorId  String
   /// Made up by the author's device for a post sent from its outbox, so that sending it twice (the answer to the
@@ -268,11 +271,11 @@ model Post {
   body      String
   /// A clip: a short video (a minute at most) with a line saying what it shows, made with the app's camera and shown
   /// in the feed of clips (lib/clips.ts). It is a post like any other, with claims, evidence and replies.
-  clip      Boolean  @default(false)
+  clip      Boolean   @default(false)
   /// When it happened, as the reporter says. `createdAt` is when it was posted; both are shown.
   eventAt   DateTime?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
   /// City level by default.
   locationId           String?
@@ -309,20 +312,27 @@ model Post {
 
   /// The post this one quotes (the owner's list, 15 October 2026: "Quote posts"), shown inside it as a card. Null when
   /// it quotes nothing, or when the post it quoted was deleted (`quoted` then says it did).
-  quoteOfId String?
-  quoted    Boolean @default(false)
+  quoteOfId   String?
+  quoted      Boolean   @default(false)
   /// It shows injury, violence or death (said by its author, or by a moderator): its pictures and videos are covered
   /// until the reader chooses to see them, unless the reader chose otherwise (User.coverSensitive).
-  sensitive Boolean @default(false)
+  sensitive   Boolean   @default(false)
   /// The language its words are in (ISO 639-1, as the AI told it; "und" when it could not be told): a reader whose
   /// device is in another language is offered "Translate" (lib/translation.ts). Null until it is told.
-  language  String?
+  language    String?
   /// How many posts its author added to it as a thread, still up (lib/posts/threads.ts): kept here so a card can say
   /// "Thread of 4" in the same query. 0 for a reply.
-  threadParts Int @default(0)
+  threadParts Int       @default(0)
   /// How many times its card was seen in a feed by someone other than its author (a second on the screen; lib/insights.ts):
   /// a number, never who. Shown to its author only, under Insights.
-  seen        Int @default(0)
+  seen        Int       @default(0)
+  /// Its pictures or videos were made or changed with AI, as its author said (or a moderator): it says so wherever it is
+  /// shown, as it does when a file's own Content Credentials say it (lib/credibility.ts).
+  aiMade      Boolean   @default(false)
+  /// Context a moderator added after it was reported as false or misleading (a MISLEADING flag upheld): shown with
+  /// it. A post is never removed for being wrong; it is checked again, and may carry this.
+  contextNote String?
+  contextAt   DateTime?
 
   author          User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
   location        Location? @relation(fields: [locationId], references: [id])
@@ -353,6 +363,7 @@ model Post {
   /// The person who pinned it to the top of their profile (its author).
   pinnedBy           User?             @relation("Pinned")
 
+  @@unique([authorId, clientId])
   @@index([type, createdAt])
   @@index([clip, createdAt])
   @@index([visibilityScore])
@@ -362,7 +373,6 @@ model Post {
   @@index([parentId, createdAt])
   @@index([rootId])
   @@index([quoteOfId])
-  @@unique([authorId, clientId])
 }
 
 /// An event a post announces (lib/events.ts; the owner's list, 15 October 2026: "Events with RSVP"): when, until when,
@@ -517,6 +527,8 @@ model MediaAsset {
   messages        Message[]
   /// Kept for a scheduled post until it is published (not swept away as a file never posted).
   scheduledIn     ScheduledMedia?
+  /// The story it is the picture or video of: kept while the story is up.
+  story           Story?
 
   @@index([postId])
   @@index([sha256])
@@ -537,19 +549,19 @@ enum ClaimStatus {
 /// One sentence of a post that its author marked as a claim. `startOffset`/`endOffset` are where it sits in the body,
 /// so the badge is drawn on the sentence itself.
 model Claim {
-  id          String      @id @default(cuid())
-  postId      String
-  position    Int
-  text        String
-  startOffset Int
-  endOffset   Int
-  status      ClaimStatus @default(UNSUPPORTED)
+  id                     String      @id @default(cuid())
+  postId                 String
+  position               Int
+  text                   String
+  startOffset            Int
+  endOffset              Int
+  status                 ClaimStatus @default(UNSUPPORTED)
   /// One plain line: why it has that status.
   statusReason           String?
   /// Sources behind it, counted once per owner or origin (src/lib/independence).
-  independentSourceCount Int      @default(0)
-  createdAt              DateTime @default(now())
-  updatedAt              DateTime @updatedAt
+  independentSourceCount Int         @default(0)
+  createdAt              DateTime    @default(now())
+  updatedAt              DateTime    @updatedAt
 
   post            Post              @relation(fields: [postId], references: [id], onDelete: Cascade)
   evidence        Evidence[]
@@ -714,6 +726,9 @@ model FactCheck {
 enum FlagKind {
   /// "This breakdown is wrong."
   BREAKDOWN_WRONG
+  /// "This post is false or misleading": never a reason to remove it. Its claims are checked again, and a moderator
+  /// who upholds it adds context to it (Post.contextNote).
+  MISLEADING
   ILLEGAL_CONTENT
   DOXXING
   CREDIBLE_THREAT
@@ -874,13 +889,13 @@ model NewsState {
 /// conversation however it was started. A group (up to twenty people) has no pair key, may have a name, and records who
 /// started it. Only its members can read it.
 model Conversation {
-  id            String   @id @default(cuid())
-  pairKey       String?  @unique
-  isGroup       Boolean  @default(false)
-  title         String?
-  startedById   String?
-  createdAt     DateTime @default(now())
-  lastMessageAt DateTime @default(now())
+  id             String    @id @default(cuid())
+  pairKey        String?   @unique
+  isGroup        Boolean   @default(false)
+  title          String?
+  startedById    String?
+  createdAt      DateTime  @default(now())
+  lastMessageAt  DateTime  @default(now())
   /// Disappearing messages (lib/messages.ts): the messages sent from `disappearFrom` on are deleted this many hours after
   /// they were sent (one reported is kept until a moderator has decided). Null: off. `disappearById`: who set it.
   disappearHours Int?
@@ -924,7 +939,7 @@ model ConversationMember {
 /// One message. It may carry something shared: a news article (its address, headline and outlet, as plain text) or a
 /// post on Prosophic. A message goes when its sender deletes it, or deletes their account.
 model Message {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   conversationId String
   senderId       String
   body           String
@@ -938,7 +953,7 @@ model Message {
   replyToId      String?
   /// Taken down by a moderator after someone in the conversation reported it: its content is gone, its place stays.
   removedAt      DateTime?
-  createdAt      DateTime @default(now())
+  createdAt      DateTime  @default(now())
   /// When its sender last changed its words: within a quarter of an hour of sending it, and never once it was reported.
   editedAt       DateTime?
   /// Passed on from another conversation ("Forward", lib/messages.ts): it says so, never who wrote it first.
@@ -948,13 +963,16 @@ model Message {
   longitude      Float?
   /// That place in words (the street, the neighbourhood, the town), as the sender was shown it.
   placeLabel     String?
+  /// The story this message answers ("Reply" under someone's story, lib/stories.ts). Not a link the database keeps:
+  /// a story is gone after a day, and the message stays, saying it answered one.
+  storyId        String?
 
-  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
-  sharedPost   Post?        @relation(fields: [sharedPostId], references: [id], onDelete: SetNull)
-  media        MediaAsset?  @relation(fields: [mediaId], references: [id], onDelete: SetNull)
-  replyTo      Message?     @relation("MessageReply", fields: [replyToId], references: [id], onDelete: SetNull)
-  answers      Message[]    @relation("MessageReply")
+  conversation Conversation      @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User              @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  sharedPost   Post?             @relation(fields: [sharedPostId], references: [id], onDelete: SetNull)
+  media        MediaAsset?       @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+  replyTo      Message?          @relation("MessageReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  answers      Message[]         @relation("MessageReply")
   flags        Flag[]
   reactions    MessageReaction[]
   pollOptions  ChatPollOption[]
@@ -1023,10 +1041,10 @@ model Block {
 
 /// An earlier wording of a post, kept when its author edits it, so that anyone can see what it said before.
 model PostRevision {
-  id        String   @id @default(cuid())
-  postId    String
-  headline  String?
-  body      String
+  id         String   @id @default(cuid())
+  postId     String
+  headline   String?
+  body       String
   /// When this wording was replaced.
   replacedAt DateTime @default(now())
 
@@ -1137,6 +1155,10 @@ enum NotificationKind {
   POST_RESTORED
   /// A moderator decided on a flag you raised.
   FLAG_DECIDED
+  /// Someone liked your story (lib/stories.ts).
+  STORY_LIKE
+  /// A moderator added context to your post, after it was reported as false or misleading.
+  CONTEXT_ADDED
 }
 
 /// Something a person is told about. Private to them.
@@ -1238,4 +1260,66 @@ model MutedWord {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, word])
+}
+
+// ============================================================ stories
+
+/// A story (the owner, 22 October 2026): a picture, a short video, or a few words on a colour, up for a day
+/// (STORY_HOURS, lib/story-rules.ts) and then gone, with its file. Seen by its author and by the people who follow them
+/// (the row along the top of the Inbox; the ring on their profile picture), its author's stories in the order they
+/// were made. A duet answers another story side by side: it plays beside that one, while that one is still up.
+model Story {
+  id         String   @id @default(cuid())
+  authorId   String
+  /// Its picture or video (none for a story of words alone).
+  mediaId    String?  @unique
+  /// Its words: over the picture or the video, or alone on `background`.
+  text       String?
+  /// The colour behind a story of words alone (one of STORY_BACKGROUNDS).
+  background String?
+  /// The story it answers side by side, while that one is up.
+  duetOfId   String?
+  /// Made as a duet: it still says so once the story it answered is gone (and duetOfId with it).
+  duet       Boolean  @default(false)
+  /// How many people other than its author have seen it: a number, never who (StorySeen is kept only to know what
+  /// each person has seen, so that their ring says what is new).
+  views      Int      @default(0)
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime
+
+  author User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  media  MediaAsset? @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+  duetOf Story?      @relation("Duets", fields: [duetOfId], references: [id], onDelete: SetNull)
+  duets  Story[]     @relation("Duets")
+  likes  StoryLike[]
+  seen   StorySeen[]
+
+  @@index([authorId, expiresAt])
+  @@index([expiresAt])
+}
+
+/// A like on a story. Its author is told (STORY_LIKE); the count is theirs alone to see.
+model StoryLike {
+  storyId   String
+  userId    String
+  createdAt DateTime @default(now())
+
+  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([storyId, userId])
+  @@index([userId])
+}
+
+/// That someone has seen a story: so that it is not ringed as new for them again. Gone with the story.
+model StorySeen {
+  storyId String
+  userId  String
+  seenAt  DateTime @default(now())
+
+  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([storyId, userId])
+  @@index([userId])
 }

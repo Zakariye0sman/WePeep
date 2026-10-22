@@ -4,13 +4,15 @@
 //   - files someone uploaded but never posted, cited, sent, or made their profile picture or cover;
 //   - the records of background jobs that finished a while ago;
 //   - feedback that was dealt with a while ago, and any feedback after a year;
-//   - messages whose time is up, in conversations with disappearing messages on.
+//   - messages whose time is up, in conversations with disappearing messages on;
+//   - stories past their day (lib/stories.ts), and then their pictures and videos with the other files nobody uses.
 // Run by the background worker about once an hour (lib/jobs/loop.ts).
 import { db } from "@/lib/db";
 import { queueUntoldLanguages } from "@/lib/translation";
 import { forgetOldFeedback } from "@/lib/feedback";
 import { sweepDisappearedMessages } from "@/lib/messages";
 import { getStorage } from "@/lib/storage";
+import { expireStories } from "@/lib/stories";
 import { queueUnnamedSpots } from "@/lib/places/spot";
 
 /** A file uploaded but not posted, or cited as evidence, within this long is deleted. */
@@ -19,12 +21,14 @@ const FINISHED_JOBS_KEPT_DAYS = 7;
 /** A notification that has been seen is deleted after this long. */
 export const READ_NOTIFICATIONS_KEPT_DAYS = 90;
 
-export async function housekeeping(now = new Date()): Promise<{ sessions: number; links: number; uploads: number; jobs: number; feedback: number; disappeared: number }> {
+export async function housekeeping(now = new Date()): Promise<{ sessions: number; links: number; uploads: number; jobs: number; feedback: number; disappeared: number; stories: number }> {
   const sessions = await db.session.deleteMany({ where: { expires: { lt: now } } });
   const links = await db.verificationToken.deleteMany({ where: { expires: { lt: now } } });
+  // (first the stories past their day: their files are then nobody's, and go below)
+  const stories = await expireStories(now);
 
   const stale = await db.mediaAsset.findMany({
-    where: { postId: null, avatarOf: { is: null }, coverOf: { is: null }, scheduledIn: { is: null }, evidence: { none: {} }, counterEvidence: { none: {} }, messages: { none: {} }, createdAt: { lt: new Date(now.getTime() - UNPOSTED_UPLOAD_HOURS * 3_600_000) } },
+    where: { postId: null, avatarOf: { is: null }, coverOf: { is: null }, scheduledIn: { is: null }, story: { is: null }, evidence: { none: {} }, counterEvidence: { none: {} }, messages: { none: {} }, createdAt: { lt: new Date(now.getTime() - UNPOSTED_UPLOAD_HOURS * 3_600_000) } },
     select: { id: true, storageKey: true },
     take: 200,
   });
@@ -39,5 +43,5 @@ export async function housekeeping(now = new Date()): Promise<{ sessions: number
   const disappeared = await sweepDisappearedMessages(now);
   await queueUnnamedSpots();   // (exact positions not yet put into words, a few an hour)
   await queueUntoldLanguages();   // (posts whose language is not yet told, a few an hour)
-  return { sessions: sessions.count, links: links.count, uploads: stale.length, jobs: jobs.count, feedback, disappeared };
+  return { sessions: sessions.count, links: links.count, uploads: stale.length, jobs: jobs.count, feedback, disappeared, stories };
 }

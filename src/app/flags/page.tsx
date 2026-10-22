@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 const STATUS: Record<string, string> = { OPEN: "Waiting to be looked at", UPHELD: "Upheld: the analysis was withdrawn", REJECTED: "Not upheld: the analysis stands" };
 
 export default async function FlagsPage() {
-  const [onBreakdowns, removals] = await Promise.all([
+  const [onBreakdowns, removals, contexts] = await Promise.all([
     db.flag.findMany({
       where: { kind: "BREAKDOWN_WRONG" },
       orderBy: { createdAt: "desc" },
@@ -35,6 +35,8 @@ export default async function FlagsPage() {
       take: 100,
       select: { id: true, rootId: true, removedAt: true, removalReason: true, removalNote: true },
     }),
+    // (context added to posts reported as false or misleading: they stay up, with it)
+    db.post.findMany({ where: { contextNote: { not: null }, removedAt: null }, orderBy: { contextAt: "desc" }, take: 100, select: { id: true, rootId: true, contextNote: true, contextAt: true } }),
   ]);
 
   return (
@@ -93,6 +95,25 @@ export default async function FlagsPage() {
           <p className="mt-3 text-ink-soft">No post has been removed.</p>
         )}
         <p className="hint mt-3">Posts are removed only under the four rules on the <Link href="/rules" className="link">rules page</Link>.</p>
+      </section>
+
+      <section aria-labelledby="contexts">
+        <h2 id="contexts" className="headline text-2xl">Context added</h2>
+        {contexts.length ? (
+          <ol className="mt-3 space-y-3">
+            {contexts.map((post) => (
+              <li key={post.id} className="card p-4">
+                <p>{post.contextNote}</p>
+                <p className="mt-1 text-sm text-ink-soft">
+                  Added {post.contextAt ? fullDate(post.contextAt) : ""} · <Link href={`/post/${post.rootId ?? post.id}${post.rootId ? `#post-${post.id}` : ""}`} className="link">the post</Link>
+                </p>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="mt-3 text-ink-soft">No context has been added to a post.</p>
+        )}
+        <p className="hint mt-3">A post reported as false or misleading is never taken down for it: its claims are checked again, and a moderator who upholds the report adds context, shown with the post.</p>
       </section>
     </div>
   );

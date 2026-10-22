@@ -6,6 +6,9 @@
 //   - on a post: it breaks the baseline on /rules. There are four reasons a post can be removed -- illegal content,
 //     doxxing, a credible threat, spam -- and no fifth. A post is never removed for the view it takes, and no reason
 //     exists here that could be used for that.
+//   - on a post: it is false or misleading (MISLEADING; 22 October 2026). Never a reason to remove it: its claims are
+//     checked again at once, and a moderator who upholds the report writes context, which is shown with the post
+//     (Post.contextNote) and tells its author.
 // A moderator can also take a post down that nobody flagged (the admin portal, admin/), for the same four reasons:
 // it goes on the record as a flag raised and upheld by that moderator. And a post taken down by mistake can be put
 // back up, with the reason added to the moderators' record (the public list shows only what is down now).
@@ -17,7 +20,7 @@ import { db } from "@/lib/db";
 import { enqueue } from "@/lib/jobs/queue";
 import { notify } from "@/lib/notifications";
 import { recountThreadOf } from "@/lib/posts/threads";
-import { REMOVAL_LABEL, REMOVAL_REASONS, type RemovalReason } from "@/lib/removal-reasons";
+import { MISLEADING, REMOVAL_LABEL, REMOVAL_REASONS, type RemovalReason } from "@/lib/removal-reasons";
 import { getStorage } from "@/lib/storage";
 
 export { REMOVAL_LABEL, REMOVAL_REASONS, type RemovalReason };
@@ -27,7 +30,7 @@ export class FlagError extends Error {}
 const reason = z.string().trim().min(10, "Say what is wrong, in a sentence or two.").max(1000);
 const flagInput = z.union([
   z.object({ kind: z.literal("BREAKDOWN_WRONG"), factCheckId: z.string().min(1).max(64), reason }),
-  z.object({ kind: z.enum(REMOVAL_REASONS), postId: z.string().min(1).max(64), reason }),
+  z.object({ kind: z.enum([...REMOVAL_REASONS, MISLEADING]), postId: z.string().min(1).max(64), reason }),
   // (a private message, reported by someone in its conversation: only then can a moderator read it, and only it)
   z.object({ kind: z.enum(REMOVAL_REASONS), messageId: z.string().min(1).max(64), reason }),
 ]);
@@ -61,7 +64,13 @@ export async function raiseFlag(userId: string, raw: unknown): Promise<{ id: str
   if (!post || post.removedAt) throw new FlagError("That post is no longer there.");
   const open = await db.flag.findFirst({ where: { raisedById: userId, postId: input.postId, status: "OPEN" }, select: { id: true } });
   if (open) throw new FlagError("You have already flagged this post. It is waiting to be looked at.");
-  return db.flag.create({ data: { kind: input.kind, reason: input.reason, postId: input.postId, raisedById: userId }, select: { id: true } });
+  const flag = await db.flag.create({ data: { kind: input.kind, reason: input.reason, postId: input.postId, raisedById: userId }, select: { id: true } });
+  if (input.kind === MISLEADING) {
+    // (said to be false or misleading: each of its claims is analysed afresh, whatever a moderator then decides)
+    const claims = await db.claim.findMany({ where: { postId: input.postId }, select: { id: true } });
+    for (const claim of claims) await enqueue(FACTCHECK_JOB, { claimId: claim.id }, { dedupeKey: `${claim.id}:misleading:${flag.id}` });
+  }
+  return flag;
 }
 
 const resolveInput = z.object({
@@ -103,19 +112,23 @@ export async function resolveFlag(moderator: { id: string; role: string }, raw: 
       // the message's content goes; its place in the conversation says a moderator removed it
       await tx.message.update({ where: { id: flag.messageId }, data: { removedAt: now, body: "", sharedUrl: null, sharedTitle: null, sharedSource: null, sharedPostId: null, mediaId: null, latitude: null, longitude: null, placeLabel: null } });
       await tx.chatPollOption.deleteMany({ where: { messageId: flag.messageId } });   // (a poll's answers, and who chose them)
+    } else if (flag.postId && flag.kind === MISLEADING) {
+      // (false or misleading: never taken down; the moderator's reason is the context shown with it)
+      await tx.post.update({ where: { id: flag.postId }, data: { contextNote: resolution, contextAt: now } });
     } else if (flag.postId) {
       // (the removal reason is the flag's kind: one of the four on /rules, by construction)
       await tx.post.update({ where: { id: flag.postId }, data: { removedAt: now, removalReason: flag.kind as RemovalReason, removalNote: resolution, removedById: moderator.id } });
     }
   });
-  if (upheld && flag.postId) await recountThreadOf(flag.postId);   // (a part of a thread: lib/posts/threads.ts)
+  const misleading = flag.kind === MISLEADING;
+  if (upheld && flag.postId && !misleading) await recountThreadOf(flag.postId);   // (a part of a thread: lib/posts/threads.ts)
 
   if (upheld && flag.message?.media) {
     await db.mediaAsset.delete({ where: { id: flag.message.media.id } }).catch(() => undefined);
     await getStorage().delete(flag.message.media.storageKey).catch(() => undefined);
   }
   await notify({ userId: flag.raisedById, kind: "FLAG_DECIDED", actorId: moderator.id, postId: flag.postId, claimId: flag.factCheck?.claimId, detail: `${upheld ? "Upheld" : "Not upheld"}: ${resolution}` });
-  if (upheld && flag.post) await notify({ userId: flag.post.authorId, kind: "POST_REMOVED", actorId: moderator.id, postId: flag.postId, detail: resolution });
+  if (upheld && flag.post) await notify({ userId: flag.post.authorId, kind: misleading ? "CONTEXT_ADDED" : "POST_REMOVED", actorId: moderator.id, postId: flag.postId, detail: resolution });
 
   if (upheld && flag.kind === "BREAKDOWN_WRONG" && flag.factCheck && !flag.factCheck.supersededAt) {
     // the badge goes back to the evidence's own, and the claim is analysed afresh

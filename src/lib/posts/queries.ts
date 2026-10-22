@@ -31,7 +31,10 @@ export const cardSelect = {
   author: { select: { id: true, username: true, displayName: true, avatarId: true, verifiedAs: true } },
   location: { select: { slug: true, name: true } },
   claims: { select: { status: true } },
-  media: { select: { id: true, kind: true, altText: true, width: true, height: true, edits: true }, where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 10 },
+  media: { select: { id: true, kind: true, altText: true, width: true, height: true, edits: true, provenance: true }, where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 10 },
+  // (made with AI, and context a moderator added: components/credibility.tsx)
+  aiMade: true,
+  contextNote: true,
   // (a poll's answers with how many chose each, and the post it quotes: components/poll.tsx, components/quoted-post.tsx)
   poll: { select: { id: true, closesAt: true, options: { orderBy: { position: "asc" }, select: { id: true, text: true, _count: { select: { votes: true } } } } } },
   sensitive: true,

@@ -167,6 +167,18 @@ export async function setSensitive(userId: string, postId: string, sensitive: bo
   return sensitive;
 }
 
+/** Says a post's pictures or videos were made or changed with AI, or takes that back: its author, or a moderator. */
+export async function setAiMade(userId: string, postId: string, aiMade: boolean): Promise<boolean> {
+  const [post, person] = await Promise.all([
+    db.post.findUnique({ where: { id: postId }, select: { authorId: true, removedAt: true } }),
+    db.user.findUnique({ where: { id: userId }, select: { role: true } }),
+  ]);
+  if (!post || post.removedAt) throw new PostError("That post is no longer there.");
+  if (post.authorId !== userId && person?.role !== "MODERATOR" && person?.role !== "ADMIN") throw new PostError("Only its author or a moderator can say that.");
+  await db.post.update({ where: { id: postId }, data: { aiMade } });
+  return aiMade;
+}
+
 export async function revisionsOf(postId: string) {
   return db.postRevision.findMany({ where: { postId }, orderBy: { replacedAt: "desc" }, select: { id: true, headline: true, body: true, replacedAt: true } });
 }

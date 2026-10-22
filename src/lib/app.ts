@@ -53,7 +53,7 @@ export const APP_BOOT = `(function(){try{var d=document.documentElement,a=naviga
 // The website is for looking around; signing in and everything a person does is in the app (the owner's decision,
 // 4 October 2026). These are the parts of the site that are for acting: on the website each is replaced by a line
 // saying it is in the app (components/app-only.tsx).
-const APP_ONLY = ["/signin", "/welcome", "/new", "/capture", "/inbox", "/messages", "/notifications", "/settings", "/outbox", "/feedback", "/moderation", "/you", "/saved"];
+const APP_ONLY = ["/signin", "/welcome", "/new", "/capture", "/inbox", "/stories", "/messages", "/notifications", "/settings", "/outbox", "/feedback", "/moderation", "/you", "/saved"];
 
 /** Whether a page is for acting (in the app only), not for reading. */
 export function isAppOnly(path: string): boolean {
@@ -85,7 +85,7 @@ export const APP_TABS = [
 /** Pages that belong to a tab without being under its address: what is opened from it. */
 const UNDER: Record<string, string[]> = {
   "/": ["/clips"],
-  [INBOX]: ["/messages", "/notifications"],
+  [INBOX]: ["/messages", "/notifications", "/stories"],
   "/you": ["/settings", "/saved", "/outbox"],
 };
 

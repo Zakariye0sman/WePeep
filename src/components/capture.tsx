@@ -39,16 +39,18 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type SyntheticEvent } from "react";
 
 import { FaceBlur } from "@/components/composer/face-blur";
-import type { BlurArea } from "@/components/composer/upload";
+import { uploadFile, type BlurArea } from "@/components/composer/upload";
 import { VideoBlur } from "@/components/composer/video-blur";
 import { buzz } from "@/components/haptics";
 import { PictureEditor, editKinds, renderEdited, untouched, type Edits } from "@/components/picture-editor";
+import { StoryFace } from "@/components/story-face";
 import { TrimmedVideo, VideoTrimmer } from "@/components/video-trimmer";
 import type { VideoEdits } from "@/lib/video-edits";
 import { toast } from "@/components/toasts";
 import { HOLD_MS, PICTURE_ZOOM, cameraAsk, clampZoom, clockOf, isDoubleTap, isTap, middleOf, pinched, slidOff, stepZoom, zoomLabel, zoomRangeOf, type Facing, type Press, type ZoomRange } from "@/lib/camera";
 import { CLIP_AUDIO_BITS, CLIP_MAX_SECONDS, CLIP_VIDEO_BITS, type ClipAnswer } from "@/lib/clips-rules";
 import { POSTABLE_GENRES } from "@/lib/genres";
+import { STORY_TEXT_MAX, type DuetOf } from "@/lib/story-rules";
 import { mine, newClientId, type OutboxFile } from "@/lib/outbox/logic";
 import { askToKeep, getItem, kickOutbox, putItem } from "@/lib/outbox/store";
 import { LIMITS } from "@/lib/posts/input";
@@ -66,7 +68,15 @@ const CHOOSABLE = "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/web
 /** What was taken. An edited picture: `blob` is the picture made, `base` the picture before the edits (faces blurred, if
  *  they were), `edits` what was done (to edit it again, or to take the edits off). A video: `video`, the part kept and
  *  whether its sound goes (the site makes that copy; the whole recording stays here until then). */
-type Clip = { blob: Blob; url: string; name: string; kind: "IMAGE" | "VIDEO"; blurred?: boolean; base?: Blob; edits?: Edits; video?: VideoEdits };
+/** `chosenAt`: when the phone says a file chosen from it ("Upload") was made: it may be long before it is posted. */
+type Clip = { blob: Blob; url: string; name: string; kind: "IMAGE" | "VIDEO"; blurred?: boolean; base?: Blob; edits?: Edits; video?: VideoEdits; chosenAt?: number };
+
+/** A moment as a date-and-time field shows it (the phone's own time zone). */
+function asLocalField(at: number): string {
+  const date = new Date(at);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}T${two(date.getHours())}:${two(date.getMinutes())}`;
+}
 /** The timer's settings, in seconds (0: off). */
 const TIMERS = [0, 3, 10] as const;
 /** (the camera's zoom and light are not yet in TypeScript's description of a camera) */
@@ -147,9 +157,17 @@ function lengthOf(url: string): Promise<number | null> {
 /** Where someone not signed in goes to sign in, and comes back to the camera from. */
 const SIGN_IN = "/signin?callbackUrl=%2Fcapture";
 
-/** `answering`: the post this clip is made to answer (/capture?answer=<post>), which it quotes. */
-export function Capture({ viewerId, homePlace, places, answering = null }: { viewerId: string | null; homePlace: string | null; places: string[]; answering?: ClipAnswer | null }) {
+/**
+ * `answering`: the post this clip is made to answer (/capture?answer=<post>), which it quotes. `story`: what is taken
+ * is added to the person's story instead of posted (/capture?story=1, from the Inbox; lib/stories.ts). `duet`: the
+ * story it answers side by side (/capture?duet=<story>): that one plays beside the camera, from its start each time a
+ * recording begins, and what is taken is a story of the person's own that plays beside it.
+ */
+export function Capture({ viewerId, homePlace, places, answering = null, story = false, duet = null }: { viewerId: string | null; homePlace: string | null; places: string[]; answering?: ClipAnswer | null; story?: boolean; duet?: DuetOf | null }) {
   const router = useRouter();
+  /** The story a duet answers, playing beside the camera. */
+  const original = useRef<HTMLVideoElement>(null);
+  const toStory = story || duet !== null;
   const preview = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -208,6 +226,10 @@ export function Capture({ viewerId, homePlace, places, answering = null }: { vie
   const [trimming, setTrimming] = useState(false);
   /** It shows injury, violence or death: covered until each person chooses to see it. */
   const [sensitive, setSensitive] = useState(false);
+  /** Made or changed with AI (lib/credibility.ts): the clip says so. */
+  const [aiMade, setAiMade] = useState(false);
+  /** When what was chosen from the phone happened (a date-and-time field's value): said on the clip. Empty: not said. */
+  const [happened, setHappened] = useState("");
   /** The draft on this phone this clip was opened from: posting it, or keeping it again, replaces it. */
   const [draftId, setDraftId] = useState<string | null>(null);
   /** Whether a draft asked for (/capture?draft=) has been looked for: until then the camera is not switched on. */
@@ -563,13 +585,18 @@ export function Capture({ viewerId, homePlace, places, answering = null }: { vie
   async function choose(file: File) {
     setProblem(null);
     const url = URL.createObjectURL(file);
-    if (file.type.startsWith("image/")) return setClip({ blob: file, url, name: file.name || "picture.jpg", kind: "IMAGE" });
+    // (when it was made, as the phone says: the time it happened is asked, starting from that)
+    if (file.type.startsWith("image/")) {
+      setHappened(file.lastModified ? asLocalField(file.lastModified) : "");
+      return setClip({ blob: file, url, name: file.name || "picture.jpg", kind: "IMAGE", chosenAt: file.lastModified || undefined });
+    }
     const length = await lengthOf(url);
     if (length !== null && length > CLIP_MAX_SECONDS + 1) {
       URL.revokeObjectURL(url);
       return setProblem("That video is too long for a clip. Post it as a report instead.");
     }
-    setClip({ blob: file, url, name: file.name || "clip.mp4", kind: "VIDEO" });
+    setHappened(file.lastModified ? asLocalField(file.lastModified) : "");
+    setClip({ blob: file, url, name: file.name || "clip.mp4", kind: "VIDEO", chosenAt: file.lastModified || undefined });
   }
 
   function retake() {
@@ -678,7 +705,7 @@ export function Capture({ viewerId, homePlace, places, answering = null }: { vie
         owner: viewerId,
         kind: "post",
         createdAt: Date.now(),
-        post: { type: "FOOTAGE", body: words, place: place.trim() || undefined, clip: true, mediaIds: [], links: [], claims: [], ...(sensitive ? { sensitive: true } : {}), ...(answer ? { quoteOfId: answer.id } : {}), ...(genre ? { genre } : {}) },
+        post: { type: "FOOTAGE", body: words, place: place.trim() || undefined, clip: true, mediaIds: [], links: [], claims: [], ...(sensitive ? { sensitive: true } : {}), ...(aiMade ? { aiMade: true } : {}), ...(answer ? { quoteOfId: answer.id } : {}), ...(genre ? { genre } : {}), ...(clip.chosenAt && happened && !Number.isNaN(new Date(happened).getTime()) ? { eventAt: new Date(happened).toISOString() } : {}) },
         draft: null,
         files: [fileOf(clip, false)],
         state: "waiting",
@@ -694,6 +721,34 @@ export function Capture({ viewerId, homePlace, places, answering = null }: { vie
     } catch {
       setPosting(false);
       setProblem("The clip could not be kept on this device to send (it may have no room left). Free some space and try again.");
+    }
+  }
+
+  useEffect(() => {
+    const player = original.current;
+    if (!player) return;
+    if (recording) {
+      player.currentTime = 0;
+      void player.play().catch(() => undefined);
+    } else player.pause();
+  }, [recording]);
+
+  /** Adds what was taken to the person's story (a duet: answering one), and goes to the Inbox, where the stories are. */
+  async function shareStory() {
+    if (!clip || posting) return;
+    if (!viewerId) return router.push(SIGN_IN);
+    setPosting(true);
+    setProblem(null);
+    try {
+      const file = fileOf(clip, false);
+      const saved = await uploadFile(file.blob, { name: file.name, faceBlurApplied: file.blurred && !file.blurAreas?.length, blurAreas: file.blurAreas, edits: file.edits, videoEdits: file.videoEdits });
+      const answer = await fetch("/api/stories", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mediaId: saved.id, text: caption.trim() || undefined, duetOfId: duet?.id }) });
+      if (!answer.ok) throw new Error(((await answer.json().catch(() => null)) as { error?: string } | null)?.error ?? "That story could not be added. Please try again.");
+      toast({ text: clip.kind === "VIDEO" ? "Added to your story: it is up as soon as the video is ready" : "Added to your story" });
+      router.push("/inbox");
+    } catch (error) {
+      setPosting(false);
+      setProblem(error instanceof Error ? error.message : "That story could not be added. Please try again.");
     }
   }
 
@@ -818,6 +873,25 @@ export function Capture({ viewerId, homePlace, places, answering = null }: { vie
               }}
               onCancel={() => setBlurring(false)}
             />
+          ) : toStory ? (
+            <>
+              <p className="kicker">{duet ? `A duet with ${duet.by}'s story` : "Your story"}</p>
+              <div>
+                <label htmlFor="story-words" className="label">Words on it (optional)</label>
+                <input id="story-words" className="field" maxLength={STORY_TEXT_MAX} value={caption} onChange={(event) => setCaption(event.target.value)} />
+              </div>
+              <p className="text-sm">
+                <button type="button" className="link" onClick={() => setBlurring(true)}>{clip.blurred || areas?.length ? "Blur more" : "Blur faces first"}</button>
+              </p>
+              <p className="hint">Up for a day, for the people who follow you; then it is gone.</p>
+              {problem ? <p role="alert" className="error">{problem}</p> : null}
+              <div className="flex gap-3">
+                <button type="button" className="button min-h-12 flex-1" onClick={retake} disabled={posting}>Retake</button>
+                <button type="button" className="button button-primary min-h-12 flex-[2]" onClick={() => void shareStory()} disabled={posting}>
+                  {posting ? "Adding…" : "Add to your story"}
+                </button>
+              </div>
+            </>
           ) : (
             <>
               {answer ? (
@@ -839,6 +913,15 @@ export function Capture({ viewerId, homePlace, places, answering = null }: { vie
                   ))}
                 </datalist>
               </div>
+              {/* (something chosen from the phone may have happened well before it is posted: when, as the reporter says,
+                  starting from when the phone says it was made. Something just recorded happened now, and is not asked.) */}
+              {clip.chosenAt ? (
+                <div>
+                  <label htmlFor="clip-when" className="label">When did it happen?</label>
+                  <input id="clip-when" type="datetime-local" className="field" value={happened} onChange={(event) => setHappened(event.target.value)} />
+                  <p className="hint mt-1">Shown with the clip, beside when it was posted.</p>
+                </div>
+              ) : null}
               {/* (what it is about: the feed of the clips it goes in, lib/genres.ts. Local is not chosen: it is its place) */}
               <fieldset>
                 <legend className="label">What is it about? (optional)</legend>
@@ -869,6 +952,10 @@ export function Capture({ viewerId, homePlace, places, answering = null }: { vie
                 <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={sensitive} onChange={(event) => setSensitive(event.target.checked)} />
                 <span>It shows injury, violence or death <span className="block text-sm text-ink-soft">Covered until each person chooses to see it.</span></span>
               </label>
+              <label className="flex items-start gap-3">
+                <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={aiMade} onChange={(event) => setAiMade(event.target.checked)} />
+                <span>Made or changed with AI <span className="block text-sm text-ink-soft">The clip says so wherever it is shown.</span></span>
+              </label>
               {(clip.edits && editKinds(clip.edits).length > 0) || clip.video ? <p className="text-sm text-ink-soft">The post will say it was edited.</p> : null}
               <div className="flex gap-3">
                 <button type="button" className="button min-h-12 flex-1" onClick={retake} disabled={posting}>Retake</button>
@@ -892,7 +979,12 @@ export function Capture({ viewerId, homePlace, places, answering = null }: { vie
       <div className="absolute inset-0 flex items-center justify-center" onPointerDown={fingerDown} onPointerMove={fingerMove} onPointerUp={fingerUp} onPointerCancel={fingerUp}>
         {/* The picture in its own shape, as large as the screen can hold all of it. The camera facing the person is
             shown as a mirror would show them (and recorded the right way round). */}
-        <div className="overflow-hidden" style={{ width: `min(100vw, calc(100dvh * ${shape.width} / ${shape.height}))`, aspectRatio: `${shape.width} / ${shape.height}` }}>
+        {duet ? (
+          <div className="h-full w-1/2 shrink-0" data-duet-of={duet.id}>
+            <StoryFace ref={original} media={duet.media} text={duet.text} background={duet.background} muted loop />
+          </div>
+        ) : null}
+        <div className="overflow-hidden" style={{ width: `min(${duet ? 50 : 100}vw, calc(100dvh * ${shape.width} / ${shape.height}))`, aspectRatio: `${shape.width} / ${shape.height}` }}>
           <video
             ref={preview}
             className="h-full w-full"
@@ -937,6 +1029,8 @@ export function Capture({ viewerId, homePlace, places, answering = null }: { vie
             <span className="recording-dot h-2 w-2 rounded-full bg-white" aria-hidden="true" />
             {clockOf(seconds)}
           </p>
+        ) : toStory ? (
+          <p className="rounded-full bg-black/45 px-3 py-1 text-sm font-semibold backdrop-blur">{duet ? `Duet with ${duet.by}` : "Your story"}</p>
         ) : (
           <span />
         )}
@@ -1078,14 +1172,14 @@ export function Capture({ viewerId, homePlace, places, answering = null }: { vie
               Sign in to record
             </Link>
           )}
-          <Link href="/new" className="pointer-events-auto flex w-20 flex-col items-center gap-1 text-center text-xs font-semibold">
+          <Link href={toStory ? "/stories/new" : "/new"} className="pointer-events-auto flex w-20 flex-col items-center gap-1 text-center text-xs font-semibold">
             <span className={round}>
               <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M4 20h4l10-10-4-4L4 16z" />
                 <path d="M13 7l4 4" />
               </svg>
             </span>
-            Write a report
+            {toStory ? "Words" : "Write a report"}
           </Link>
         </div>
       </div>

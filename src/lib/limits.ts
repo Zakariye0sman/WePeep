@@ -28,6 +28,8 @@ export const RULES = {
   messageBurst: { max: 30, perMs: MINUTE, say: "You are sending messages very quickly. Please wait a moment and try again." },
   like: { max: 300, perMs: HOUR, say: `You have liked a lot of posts in the last hour. ${soon}` },
   repost: { max: 60, perMs: HOUR, say: `You have reposted a lot in the last hour. ${soon}` },
+  // (stories: a person adds a few in an evening, not dozens an hour; liking them is liking)
+  story: { max: 30, perMs: HOUR, say: `You have added a lot of stories in the last hour. ${soon}` },
   helpful: { max: 200, perMs: HOUR, say: `You have marked a lot of evidence in the last hour. ${soon}` },
   follow: { max: 100, perMs: HOUR, say: `You have followed a lot of people and places in the last hour. ${soon}` },
   block: { max: 60, perMs: HOUR, say: `You have blocked or unblocked a lot of people in the last hour. ${soon}` },

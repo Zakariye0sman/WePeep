@@ -13,6 +13,7 @@
 // and one for each genre a clip can be given by the person who posts it.
 import type { Prisma } from "@/generated/prisma/client";
 import { CLIPS_PER_PAGE } from "@/lib/clips-rules";
+import { madeWithAi } from "@/lib/credibility";
 import { db } from "@/lib/db";
 import { FOLLOWING, FOR_YOU, GENRE_PREFIX, LOCAL, genreSlug, isGenre } from "@/lib/genres";
 import { take as brake } from "@/lib/limits";
@@ -37,6 +38,10 @@ export type ClipCard = {
   media: { id: string; kind: "IMAGE" | "VIDEO"; mimeType: string; width: number | null; height: number | null; durationSeconds: number | null; altText: string | null; facesBlurred: boolean; edited: boolean };
   /** It shows injury, violence or death: covered until the reader chooses to see it. */
   sensitive: boolean;
+  /** Made or changed with AI (as its author or a moderator said, or its file's credentials: lib/credibility.ts). */
+  aiMade: boolean;
+  /** A moderator added context to it (after it was reported as false or misleading): on its page. */
+  context: boolean;
   likes: number;
   /** Everything said under it that is still there: comments, and the answers to them (lib/comments.ts). */
   comments: number;
@@ -134,11 +139,13 @@ const CLIP_SELECT = {
   authorId: true,
   views: true,
   sensitive: true,
+  aiMade: true,
+  contextNote: true,
   quoted: true,
   quoteOf: { select: { id: true, clip: true, removedAt: true, author: { select: { id: true, username: true, displayName: true } } } },
   author: { select: { username: true, displayName: true, avatarId: true, verifiedAs: true } },
   location: { select: { slug: true, name: true } },
-  media: { where: { kind: { in: CLIP_KINDS }, status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, mimeType: true, width: true, height: true, durationSeconds: true, altText: true, faceBlurApplied: true, edits: true } },
+  media: { where: { kind: { in: CLIP_KINDS }, status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, mimeType: true, width: true, height: true, durationSeconds: true, altText: true, faceBlurApplied: true, edits: true, provenance: true } },
   _count: { select: { votes: { where: { kind: "LIKE" } }, thread: { where: { removedAt: null } }, claims: true } },
 } satisfies Prisma.PostSelect;
 
@@ -164,6 +171,8 @@ async function cardsOf(shown: ClipRow[], viewerId: string | null | undefined): P
       happenedAt: row.eventAt?.toISOString() ?? null,
       genre: row.topic?.slug.startsWith(GENRE_PREFIX) ? row.topic.slug.slice(GENRE_PREFIX.length) : null,
       sensitive: row.sensitive,
+      aiMade: madeWithAi({ aiMade: row.aiMade, media: row.media }),
+      context: Boolean(row.contextNote),
       author: row.author,
       place: row.location,
       media: {

@@ -21,7 +21,7 @@ import { NOTIFICATION_CHOICES, setMutedNotifications } from "@/lib/notifications
 import { nearestPlaceName } from "@/lib/places/geocode";
 import { setHomePlace } from "@/lib/places/home";
 import { PostError } from "@/lib/posts/create";
-import { deletePost, editPost, setSensitive } from "@/lib/posts/manage";
+import { deletePost, editPost, setAiMade, setSensitive } from "@/lib/posts/manage";
 import { ProfileError, pinPost, removeAvatar, removeCover, setAvatar, setCover, setPrivacy, websiteFrom } from "@/lib/profile";
 import { getViewer, safeReturnPath, type Viewer } from "@/lib/session";
 import { ownPostId } from "@/lib/text";
@@ -30,6 +30,7 @@ import { setGenres } from "@/lib/interests";
 import { cancelScheduled, publishScheduled, reschedule, ScheduleError } from "@/lib/scheduled";
 import { removeFolder, SaveError, setSaveFolder } from "@/lib/saves";
 import { renamed } from "@/lib/verified";
+import { StoryError, createStory } from "@/lib/stories";
 import { spotName } from "@/lib/places/geocode";
 
 export type ActionResult = { error?: string; field?: string; ok?: string };
@@ -322,6 +323,18 @@ export async function activityStatusAction(form: FormData): Promise<void> {
   refresh();
 }
 
+/** A story of words alone, on a colour (/stories/new; lib/stories.ts). Added, the Inbox, where the stories are. */
+export async function addWordsStoryAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/stories/new");
+  try {
+    await createStory(viewer.id, { text: text(form, "text"), background: text(form, "background") });
+  } catch (error) {
+    if (error instanceof StoryError) return { error: error.message, field: "text" };
+    throw error;
+  }
+  redirect("/inbox");
+}
+
 /** Which kinds of notification a person wants: every kind whose box is NOT ticked is switched off. */
 export async function notificationChoicesAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
   const viewer = await viewerOrSignIn("/settings");
@@ -595,6 +608,19 @@ export async function sensitiveAction(form: FormData): Promise<void> {
   await unlessFlooding(async () => {
     take("settings", viewer.id);
     await setSensitive(viewer.id, postId, text(form, "sensitive") === "yes").catch((error: unknown) => {
+      if (!(error instanceof PostError)) throw error;
+    });
+  });
+  refresh();
+}
+
+/** Says a post's pictures or videos were made with AI, or takes it back (its author, or a moderator: lib/posts/manage.ts). */
+export async function aiMadeAction(form: FormData): Promise<void> {
+  const postId = text(form, "postId");
+  const viewer = await viewerOrSignIn(`/post/${postId}`);
+  await unlessFlooding(async () => {
+    take("settings", viewer.id);
+    await setAiMade(viewer.id, postId, text(form, "aiMade") === "yes").catch((error: unknown) => {
       if (!(error instanceof PostError)) throw error;
     });
   });

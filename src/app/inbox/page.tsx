@@ -1,16 +1,20 @@
 // The Inbox (the owner, 22 October 2026): a person's messages and notifications under one tab. Along the top, a bar of
 // its own: a new group chat at the left, "Inbox" in the middle with how their activity status looks to others
-// (components/activity-status.tsx), and search at the right. Then what has happened that concerns them (notifications,
-// message requests), and their conversations, the most recent first, with a green dot on whoever is here now.
+// (components/activity-status.tsx), and search at the right. Under it, the stories (components/stories-row.tsx: their
+// own picture under a thought cloud, and the people they follow who have stories up). Then what has happened that
+// concerns them (notifications, message requests), and their conversations, the most recent first, with a green dot on
+// whoever is here now.
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ActivityStatus } from "@/components/activity-status";
 import { ConversationList } from "@/components/conversation-list";
+import { StoriesRow } from "@/components/stories-row";
 import { db } from "@/lib/db";
 import { SEARCH_MESSAGES_MAX, activeNow, archivedCount, conversationsFor, requestCount } from "@/lib/messages";
 import { notificationsFor, unreadNotificationCount } from "@/lib/notifications";
 import { requireViewer } from "@/lib/session";
+import { storyRow } from "@/lib/stories";
 
 export const metadata: Metadata = { title: "Inbox" };
 export const dynamic = "force-dynamic";
@@ -36,13 +40,14 @@ function Row({ href, title, detail, count, children }: { href: string; title: st
 
 export default async function InboxPage() {
   const viewer = await requireViewer("/inbox");
-  const [me, conversations, notices, latest, waiting, putAway] = await Promise.all([
+  const [me, conversations, notices, latest, waiting, putAway, stories] = await Promise.all([
     db.user.findUnique({ where: { id: viewer.id }, select: { showActive: true } }),
     conversationsFor(viewer.id),
     unreadNotificationCount(viewer.id),
     notificationsFor(viewer.id, { me: viewer.username ?? null, limit: 1 }),
     requestCount(viewer.id),
     archivedCount(viewer.id),
+    storyRow(viewer.id),
   ]);
   const active = await activeNow(viewer.id, conversations.flatMap((conversation) => (conversation.other ? [conversation.other.id] : [])));
   const now = new Date();
@@ -70,7 +75,9 @@ export default async function InboxPage() {
         </Link>
       </div>
 
-      <ul className="mt-2 divide-y divide-rule border-b border-rule" aria-label="Activity">
+      <StoriesRow me={{ username: viewer.username ?? null, displayName: viewer.displayName ?? null, avatarId: viewer.avatarId ?? null }} mine={stories.mine} people={stories.people} now={now} />
+
+      <ul className="mt-2 divide-y divide-rule border-y border-rule" aria-label="Activity">
         <Row href="/notifications" title="Notifications" detail={latest[0]?.text ?? "Nothing yet"} count={notices}>
           <svg viewBox="0 0 24 24" className="h-6 w-6" {...stroke}>
             <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />

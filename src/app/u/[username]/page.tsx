@@ -17,6 +17,7 @@ import { FollowButton } from "@/components/follow-button";
 import { MuteButton } from "@/components/mute-button";
 import { PostList } from "@/components/post-card";
 import { ShareButton } from "@/components/share-button";
+import { StoryRing } from "@/components/story-ring";
 import { VerifiedMark } from "@/components/verified-mark";
 import type { ClaimStatus } from "@/lib/claims/status";
 import { db } from "@/lib/db";
@@ -25,6 +26,7 @@ import { CLIP_GRID, PAGE_SIZE, cardOf, profileClips, profilePosts, profileRepost
 import { followCounts } from "@/lib/profile";
 import { savedAmong } from "@/lib/saves";
 import { getViewer } from "@/lib/session";
+import { hasStories } from "@/lib/stories";
 import { shareMeta, siteBase } from "@/lib/share";
 import { hostOf } from "@/lib/text";
 
@@ -68,12 +70,14 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   const viewer = await getViewer();
   const now = new Date();
   const own = viewer?.id === person.id;
-  const [record, counts, follow, block, mute] = await Promise.all([
+  const [record, counts, follow, block, mute, stories] = await Promise.all([
     trackRecord(person.id),
     followCounts(person.id),
     viewer && !own ? db.follow.findFirst({ where: { followerId: viewer.id, userId: person.id }, select: { id: true } }) : null,
     viewer && !own ? db.block.findUnique({ where: { blockerId_blockedId: { blockerId: viewer.id, blockedId: person.id } }, select: { blockerId: true } }) : null,
     viewer && !own ? db.mute.findUnique({ where: { muterId_mutedId: { muterId: viewer.id, mutedId: person.id } }, select: { mutedId: true } }) : null,
+    // (their stories, for someone who may see them: the ring round their picture, which opens them)
+    hasStories(viewer?.id, person.id, now),
   ]);
   // what the tab shows
   let cards: PostCard[] = [];
@@ -112,7 +116,13 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
       ) : null}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-4">
-          <Avatar person={person} size={72} />
+          {stories ? (
+            <Link href={`/stories/${person.username}`} aria-label={`${person.displayName || `@${person.username}`}'s story${stories === "new" ? ", new" : ""}`} className="shrink-0">
+              <StoryRing state={stories}><Avatar person={person} size={72} /></StoryRing>
+            </Link>
+          ) : (
+            <Avatar person={person} size={72} />
+          )}
           <div className="min-w-0">
             <h1 className="headline text-3xl">
               {person.displayName || `@${person.username}`}

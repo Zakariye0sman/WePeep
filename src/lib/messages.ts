@@ -380,6 +380,7 @@ const messageSelect = {
   latitude: true,
   longitude: true,
   placeLabel: true,
+  storyId: true,
   pollOptions: { orderBy: { position: "asc" }, select: { id: true, text: true, votes: { select: { userId: true, user: { select: { username: true, displayName: true } } } } } },
   _count: { select: { flags: true } },
   sharedPost: { select: { id: true, headline: true, body: true, removedAt: true, author: { select: { username: true } } } },
@@ -407,6 +408,8 @@ export type ShownMessage = {
   poll: { options: { id: string; text: string; count: number; who: string[]; mine: boolean }[]; total: number } | null;
   /** Passed on from another conversation (never saying who wrote it first). */
   forwarded: boolean;
+  /** Sent in answer to a story (lib/stories.ts), which may since have gone. */
+  answersStory: boolean;
   /** In a request not yet accepted, what came with the message is held back: this says what there is. */
   held: string | null;
   /** The earlier message this one answers, as a line of it. */
@@ -438,6 +441,7 @@ type MessageRow = {
   latitude: number | null;
   longitude: number | null;
   placeLabel: string | null;
+  storyId: string | null;
   pollOptions: { id: string; text: string; votes: { userId: string; user: Sender }[] }[];
   _count: { flags: number };
   sharedPost: { id: string; headline: string | null; body: string; removedAt: Date | null; author: { username: string | null } } | null;
@@ -489,6 +493,7 @@ function shown(row: MessageRow, viewerId: string, view: { pending: boolean; hidd
     location: hold ? null : location,
     poll,
     forwarded: row.forwarded,
+    answersStory: Boolean(row.storyId),
     held,
     replyTo: earlier ? { id: earlier.id, from: nameOf(earlier.sender), mine: earlier.senderId === viewerId, text: gist(earlier).slice(0, 140) } : null,
     editedAt: row.editedAt?.toISOString() ?? null,

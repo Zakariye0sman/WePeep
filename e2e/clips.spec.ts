@@ -200,7 +200,7 @@ test("the app's round button opens the camera: a clip is recorded, posted in the
   await theirs.getByRole("button", { name: "More" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Report this clip" }).click();
   const report = page.getByRole("dialog", { name: "Report this clip" });
-  await report.getByLabel("Which rule does it break?").selectOption("SPAM");
+  await report.getByLabel("What is wrong with it?").selectOption("SPAM");
   await report.getByLabel("What should a moderator know?").fill("A test of reporting a clip from the feed.");
   await page.screenshot({ path: testInfo.outputPath("clip-6-report.png") });
   await report.getByRole("button", { name: "Report", exact: true }).click();

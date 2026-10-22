@@ -29,7 +29,7 @@ export async function exportData(userId: string, site: string) {
     },
   });
   if (!user) return null;
-  const [saves, mutes, mutedWords, pollAnswers, reactions, eventAnswers, scheduled, chatPollAnswers] = await Promise.all([
+  const [saves, mutes, mutedWords, pollAnswers, reactions, eventAnswers, scheduled, chatPollAnswers, stories, storyLikes] = await Promise.all([
     db.save.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { postId: true, folder: true, createdAt: true } }),
     db.mute.findMany({ where: { muterId: userId }, orderBy: { createdAt: "asc" }, select: { createdAt: true, muted: { select: { username: true } } } }),
     db.mutedWord.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { word: true, createdAt: true } }),
@@ -38,6 +38,9 @@ export async function exportData(userId: string, site: string) {
     db.eventAnswer.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { going: true, createdAt: true, event: { select: { postId: true } } } }),
     db.scheduledPost.findMany({ where: { authorId: userId }, orderBy: { publishAt: "asc" }, select: { post: true, publishAt: true, problem: true, createdAt: true } }),
     db.chatPollVote.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { createdAt: true, option: { select: { text: true } }, message: { select: { body: true, conversationId: true } } } }),
+    // (stories are up for a day: those up now; and the likes given to stories still up)
+    db.story.findMany({ where: { authorId: userId }, orderBy: { createdAt: "asc" }, select: { text: true, mediaId: true, duet: true, views: true, createdAt: true, expiresAt: true, _count: { select: { likes: true } } } }),
+    db.storyLike.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { createdAt: true, story: { select: { author: { select: { username: true } } } } } }),
   ]);
   const [posts, evidence, counterEvidence, media, messages, follows, followers, blocks, votes, flags, feedback, notifications] = await Promise.all([
     db.post.findMany({
@@ -150,6 +153,8 @@ export async function exportData(userId: string, site: string) {
     pollAnswersInGroups: chatPollAnswers.map((answer) => ({ conversation: answer.message.conversationId, question: answer.message.body, answer: answer.option.text, at: iso(answer.createdAt) })),
     eventAnswers: eventAnswers.map((answer) => ({ post: page(answer.event.postId), answer: answer.going ? "going" : "interested", at: iso(answer.createdAt) })),
     scheduledPosts: scheduled.map((row) => ({ toBePublished: iso(row.publishAt), whatYouWrote: row.post, couldNotBePublished: row.problem, scheduled: iso(row.createdAt) })),
+    storiesUpNow: stories.map((story) => ({ words: story.text, file: story.mediaId, aDuet: story.duet, seenBy: story.views, likes: story._count.likes, added: iso(story.createdAt), goes: iso(story.expiresAt) })),
+    likesOnStories: storyLikes.map((like) => ({ person: handle(like.story.author), at: iso(like.createdAt) })),
     reactionsToMessages: reactions.map((reaction) => ({ conversation: reaction.message.conversationId, message: reaction.message.id, reaction: reaction.emoji, at: iso(reaction.createdAt) })),
     likesRepostsAndMarks: votes.map((vote) => ({ what: vote.kind, post: page(vote.postId), evidence: vote.evidenceId ?? vote.counterEvidenceId, at: iso(vote.createdAt) })),
     flagsYouRaised: flags.map((flag) => ({ about: flag.kind, post: page(flag.postId), reason: flag.reason, state: flag.status, decision: flag.resolution, at: iso(flag.createdAt) })),

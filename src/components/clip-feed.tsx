@@ -29,6 +29,7 @@ import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, 
 
 import { Avatar } from "@/components/avatar";
 import { ClipComments, ClipCommentsBeside, ClipReport } from "@/components/clip-panels";
+import { SourceLabels } from "@/components/credibility";
 import { watchFeedKeys } from "@/components/feed-keys";
 import { autoplayOn } from "@/components/autoplay";
 import { HeartBursts, LikeHeart, inTheApp, likeOnce, noteLike, useBursts } from "@/components/heart-burst";
@@ -88,7 +89,7 @@ type ClipProps = {
   onSound: () => void;
   onSpeed: () => void;
   onComments: () => void;
-  onReport: () => void;
+  onReport: (misleading: boolean) => void;
   signedIn: boolean;
 };
 
@@ -106,7 +107,7 @@ function Answering({ answering }: { answering: NonNullable<ClipCard["answering"]
 }
 
 /** The "…" beside a clip: what is not on its side, in a window from the foot of the screen. */
-function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: { clip: ClipCard; reposted: boolean; speed: number; signedIn: boolean; onRepost: () => void; onSpeed: () => void; onReport: () => void }) {
+function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: { clip: ClipCard; reposted: boolean; speed: number; signedIn: boolean; onRepost: () => void; onSpeed: () => void; onReport: (misleading: boolean) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
   const router = useRouter();
@@ -162,7 +163,15 @@ function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: 
             </li>
             {clip.mine ? null : (
               <li data-acts>
-                <button type="button" className={`${row} text-danger`} onClick={then(() => (signedIn ? onReport() : router.push(SIGN_IN)))}>
+                <button type="button" className={row} onClick={then(() => (signedIn ? onReport(true) : router.push(SIGN_IN)))}>
+                  <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5M12 16v.5" /></svg>
+                  False or misleading?
+                </button>
+              </li>
+            )}
+            {clip.mine ? null : (
+              <li data-acts>
+                <button type="button" className={`${row} text-danger`} onClick={then(() => (signedIn ? onReport(false) : router.push(SIGN_IN)))}>
                   <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" {...stroke}><path d="M6 21V4M6 4h11l-2 4 2 4H6" /></svg>
                   Report this clip
                 </button>
@@ -384,6 +393,8 @@ function Clip({ clip, active, paused, muted, speed, commentsOpen, onPause, onSou
             {clip.author.username ? <Link href={`/u/${clip.author.username}`} className="hover:underline">{name}</Link> : name}
             {clip.author.verifiedAs ? <VerifiedMark as={clip.author.verifiedAs} className="h-4 w-4 text-white" /> : null}
           </p>
+          {/* (who reported it, whether it was made with AI, context a moderator added: lib/credibility.ts) */}
+          <SourceLabels tone="dark" className="mt-1" verifiedAs={clip.author.verifiedAs} ai={clip.aiMade} context={clip.context} />
           <p className={`mt-1 whitespace-pre-wrap break-words font-serif text-lg leading-snug ${open ? "" : "line-clamp-2"}`} onClick={() => setOpen((now) => !now)}>
             {clip.caption}
           </p>
@@ -489,6 +500,9 @@ function Clip({ clip, active, paused, muted, speed, commentsOpen, onPause, onSou
   );
 }
 
+/** The panel opened over the clips: a clip's comments, or the form to report it (`misleading`: on "False or misleading"). */
+type Opened = { what: "comments" | "report"; id: string; misleading?: boolean } | null;
+
 /** What an empty feed says, and what the watcher can do about it. */
 function Empty({ page, section, signedIn }: { page: ClipPage; section: Section; signedIn: boolean }) {
   const said =
@@ -524,8 +538,8 @@ function SectionFeed({ section, initial, signedIn, place, muted, speed, paused, 
   setPaused: (paused: boolean | ((now: boolean) => boolean)) => void;
   onSound: () => void;
   onSpeed: () => void;
-  opened: { what: "comments" | "report"; id: string } | null;
-  setOpened: (opened: { what: "comments" | "report"; id: string } | null | ((now: { what: "comments" | "report"; id: string } | null) => { what: "comments" | "report"; id: string } | null)) => void;
+  opened: Opened;
+  setOpened: (opened: Opened | ((now: Opened) => Opened)) => void;
   onKept: (kept: { page: ClipPage; at: number; shown: ClipCard | null }) => void;
   wide: boolean;
 }) {
@@ -691,7 +705,7 @@ function SectionFeed({ section, initial, signedIn, place, muted, speed, paused, 
             onSound={onSound}
             onSpeed={onSpeed}
             onComments={() => setOpened((now) => (wide && now?.what === "comments" ? null : { what: "comments", id: clip.id }))}
-            onReport={() => setOpened({ what: "report", id: clip.id })}
+            onReport={(misleading) => setOpened({ what: "report", id: clip.id, misleading })}
             signedIn={signedIn}
           />
         </div>
@@ -723,7 +737,7 @@ export function ClipFeed({ sections, at: first, initial, signedIn, place = null 
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the choice lives outside React (this device's storage): read once after mounting
     if (!autoplayOn()) setPaused(true);
   }, []);
-  const [opened, setOpened] = useState<{ what: "comments" | "report"; id: string } | null>(null);
+  const [opened, setOpened] = useState<Opened>(null);
   const wide = useSyncExternalStore(watchWidth, () => window.matchMedia(ROOM_BESIDE).matches, () => false);
   const close = useCallback(() => setOpened(null), []);
 
@@ -900,7 +914,7 @@ export function ClipFeed({ sections, at: first, initial, signedIn, place = null 
         {beside && shown ? <ClipCommentsBeside postId={shown.id} signedIn={signedIn} onClose={close} onCount={commentsCounted} height="100%" /> : null}
       </div>
       {!wide && opened?.what === "comments" ? <ClipComments key={opened.id} postId={opened.id} signedIn={signedIn} onClose={close} onCount={commentsCounted} /> : null}
-      {opened?.what === "report" ? <ClipReport key={opened.id} postId={opened.id} onClose={close} /> : null}
+      {opened?.what === "report" ? <ClipReport key={opened.id} postId={opened.id} onClose={close} kind={opened.misleading ? "MISLEADING" : undefined} /> : null}
     </div>
   );
 }

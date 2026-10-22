@@ -4,12 +4,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-import { deletePostAction, likeAction, pinAction, sensitiveAction } from "@/app/actions";
+import { aiMadeAction, deletePostAction, likeAction, pinAction, sensitiveAction } from "@/app/actions";
 import { SignInOrGetApp } from "@/components/app-only";
 import { BreakdownOpener } from "@/components/breakdown-opener";
 import { ClaimPanel } from "@/components/claim-panel";
 import { ClaimText } from "@/components/claim-text";
 import { CountView } from "@/components/count-view";
+import { SourceLabels } from "@/components/credibility";
 import { LinkCard } from "@/components/link-card";
 import { TranslatePost } from "@/components/translate-post";
 import { PollBlock } from "@/components/poll";
@@ -22,6 +23,7 @@ import { SaveButton } from "@/components/save-button";
 import { ShareButton } from "@/components/share-button";
 import { ViewablePicture } from "@/components/viewable-picture";
 import { db } from "@/lib/db";
+import { madeWithAi } from "@/lib/credibility";
 import { dayOnly, excerpt, fullDate, placeWord, plural, postKind, timeAgo, viewsWord } from "@/lib/format";
 import { asProvenance, describeProvenance } from "@/lib/media/credentials";
 import { REMOVAL_LABEL, type RemovalReason } from "@/lib/removal-reasons";
@@ -256,7 +258,9 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
   const now = new Date();
   const returnTo = `/post/${post.id}`;
   // (sent here from a post's menu to report it: the form is open already, components/post-menu.tsx)
-  const reporting = (await searchParams).report === "1";
+  // ("False or misleading?" from a post's menu: the same form, on that)
+  const asked = (await searchParams).report;
+  const reporting = asked === "1" || asked === "misleading";
   const marks = await viewerMarks(viewer?.id ?? null, [post, ...replies]);
   // (a reply by someone the reader muted, or with a word they muted, is folded: lib/mutes.ts)
   const quiet = await quietFor(viewer?.id);
@@ -341,6 +345,16 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
               <Byline author={post.author} picture /> · <Times createdAt={post.createdAt} eventAt={post.eventAt} now={now} />
               {post.clip && post.views ? <> · {viewsWord(post.views)}</> : null}
             </p>
+            {/* (who reported it, whether its pictures were made with AI: lib/credibility.ts) */}
+            <SourceLabels className="mt-2" verifiedAs={post.author.verifiedAs} ai={madeWithAi(post)} />
+            {/* (context a moderator added, after it was reported as false or misleading and the report was upheld) */}
+            {post.contextNote ? (
+              <aside className="mt-3 rounded-lg border-2 border-ink p-3" aria-label="Context" data-context>
+                <p className="kicker">Context from Prosophic&apos;s moderators{post.contextAt ? ` · ${fullDate(post.contextAt)}` : ""}</p>
+                <p className="mt-1 whitespace-pre-wrap">{post.contextNote}</p>
+                <p className="hint mt-1">Added after the post was reported as false or misleading. A post is never taken down for being wrong: its claims carry their evidence, and anyone can challenge one.</p>
+              </aside>
+            ) : null}
             <Edited post={post} revisions={revisionsOf(post.id)} now={now} />
             {post.preciseLocationOptIn && post.preciseLatitude !== null && post.preciseLongitude !== null ? (
               <p className="mt-1 text-sm text-ink-soft">
@@ -392,6 +406,14 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
               <SaveButton look="button" postId={post.id} saved={marks.saved.has(post.id)} />
               <ShareButton path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} />
               {post.parentId ? null : <Link href={`/new?quote=${post.id}`} className="button button-small" data-acts>Quote</Link>}
+              {/* (its author, or a moderator: whether its pictures or videos were made with AI) */}
+              {post.media.length && viewer && (viewer.id === post.authorId || viewer.role === "MODERATOR" || viewer.role === "ADMIN") ? (
+                <form action={aiMadeAction} data-acts>
+                  <input type="hidden" name="postId" value={post.id} />
+                  <input type="hidden" name="aiMade" value={post.aiMade ? "no" : "yes"} />
+                  <button type="submit" className="button button-small button-quiet" aria-pressed={post.aiMade}>{post.aiMade ? "Not made with AI" : "Mark as made with AI"}</button>
+                </form>
+              ) : null}
               {/* (its author, or a moderator: whether its pictures and videos are covered as upsetting) */}
               {post.media.length && viewer && (viewer.id === post.authorId || viewer.role === "MODERATOR" || viewer.role === "ADMIN") ? (
                 <form action={sensitiveAction} data-acts>
@@ -408,7 +430,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
                   <summary className="button button-small button-quiet list-none">Report this post</summary>
                   <div className="mt-2 w-full max-w-md rounded-lg border border-rule bg-raised p-3 sm:absolute sm:left-0 sm:z-10 sm:w-96 sm:shadow-lg">
                     {viewer ? (
-                      <ReportForm postId={post.id} returnTo={returnTo} />
+                      <ReportForm postId={post.id} returnTo={returnTo} kind={asked === "misleading" ? "MISLEADING" : undefined} />
                     ) : (
                       <p className="text-sm"><SignInOrGetApp returnTo={returnTo} /> to report a post.</p>
                     )}

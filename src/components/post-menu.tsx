@@ -171,6 +171,12 @@ export function PostMenu({ postId, title, author }: { postId: string; title: str
                   </li>
                 ) : null}
                 <li>
+                  <Link href={`/post/${postId}?report=misleading#report`} className={ROW} onClick={close}>
+                    <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5M12 16v.5" /></svg>
+                    False or misleading?
+                  </Link>
+                </li>
+                <li>
                   <Link href={`/post/${postId}?report=1#report`} className={`${ROW} text-danger`} onClick={close}>
                     <svg viewBox="0 0 24 24" className={ICON} aria-hidden="true" {...stroke}><path d="M5 21V4h11l-1.5 4L16 12H5" /></svg>
                     Report this post

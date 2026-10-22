@@ -5,11 +5,13 @@ import { Fragment } from "react";
 
 import { InlineAvatar } from "@/components/avatar";
 import { ClaimSummary } from "@/components/badge";
+import { SourceLabels } from "@/components/credibility";
 import { FeedVideos } from "@/components/feed-videos";
 import { LinkCard } from "@/components/link-card";
 import { TranslatePost } from "@/components/translate-post";
 import { SeenInFeed } from "@/components/seen-in-feed";
 import { VerifiedMark } from "@/components/verified-mark";
+import { madeWithAi } from "@/lib/credibility";
 import { MediaCarousel } from "@/components/media-carousel";
 import { PollBlock } from "@/components/poll";
 import { PostMenu } from "@/components/post-menu";
@@ -114,6 +116,8 @@ export function PostCard({ post, now, saved = false, pinned = false }: { post: C
       <p className="mt-3 text-sm text-ink-soft">
         <Byline author={post.author} picture /> · <Times createdAt={post.createdAt} eventAt={post.eventAt} now={now} />
       </p>
+      {/* (who reported it, whether its pictures were made with AI, and context a moderator added: lib/credibility.ts) */}
+      <SourceLabels className="mt-2" verifiedAs={post.author.verifiedAs} ai={madeWithAi(post)} context={Boolean(post.contextNote)} />
       <div className="mt-1 flex items-center justify-between gap-2">
         {/* (only what there is: no "0 replies · 0 likes" under every new post) */}
         <p className="text-xs text-ink-soft">
