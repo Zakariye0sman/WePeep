@@ -10,9 +10,14 @@
 //
 // Its settings are the ones in `.env`, with those in `.env.production.local` on top (that file is never committed):
 // the live database, the live uploads folder, and the address people reach it at.
+//
+// While SITE_MODE there is "soon", prosophic.com shows only a coming-soon page (scripts/coming-soon.mjs) and the app is
+// served to nobody; it can still be seen on this computer (npm run app:preview).
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+
+import { liveSettings } from "./live-settings.mjs";
 
 export const LIVE_PORT = process.env.LIVE_PORT ?? "3200";
 const DIST = ".next-live";
@@ -23,30 +28,6 @@ const NEXT_BUILD = ".next-live-build";
 process.env.PATH = `${path.dirname(process.execPath)}${path.delimiter}${process.env.PATH ?? ""}`;
 const npx = process.platform === "win32" ? "npx.cmd" : "npx";
 const shell = process.platform === "win32";
-
-/** The live settings: `.env.production.local`, read the simple way (NAME="value" lines). */
-function liveSettings() {
-  if (!existsSync(".env.production.local")) {
-    console.error("There is no .env.production.local: the live site's settings (DATABASE_URL, AUTH_URL, STORAGE_LOCAL_DIR). See README, \"Putting it online\".");
-    process.exit(1);
-  }
-  const settings = {};
-  for (const line of readFileSync(".env.production.local", "utf8").split(/\r?\n/)) {
-    const found = /^\s*([A-Z0-9_]+)\s*=\s*"?([^"]*)"?\s*$/.exec(line);
-    if (found) settings[found[1]] = found[2];
-  }
-  for (const needed of ["DATABASE_URL", "AUTH_URL", "STORAGE_LOCAL_DIR"]) {
-    if (!settings[needed]) {
-      console.error(`.env.production.local does not set ${needed}.`);
-      process.exit(1);
-    }
-  }
-  if (/dev\.db/.test(settings.DATABASE_URL)) {
-    console.error("The live site must not use the development database (dev.db).");
-    process.exit(1);
-  }
-  return settings;
-}
 
 const what = process.argv[2];
 if (what === "build") {
@@ -72,31 +53,42 @@ if (what === "build") {
   else rmSync(NEXT_BUILD, { recursive: true, force: true });   // (a build that failed is never put online)
   process.exit(built.status ?? 1);
 } else if (what === "start") {
+  const settings = liveSettings();
+  const soon = settings.SITE_MODE === "soon";
   // (BACKUPS_DIR: copies of the live database and uploads each day, kept a week, in backups/ unless .env.production.local
   // says otherwise; src/lib/backups.ts. Only the live site makes them.)
-  const env = { ...process.env, BACKUPS_DIR: "backups", ...liveSettings(), NEXT_DIST_DIR: DIST, NEXT_TELEMETRY_DISABLED: "1", NODE_ENV: "production" };
+  const env = { ...process.env, BACKUPS_DIR: "backups", ...settings, NEXT_DIST_DIR: DIST, NEXT_TELEMETRY_DISABLED: "1", NODE_ENV: "production" };
   if (existsSync(`${NEXT_BUILD}/BUILD_ID`)) {
     // a finished new build is waiting: it takes the old one's place now
-    rmSync(DIST, { recursive: true, force: true });
-    renameSync(NEXT_BUILD, DIST);
+    try {
+      rmSync(DIST, { recursive: true, force: true });
+      renameSync(NEXT_BUILD, DIST);
+    } catch (error) {
+      // (held open, as by the app on this computer while the site is "soon": the coming-soon page does not need it)
+      if (!soon) throw error;
+      console.error(`The new build could not take the old one's place yet (${error instanceof Error ? error.message : error}). Stop the app preview, then start the site again.`);
+    }
   }
-  if (!existsSync(`${DIST}/BUILD_ID`)) {
+  if (!soon && !existsSync(`${DIST}/BUILD_ID`)) {
     console.error("The live site has not been built yet: npm run live:build");
     process.exit(1);
   }
   // (answering only this computer itself: the tunnel reaches it here, and nothing else on the network can)
   // (--log: what it says goes to live.log, for when it is started with no window to say it in)
   const out = process.argv.includes("--log") ? openSync("live.log", "a") : "inherit";
-  const server = spawn(npx, ["next", "start", "-H", "127.0.0.1", "-p", LIVE_PORT], { env, stdio: ["ignore", out, out], shell });
+  const server = soon
+    ? spawn(process.execPath, ["scripts/coming-soon.mjs"], { env: { ...process.env, LIVE_PORT }, stdio: ["ignore", out, out] })
+    : spawn(npx, ["next", "start", "-H", "127.0.0.1", "-p", LIVE_PORT], { env, stdio: ["ignore", out, out], shell });
   const stop = () => server.kill();
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
   server.on("exit", (code) => process.exit(code ?? 0));
 } else if (what === "status") {
   const settings = liveSettings();
+  const soon = settings.SITE_MODE === "soon";
   try {
-    const answer = await fetch(`http://127.0.0.1:${LIVE_PORT}/signin`, { redirect: "manual" });
-    console.log(`The live site is running on this computer (port ${LIVE_PORT}) and answers ${answer.status}.`);
+    const answer = await fetch(`http://127.0.0.1:${LIVE_PORT}${soon ? "/" : "/signin"}`, { redirect: "manual" });
+    console.log(`The live site is running on this computer (port ${LIVE_PORT}${soon ? ", the coming-soon page only" : ""}) and answers ${answer.status}.`);
   } catch {
     console.log(`The live site is not running on this computer (nothing answers on port ${LIVE_PORT}). Start it: npm run live:start`);
   }

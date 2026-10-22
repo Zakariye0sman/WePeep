@@ -1,5 +1,6 @@
-# The live site on this Windows computer: starts the live copy of the site (scripts/live.mjs, port 3200) and the
-# Cloudflare Tunnel that brings prosophic.com to it, each with no window, and only if it is not running already.
+# The live site on this Windows computer: starts the live copy of the site (scripts/live.mjs, port 3200; while SITE_MODE
+# is "soon", the coming-soon page in its place) and the Cloudflare Tunnel that brings prosophic.com to it, each with no
+# window, and only if it is not running already.
 # Windows runs this at logon (the "Prosophic live site" entry). By hand:
 #
 #   npm run live:up         start whatever is not running
@@ -39,7 +40,7 @@ function Get-SiteProcesses {
   $steps = 0
   while ($id -and $steps -lt 5) {
     $process = Get-CimInstance Win32_Process -Filter "ProcessId=$id"
-    if (-not $process -or $process.CommandLine -notmatch 'next|live\.mjs') { break }
+    if (-not $process -or $process.CommandLine -notmatch 'next|live\.mjs|coming-soon\.mjs') { break }
     $found += $process
     $id = $process.ParentProcessId
     $steps += 1
