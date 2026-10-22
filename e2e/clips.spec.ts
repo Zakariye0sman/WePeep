@@ -10,7 +10,7 @@ test("the app's round button opens the camera: a clip is recorded, posted in the
   page.on("pageerror", (error) => errors.push(String(error)));
   await signInAsNewPerson(page, "filmer", { place: "Mill Street" });
 
-  await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Report" }).click();
+  await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Report something" }).click();
   await expect(page).toHaveURL(/\/capture$/);
   const record = page.getByRole("button", { name: "Take a picture, or hold to record" });
   await expect(page.locator("[data-capture]")).toHaveAttribute("data-capture", "ready");   // the camera is on (anything else here says why it is not)
@@ -59,7 +59,7 @@ test("the app's round button opens the camera: a clip is recorded, posted in the
 
   // its comments, in a panel that comes in from the side: write one, like it (one's own), and answer it
   const comments = clip.getByRole("button", { name: "Comments", exact: true });
-  await expect(comments).toHaveText("0");
+  await expect(comments).toHaveText("");   // (no "0" under a new clip: only what there is)
   await comments.click();
   const panel = page.getByRole("dialog", { name: /^Comments/ });
   await expect(panel.getByText("No comments yet.")).toBeVisible();
@@ -83,12 +83,16 @@ test("the app's round button opens the camera: a clip is recorded, posted in the
   await expect(panel).toBeHidden();
   await expect(comments).toHaveText("2");
 
-  // nobody reposts or reports their own clip (someone else reports it, below)
-  await expect(clip.getByRole("button", { name: "Repost", exact: true })).toBeDisabled();
-  await expect(clip.getByRole("button", { name: "Report this clip" })).toBeHidden();
+  // nobody reposts or reports their own clip: neither is in its "…" (someone else reports it, below)
+  await clip.getByRole("button", { name: "More" }).click();
+  const more = page.getByRole("dialog").filter({ hasText: "The whole report" });
+  await expect(more.getByRole("button", { name: "Repost" })).toHaveCount(0);
+  await expect(more.getByRole("button", { name: "Report this clip" })).toHaveCount(0);
+  await more.getByRole("button", { name: "Cancel" }).click();
 
   // a clip is a post like any other: its page has the video, and room for evidence and replies
-  await clip.getByRole("link", { name: "Open the report" }).click();
+  await clip.getByRole("button", { name: "More" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: "The whole report" }).click();
   await expect(page).toHaveURL(/\/post\//);
   await expect(page.locator("main video")).toHaveCount(1);
   await expect(page.getByText("The bus shelter on Mill Street is down.").first()).toBeVisible();
@@ -99,7 +103,7 @@ test("the app's round button opens the camera: a clip is recorded, posted in the
   await expect(page.getByLabel("What happened?")).toBeVisible();
   await page.goto("/capture");
   await page.getByRole("link", { name: "Close the camera" }).click();
-  await expect(page).toHaveURL(/\/clips$/);
+  await expect(page).not.toHaveURL(/\/capture$/);
 
   // a visitor on the website: the clip is there to watch, in the menu's "Clips", with nothing to act with
   const elsewhere = await browser.newContext({ baseURL: new URL(page.url()).origin, viewport: { width: 1280, height: 800 } });
@@ -178,8 +182,9 @@ test("the app's round button opens the camera: a clip is recorded, posted in the
   const passer = await signInAsNewPerson(page, "passer");
   await page.goto("/clips");
   const theirs = page.locator("[data-clip]").filter({ hasText: "The bus shelter on Mill Street is down." });
-  await theirs.getByRole("button", { name: "Repost", exact: true }).click();
-  await expect(theirs.getByRole("button", { name: "Take back your repost" })).toHaveText("1");
+  await theirs.getByRole("button", { name: "More" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Repost" }).click();
+  await expect(page.getByText("Reposted: it is on your profile now")).toBeVisible();
   await theirs.getByRole("button", { name: "Comments", exact: true }).click();
   const others = page.getByRole("dialog", { name: /^Comments/ });
   const asked = others.locator("[data-comment]").filter({ hasText: "Is the road past it still open?" });
@@ -192,7 +197,8 @@ test("the app's round button opens the camera: a clip is recorded, posted in the
   await expect(others.getByRole("heading", { name: "Comments (3)" })).toBeVisible();
   await others.getByRole("button", { name: "Close", exact: true }).click();
   // anyone else signed in can report it, under the same four rules as any post
-  await theirs.getByRole("button", { name: "Report this clip" }).click();
+  await theirs.getByRole("button", { name: "More" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Report this clip" }).click();
   const report = page.getByRole("dialog", { name: "Report this clip" });
   await report.getByLabel("Which rule does it break?").selectOption("SPAM");
   await report.getByLabel("What should a moderator know?").fill("A test of reporting a clip from the feed.");
@@ -209,7 +215,7 @@ test("the app's round button opens the camera: a clip is recorded, posted in the
 
   // a tap takes a picture: it is looked over and posted the same way, and is in the feed as a picture. With the flash on,
   // the camera facing the person (it has no light of its own) is lit by the screen, white for the moment of the picture
-  await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Report" }).click();
+  await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Report something" }).click();
   await expect(page.locator("[data-capture]")).toHaveAttribute("data-capture", "ready");
   const flash = page.getByRole("button", { name: "Flash" });
   await expect(flash).toHaveAttribute("aria-pressed", "false");   // (off as the camera opens)
@@ -304,7 +310,7 @@ test("the camera opens looking at the person, shows the whole picture, zooms, an
   const noted = () => page.evaluate(() => (window as unknown as { noted: Noted }).noted);
   await signInAsNewPerson(page, "zoomer");
 
-  await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Report" }).click();
+  await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Report something" }).click();
   const camera = page.locator("[data-capture]");
   const picture = camera.locator("video");
   const drawn = () => picture.evaluate((video: HTMLVideoElement) => getComputedStyle(video).transform);

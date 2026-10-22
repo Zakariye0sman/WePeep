@@ -81,7 +81,7 @@ export function ShareButton({ path, title, text, message, look = "button", class
   }
 
   const icon = (
-    <svg viewBox="0 0 24 24" className={look === "clip" ? "h-6 w-6" : "h-5 w-5"} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg viewBox="0 0 24 24" className={look === "clip" ? "h-7 w-7" : "h-5 w-5"} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
     </svg>
   );
@@ -93,7 +93,8 @@ export function ShareButton({ path, title, text, message, look = "button", class
           {label}
         </button>
       ) : look === "clip" ? (
-        <button type="button" className={`flex h-12 w-12 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur ${className}`} onClick={open} aria-label="Share" title="Share">
+        // (in the clips, down the side: the icon alone, as the like and the comments beside it)
+        <button type="button" className={`flex h-11 w-11 items-center justify-center rounded-full text-white [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.8))] ${className}`} onClick={open} aria-label="Share" title="Share">
           {icon}
         </button>
       ) : (

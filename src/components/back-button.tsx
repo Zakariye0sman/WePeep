@@ -12,7 +12,7 @@ import { useEffect } from "react";
 
 /** Pages the one in the page is not shown on: Home, the clips and the camera (which fill the screen), and the
  *  setting-up steps (which have their own way forward). */
-const HIDDEN = (path: string) => path === "/" || path === "/clips" || path === "/capture" || path === "/welcome" || path.startsWith("/welcome/");
+const HIDDEN = (path: string) => path === "/" || path === "/clips" || path === "/capture" || path === "/inbox" || path === "/welcome" || path.startsWith("/welcome/");
 /** Pages with no bar at the top, where the one in the page stays even in the app. */
 const NO_BAR = (path: string) => path === "/signin" || path.startsWith("/signin/");
 
@@ -20,7 +20,9 @@ const NO_BAR = (path: string) => path === "/signin" || path.startsWith("/signin/
 export function parentOf(path: string): string {
   const editing = /^(\/post\/[^/]+)\/edit$/.exec(path);
   if (editing) return editing[1];
-  for (const section of ["/messages", "/discover", "/news", "/signin"]) {
+  // (a conversation, and notifications, are opened from the Inbox; a newsroom's story from Home)
+  if (path.startsWith("/messages/") || path === "/notifications") return "/inbox";
+  for (const section of ["/discover", "/signin"]) {
     if (path.startsWith(`${section}/`)) return section;
   }
   return "/";

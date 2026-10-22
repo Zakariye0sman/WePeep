@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { EVIDENCE_TYPES } from "@/lib/claims/status";
 import { eventInput } from "@/lib/event-rules";
+import { LOCAL, isGenre } from "@/lib/genres";
 import { pollInput } from "@/lib/poll-rules";
 
 /** What a post of its own can be. */
@@ -81,6 +82,12 @@ export const postInput = z
     mediaIds: z.array(z.string().min(1).max(64)).max(LIMITS.media).default([]),
     /** A clip: one picture or one short video, and a line about it (lib/clips.ts). */
     clip: z.boolean().optional(),
+    /** A clip's genre (lib/genres.ts), as its reporter chose: the feed of the clips it is in. Never Local (that is its place). */
+    genre: z
+      .string()
+      .max(32)
+      .refine((genre) => isGenre(genre) && genre !== LOCAL, "Choose one of the genres.")
+      .optional(),
     links: z.array(z.object({ url: webAddress, title: optionalText(LIMITS.title) })).max(LIMITS.links).default([]),
     claims: z.array(claimInput).max(LIMITS.claims).default([]),
     /** A question with two to four answers (lib/polls.ts). */

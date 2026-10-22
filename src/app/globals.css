@@ -130,6 +130,9 @@ body {
    cookies sits above the tabs, not on them. */
 :root[data-app] { -webkit-tap-highlight-color: transparent; }
 :root[data-app] #cookie-notice { bottom: calc(4rem + env(safe-area-inset-bottom)); }
+/* A screen of the app with a bar of its own along the top (the Inbox, the clips: [data-own-bar] in it): the app's bar
+   is put away there, so there is one bar, not two. */
+:root[data-app] body:has([data-own-bar]) > header { display: none; }
 
 /* The website is for looking around: a control that acts (Like, Reply, Follow, attach evidence) is in the app only
    (components/app-only.tsx). */
@@ -205,6 +208,15 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
   100% { opacity: 0; transform: rotate(var(--tilt, 0deg)) scale(0.9) translateY(-4rem); }
 }
 .heart-burst { filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45)); animation: heart-burst 0.9s ease-out both; }
+/* the like button's heart in the clips, liked: it pops, and a few small hearts float up from it (components/heart-burst.tsx) */
+@keyframes heart-pop { 0% { transform: scale(0.6); } 45% { transform: scale(1.3); } 75% { transform: scale(0.94); } 100% { transform: scale(1); } }
+.heart-pop { animation: heart-pop 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5)); }
+@keyframes heart-float {
+  0% { opacity: 0; transform: translate(-50%, 0) scale(0.4); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--drift, 0px)), -3.2rem) scale(1.1); }
+}
+.heart-float { animation: heart-float 0.9s ease-out both; pointer-events: none; }
 /* the camera's button swells while it records */
 .shutter-recording { transform: scale(1.18); }
 /* a picture taken: the screen flashes white if the flash lit it, and blinks dark, as a shutter would, if not */

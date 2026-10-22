@@ -103,7 +103,7 @@ export function PostCard({ post, now, saved = false, pinned = false }: { post: C
           itself, without sound, as in the feeds people know (components/feed-videos.tsx). A tap on a picture opens it
           full screen; two taps like the post. */}
       <SensitiveCover sensitive={post.sensitive && post.media.length > 0} className="mt-3">
-        <MediaCarousel postId={post.id} items={post.media} />
+        <MediaCarousel postId={post.id} items={post.media} clip={post.clip} />
       </SensitiveCover>
       {post.event ? <EventBlock event={post.event} /> : null}
       {post.poll ? <PollBlock poll={post.poll} authorId={post.author.id} /> : null}
@@ -139,16 +139,20 @@ export function PostCard({ post, now, saved = false, pinned = false }: { post: C
  * `saved`: which of the posts the reader saved (lib/saves.ts). `pinnedId`: the post its author pinned, said so. The
  * cards seen are counted for their authors' Insights (components/seen-in-feed.tsx).
  */
-export function PostList({ posts, now, empty, saved, pinnedId }: { posts: Card[]; now: Date; empty: React.ReactNode; saved?: ReadonlySet<string>; pinnedId?: string | null }) {
+export function PostList({ posts, now, empty, saved, pinnedId, between }: { posts: Card[]; now: Date; empty: React.ReactNode; saved?: ReadonlySet<string>; pinnedId?: string | null; between?: ReadonlyMap<number, { key: string; card: React.ReactNode }> }) {
   if (posts.length === 0) return <div className="card p-6 text-ink-soft">{empty}</div>;
   return (
     <SeenInFeed>
       <FeedVideos watch={posts.map((post) => post.id).join(" ")}>
         <ol className="space-y-3">
-          {posts.map((post) => (
-            <li key={post.id}>
-              <PostCard post={post} now={now} saved={saved?.has(post.id)} pinned={post.id === pinnedId} />
-            </li>
+          {posts.map((post, index) => (
+            <Fragment key={post.id}>
+              <li>
+                <PostCard post={post} now={now} saved={saved?.has(post.id)} pinned={post.id === pinnedId} />
+              </li>
+              {/* (something else the feed has, after this post: a newsroom's story on Home) */}
+              {between?.has(index) ? <li key={between.get(index)!.key}>{between.get(index)!.card}</li> : null}
+            </Fragment>
           ))}
         </ol>
       </FeedVideos>

@@ -137,7 +137,7 @@ describe("the manifest", () => {
   });
 
   it("has shortcuts to pages of this site, and takes a shared link into a new post", () => {
-    expect((app.shortcuts ?? []).map((shortcut) => shortcut.url)).toEqual(["/capture", "/news", "/discover", "/messages"]);
+    expect((app.shortcuts ?? []).map((shortcut) => shortcut.url)).toEqual(["/capture", "/clips", "/discover", "/inbox"]);
     expect(app.share_target).toMatchObject({ action: "/new", method: "GET", params: { title: "title", text: "text", url: "link" } });
     expect(SHARE_PARAMS.url).toBe("link");   // (the composer reads the address from `link`)
   });
@@ -376,10 +376,10 @@ describe("the website is for looking around", () => {
 
   it("has no way in, and nothing to do, in the website's bar: those are the app's", async () => {
     const bar = await readFile(path.join(process.cwd(), "src", "components", "site-header.tsx"), "utf8");
-    // "Sign in", notifications and messages are there for the app only
+    // "Sign in" is there for the app only; since 22 October 2026 notifications and messages are in the Inbox, a tab,
+    // and not in the bar at all
     expect(bar).toMatch(/href="\/signin" className="[^"]*\bhidden\b[^"]*app:inline-flex/);
-    expect(bar).toMatch(/href="\/notifications" className="[^"]*\bhidden\b[^"]*app:flex/);
-    expect(bar).toMatch(/href="\/messages" className="[^"]*\bhidden\b[^"]*app:flex/);
+    expect(bar).not.toMatch(/href="\/notifications"|href="\/messages"/);
     // the website's own Report button and account menu are gone
     expect(bar).not.toMatch(/aria-label="Report"|aria-label="Your account"|signOut/);
   });
@@ -490,20 +490,24 @@ describe("the scripts that run before the page is drawn", () => {
 
 describe("the app's tabs and top bar", () => {
   it("light the tab a screen belongs to, and none for a screen that belongs to none", () => {
-    expect(APP_TABS.map((tab) => tab.href)).toEqual(["/", "/clips", "/capture", "/news", "/discover"]);   // (the round one is the camera)
-    expect([appTabFor("/"), appTabFor("/clips"), appTabFor("/news"), appTabFor("/capture"), appTabFor("/discover"), appTabFor("/discover/ashby-vale")]).toEqual(["/", "/clips", "/news", "/capture", "/discover", "/discover"]);
-    for (const path of ["/post/abc", "/u/someone", "/messages", "/you", "/new", "/newsroom", "/locals", "/debate"]) expect(appTabFor(path), path).toBeNull();
+    // (22 October 2026, the owner: Discover where Clips was, the Inbox where News was, You at the lower right)
+    expect(APP_TABS.map((tab) => tab.href)).toEqual(["/", "/discover", "/capture", "/inbox", "/you"]);   // (the round one is the camera)
+    expect([appTabFor("/"), appTabFor("/discover"), appTabFor("/discover/ashby-vale"), appTabFor("/capture"), appTabFor("/inbox"), appTabFor("/you")]).toEqual(["/", "/discover", "/discover", "/capture", "/inbox", "/you"]);
+    // (what is opened from a tab lights it: clips from Home, messages and notifications from the Inbox, Settings from You)
+    expect([appTabFor("/clips"), appTabFor("/messages"), appTabFor("/messages/abc"), appTabFor("/notifications"), appTabFor("/settings"), appTabFor("/saved")]).toEqual(["/", "/inbox", "/inbox", "/inbox", "/you", "/you"]);
+    for (const path of ["/post/abc", "/u/someone", "/new", "/news", "/newsroom", "/locals", "/debate", "/search", "/inboxes"]) expect(appTabFor(path), path).toBeNull();
   });
 
   it("show the logo on the main screens and a back arrow on every other", () => {
-    for (const path of ["/", "/clips", "/news", "/discover"]) expect(isAppRoot(path), path).toBe(true);
-    for (const path of ["/new", "/discover/ashby-vale", "/post/abc", "/messages", "/you", "/search", "/debate"]) expect(isAppRoot(path), path).toBe(false);
+    for (const path of ["/", "/discover", "/inbox", "/you"]) expect(isAppRoot(path), path).toBe(true);
+    for (const path of ["/new", "/discover/ashby-vale", "/post/abc", "/messages", "/clips", "/news", "/search", "/debate"]) expect(isAppRoot(path), path).toBe(false);
   });
 
   it("name the screen: its own name for the main ones, the page's title for the rest, and nothing on Home", () => {
-    expect([appTitle("/clips"), appTitle("/messages"), appTitle("/you"), appTitle("/settings")]).toEqual(["Clips", "Messages", "You", "Settings"]);
-    expect(appTitle("/clips", "Something else - Prosophic")).toBe("Clips");
-    expect(appTitle("/news", "News - Prosophic")).toBe("");   // (the News page says its own name, large: "News Articles")
+    expect([appTitle("/messages"), appTitle("/you"), appTitle("/settings")]).toEqual(["Messages", "You", "Settings"]);
+    expect(appTitle("/messages", "Something else - Prosophic")).toBe("Messages");
+    // (the clips and the Inbox have bars of their own: the app's says nothing over them)
+    expect([appTitle("/clips", "Clips - Prosophic"), appTitle("/inbox", "Inbox - Prosophic")]).toEqual(["", ""]);
     expect(appTitle("/post/abc", "Footbridge closed - Prosophic")).toBe("");   // (a post says its own words, under the bar)
     expect(appTitle("/u/someone", "someone - Prosophic")).toBe("someone");
     // Home shows the logo alone, and the app's own name is never used as a screen's name

@@ -22,7 +22,7 @@ test("a claim's badge follows its evidence: unsupported, supported, corroborated
 
   // write a report, mark one sentence as a claim, publish it with no evidence
   // (the app's round button opens the camera; a written report is one tap from there)
-  await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Report" }).click();
+  await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Report something" }).click();
   await page.getByRole("link", { name: "Write a report" }).click();
   await page.getByLabel("Headline").fill("Footbridge closed");
   await page.getByLabel("What happened?").fill(`${CLAIM} I think it should have been fixed years ago.`);

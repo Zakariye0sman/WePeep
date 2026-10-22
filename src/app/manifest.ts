@@ -30,9 +30,9 @@ export default function manifest(): MetadataRoute.Manifest {
     // (a long press on the app's icon)
     shortcuts: [
       { name: "Report something", short_name: "Report", url: CAPTURE, icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }] },
-      { name: "News", url: "/news", icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }] },
+      { name: "Clips", url: "/clips", icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }] },
       { name: "Discover", url: "/discover", icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }] },
-      { name: "Messages", url: "/messages", icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }] },
+      { name: "Inbox", url: "/inbox", icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }] },
     ],
     // "Share" in another app (a browser, a news app) offers Prosophic: the link opens in a new post about that story
     share_target: { action: "/new", method: "GET", params: SHARE_PARAMS },

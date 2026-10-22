@@ -526,10 +526,22 @@ export class NewsService {
   }
 
   /**
-   * A few of the top stories, for Home: the newest of each column in turn (Left, Unbiased, Right, then each one's
-   * next), so no side fills the list. Each carries its Reliability exactly as the News page shows it -- the same score,
-   * or none yet -- and its id, so Home can open it there. `fetch: false` (the default here) never makes a reader of
-   * Home wait for a newsroom: it shows what the News page last fetched.
+   * One story, by its id, from everything held (every topic, every outlet), as a page shows it, with its Reliability;
+   * null when nothing held has it (older than KEEP_DAYS, or never here). Since 22 October 2026 a story is opened from
+   * Home's feed, on a page of its own (app/news/[id]/page.tsx): the News page is gone.
+   */
+  async article(id: string): Promise<ShownArticle | null> {
+    await this.sync();
+    const stories = this.storyIndex();
+    const found = stories.articles.find((article) => articleId(article.url) === id);
+    return found ? this.shown(found, stories) : null;
+  }
+
+  /**
+   * A few of the top stories, for Home's feed: the newest of each column in turn (Left, Unbiased, Right, then each
+   * one's next), so no side fills the list. Each carries its Reliability exactly as its own page shows it -- the same
+   * score, or none yet -- and its id, so Home can open it. `fetch: false` (the default here) never makes a reader of
+   * Home wait for a newsroom: it shows what was last fetched.
    */
   async headlines(limit: number = HOME_HEADLINES, options: { fetch?: boolean } = {}): Promise<{ headlines: Headline[]; scoring: boolean }> {
     const page = await this.page(null, null, { fetch: options.fetch ?? false });
@@ -545,6 +557,8 @@ export class NewsService {
         source: article.source,
         leanLabel: article.leanLabel,
         picture: article.picture,
+        description: article.description,
+        publishedAt: article.publishedAt,
         reliability: { score: article.reliability.score, label: article.reliability.label, band: article.reliability.band, pending: article.reliability.pending },
       })),
       scoring: page.scoring,

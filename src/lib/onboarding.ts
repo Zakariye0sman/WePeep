@@ -1,5 +1,6 @@
 // Setting up after joining: five short steps, the first required (a username, and agreeing to the Terms), the rest
-// skippable: the profile (a picture, a line about yourself, who may message you), the news topics to see first, your
+// skippable: the profile (a picture, a line about yourself, who may message you), the genres of short video to watch
+// (until 22 October 2026, the news topics to see first), your
 // place, and whom to follow (the owner asked for the picture and the topics on 14 October 2026). Someone who leaves part-way through picks up where the steps begin again next time they sign in; whoever
 // finishes or skips the rest is not asked again (User.onboardedAt).
 //
@@ -11,7 +12,7 @@ import { notify } from "@/lib/notifications";
 export const ONBOARDING_STEPS = [
   { key: "name", path: "/welcome", title: "Your name" },
   { key: "profile", path: "/welcome/profile", title: "Your profile" },
-  { key: "topics", path: "/welcome/topics", title: "Your topics" },
+  { key: "topics", path: "/welcome/topics", title: "What you watch" },
   { key: "place", path: "/welcome/place", title: "Your place" },
   { key: "follow", path: "/welcome/follow", title: "Follow" },
 ] as const;

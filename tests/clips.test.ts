@@ -20,12 +20,13 @@ process.env.STORAGE_LOCAL_DIR = mkdtempSync(path.join(tmpdir(), "prosophic-clips
 delete process.env.C2PA_SIGN_CERT;
 delete process.env.C2PA_SIGN_KEY;
 const { db } = await import("@/lib/db");
-const { clipFeed } = await import("@/lib/clips");
+const { clipById, clipFeed } = await import("@/lib/clips");
 const { CLIP_MAX_SECONDS, CLIPS_PER_PAGE } = await import("@/lib/clips-rules");
 const { saveUpload } = await import("@/lib/media/upload");
 const { noticeFor } = await import("@/lib/outbox/logic");
 const { createPost, PostError } = await import("@/lib/posts/create");
-const { toggleLike, toggleRepost } = await import("@/lib/votes");
+const { toggleFollow, toggleLike, toggleRepost } = await import("@/lib/votes");
+const { setHomePlace } = await import("@/lib/places/home");
 
 let work: string;
 let reporter: string;
@@ -48,9 +49,9 @@ async function video(seconds: number, name = `clip-${seconds}.mp4`): Promise<Buf
 }
 
 /** Uploads a video and posts it as a clip. */
-async function postClip(author: string, caption: string, options: { seconds?: number; place?: string } = {}) {
+async function postClip(author: string, caption: string, options: { seconds?: number; place?: string; genre?: string } = {}) {
   const upload = await saveUpload(author, await video(options.seconds ?? 2));
-  return createPost(author, { type: "FOOTAGE", body: caption, place: options.place, clip: true, mediaIds: [upload.id], links: [], claims: [] });
+  return createPost(author, { type: "FOOTAGE", body: caption, place: options.place, clip: true, mediaIds: [upload.id], links: [], claims: [], ...(options.genre ? { genre: options.genre } : {}) });
 }
 
 describe("posting a clip", () => {
@@ -184,5 +185,41 @@ describe("a double tap on a clip", () => {
     expect(await toggleLike(neighbour, made.id)).toBe(false);
     expect(await toggleLike(neighbour, made.id, false)).toBe(false);
     expect(await db.vote.count({ where: { postId: made.id, kind: "LIKE" } })).toBe(0);
+  }, 60_000);
+});
+
+describe("the clips' feeds side by side (22 October 2026)", () => {
+  it("For you has every clip; a genre, the clips given it; Local, the watcher's place; Following, whom they follow", async () => {
+    const watcher = (await db.user.create({ data: { email: "watcher@example.test", username: "clip_watcher" }, select: { id: true } })).id;
+    const sport = await postClip(reporter, "The cup final, from the stand.", { genre: "sports", place: "Ferry Row" });
+    const science = await postClip(neighbour, "A comet over the hills.", { genre: "science" });
+    const ids = async (section: string | null, viewerId: string | null = watcher) => (await clipFeed({ section, viewerId, take: 24 })).clips.map((clip) => clip.id);
+
+    expect(await ids(null)).toEqual(expect.arrayContaining([sport.id, science.id]));
+    expect(await ids("sports")).toEqual([sport.id]);
+    expect(await ids("science")).toEqual([science.id]);
+    expect(await ids("politics")).toEqual([]);
+    // (a genre is what its reporter gave it, shown on the clip)
+    expect((await clipFeed({ section: "sports", viewerId: watcher })).clips[0].genre).toBe("sports");
+
+    // Local and Following need something of the watcher's, and say what
+    expect((await clipFeed({ section: "local", viewerId: null })).empty).toBe("sign in");
+    expect((await clipFeed({ section: "local", viewerId: watcher })).empty).toBe("no place");
+    expect((await clipFeed({ section: "following", viewerId: watcher })).empty).toBe("nothing followed");
+    await setHomePlace(watcher, "Ferry Row");
+    expect(await ids("local")).toEqual([sport.id]);
+    await toggleFollow(watcher, { userId: neighbour });
+    expect(await ids("following")).toEqual(expect.arrayContaining([science.id]));
+    expect(await ids("following")).not.toContain(sport.id);
+
+    // the clip tapped on Home, alone, as the feed shows it; never a post that is not a clip
+    expect((await clipById(sport.id, watcher))?.caption).toBe("The cup final, from the stand.");
+    const written = await createPost(reporter, { type: "REPORT", headline: "Not a clip", body: "Words only.", links: [], claims: [] });
+    expect(await clipById(written.id, watcher)).toBeNull();
+  }, 120_000);
+
+  it("refuses a genre that is not one, and Local, which comes from a clip's place", async () => {
+    await expect(postClip(reporter, "A made-up genre.", { genre: "gossip" })).rejects.toBeInstanceOf(PostError);
+    await expect(postClip(reporter, "Local is not given.", { genre: "local" })).rejects.toBeInstanceOf(PostError);
   }, 60_000);
 });

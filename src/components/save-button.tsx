@@ -67,7 +67,7 @@ export function SaveButton({ postId, saved: was, look = "icon", className = "" }
   }
 
   const icon = (
-    <svg viewBox="0 0 24 24" className={look === "clip" ? "h-6 w-6" : "h-5 w-5"} aria-hidden="true" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+    <svg viewBox="0 0 24 24" className={look === "clip" ? "h-7 w-7" : "h-5 w-5"} aria-hidden="true" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
       <path d="M6 4h12v17l-6-4-6 4z" />
     </svg>
   );
@@ -82,7 +82,8 @@ export function SaveButton({ postId, saved: was, look = "icon", className = "" }
   return (
     <button
       type="button"
-      className={look === "clip" ? `flex h-12 w-12 items-center justify-center rounded-full text-white backdrop-blur ${saved ? "bg-brand" : "bg-black/45"} ${className}` : `flex h-9 w-9 items-center justify-center rounded-full hover:bg-surface ${saved ? "text-brand-ink" : "text-ink-soft hover:text-ink"} ${className}`}
+      // (in the clips, down the side: the icon alone, as the like and the comments beside it; filled once saved)
+      className={look === "clip" ? `flex h-11 w-11 items-center justify-center rounded-full text-white [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.8))] ${className}` : `flex h-9 w-9 items-center justify-center rounded-full hover:bg-surface ${saved ? "text-brand-ink" : "text-ink-soft hover:text-ink"} ${className}`}
       onClick={() => void flip()}
       aria-pressed={saved}
       aria-label="Save"

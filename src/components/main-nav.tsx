@@ -12,7 +12,6 @@ import { usePathname } from "next/navigation";
 const PLACES = [
   { href: "/", label: "Reports" },
   { href: "/clips", label: "Clips" },
-  { href: "/news", label: "News" },
   { href: "/discover", label: "Discover" },
 ];
 

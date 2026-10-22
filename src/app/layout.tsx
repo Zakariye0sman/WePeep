@@ -83,7 +83,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <AppBadge count={unread + notices} />
         {/* (the sign-in pages have the logo and the form, and no bar above them) */}
         <ExceptOn prefixes={["/signin", "/welcome"]}>
-          <SiteHeader viewer={viewer} unread={unread} notices={notices} />
+          <SiteHeader viewer={viewer} />
         </ExceptOn>
         {/* Reports written with no connection: sent from here when there is one, and a line saying what is waiting. */}
         <OutboxRunner viewerId={viewer?.id ?? null} />
@@ -102,9 +102,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <NavigationSkeleton />
         </Suspense>
         <SwipeBack />
-        {/* In the installed app: tabs here, and no website footer (its links are on the "You" screen). */}
+        {/* In the installed app: tabs here, and no website footer (its links are on the "You" screen). The Inbox tab says
+            how many messages and notifications wait; "You" is their picture. */}
         <ExceptOn prefixes={["/signin", "/welcome"]}>
-          <AppTabs />
+          <AppTabs waiting={unread + notices} me={viewer ? { avatarId: viewer.avatarId ?? null, username: viewer.username ?? null, displayName: viewer.displayName ?? null } : null} />
         </ExceptOn>
         <footer className="border-t border-rule app:hidden">
           <div className="mx-auto max-w-6xl px-4 py-6 text-sm text-ink-soft">

@@ -21,11 +21,11 @@ test("a new person names their place while joining, and Discover shows it first"
   await expect(page.getByText("Your place:")).toBeVisible();
   await page.getByRole("main").getByRole("link", { name: "Quarry Vale" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Quarry Vale" })).toBeVisible();
-  // in the app Home has its three tabs (the clips have a tab of their own along the bottom, so they are not said
-  // twice), and an old link to the Local tab arrives at Discover
+  // in the app Home has its three tabs (Discover has a tab of its own along the bottom, so it is not said twice), and
+  // an old link to the Local tab arrives at Discover
   await page.goto("/");
   await expect(page.getByRole("navigation", { name: "Feeds" }).getByRole("link")).toHaveText(["Breaking", "Most corroborated", "Following"]);
-  await expect(page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Clips" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Discover" })).toBeVisible();
   await page.goto("/?tab=local");
   await expect(page).toHaveURL(/\/discover$/);
 });
@@ -42,9 +42,9 @@ test("a new person goes through every step of setting up, and is not asked again
   await page.getByRole("radio", { name: "Only people I follow" }).check();
   await page.getByRole("button", { name: "Continue" }).click();
 
-  // the news topics, each with its emoji, tapped like pills
-  await expect(page.getByText("Step 3 of 5 · Your topics")).toBeVisible();
-  await expect(page.getByRole("checkbox")).toHaveCount(8);
+  // the genres of short video, each with its emoji, tapped like pills
+  await expect(page.getByText("Step 3 of 5 · What you watch")).toBeVisible();
+  await expect(page.getByRole("checkbox")).toHaveCount(10);
   await page.locator("label").filter({ hasText: "Science" }).click();
   await page.locator("label").filter({ hasText: "Sports" }).click();
   await expect(page.getByRole("checkbox", { name: "Sports" })).toBeChecked();
@@ -64,9 +64,9 @@ test("a new person goes through every step of setting up, and is not asked again
   await page.getByRole("link", { name: "Go to Home" }).click();
   await expect(page.getByRole("link", { name: "Finish setting up" })).toHaveCount(0);
 
-  // the News page puts their topics first, after its front page
-  await page.goto("/news");
-  await expect(page.getByRole("tab")).toHaveText(["📰Top stories", "🔬Science", "⚽Sports", "🗽U.S.", "🌍World", "💼Business", "💻Technology", "🩺Health", "🎬Entertainment"]);
+  // the genres they chose are feeds of their own in the clips, after For you and Following
+  await page.goto("/clips");
+  await expect(page.getByRole("navigation", { name: "Feeds" }).getByRole("button", { name: "For you" })).toHaveAttribute("aria-current", "page");
 
   // signing in again goes straight to the site
   await signOut(page);   // (signed out, before going anywhere)

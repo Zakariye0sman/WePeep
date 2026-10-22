@@ -39,13 +39,13 @@ test("the site can be installed as an app, and says so plainly when there is no 
   // the service worker takes charge of the page, then the connection goes
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await context.setOffline(true);
-  await page.goto("/news").catch(() => undefined);
+  await page.goto("/discover").catch(() => undefined);
   await expect(page.getByRole("heading", { name: "You're offline" })).toBeVisible();
 
   // ...and comes back: the page asked for loads by itself (the offline page asks the site every few seconds)
   await context.setOffline(false);
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
-  expect(new URL(page.url()).pathname).toBe("/news");
+  expect(new URL(page.url()).pathname).toBe("/discover");
 });
 
 test("a look someone chose is still there when the page is loaded again", async ({ page }) => {
@@ -97,7 +97,10 @@ test("opened as the installed app it has an app's tabs and top bar, and none of 
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(tabs).toBeVisible();
   await expect(tabs).toBeVisible();
-  await expect(tabs.getByRole("link")).toHaveText(["Home", "Clips", "Report", "News", "Discover"]);
+  // (pictures alone, each with its name for a screen reader: the owner, 22 October 2026)
+  await expect(tabs.getByRole("link")).toHaveCount(5);
+  for (const name of ["Home", "Discover", "Report something", "Inbox", "You"]) await expect(tabs.getByRole("link", { name, exact: true }), name).toBeVisible();
+  await expect(tabs.getByRole("link").first()).toHaveText("");
   await expect(tabs.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
   await expect(page.getByRole("contentinfo")).toBeHidden();
@@ -118,16 +121,14 @@ test("opened as the installed app it has an app's tabs and top bar, and none of 
   await page.goto("/");
 
   // a tab: a main screen, so the logo stays and there is no back arrow
-  await tabs.getByRole("link", { name: "News" }).click();
-  await expect(page).toHaveURL(/\/news$/);
-  await expect(tabs.getByRole("link", { name: "News" })).toHaveAttribute("aria-current", "page");
-  await expect(page.locator("#app-bar-title")).toHaveText("");   // (the page says its own name, large)
-  await expect(page.getByRole("heading", { level: 1, name: "News Articles" })).toBeVisible();
+  await tabs.getByRole("link", { name: "Discover" }).click();
+  await expect(page).toHaveURL(/\/discover$/);
+  await expect(tabs.getByRole("link", { name: "Discover" })).toHaveAttribute("aria-current", "page");
   await expect(bar.getByRole("link", { name: "Prosophic, home" })).toBeVisible();
   await expect(bar.getByRole("button", { name: "Go back" })).toBeHidden();
 
-  // "You": what the website keeps in its footer and its account menu
-  await bar.getByRole("link", { name: "More" }).click();
+  // "You", at the lower right: what the website keeps in its footer and its account menu
+  await tabs.getByRole("link", { name: "You" }).click();
   await expect(page.getByText("You are not signed in")).toBeVisible();
   for (const name of ["How it works", "Rules", "Public record", "Terms of Service", "Privacy Policy", "Cookie Policy"]) {
     await expect(page.getByRole("main").getByRole("link", { name })).toBeVisible();
@@ -135,9 +136,10 @@ test("opened as the installed app it has an app's tabs and top bar, and none of 
   await page.screenshot({ path: testInfo.outputPath("app-you.png"), fullPage: true });
 
   // not a main screen: a back arrow where the logo was, and it goes back to where the person was
+  await page.getByRole("main").getByRole("link", { name: "Rules" }).click();
   await expect(bar.getByRole("link", { name: "Prosophic, home" })).toBeHidden();
   await bar.getByRole("button", { name: "Go back" }).click();
-  await expect(page).toHaveURL(/\/news$/);
+  await expect(page).toHaveURL(/\/you$/);
 
   expect(errors).toEqual([]);
 });
@@ -152,7 +154,7 @@ test("opened as the app, it shows its logo and the name drawn out of it, then th
   const opening = page.locator(".app-opening");
 
   // in a browser tab: never, and its pictures are not even fetched
-  await page.goto("/news");
+  await page.goto("/discover");
   await expect(page.locator("html")).not.toHaveAttribute("data-opening");
   await expect(opening).toBeHidden();
   // (at the foot of the website, the name)
@@ -160,7 +162,7 @@ test("opened as the app, it shows its logo and the name drawn out of it, then th
 
   // opened as the app: the logo and the name, over everything, from the moment the page is drawn...
   await openedAsTheApp(context, { justOpened: true });
-  await page.goto("/news", { waitUntil: "commit" });
+  await page.goto("/discover", { waitUntil: "commit" });
   await expect(page.locator("html")).toHaveAttribute("data-opening", "1");
   await expect(opening).toBeVisible();
   // ...in its two parts, from the address with their version, which a browser may keep for good
@@ -169,11 +171,11 @@ test("opened as the app, it shows its logo and the name drawn out of it, then th
   // ...then it goes by itself, and the app is there to use
   await expect(opening).toBeHidden({ timeout: 6_000 });
   const tabs = page.getByRole("navigation", { name: "App" });
-  await tabs.getByRole("link", { name: "Discover" }).click();
-  await expect(page).toHaveURL(/\/discover$/);
+  await tabs.getByRole("link", { name: "Inbox" }).click();
+  await expect(page).toHaveURL(/\/(inbox|signin)/);
 
   // a page loaded afresh before the app is closed: straight on
-  await page.goto("/news");
+  await page.goto("/discover");
   await expect(page.locator("html")).toHaveAttribute("data-app", "1");
   await expect(page.locator("html")).not.toHaveAttribute("data-opening");
   await expect(opening).toBeHidden();
@@ -182,29 +184,33 @@ test("opened as the app, it shows its logo and the name drawn out of it, then th
 
 });
 
-test("signed in, the app's top bar leads to messages, notifications and You, where signing out is", async ({ page }, testInfo) => {
+test("signed in, the Inbox holds messages and notifications, and You (at the lower right) is where signing out is", async ({ page }, testInfo) => {
   const { username } = await signInAsNewPerson(page, "appuser");
   await page.goto("/");
   const bar = page.getByRole("banner");
+  const tabs = page.getByRole("navigation", { name: "App" });
 
-  await expect(bar.getByRole("link", { name: "Notifications" })).toBeVisible();
-  await expect(bar.getByRole("link", { name: "Messages" })).toBeVisible();
-  // the website's drop-down menu and its Report button are put away: "You" and the round tab do that here
+  // the bar at the top has the logo alone: messages and notifications are in the Inbox, search at its top right
+  for (const name of ["Notifications", "Messages", "Search", "You"]) await expect(bar.getByRole("link", { name, exact: true }), name).toHaveCount(0);
   await expect(bar.getByLabel("Your account")).toBeHidden();
-  await expect(bar.getByRole("link", { name: "Report" })).toBeHidden();
   await page.screenshot({ path: testInfo.outputPath("app-home-signed-in.png") });
+  await tabs.getByRole("link", { name: "Inbox" }).click();
+  await expect(page).toHaveURL(/\/inbox$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Notifications" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Search" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "New group chat" })).toBeVisible();
 
-  // the round button is the camera, which fills the screen; closing it leaves the clips
-  await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Report" }).click();
+  // the round button is the camera, which fills the screen; closing it goes back
+  await tabs.getByRole("link", { name: "Report something" }).click();
   await expect(page).toHaveURL(/\/capture$/);
   await expect(page.getByRole("button", { name: "Take a picture, or hold to record" })).toBeVisible();
   await page.getByRole("link", { name: "Close the camera" }).click();
-  await expect(page).toHaveURL(/\/clips$/);
-  await expect(page.locator("#app-bar-title")).toHaveText("Clips");
+  await expect(page).toHaveURL(/\/inbox$/);
 
-  await bar.getByRole("link", { name: "You", exact: true }).click();
+  await tabs.getByRole("link", { name: "You", exact: true }).click();
   await expect(page.getByRole("main").getByText(`@${username}`).first()).toBeVisible();
-  // (messages, notifications and search are in the bar on every screen: You does not list them again)
+  // (messages, notifications and search are in the Inbox: You does not list them again)
   for (const name of ["Messages", "Notifications", "Search"]) await expect(page.getByRole("main").getByRole("link", { name, exact: true }), name).toHaveCount(0);
 
   // Settings is one tap from You
@@ -224,7 +230,7 @@ test("what is posted in the app is on the website: they are the same site, with 
   // in the installed app, someone publishes a report with a photo
   await signInAsNewPerson(page, "appposter");
   await page.goto("/");
-  await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Report" }).click();
+  await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Report something" }).click();
   await page.getByRole("link", { name: "Write a report" }).click();
   await page.getByLabel("Headline").fill("Bus shelter down on Mill Street");
   await page.getByLabel("What happened?").fill("The bus shelter on Mill Street was knocked over last night.");

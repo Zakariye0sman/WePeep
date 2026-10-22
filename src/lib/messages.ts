@@ -522,6 +522,27 @@ function conversationName(isGroup: boolean, title: string | null, others: Person
   return others[0] ? nameOf(others[0]) : "Someone who has left Prosophic";
 }
 
+/**
+ * Of these people (each the other person in one of the viewer's conversations), those who are here now and whom the
+ * viewer may be told about: the rule of "Active" in a conversation (both show when they are active, Settings or the
+ * Inbox; both accepted a conversation between them; no block either way). The Inbox puts a green dot on them.
+ */
+export async function activeNow(viewerId: string, others: readonly string[]): Promise<Set<string>> {
+  const here = [...new Set(others)].filter((id) => id !== viewerId && isHere(id));
+  if (here.length === 0) return new Set();
+  const me = await db.user.findUnique({ where: { id: viewerId }, select: { showActive: true } });
+  if (!me?.showActive) return new Set();
+  const [shown, blocks] = await Promise.all([
+    db.conversationMember.findMany({
+      where: { userId: { in: here }, acceptedAt: { not: null }, user: { showActive: true }, conversation: { isGroup: false, members: { some: { userId: viewerId, acceptedAt: { not: null } } } } },
+      select: { userId: true },
+    }),
+    db.block.findMany({ where: { OR: [{ blockerId: viewerId, blockedId: { in: here } }, { blockedId: viewerId, blockerId: { in: here } }] }, select: { blockerId: true, blockedId: true } }),
+  ]);
+  const away = new Set(blocks.map((block) => (block.blockerId === viewerId ? block.blockedId : block.blockerId)));
+  return new Set(shown.map((row) => row.userId).filter((id) => !away.has(id)));
+}
+
 /** Conversations one person may pin to the top of their inbox. */
 export const PINNED_MAX = 3;
 

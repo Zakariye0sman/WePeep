@@ -1,6 +1,7 @@
 // The keys of a feed of videos, as people know them from other sites: the space bar pauses the video in front of the
-// reader and plays it again; the down and up arrows go to the next video and the one before. Used by the clips page
-// (components/clip-feed.tsx) and by the videos on a feed's cards (components/feed-videos.tsx).
+// reader and plays it again; the down and up arrows go to the next video and the one before; and, where there are
+// feeds side by side (the clips: components/clip-feed.tsx), the left and right arrows go to the feed beside. Used by
+// the clips and by the videos on a feed's cards (components/feed-videos.tsx).
 
 /**
  * Listens for those keys until the function it gives back is called. `space` and `arrow` say whether they did
@@ -10,7 +11,7 @@
  * for someone going from button to button with the Tab key, who presses buttons with it; and the space bar on a video
  * the reader has clicked into that has controls of its own, which the browser already pauses and plays.
  */
-export function watchFeedKeys(keys: { space: () => boolean; arrow: (down: boolean) => boolean }): () => void {
+export function watchFeedKeys(keys: { space: () => boolean; arrow: (down: boolean) => boolean; side?: (right: boolean) => boolean }): () => void {
   let tabbing = false;
   let taken = false;
   const onPointer = () => {
@@ -33,6 +34,8 @@ export function watchFeedKeys(keys: { space: () => boolean; arrow: (down: boolea
       if (taken) event.preventDefault();
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       if (keys.arrow(event.key === "ArrowDown")) event.preventDefault();
+    } else if ((event.key === "ArrowRight" || event.key === "ArrowLeft") && keys.side) {
+      if (keys.side(event.key === "ArrowRight")) event.preventDefault();
     }
   };
   // (some browsers press a button when the space bar comes UP: a press that paused a video must not also do that)

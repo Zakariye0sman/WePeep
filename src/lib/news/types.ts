@@ -65,4 +65,4 @@ export type NewsPage = {
   scoring: boolean;
 };
 
-export type Headline = Pick<ShownArticle, "id" | "title" | "source" | "leanLabel" | "picture"> & { reliability: Pick<Reliability, "score" | "label" | "band" | "pending"> };
+export type Headline = Pick<ShownArticle, "id" | "title" | "source" | "leanLabel" | "picture" | "description" | "publishedAt"> & { reliability: Pick<Reliability, "score" | "label" | "band" | "pending"> };

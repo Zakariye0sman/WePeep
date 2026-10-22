@@ -5,7 +5,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { blockAction, deleteAccountAction, messagesFromAction, muteAction, mutedWordAction, newsTopicsAction, notificationChoicesAction, privacyAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
+import { blockAction, deleteAccountAction, genresAction, messagesFromAction, muteAction, mutedWordAction, notificationChoicesAction, privacyAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { CoverPicker } from "@/components/cover-picker";
@@ -13,10 +13,10 @@ import { DeviceSettings } from "@/components/device-settings";
 import { HapticsToggle } from "@/components/haptics-toggle";
 import { PhoneNotifications } from "@/components/phone-notifications";
 import { PlaceField } from "@/components/place-field";
-import { TopicChoices } from "@/components/topic-choices";
+import { GenreChoices } from "@/components/genre-choices";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { db } from "@/lib/db";
-import { newsTopicsOf } from "@/lib/interests";
+import { genresOf } from "@/lib/interests";
 import { MESSAGES_FROM, MESSAGES_FROM_LABEL } from "@/lib/messages";
 import { NOTIFICATION_CHOICES, mutedChoices } from "@/lib/notifications";
 import { knownPlaceNames } from "@/lib/places/home";
@@ -69,7 +69,7 @@ export default async function SettingsPage() {
     }),
     knownPlaceNames(),
     db.block.findMany({ where: { blockerId: viewer.id }, orderBy: { createdAt: "desc" }, select: { blocked: { select: { id: true, username: true, displayName: true } } } }),
-    newsTopicsOf(viewer.id),
+    genresOf(viewer.id),
     db.mute.findMany({ where: { muterId: viewer.id }, orderBy: { createdAt: "desc" }, select: { muted: { select: { id: true, username: true, displayName: true } } } }),
     db.mutedWord.findMany({ where: { userId: viewer.id }, orderBy: { word: "asc" }, select: { id: true, word: true } }),
   ]);
@@ -117,9 +117,9 @@ export default async function SettingsPage() {
         </ActionForm>
       </Part>
 
-      <Part id="settings-topics" title="News topics">
-        <ActionForm action={newsTopicsAction} submitLabel="Save topics" resetOnSuccess={false}>
-          <TopicChoices chosen={topics} legend="Shown first on the News page" />
+      <Part id="settings-genres" title="What you watch">
+        <ActionForm action={genresAction} submitLabel="Save" resetOnSuccess={false}>
+          <GenreChoices chosen={topics} legend="Each is a feed of its own in the clips, a swipe to the side" />
         </ActionForm>
       </Part>
 

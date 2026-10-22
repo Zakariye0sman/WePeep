@@ -38,6 +38,8 @@ export default async function NewMessagePage({ searchParams }: PageProps<"/messa
   const sharedPost = !article && postId ? await db.post.findUnique({ where: { id: postId }, select: { id: true, headline: true, body: true, removedAt: true, author: { select: { username: true } } } }) : null;
   const post = sharedPost && !sharedPost.removedAt ? { id: sharedPost.id, title: sharedPost.headline || excerpt(sharedPost.body, 100), by: sharedPost.author.username } : null;
   const sharing = Boolean(article || post);
+  // (the Inbox's "New group chat": the same form, asking for several people and a name)
+  const group = one(query.group) === "1" && !sharing;
 
   // who it is for
   const toName = one(query.to).replace(/^@/, "").toLowerCase();
@@ -47,8 +49,8 @@ export default async function NewMessagePage({ searchParams }: PageProps<"/messa
 
   return (
     <div className="max-w-xl">
-      <h1 className="headline text-3xl">{sharing ? "Send to someone" : "New message"}</h1>
-      <p className="hint mt-1">Private: only you and the person you choose can read it.</p>
+      <h1 className="headline text-3xl">{sharing ? "Send to someone" : group ? "New group chat" : "New message"}</h1>
+      <p className="hint mt-1">{group ? "Private: only the people in the group can read it." : "Private: only you and the person you choose can read it."}</p>
 
       {sharing ? <div className="mt-4"><SharedCard article={article} post={post} /></div> : null}
 
@@ -72,10 +74,10 @@ export default async function NewMessagePage({ searchParams }: PageProps<"/messa
             </p>
           ) : (
             <div>
-              <label htmlFor="to" className="label">To (their username, or several for a group)</label>
-              <input id="to" name="to" required maxLength={600} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="username, or name_one, name_two" className="field" list="recent-people" />
+              <label htmlFor="to" className="label">{group ? "Who is in it (their usernames)" : "To (their username, or several for a group)"}</label>
+              <input id="to" name="to" required maxLength={600} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder={group ? "name_one, name_two" : "username, or name_one, name_two"} className="field" list="recent-people" />
               <p className="hint mt-1">Separate several usernames with commas to start a group (up to 20 people).</p>
-              <label htmlFor="title" className="label mt-3">Group name (optional, for a group)</label>
+              <label htmlFor="title" className="label mt-3">{group ? "Group name (optional)" : "Group name (optional, for a group)"}</label>
               <input id="title" name="title" maxLength={80} className="field" />
               <datalist id="recent-people">
                 {recent.map((conversation) => (
@@ -83,7 +85,7 @@ export default async function NewMessagePage({ searchParams }: PageProps<"/messa
                 ))}
               </datalist>
               {toName && !to ? <p className="error mt-1">There is no one called @{toName} on Prosophic.</p> : null}
-              {recent.length ? (
+              {recent.length && !group ? (
                 <p className="mt-2 flex flex-wrap gap-2 text-sm">
                   {recent.map((conversation) => {
                     const params = new URLSearchParams({ ...Object.fromEntries(Object.entries(query).map(([key, value]) => [key, one(value)])), to: conversation.other!.username! });

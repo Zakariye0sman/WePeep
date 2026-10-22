@@ -7,7 +7,8 @@ import { withTestDatabase } from "./helpers/test-db";
 withTestDatabase();
 const { db } = await import("@/lib/db");
 const { afterStep, finishOnboarding, followChosen, stepHref, suggestionsToFollow } = await import("@/lib/onboarding");
-const { newsTopicsOf, setNewsTopics } = await import("@/lib/interests");
+const { genreTopicId, genresOf, setGenres } = await import("@/lib/interests");
+const { FOLLOWING, FOR_YOU, sectionAfter, sectionsFor } = await import("@/lib/genres");
 
 let made = 0;
 const person = async (name: string) => (await db.user.create({ data: { email: `${name}-${(made += 1)}@example.test`, username: `${name}_${made}` }, select: { id: true } })).id;
@@ -71,23 +72,37 @@ describe("what is offered to follow", () => {
   });
 });
 
-describe("the news topics a person chooses", () => {
-  it("are kept, changed and cleared; only the page's own topics, in its order; and they follow nobody", async () => {
-    const id = await person("reader");
-    expect(await newsTopicsOf(id)).toEqual([]);
-    await setNewsTopics(id, ["sports", "science", "not-a-topic", "top"]);
-    expect(await newsTopicsOf(id)).toEqual(["science", "sports"]);
-    await setNewsTopics(id, ["health"]);
-    expect(await newsTopicsOf(id)).toEqual(["health"]);
+describe("the genres of short video a person chooses", () => {
+  it("are kept, changed and cleared; only the list's own genres, in its order; and they follow nobody", async () => {
+    const id = await person("watcher");
+    expect(await genresOf(id)).toEqual([]);
+    await setGenres(id, ["sports", "science", "not-a-genre", "foryou"]);
+    expect(await genresOf(id)).toEqual(["science", "sports"]);
+    await setGenres(id, ["health", "local"]);
+    expect(await genresOf(id)).toEqual(["local", "health"]);
     // (another person's choice is their own, and the same topic row serves both)
     const other = await person("other");
-    await setNewsTopics(other, ["health", "world"]);
-    expect(await newsTopicsOf(id)).toEqual(["health"]);
-    expect(await db.topic.count({ where: { slug: "news-health" } })).toBe(1);
-    // following a topic is not following a person or a place
+    await setGenres(other, ["health", "world"]);
+    expect(await genresOf(id)).toEqual(["local", "health"]);
+    expect(await db.topic.count({ where: { slug: "genre-health" } })).toBe(1);
+    // following a genre is not following a person or a place
     expect(await db.follow.count({ where: { followerId: id, OR: [{ userId: { not: null } }, { locationId: { not: null } }] } })).toBe(0);
-    await setNewsTopics(id, []);
-    expect(await newsTopicsOf(id)).toEqual([]);
-    expect(await newsTopicsOf(other)).toEqual(["world", "health"]);   // (in the News page's own order)
+    await setGenres(id, []);
+    expect(await genresOf(id)).toEqual([]);
+    expect(await genresOf(other)).toEqual(["world", "health"]);   // (in the list's own order)
+  });
+
+  it("give a clip its genre (never Local, which comes from its place), one row each", async () => {
+    const health = await genreTopicId("health");
+    expect(health).toBeTruthy();
+    expect(await genreTopicId("health")).toBe(health);
+    expect([await genreTopicId("local"), await genreTopicId("nothing"), await genreTopicId(null)]).toEqual([null, null, null]);
+  });
+
+  it("make the clips' feeds: For you, Following, then the chosen genres (all of them, if none), round and round", () => {
+    expect(sectionsFor(["sports", "local"]).map((one) => one.id)).toEqual([FOR_YOU, FOLLOWING, "local", "sports"]);
+    expect(sectionsFor([]).length).toBe(12);   // (two, and every genre)
+    const three = sectionsFor(["world"]);
+    expect([sectionAfter(three, 2, 1), sectionAfter(three, 0, -1), sectionAfter(three, 1, 5)]).toEqual([0, 2, 0]);
   });
 });

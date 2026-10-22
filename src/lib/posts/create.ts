@@ -5,6 +5,7 @@
 import { Prisma } from "@/generated/prisma/client";
 import { claimChanged } from "@/lib/claims/changed";
 import { CLIP_MAX_SECONDS } from "@/lib/clips-rules";
+import { GENRES, genreSlug } from "@/lib/genres";
 import { EVENT_REMINDER_JOB, REMIND_BEFORE_MS } from "@/lib/events";
 import { NEARBY_JOB } from "@/lib/nearby";
 import { refreshPostScore } from "@/lib/claims/refresh";
@@ -53,6 +54,13 @@ async function resolveEvidence(tx: Tx, evidence: EvidenceInput, authorId: string
 }
 
 /** The place a post is tagged to: found by its name, or made the first time someone reports from there. */
+/** A genre's Topic row (lib/genres.ts; lib/interests.ts keeps the watchers' choices in the same rows). */
+async function genreTopic(tx: Tx, id: string): Promise<string | null> {
+  const genre = GENRES.find((one) => one.id === id);
+  if (!genre) return null;
+  return (await tx.topic.upsert({ where: { slug: genreSlug(genre.id) }, update: {}, create: { slug: genreSlug(genre.id), name: genre.label }, select: { id: true } })).id;
+}
+
 async function placeFor(tx: Tx, name: string): Promise<string> {
   const slug = slugify(name);
   if (!slug) throw new PostError("That place name could not be used.", "place");
@@ -157,6 +165,8 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
         quoteOfId: input.quoteOfId ?? null,
         quoted: Boolean(input.quoteOfId),
         sensitive: Boolean(input.sensitive),
+        // (a clip's genre: the feed of the clips it is in, lib/genres.ts; its Topic row is made the first time)
+        topicId: input.clip && input.genre ? await genreTopic(tx, input.genre) : null,
       },
       select: { id: true },
     });

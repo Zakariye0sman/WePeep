@@ -6,9 +6,9 @@ import { settingUp } from "@/app/welcome/guard";
 import { Avatar } from "@/components/avatar";
 import { Logo } from "@/components/logo";
 import { db } from "@/lib/db";
-import { newsTopicsOf } from "@/lib/interests";
+import { genresOf } from "@/lib/interests";
 import { MESSAGES_FROM_LABEL } from "@/lib/messages";
-import { TOPICS } from "@/lib/news/topics";
+import { GENRES } from "@/lib/genres";
 import { finishOnboarding } from "@/lib/onboarding";
 
 export const metadata: Metadata = { title: "You're all set" };
@@ -19,13 +19,13 @@ export default async function WelcomeDonePage({ searchParams }: PageProps<"/welc
   const [me, topics] = await Promise.all([
     db.user.findUnique({
       where: { id: userId },
-      // (following: people and places; the news topics are listed on their own)
+      // (following: people and places; the genres are listed on their own)
       select: { avatarId: true, bio: true, messagesFrom: true, homeLocation: { select: { name: true, slug: true } }, _count: { select: { following: { where: { topicId: null } } } } },
     }),
-    newsTopicsOf(userId),
+    genresOf(userId),
   ]);
   const follows = me?._count.following ?? 0;
-  const topicWords = TOPICS.filter((topic) => topics.includes(topic.id)).map((topic) => `${topic.emoji} ${topic.label}`).join("  ");
+  const topicWords = GENRES.filter((genre) => topics.includes(genre.id)).map((genre) => `${genre.emoji} ${genre.label}`).join("  ");
 
   return (
     <section className="rise-in max-w-xl" aria-labelledby="done-title">
@@ -41,7 +41,7 @@ export default async function WelcomeDonePage({ searchParams }: PageProps<"/welc
           <dd>{me?.avatarId ? <Avatar person={{ avatarId: me.avatarId, username, displayName }} size={40} /> : "Not chosen"}</dd>
         </div>
         <div className="flex flex-wrap justify-between gap-2 p-4">
-          <dt className="text-ink-soft">News topics</dt>
+          <dt className="text-ink-soft">What you watch</dt>
           <dd>{topicWords || "Not chosen"}</dd>
         </div>
         <div className="flex flex-wrap justify-between gap-2 p-4">
@@ -65,7 +65,7 @@ export default async function WelcomeDonePage({ searchParams }: PageProps<"/welc
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <Link href={next} className="button button-primary">{next === "/" ? "Go to Home" : "Carry on where you were"}</Link>
         <Link href="/new" className="button">Post your first report</Link>
-        <Link href="/news" className="button">Read today&apos;s news</Link>
+        <Link href="/clips" className="button">Watch short videos</Link>
         <Link href="/discover" className="button">Browse places</Link>
       </div>
     </section>

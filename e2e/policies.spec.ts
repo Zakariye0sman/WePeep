@@ -13,12 +13,12 @@ test.describe("someone visiting for the first time", () => {
     await expect(notice.getByRole("link", { name: "Cookie Policy" })).toHaveAttribute("href", "/cookies");
 
     // it is still there on the next page, until it is answered
-    await page.goto("/news");
+    await page.goto("/discover");
     await expect(notice).toBeVisible();
     await notice.getByRole("button", { name: "OK" }).click();
     await expect(notice).toBeHidden();
     await page.reload();
-    await expect(page.getByRole("heading", { level: 1, name: "News" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Discover" })).toBeVisible();
     await expect(notice).toBeHidden();
     expect(await page.evaluate(() => window.localStorage.getItem("prosophic.cookie-notice"))).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 

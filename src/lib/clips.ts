@@ -7,8 +7,14 @@
 //
 // The feed is in the order things happened: newest first. Nothing about a clip's likes, reposts, comments or views
 // moves it.
+//
+// Since 22 October 2026 (the owner) the clips are a screen of their own, opened from Home, with feeds side by side
+// (lib/genres.ts): For you (every clip), Following (the people and places followed), Local (the watcher's own place),
+// and one for each genre a clip can be given by the person who posts it.
+import type { Prisma } from "@/generated/prisma/client";
 import { CLIPS_PER_PAGE } from "@/lib/clips-rules";
 import { db } from "@/lib/db";
+import { FOLLOWING, FOR_YOU, GENRE_PREFIX, LOCAL, genreSlug, isGenre } from "@/lib/genres";
 import { take as brake } from "@/lib/limits";
 import { quietFor, quietWhere } from "@/lib/mutes";
 
@@ -23,6 +29,10 @@ export type ClipCard = {
   createdAt: string;
   author: { username: string | null; displayName: string | null; avatarId: string | null; verifiedAs: string | null };
   place: { slug: string; name: string } | null;
+  /** When it happened, as its reporter says (null: not said; it was posted at createdAt). */
+  happenedAt: string | null;
+  /** The genre its reporter gave it (lib/genres.ts), or null. */
+  genre: string | null;
   /** Its picture or its video. */
   media: { id: string; kind: "IMAGE" | "VIDEO"; mimeType: string; width: number | null; height: number | null; durationSeconds: number | null; altText: string | null; facesBlurred: boolean; edited: boolean };
   /** It shows injury, violence or death: covered until the reader chooses to see it. */
@@ -47,15 +57,40 @@ export type ClipCard = {
   answering: { id: string | null; authorId: string | null; by: string; clip: boolean; gone: "deleted" | "taken down" | null } | null;
 };
 
-export type ClipPage = { clips: ClipCard[]; next: string | null };
+/**
+ * A page of clips. `next`: the clip to carry on after, or null at the end. `empty`, when there are none, says why for
+ * a feed that needs something of the watcher's: "sign in" (Following, Local), "no place" (Local, with no place of
+ * their own), "nothing followed" (Following).
+ */
+export type ClipPage = { clips: ClipCard[]; next: string | null; empty?: "sign in" | "no place" | "nothing followed" };
+
+/** Which clips a feed holds (lib/genres.ts), or why it holds none for this watcher. */
+async function sectionWhere(section: string, viewerId: string | null | undefined): Promise<Prisma.PostWhereInput | NonNullable<ClipPage["empty"]>> {
+  if (section === FOLLOWING) {
+    if (!viewerId) return "sign in";
+    if ((await db.follow.count({ where: { followerId: viewerId, topicId: null } })) === 0) return "nothing followed";
+    return { OR: [{ author: { followers: { some: { followerId: viewerId } } } }, { location: { followers: { some: { followerId: viewerId } } } }] };
+  }
+  if (section === LOCAL) {
+    if (!viewerId) return "sign in";
+    const home = (await db.user.findUnique({ where: { id: viewerId }, select: { homeLocationId: true } }))?.homeLocationId;
+    if (!home) return "no place";
+    return { location: { OR: [{ id: home }, { parentId: home }] } };
+  }
+  if (section !== FOR_YOU && isGenre(section)) return { topic: { slug: genreSlug(section) } };
+  return {};
+}
 
 /**
  * A page of clips, newest first. `after`: the last clip of the page before (its id). `placeSlug`: only clips from
- * that place. Removed posts, replies, and pictures or videos the site is still working on are never in it.
+ * that place. `section`: one of the clips' feeds (For you when none). Removed posts, replies, and pictures or videos
+ * the site is still working on are never in it.
  */
-export async function clipFeed(request: { after?: string | null; placeSlug?: string | null; viewerId?: string | null; take?: number } = {}): Promise<ClipPage> {
+export async function clipFeed(request: { after?: string | null; placeSlug?: string | null; viewerId?: string | null; take?: number; section?: string | null } = {}): Promise<ClipPage> {
   const take = Math.min(Math.max(request.take ?? CLIPS_PER_PAGE, 1), 24);
   const after = request.after ? await db.post.findUnique({ where: { id: request.after }, select: { id: true } }) : null;
+  const within = await sectionWhere(request.section ?? FOR_YOU, request.viewerId);
+  if (typeof within === "string") return { clips: [], next: null, empty: within };
   const keep = quietWhere(await quietFor(request.viewerId));   // (what the reader muted stays out: lib/mutes.ts)
   const rows = await db.post.findMany({
     where: {
@@ -67,29 +102,51 @@ export async function clipFeed(request: { after?: string | null; placeSlug?: str
           media: { some: { kind: { in: CLIP_KINDS }, status: "READY" } },
           ...(request.placeSlug ? { location: { slug: request.placeSlug } } : {}),
         },
+        within,
         keep,
       ],
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: take + 1,
     ...(after ? { cursor: { id: after.id }, skip: 1 } : {}),
-    select: {
-      id: true,
-      body: true,
-      language: true,
-      createdAt: true,
-      authorId: true,
-      views: true,
-      sensitive: true,
-      quoted: true,
-      quoteOf: { select: { id: true, clip: true, removedAt: true, author: { select: { id: true, username: true, displayName: true } } } },
-      author: { select: { username: true, displayName: true, avatarId: true, verifiedAs: true } },
-      location: { select: { slug: true, name: true } },
-      media: { where: { kind: { in: CLIP_KINDS }, status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, mimeType: true, width: true, height: true, durationSeconds: true, altText: true, faceBlurApplied: true, edits: true } },
-      _count: { select: { votes: { where: { kind: "LIKE" } }, thread: { where: { removedAt: null } }, claims: true } },
-    },
+    select: CLIP_SELECT,
   });
-  const shown = rows.slice(0, take);
+  return { clips: await cardsOf(rows.slice(0, take), request.viewerId), next: rows.length > take ? rows[take - 1].id : null };
+}
+
+/** One clip, as the feed shows it (the one tapped on Home, which the clips start from), or null if it is not one. */
+export async function clipById(id: string, viewerId?: string | null): Promise<ClipCard | null> {
+  const keep = quietWhere(await quietFor(viewerId));
+  const row = await db.post.findFirst({
+    where: { AND: [{ id, clip: true, parentId: null, removedAt: null, media: { some: { kind: { in: CLIP_KINDS }, status: "READY" } } }, keep] },
+    select: CLIP_SELECT,
+  });
+  return row ? (await cardsOf([row], viewerId))[0] : null;
+}
+
+const CLIP_SELECT = {
+  id: true,
+  body: true,
+  language: true,
+  createdAt: true,
+  eventAt: true,
+  topic: { select: { slug: true } },
+  authorId: true,
+  views: true,
+  sensitive: true,
+  quoted: true,
+  quoteOf: { select: { id: true, clip: true, removedAt: true, author: { select: { id: true, username: true, displayName: true } } } },
+  author: { select: { username: true, displayName: true, avatarId: true, verifiedAs: true } },
+  location: { select: { slug: true, name: true } },
+  media: { where: { kind: { in: CLIP_KINDS }, status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, mimeType: true, width: true, height: true, durationSeconds: true, altText: true, faceBlurApplied: true, edits: true } },
+  _count: { select: { votes: { where: { kind: "LIKE" } }, thread: { where: { removedAt: null } }, claims: true } },
+} satisfies Prisma.PostSelect;
+
+type ClipRow = Prisma.PostGetPayload<{ select: typeof CLIP_SELECT }>;
+
+/** The clips as the feed shows them, with what the watcher has done to each (liked, reposted, saved). */
+async function cardsOf(shown: ClipRow[], viewerId: string | null | undefined): Promise<ClipCard[]> {
+  const request = { viewerId };
   const ids = shown.map((row) => row.id);
   const [reposts, marks, saves] = await Promise.all([
     ids.length ? db.vote.groupBy({ by: ["postId"], where: { kind: "REPOST", postId: { in: ids } }, _count: { _all: true } }) : [],
@@ -99,12 +156,13 @@ export async function clipFeed(request: { after?: string | null; placeSlug?: str
   const saved = new Set(saves.map((save) => save.postId));
   const reposted = new Map(reposts.map((group) => [group.postId, group._count._all]));
   const marked = (kind: "LIKE" | "REPOST", id: string) => marks.some((mark) => mark.kind === kind && mark.postId === id);
-  return {
-    clips: shown.map((row) => ({
+  return shown.map((row) => ({
       id: row.id,
       caption: row.body,
       language: row.language,
       createdAt: row.createdAt.toISOString(),
+      happenedAt: row.eventAt?.toISOString() ?? null,
+      genre: row.topic?.slug.startsWith(GENRE_PREFIX) ? row.topic.slug.slice(GENRE_PREFIX.length) : null,
       sensitive: row.sensitive,
       author: row.author,
       place: row.location,
@@ -137,9 +195,7 @@ export async function clipFeed(request: { after?: string | null; placeSlug?: str
             gone: !row.quoteOf ? "deleted" : row.quoteOf.removedAt ? "taken down" : null,
           }
         : null,
-    })),
-    next: rows.length > take ? shown[shown.length - 1].id : null,
-  };
+    }));
 }
 
 /**

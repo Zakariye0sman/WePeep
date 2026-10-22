@@ -37,8 +37,8 @@ export const test = base.extend<{ asApp: boolean }>({
 });
 export { expect };
 
-/** What the app's top bar shows someone who is signed in: the way to their "You" screen. */
-export const signedIn = (page: Page) => page.getByRole("banner").getByRole("link", { name: "You", exact: true });
+/** What the app shows someone who is signed in: their "You" tab, at the lower right (their picture). */
+export const signedIn = (page: Page) => page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "You", exact: true });
 
 /** Signs out, from the "You" screen, where the app keeps it. */
 export async function signOut(page: Page) {

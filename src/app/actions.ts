@@ -26,7 +26,7 @@ import { ProfileError, pinPost, removeAvatar, removeCover, setAvatar, setCover, 
 import { getViewer, safeReturnPath, type Viewer } from "@/lib/session";
 import { ownPostId } from "@/lib/text";
 import { toggleFollow, toggleHelpful, toggleLike } from "@/lib/votes";
-import { setNewsTopics } from "@/lib/interests";
+import { setGenres } from "@/lib/interests";
 import { cancelScheduled, publishScheduled, reschedule, ScheduleError } from "@/lib/scheduled";
 import { removeFolder, SaveError, setSaveFolder } from "@/lib/saves";
 import { renamed } from "@/lib/verified";
@@ -307,6 +307,21 @@ export async function privacyAction(_previous: ActionResult, form: FormData): Pr
   return { ok: "Saved." };
 }
 
+/**
+ * Whether a person shows when they are active (the Inbox's choice beside its title, the owner, 22 October 2026; the
+ * same as Settings' "Show people I talk with when I was last here"): `show` is "yes" or "no". Works both ways, as there.
+ */
+export async function activityStatusAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn("/inbox");
+  try {
+    take("settings", viewer.id);
+  } catch {
+    return;
+  }
+  await db.user.update({ where: { id: viewer.id }, data: { showActive: text(form, "show") === "yes" } });
+  refresh();
+}
+
 /** Which kinds of notification a person wants: every kind whose box is NOT ticked is switched off. */
 export async function notificationChoicesAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
   const viewer = await viewerOrSignIn("/settings");
@@ -336,15 +351,15 @@ export async function spotNameAction(latitude: number, longitude: number): Promi
   }
 }
 
-/** The news topics a person wants to see first (Settings). */
-export async function newsTopicsAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+/** The genres of short video a person wants to watch (Settings; lib/genres.ts). */
+export async function genresAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
   const viewer = await viewerOrSignIn("/settings");
   try {
     take("settings", viewer.id);
   } catch (error) {
     return { error: (error as Error).message };
   }
-  await setNewsTopics(viewer.id, form.getAll("topic").map(String));
+  await setGenres(viewer.id, form.getAll("genre").map(String));
   refresh();
   return { ok: "Saved." };
 }

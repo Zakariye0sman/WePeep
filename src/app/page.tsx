@@ -1,15 +1,19 @@
 // Home: the feeds. Which posts appear, and in what order, is decided by evidence and time (lib/ranking.ts).
 //
-// Home says each thing once (the owner's decision, 4 October 2026). Local and Clips are places of their own, in the
-// menu and in the app's tabs, so they are not tabs here as well; no line under the tabs explains them (how ranking
-// works is on "How it works"); and "Get the app" is in the bar, not repeated down the page.
+// Since 22 October 2026 (the owner: Home "similar to facebook or tiktok with a twist ... you can scroll thru short form
+// videos or news articles or local reports") the newsrooms' stories are in the feed too, among the posts: every
+// STORY_EVERY posts on Breaking, one story, said plainly to be a newsroom's report (components/news/story-card.tsx).
+// The News page they had of their own is gone. A short video tapped here opens the clips (components/clip-feed.tsx).
+//
+// Home says each thing once (the owner's decision, 4 October 2026). Discover is a place of its own, in the tabs, so it
+// is not a tab here as well; no line under the tabs explains them (how ranking works is on "How it works").
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 
 import { SignInOrGetApp } from "@/components/app-only";
-import { NewsPicture } from "@/components/news/news-picture";
 import { NewPosts } from "@/components/new-posts";
-import { NewsScore, scoreWords } from "@/components/news/news-score";
+import { StoryCard } from "@/components/news/story-card";
 import { PeopleToFollow } from "@/components/people-to-follow";
 import { PostList } from "@/components/post-card";
 import { db } from "@/lib/db";
@@ -21,6 +25,9 @@ import { getViewer } from "@/lib/session";
 import { peopleToFollow } from "@/lib/discovery";
 
 export const dynamic = "force-dynamic";
+
+/** On Breaking, a newsroom's story after every this many posts. */
+const STORY_EVERY = 3;
 
 /** Home's tabs. ("Following" is the app's: nobody is signed in on the website, so it is not offered there.) */
 const HOME_TABS = ["breaking", "corroborated", "following"] as const;
@@ -45,13 +52,17 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const unfinished = viewer ? !(await db.user.findUnique({ where: { id: viewer.id }, select: { onboardedAt: true } }))?.onboardedAt : false;
   const result = await feed({ tab, viewerId: viewer?.id, page, now });
   const saved = await savedAmong(viewer?.id, result.posts.map((post) => post.id));
-  // (what the News page last fetched: Home never waits on a newsroom, and shows nothing rather than a stand-in)
-  const news = await newsService().headlines().catch(() => ({ headlines: [], scoring: false }));
+  // The newsrooms' stories among the posts of Breaking: what was last fetched (Home never waits on a newsroom, and shows
+  // nothing rather than a stand-in), each page its own few. Fetched afresh after the page is sent, when it is due.
+  // (with no posts on the page, the stories alone, a screenful of them)
+  const each = result.posts.length ? Math.ceil(result.posts.length / STORY_EVERY) : 6;
+  const stories = tab === "breaking" ? ((await newsService().headlines(each * (page + 1)).catch(() => ({ headlines: [] }))).headlines.slice(each * page)) : [];
+  after(() => newsService().page("top").catch(() => undefined));
+  const between = new Map(stories.map((story, at) => [Math.min(result.posts.length, (at + 1) * STORY_EVERY) - 1, { key: `story-${story.id}`, card: <StoryCard story={story} now={now} /> }]));
   const href = (to: HomeTab, toPage = 0) => `/?tab=${to}${toPage ? `&page=${toPage}` : ""}`;
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[minmax(0,48rem)_minmax(0,18rem)]">
-    <div className="min-w-0">
+    <div className="mx-auto max-w-3xl">
       <h1 className="sr-only">Prosophic</h1>
       {query.account === "deleted" ? (
         <p role="status" className="card mb-4 p-4">Your account and what you posted have been deleted. You are signed out.</p>
@@ -91,6 +102,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             posts={result.posts}
             now={now}
             saved={saved}
+            between={between}
             empty={
               tab === "breaking" ? (
                 <>Nothing has been reported yet<span className="hidden app:inline">. <Link href="/new" className="link">Be the first to report</Link></span>.</>
@@ -102,6 +114,13 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             }
           />
         )}
+        {result.posts.length === 0 && stories.length ? (
+          <ol className="mt-3 space-y-3" aria-label="From the newsrooms">
+            {stories.map((story) => (
+              <li key={story.id}><StoryCard story={story} now={now} /></li>
+            ))}
+          </ol>
+        ) : null}
       </div>
 
       {page > 0 || result.hasMore ? (
@@ -110,37 +129,6 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           {result.hasMore ? <Link href={href(tab, page + 1)} className="button">More</Link> : <span />}
         </nav>
       ) : null}
-    </div>
-
-    <aside aria-labelledby="home-news" className="lg:sticky lg:top-20 lg:self-start">
-      <h2 id="home-news" className="kicker border-b-2 border-ink pb-2">
-        News from the newsrooms
-      </h2>
-      {news.headlines.length ? (
-        <ul>
-          {news.headlines.map((headline) => (
-            <li key={headline.id} className="border-b border-rule py-3">
-              <Link href={`/news?read=${headline.id}`} className="flex gap-3 hover:underline">
-                <span className="headline min-w-0 flex-1 text-base">{headline.title}</span>
-                {headline.picture ? <NewsPicture id={headline.id} frame="shrink-0" className="h-16 w-20 rounded-md border border-rule" /> : null}
-              </Link>
-              <p className="mt-1 flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs text-ink-soft">
-                  {headline.source}
-                  {headline.leanLabel ? ` · ${headline.leanLabel}` : ""}
-                </span>
-                <Link href={`/news?read=${headline.id}&show=score`} aria-label={`${scoreWords(headline.reliability)}. Why?`} className="rounded-full">
-                  <NewsScore reliability={headline.reliability} />
-                </Link>
-              </p>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="py-3 text-sm text-ink-soft">Headlines from outlets on the left, the right and in between, each with a reliability score and the reasons for it.</p>
-      )}
-      <p className="mt-3"><Link href="/news" className="link text-sm">All the news</Link></p>
-    </aside>
     </div>
   );
 }

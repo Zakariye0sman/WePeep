@@ -93,7 +93,7 @@ test("a report written on the offline page waits on the device, and is finished 
 
   // opened with no connection: the offline page, where a report can still be written
   await context.setOffline(true);
-  await page.goto("/news").catch(() => undefined);
+  await page.goto("/discover").catch(() => undefined);
   await expect(page.getByRole("heading", { name: "You're offline" })).toBeVisible();
   await page.getByLabel("Headline").fill("Market fire");
   await page.getByLabel("What happened?").fill("A stall caught fire at the market at noon. Nobody was hurt.");

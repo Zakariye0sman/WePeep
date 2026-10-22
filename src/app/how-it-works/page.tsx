@@ -160,10 +160,10 @@ export default function HowItWorksPage() {
       </section>
 
       <section aria-labelledby="news">
-        <h2 id="news" className="headline scroll-mt-20 text-2xl">5. The News page</h2>
+        <h2 id="news" className="headline scroll-mt-20 text-2xl">5. Newsroom reports</h2>
         <div className="mt-3 space-y-3">
           <p>
-            <Link href="/news" className="link">News</Link> shows what the newsrooms are reporting, side by side in three columns: Left, Unbiased and Right. The column comes from the general lean of the <em>outlet</em>, as media-bias reviewers commonly publish it. It is not a judgement of the article. “Unbiased” means the outlet is rated as not leaning to either side. An outlet that has not been rated is listed apart and never guessed at.
+            Among the posts on <Link href="/" className="link">Home</Link> are what the newsrooms are reporting, each marked as a newsroom&apos;s report, with its outlet and the outlet&apos;s lean: Left, Leans left, Unbiased, Leans right or Right. The lean comes from the general lean of the <em>outlet</em>, as media-bias reviewers commonly publish it. It is not a judgement of the article. “Unbiased” means the outlet is rated as not leaning to either side. An outlet that has not been rated says so, and is never guessed at. A newsroom&apos;s report is never mixed up with an eyewitness&apos;s post: the two are shown differently, and rated differently.
           </p>
           <p>Each report has a <strong>Reliability</strong> from 0% to 100%, and the words beside it say what it rests on:</p>
           <ul className="list-disc space-y-1 pl-5">

@@ -63,7 +63,7 @@ export type OutboxItem = {
   createdAt: number;
   post: OutboxPost | null;
   /** A draft: written on the offline page, or kept from the camera (`clip`: opened again in the camera). */
-  draft: { headline: string; body: string; place: string; clip?: boolean; editor?: boolean; media?: { id: string; name: string; kind: string; altText?: string | null }[]; answering?: ClipAnswer } | null;
+  draft: { headline: string; body: string; place: string; clip?: boolean; editor?: boolean; media?: { id: string; name: string; kind: string; altText?: string | null }[]; answering?: ClipAnswer; genre?: string } | null;
   files: OutboxFile[];
   state: "waiting" | "needs-you" | "sent";
   /** Why it needs the person, in a sentence they can act on. */

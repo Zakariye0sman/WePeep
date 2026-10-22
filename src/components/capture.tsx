@@ -48,6 +48,7 @@ import type { VideoEdits } from "@/lib/video-edits";
 import { toast } from "@/components/toasts";
 import { HOLD_MS, PICTURE_ZOOM, cameraAsk, clampZoom, clockOf, isDoubleTap, isTap, middleOf, pinched, slidOff, stepZoom, zoomLabel, zoomRangeOf, type Facing, type Press, type ZoomRange } from "@/lib/camera";
 import { CLIP_AUDIO_BITS, CLIP_MAX_SECONDS, CLIP_VIDEO_BITS, type ClipAnswer } from "@/lib/clips-rules";
+import { POSTABLE_GENRES } from "@/lib/genres";
 import { mine, newClientId, type OutboxFile } from "@/lib/outbox/logic";
 import { askToKeep, getItem, kickOutbox, putItem } from "@/lib/outbox/store";
 import { LIMITS } from "@/lib/posts/input";
@@ -196,6 +197,8 @@ export function Capture({ viewerId, homePlace, places, answering = null }: { vie
   const [clip, setClip] = useState<Clip | null>(null);
   const [caption, setCaption] = useState("");
   const [answer, setAnswer] = useState<ClipAnswer | null>(answering);
+  /** What it is about (lib/genres.ts): the feed of the clips it goes in. None: For you only. */
+  const [genre, setGenre] = useState<string | null>(null);
   const [place, setPlace] = useState(homePlace ?? "");
   const [blurring, setBlurring] = useState(false);
   const [areas, setAreas] = useState<BlurArea[] | null>(null);
@@ -230,6 +233,7 @@ export function Capture({ viewerId, homePlace, places, answering = null }: { vie
         setCaption(item.draft.body);
         setPlace(item.draft.place);
         setAnswer(item.draft.answering ?? null);
+        setGenre(item.draft.genre ?? null);
         setAreas(file.blurAreas?.length ? file.blurAreas : null);
         setClip({ blob: file.blob, url: URL.createObjectURL(file.blob), name: file.name, kind, blurred: file.blurred, base: layers ? file.editBase : undefined, edits: layers, video: kind === "VIDEO" ? file.videoEdits : undefined });
       })
@@ -640,7 +644,7 @@ export function Capture({ viewerId, homePlace, places, answering = null }: { vie
         kind: "draft",
         createdAt: Date.now(),
         post: null,
-        draft: { headline: "", body: caption, place: place.trim(), clip: true, ...(answer ? { answering: answer } : {}) },
+        draft: { headline: "", body: caption, place: place.trim(), clip: true, ...(answer ? { answering: answer } : {}), ...(genre ? { genre } : {}) },
         files: [fileOf(clip, true)],
         state: "waiting",
         problem: null,
@@ -674,7 +678,7 @@ export function Capture({ viewerId, homePlace, places, answering = null }: { vie
         owner: viewerId,
         kind: "post",
         createdAt: Date.now(),
-        post: { type: "FOOTAGE", body: words, place: place.trim() || undefined, clip: true, mediaIds: [], links: [], claims: [], ...(sensitive ? { sensitive: true } : {}), ...(answer ? { quoteOfId: answer.id } : {}) },
+        post: { type: "FOOTAGE", body: words, place: place.trim() || undefined, clip: true, mediaIds: [], links: [], claims: [], ...(sensitive ? { sensitive: true } : {}), ...(answer ? { quoteOfId: answer.id } : {}), ...(genre ? { genre } : {}) },
         draft: null,
         files: [fileOf(clip, false)],
         state: "waiting",
@@ -835,6 +839,18 @@ export function Capture({ viewerId, homePlace, places, answering = null }: { vie
                   ))}
                 </datalist>
               </div>
+              {/* (what it is about: the feed of the clips it goes in, lib/genres.ts. Local is not chosen: it is its place) */}
+              <fieldset>
+                <legend className="label">What is it about? (optional)</legend>
+                <div className="mt-1 flex flex-wrap gap-2">
+                  {POSTABLE_GENRES.map((one) => (
+                    <button key={one.id} type="button" aria-pressed={genre === one.id} onClick={() => setGenre((now) => (now === one.id ? null : one.id))} className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium ${genre === one.id ? "border-brand bg-brand text-on-brand" : "border-rule bg-raised"}`}>
+                      <span aria-hidden="true">{one.emoji}</span>
+                      {one.label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
               <p className="text-sm">
                 {clip.kind === "IMAGE" ? (
                   <>
@@ -899,7 +915,18 @@ export function Capture({ viewerId, homePlace, places, answering = null }: { vie
 
       {/* (the rows of buttons let a finger between the buttons through to the picture) */}
       <div className="pointer-events-none absolute inset-x-0 top-0 grid grid-cols-[1fr_auto_1fr] items-center p-4 pt-[max(1rem,env(safe-area-inset-top))]">
-        <Link href="/clips" aria-label="Close the camera" title="Close" className={`${round} pointer-events-auto justify-self-start`}>
+        {/* (back to the screen it was opened from; Home, when it was opened from outside the app) */}
+        <Link
+          href="/"
+          onClick={(event) => {
+            if (window.history.length < 2) return;
+            event.preventDefault();
+            router.back();
+          }}
+          aria-label="Close the camera"
+          title="Close"
+          className={`${round} pointer-events-auto justify-self-start`}
+        >
           <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>

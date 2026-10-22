@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
-import { setNewsTopics } from "@/lib/interests";
+import { setGenres } from "@/lib/interests";
 import { setMessagesFrom } from "@/lib/messages";
 import { afterStep, finishOnboarding, followChosen } from "@/lib/onboarding";
 import { setHomePlace } from "@/lib/places/home";
@@ -31,10 +31,10 @@ export async function saveProfileAction(form: FormData): Promise<void> {
   redirect(afterStep("profile", next));
 }
 
-/** Step 3: the news topics they want to see first. */
+/** Step 3: the genres of short video they want to watch (lib/genres.ts). */
 export async function saveTopicsAction(form: FormData): Promise<void> {
   const { userId, next } = await signedIn(form);
-  await setNewsTopics(userId, list(form, "topic"));
+  await setGenres(userId, list(form, "genre"));
   redirect(afterStep("topics", next));
 }
 

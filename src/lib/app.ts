@@ -53,7 +53,7 @@ export const APP_BOOT = `(function(){try{var d=document.documentElement,a=naviga
 // The website is for looking around; signing in and everything a person does is in the app (the owner's decision,
 // 4 October 2026). These are the parts of the site that are for acting: on the website each is replaced by a line
 // saying it is in the app (components/app-only.tsx).
-const APP_ONLY = ["/signin", "/welcome", "/new", "/capture", "/messages", "/notifications", "/settings", "/outbox", "/feedback", "/moderation", "/you", "/saved"];
+const APP_ONLY = ["/signin", "/welcome", "/new", "/capture", "/inbox", "/messages", "/notifications", "/settings", "/outbox", "/feedback", "/moderation", "/you", "/saved"];
 
 /** Whether a page is for acting (in the app only), not for reading. */
 export function isAppOnly(path: string): boolean {
@@ -64,37 +64,51 @@ export function isAppOnly(path: string): boolean {
 /** Where the app's round button goes: the camera (components/capture.tsx). The app itself opens on Home. */
 export const CAPTURE = "/capture";
 
+/** The Inbox: messages and notifications, under one tab (the owner, 22 October 2026). */
+export const INBOX = "/inbox";
+
 /**
- * The app's tabs, in order. The one in the middle is the thing to do, not a place: report something. It opens the
- * camera; a written report is one tap from there.
+ * The app's tabs, in order: pictures only, no words under them (the owner, 22 October 2026). The one in the middle is
+ * the thing to do, not a place: report something. It opens the camera; a written report is one tap from there. Since
+ * 22 October 2026 (the owner): Discover where Clips was (clips are opened from Home), the Inbox where News was (the
+ * News page is gone: newsroom stories are in Home's feed), and "You" at the lower right, where the bar at the top had
+ * it. Each keeps its name, for a screen reader and for the finger held on it.
  */
 export const APP_TABS = [
   { href: "/", label: "Home" },
-  { href: "/clips", label: "Clips" },   // (Clips and News changed places on 14 October 2026, the owner's choice)
-  { href: CAPTURE, label: "Report" },
-  { href: "/news", label: "News" },
   { href: "/discover", label: "Discover" },
+  { href: CAPTURE, label: "Report something" },
+  { href: INBOX, label: "Inbox" },
+  { href: "/you", label: "You" },
 ] as const;
+
+/** Pages that belong to a tab without being under its address: what is opened from it. */
+const UNDER: Record<string, string[]> = {
+  "/": ["/clips"],
+  [INBOX]: ["/messages", "/notifications"],
+  "/you": ["/settings", "/saved", "/outbox"],
+};
 
 /** The tab a page belongs to (the one lit in the bar), or null for a page that belongs to none. */
 export function appTabFor(path: string): string | null {
+  const within = (prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
   if (path === "/") return "/";
   for (const { href } of APP_TABS) {
-    if (href !== "/" && (path === href || path.startsWith(`${href}/`))) return href;
+    if ((href !== "/" && within(href)) || (UNDER[href] ?? []).some(within)) return href;
   }
   return null;
 }
 
 /** The screens at the top of the app. The bar shows the logo on these; on every other screen it shows a back arrow. */
 export function isAppRoot(path: string): boolean {
-  return path === "/" || path === "/clips" || path === "/news" || path === "/discover";
+  return path === "/" || path === "/discover" || path === INBOX || path === "/you";
 }
 
 const APP_TITLES: Record<string, string> = {
   "/": "",   // (Home: the logo alone. The owner asked for the name to go.)
-  "/clips": "Clips",
+  "/clips": "",   // (a screen of its own, with its own bar: components/clip-feed.tsx)
   "/capture": "",
-  "/news": "",   // (the page's own title, large, says it: "News Articles")
+  [INBOX]: "",   // (its own bar: the Inbox's title in the middle, app/inbox/page.tsx)
   "/discover": "Discover",
   "/new": "New post",
   "/messages": "Messages",
@@ -158,7 +172,7 @@ export function isWebAddress(value: string): boolean {
 }
 
 /**
- * The story someone is writing about, from "Discuss this story" on the News page or from another app's share: its
+ * The story someone is writing about, from "Discuss this story" on a newsroom's story or from another app's share: its
  * address and a title. The address is `link` when that is one, otherwise the first web address in `text`. Null when
  * there is no address. Taken as plain text and nothing more.
  */

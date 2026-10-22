@@ -7,9 +7,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 
+import { Avatar } from "@/components/avatar";
 import { BackButton } from "@/components/back-button";
 import { REFRESH } from "@/components/pull-to-refresh";
-import { APP_TABS, appTabFor, barTitle, CAPTURE, isAppRoot } from "@/lib/app";
+import { APP_TABS, appTabFor, barTitle, CAPTURE, INBOX, isAppRoot } from "@/lib/app";
 
 const ICON = "h-6 w-6";
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
@@ -20,17 +21,16 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
     </svg>
   ),
-  "/news": (
+  [INBOX]: (
     <svg viewBox="0 0 24 24" className={ICON} aria-hidden="true" {...stroke}>
-      <path d="M4 5h13v14H6a2 2 0 0 1-2-2z" />
-      <path d="M17 9h3v8a2 2 0 0 1-2 2" />
-      <path d="M8 9h5M8 13h5M8 16h3" />
+      <path d="M3 13.5 5.6 5.7A1 1 0 0 1 6.5 5h11a1 1 0 0 1 .9.7l2.6 7.8V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
+      <path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5" />
     </svg>
   ),
-  "/clips": (
+  "/you": (
     <svg viewBox="0 0 24 24" className={ICON} aria-hidden="true" {...stroke}>
-      <rect x="4" y="3" width="16" height="18" rx="3" />
-      <path d="M10 9v6l5-3z" />
+      <circle cx="12" cy="8.5" r="3.5" />
+      <path d="M5 20a7 7 0 0 1 14 0" />
     </svg>
   ),
   "/discover": (
@@ -42,10 +42,6 @@ const ICONS: Record<string, React.ReactNode> = {
 };
 
 /**
- * The app's tabs: along the bottom of the screen, where a thumb reaches. The round one in the middle is "report
- * something". (The app is for phones for now; there is no other arrangement of these for a wide screen.)
- */
-/**
  * A tap on the tab of the screen one is on: back to its top; already at its top, the screen is read again
  * (components/pull-to-refresh.tsx). The clips scroll within themselves, so it is their top that counts there.
  */
@@ -56,7 +52,13 @@ function againOnTab() {
   else window.dispatchEvent(new Event(REFRESH));
 }
 
-export function AppTabs() {
+/**
+ * The app's tabs: along the bottom of the screen, where a thumb reaches, as pictures alone (the owner, 22 October 2026:
+ * "icons not icons with text below it"; each still has its name, for a screen reader and as a tip). The round one in
+ * the middle is "report something". The Inbox carries how many things wait in it (messages and notifications), and
+ * "You" is the person's own picture. (The app is for phones for now; there is no other arrangement for a wide screen.)
+ */
+export function AppTabs({ waiting = 0, me = null }: { waiting?: number; me?: { avatarId: string | null; username: string | null; displayName: string | null } | null }) {
   const path = usePathname();
   const current = appTabFor(path);
   return (
@@ -78,21 +80,31 @@ export function AppTabs() {
                   event.stopPropagation();   // (no new screen is coming: components/navigation-skeleton.tsx is not told)
                   againOnTab();
                 }}
-                className={`flex min-w-16 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-semibold ${here ? "text-brand-ink" : "text-ink-soft hover:text-ink"}`}
+                aria-label={tab.href === INBOX && waiting ? `${tab.label}, ${waiting} new` : tab.label}
+                title={tab.label}
+                className={`relative flex min-w-16 flex-1 items-center justify-center ${here ? "text-brand-ink" : "text-ink-soft hover:text-ink"}`}
               >
-                {/* (every tab's picture sits in a box of one height, so the names under them line up) */}
-                <span className="flex h-9 items-center justify-center">
-                  {tab.href === CAPTURE ? (
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand text-on-brand shadow-sm">
-                      <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
-                        <path d="M12 5v14M5 12h14" />
-                      </svg>
-                    </span>
-                  ) : (
-                    ICONS[tab.href]
-                  )}
-                </span>
-                <span>{tab.label}</span>
+                {tab.href === CAPTURE ? (
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand text-on-brand shadow-sm">
+                    <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                  </span>
+                ) : tab.href === "/you" && me ? (
+                  // (their own picture, ringed in green while it is the tab they are on)
+                  <span className={`rounded-full border-2 ${here ? "border-brand" : "border-transparent"}`}>
+                    <Avatar person={me} size={28} />
+                  </span>
+                ) : (
+                  <span className="relative">
+                    {ICONS[tab.href]}
+                    {tab.href === INBOX && waiting ? (
+                      <span className="absolute -right-2.5 -top-1.5 min-w-5 rounded-full bg-brand px-1 text-center text-[0.6875rem] font-bold leading-5 text-on-brand" aria-hidden="true">
+                        {waiting > 99 ? "99+" : waiting}
+                      </span>
+                    ) : null}
+                  </span>
+                )}
               </Link>
             </li>
           );

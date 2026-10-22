@@ -70,11 +70,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
             </nav>
           ) : null}
         </>
-      ) : (
-        <p className="hint mt-2">
-          For news headlines, search on the <Link href="/news" className="link">News</Link> page.
-        </p>
-      )}
+      ) : null}
 
       {nothing ? <p className="card mt-6 p-6 text-ink-soft">Nothing matches “{results.query}”.</p> : null}
 

@@ -207,7 +207,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
               </Link>
             ))}
             {headlines.map((headline) => (
-              <Link key={headline.id} href={`/news?read=${headline.id}`} className="card block overflow-hidden hover:border-rule-strong">
+              <Link key={headline.id} href={`/news/${headline.id}`} className="card block overflow-hidden hover:border-rule-strong">
                 {headline.picture ? <NewsPicture id={headline.id} className="h-36 w-full" /> : null}
                 <span className="block p-3">
                 <span className="kicker block">

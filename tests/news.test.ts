@@ -661,5 +661,18 @@ describe("the News page", () => {
       expect(typeof headline.reliability.score).toBe("number");
       expect(headline.reliability.score).toBe(onThePage.get(headline.id)!.score);
     }
+    // (each with its summary and time, for its card among Home's posts)
+    expect(brief.headlines[0].publishedAt).toBe("2026-04-02T11:00:00Z");
+    expect(typeof brief.headlines[0].description).toBe("string");
+  });
+
+  it("opens one story by its id, from everything held, with the same reliability (its own page, since 22 October 2026)", async () => {
+    w.state.results.general = [article("Left one", "www.vox.com", "2026-04-02T11:00:00Z"), article("Middle one", "www.reuters.com", "2026-04-02T09:00:00Z")];
+    await w.service.page("top");
+    await w.scoreAll(w.service);
+    const [first] = (await w.service.headlines()).headlines;
+    const story = await w.service.article(first.id);
+    expect([story?.title, story?.leanLabel, story?.reliability.score]).toEqual([first.title, first.leanLabel, first.reliability.score]);
+    expect(await w.service.article("0000000000000000")).toBeNull();
   });
 });
