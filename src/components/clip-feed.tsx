@@ -31,6 +31,7 @@ import { ShareButton } from "@/components/share-button";
 import { useTaps, type Spot } from "@/components/taps";
 import { toast } from "@/components/toasts";
 import { TranslatePost } from "@/components/translate-post";
+import { VerifiedMark } from "@/components/verified-mark";
 import { useViewer } from "@/components/viewer";
 import { clockOf } from "@/lib/camera";
 import type { ClipCard, ClipPage } from "@/lib/clips";
@@ -283,6 +284,7 @@ function Clip({ clip, active, paused, muted, speed, commentsOpen, onPause, onSou
           {clip.answering ? <Answering answering={clip.answering} /> : null}
           <p className="text-sm font-semibold">
             {clip.author.username ? <Link href={`/u/${clip.author.username}`} className="hover:underline"><InlineAvatar person={clip.author} size={28} />{name}</Link> : <><InlineAvatar person={clip.author} size={28} />{name}</>}
+            {clip.author.verifiedAs ? <VerifiedMark as={clip.author.verifiedAs} className="h-4 w-4 text-white" /> : null}
             {clip.place ? (
               <>
                 {" · "}

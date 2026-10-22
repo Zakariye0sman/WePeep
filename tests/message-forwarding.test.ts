@@ -21,7 +21,7 @@ process.env.STORAGE_LOCAL_DIR = mkdtempSync(path.join(tmpdir(), "prosophic-forwa
 delete process.env.C2PA_SIGN_CERT;
 delete process.env.C2PA_SIGN_KEY;
 const { db } = await import("@/lib/db");
-const { answerChatPoll, forwardMessage, sendMessage, setDisappearing, startGroup, thread } = await import("@/lib/messages");
+const { answerChatPoll, editMessage, forwardMessage, sendMessage, setDisappearing, startGroup, thread } = await import("@/lib/messages");
 const { saveUpload } = await import("@/lib/media/upload");
 const { REMOVAL_REASONS, raiseFlag, resolveFlag } = await import("@/lib/moderation");
 const { resetLimits } = await import("@/lib/limits");
@@ -89,6 +89,9 @@ describe("a poll", () => {
     expect(poll.options[0]).toMatchObject({ count: 0, who: [] });
     expect(poll.options[1]).toMatchObject({ count: 1, mine: false, who: [expect.stringContaining("ben")] });
     expect((await shown(ben, group.conversationId, group.messageId)).poll!.options[1]).toMatchObject({ mine: true, who: ["You"] });
+    // (its question stays as people answered it)
+    expect((await shown(ana, group.conversationId, group.messageId)).editable).toBe(false);
+    await expect(editMessage(ana, group.messageId, "Which day for the party?")).rejects.toThrow(/cannot be changed/);
   });
 });
 

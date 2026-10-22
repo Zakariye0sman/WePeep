@@ -17,6 +17,7 @@ import { FollowButton } from "@/components/follow-button";
 import { MuteButton } from "@/components/mute-button";
 import { PostList } from "@/components/post-card";
 import { ShareButton } from "@/components/share-button";
+import { VerifiedMark } from "@/components/verified-mark";
 import type { ClaimStatus } from "@/lib/claims/status";
 import { db } from "@/lib/db";
 import { dayOnly, plural, viewsWord } from "@/lib/format";
@@ -61,7 +62,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   const tab: Tab = TABS.some((option) => option.key === one(query.tab)) ? (one(query.tab) as Tab) : "posts";
   const person = await db.user.findUnique({
     where: { username: decodeURIComponent(username).toLowerCase() },
-    select: { id: true, username: true, displayName: true, bio: true, role: true, createdAt: true, avatarId: true, coverId: true, website: true, pinnedPostId: true, showPlace: true, showFollows: true, homeLocation: { select: { slug: true, name: true } } },
+    select: { id: true, username: true, displayName: true, bio: true, role: true, createdAt: true, avatarId: true, coverId: true, website: true, pinnedPostId: true, showPlace: true, showFollows: true, verifiedAs: true, homeLocation: { select: { slug: true, name: true } } },
   });
   if (!person || !person.username) notFound();
   const viewer = await getViewer();
@@ -113,7 +114,12 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
         <div className="flex min-w-0 items-center gap-4">
           <Avatar person={person} size={72} />
           <div className="min-w-0">
-            <h1 className="headline text-3xl">{person.displayName || `@${person.username}`}</h1>
+            <h1 className="headline text-3xl">
+              {person.displayName || `@${person.username}`}
+              {person.verifiedAs ? <VerifiedMark as={person.verifiedAs} className="h-6 w-6 text-brand" /> : null}
+            </h1>
+            {/* (what Prosophic confirmed the account to be: lib/verified.ts) */}
+            {person.verifiedAs ? <p className="text-sm font-semibold text-brand-ink" data-verified-as>Verified: {person.verifiedAs}</p> : null}
             <p className="text-ink-soft">
               @{person.username}
               {person.role !== "USER" ? ` · ${person.role === "ADMIN" ? "Administrator" : "Moderator"}` : ""} · joined {dayOnly(person.createdAt)}

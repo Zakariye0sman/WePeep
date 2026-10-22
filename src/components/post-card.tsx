@@ -7,6 +7,8 @@ import { ClaimSummary } from "@/components/badge";
 import { FeedVideos } from "@/components/feed-videos";
 import { LinkCard } from "@/components/link-card";
 import { TranslatePost } from "@/components/translate-post";
+import { SeenInFeed } from "@/components/seen-in-feed";
+import { VerifiedMark } from "@/components/verified-mark";
 import { MediaCarousel } from "@/components/media-carousel";
 import { PollBlock } from "@/components/poll";
 import { PostMenu } from "@/components/post-menu";
@@ -21,12 +23,13 @@ import type { PostCard as Card } from "@/lib/posts/queries";
 import { EventBlock } from "@/components/event-block";
 
 /** Who wrote it; with `picture`, their profile picture before the name. */
-export function Byline({ author, picture = false }: { author: { username: string | null; displayName: string | null; avatarId?: string | null }; picture?: boolean }) {
+export function Byline({ author, picture = false }: { author: { username: string | null; displayName: string | null; avatarId?: string | null; verifiedAs?: string | null }; picture?: boolean }) {
   if (!author.username) return <span>A reporter</span>;
   return (
     <Link href={`/u/${author.username}`} className="font-semibold text-ink hover:underline">
       {picture ? <InlineAvatar person={author} /> : null}
       {author.displayName || `@${author.username}`}
+      {author.verifiedAs ? <VerifiedMark as={author.verifiedAs} /> : null}
     </Link>
   );
 }
@@ -51,7 +54,7 @@ export function Times({ createdAt, eventAt, now }: { createdAt: Date; eventAt: D
 
 export function PostCard({ post, now, saved = false, pinned = false }: { post: Card; now: Date; saved?: boolean; pinned?: boolean }) {
   return (
-    <article className="card p-4" data-hold-menu>
+    <article className="card p-4" data-hold-menu data-seen={post.id}>
       {pinned ? (
         <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-ink-soft">
           <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7" /></svg>
@@ -124,18 +127,23 @@ export function PostCard({ post, now, saved = false, pinned = false }: { post: C
   );
 }
 
-/** `saved`: which of the posts the reader saved (lib/saves.ts). `pinnedId`: the post its author pinned, said so. */
+/**
+ * `saved`: which of the posts the reader saved (lib/saves.ts). `pinnedId`: the post its author pinned, said so. The
+ * cards seen are counted for their authors' Insights (components/seen-in-feed.tsx).
+ */
 export function PostList({ posts, now, empty, saved, pinnedId }: { posts: Card[]; now: Date; empty: React.ReactNode; saved?: ReadonlySet<string>; pinnedId?: string | null }) {
   if (posts.length === 0) return <div className="card p-6 text-ink-soft">{empty}</div>;
   return (
-    <FeedVideos watch={posts.map((post) => post.id).join(" ")}>
-      <ol className="space-y-3">
-        {posts.map((post) => (
-          <li key={post.id}>
-            <PostCard post={post} now={now} saved={saved?.has(post.id)} pinned={post.id === pinnedId} />
-          </li>
-        ))}
-      </ol>
-    </FeedVideos>
+    <SeenInFeed>
+      <FeedVideos watch={posts.map((post) => post.id).join(" ")}>
+        <ol className="space-y-3">
+          {posts.map((post) => (
+            <li key={post.id}>
+              <PostCard post={post} now={now} saved={saved?.has(post.id)} pinned={post.id === pinnedId} />
+            </li>
+          ))}
+        </ol>
+      </FeedVideos>
+    </SeenInFeed>
   );
 }

@@ -284,6 +284,7 @@ export function personPage(detail: NonNullable<Rows<typeof data.personDetail>>, 
 <dt>Name</dt><dd>${user.displayName ?? html`<span class="muted">none given</span>`}</dd>
 <dt>Email</dt><dd>${user.email}</dd>
 <dt>Role</dt><dd>${ROLE_LABEL[user.role]}</dd>
+<dt>Check mark</dt><dd>${user.verifiedAs ? html`Verified as ${user.verifiedAs}` : html`<span class="muted">none</span>`}</dd>
 <dt>Signs in with</dt><dd>${signsIn}</dd>
 <dt>Joined</dt><dd>${user.createdAt}</dd>
 <dt>Last here</dt><dd>${user.lastActiveAt ?? html`<span class="muted">never</span>`}</dd>
@@ -310,6 +311,15 @@ ${form(
   html`<select name="role" aria-label="Role">${(["USER", "MODERATOR", "ADMIN"] as const).map((role) => html`<option value="${role}"${role === user.role ? new Html(" selected") : ""}>${ROLE_LABEL[role]}</option>`)}</select>
 <div class="row"><button class="go">Save</button></div>
 <p class="small muted">A moderator decides flags on the site. An administrator also reads feedback.</p>`,
+)}</div>
+<div class="card"><h3>Check mark</h3>
+${form(
+  `/people/${user.id}/verify`,
+  token,
+  html`<label for="verified-as">Verified as (empty: no check mark)</label>
+<input id="verified-as" type="text" name="as" maxlength="80" value="${user.verifiedAs ?? ""}" placeholder="Reporter at the Star Tribune">
+<div class="row"><button class="go">Save</button></div>
+<p class="small muted">Shown beside their name, and in words on their profile. Give it only once you have confirmed who runs the account. Changing their display name takes it away.</p>`,
 )}</div>
 <div class="card"><h3>Sign out everywhere</h3><p class="small muted">Ends their ${user._count.sessions} ${user._count.sessions === 1 ? "session" : "sessions"}. They can sign in again.</p>
 ${form(`/people/${user.id}/sign-out`, token, html`<button>Sign them out</button>`)}</div>

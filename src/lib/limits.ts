@@ -38,7 +38,9 @@ export const RULES = {
   // (someone typing is said at most every few seconds by their page: a long conversation is a few hundred an hour)
   typing: { max: 1200, perMs: HOUR, say: "" },
   // (a clip counted as watched, once a page: a reader going through the clips quickly sees a few hundred an hour)
-  view: { max: 600, perMs: HOUR, say: `You have watched a great many clips in the last hour. ${soon}` },
+  view: { max: 600, perMs: HOUR, say: `You have opened or watched a great many posts in the last hour. ${soon}` },
+  // (cards seen in a feed, told by the page in batches for their authors' Insights: lib/insights.ts)
+  seen: { max: 400, perMs: HOUR, say: `That is a great many posts seen in the last hour. ${soon}` },
   // (a post translated for someone, when no translation of it into their language is kept yet: the AI is asked)
   translate: { max: 100, perMs: HOUR, say: `You have had a lot of posts translated in the last hour. ${soon}` },
   // (a link's card shown for the first time, when the page it leads to is read by this server)

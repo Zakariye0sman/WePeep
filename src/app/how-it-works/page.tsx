@@ -67,6 +67,10 @@ export default function HowItWorksPage() {
             <li>The copy Prosophic publishes is signed in turn, where the site has a certificate to sign with. It records that hidden details were removed and whether faces were blurred, so anyone who downloads it can check it has not been changed since.</li>
             <li>A photo whose faces you blur loses its camera&apos;s credentials, because the blurring happens on your device before the photo is sent. Your safety comes before the proof.</li>
           </ul>
+          <h3 id="verified" className="scroll-mt-20 pt-2 font-semibold">Check marks</h3>
+          <p>
+            A check mark beside a name means Prosophic confirmed who runs the account, and its profile says as what (a reporter at a paper, a council, an organisation). It says nothing about whether what they post is true: their claims carry their evidence like anyone&apos;s. Changing the display name takes the check mark away until the account is confirmed again.
+          </p>
         </div>
       </section>
 

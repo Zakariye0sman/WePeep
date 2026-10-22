@@ -201,6 +201,7 @@ export async function personDetail(id: string) {
       onboardedAt: true,
       termsVersion: true,
       termsAcceptedAt: true,
+      verifiedAs: true,
       messagesFrom: true,
       searchable: true,
       homeLocation: { select: { name: true } },

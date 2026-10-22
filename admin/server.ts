@@ -14,6 +14,7 @@ import { db } from "@/lib/db";
 import { FeedbackError, feedbackInbox, handleFeedback } from "@/lib/feedback";
 import { FlagError, resolveFlag, restorePost, takeDown } from "@/lib/moderation";
 import { getStorage } from "@/lib/storage";
+import { setVerified } from "@/lib/verified";
 
 import * as data from "./data";
 import { type Flash, type Frame, lockedPage, page, STYLE } from "./html";
@@ -175,6 +176,13 @@ export function createPortal({ port, key }: { port: number; key: string }): Serv
         await db.user.update({ where: { id: found[1] }, data: { role } });
         console.log(`[admin] account ${found[1]}: now ${role}`);
         return redirect(response, withFlash(back, { done: `Now ${ROLE_WORD[role]}.` }));
+      }
+      if ((found = /^\/people\/([\w-]{1,64})\/verify$/.exec(at))) {
+        back = `/people/${found[1]}`;
+        if (!(await db.user.findUnique({ where: { id: found[1] }, select: { id: true } }))) throw new PortalError("That account is no longer there.");
+        const said = await setVerified(found[1], form.get("as") ?? "");
+        console.log(`[admin] account ${found[1]}: ${said ? `verified as ${said}` : "no check mark"}`);
+        return redirect(response, withFlash(back, { done: said ? `Verified as ${said}.` : "No check mark now." }));
       }
       if ((found = /^\/people\/([\w-]{1,64})\/sign-out$/.exec(at))) {
         back = `/people/${found[1]}`;

@@ -492,7 +492,7 @@ function shown(row: MessageRow, viewerId: string, view: { pending: boolean; hidd
     held,
     replyTo: earlier ? { id: earlier.id, from: nameOf(earlier.sender), mine: earlier.senderId === viewerId, text: gist(earlier).slice(0, 140) } : null,
     editedAt: row.editedAt?.toISOString() ?? null,
-    editable: row.senderId === viewerId && !removed && row._count.flags === 0 && Date.now() - row.createdAt.getTime() < EDIT_MINUTES * 60_000,
+    editable: row.senderId === viewerId && !removed && row._count.flags === 0 && row.pollOptions.length === 0 && Date.now() - row.createdAt.getTime() < EDIT_MINUTES * 60_000,
     reactions: removed || hold ? [] : REACTIONS.map((emoji) => ({ emoji, count: row.reactions.filter((one) => one.emoji === emoji).length, mine: row.reactions.some((one) => one.emoji === emoji && one.userId === viewerId) })).filter((one) => one.count > 0),
   };
 }
@@ -781,7 +781,7 @@ export const DISAPPEAR_LABEL: Record<(typeof DISAPPEAR_HOURS)[number], string> =
 
 /** A message of a conversation the person is in and has accepted, still there: or the reason not. */
 async function memberMessage(userId: string, messageId: string) {
-  const message = await db.message.findUnique({ where: { id: messageId }, select: { id: true, senderId: true, conversationId: true, removedAt: true, createdAt: true, body: true, _count: { select: { flags: true } } } });
+  const message = await db.message.findUnique({ where: { id: messageId }, select: { id: true, senderId: true, conversationId: true, removedAt: true, createdAt: true, body: true, _count: { select: { flags: true, pollOptions: true } } } });
   if (!message || message.removedAt) throw new MessageError("That message is no longer there.");
   const member = await db.conversationMember.findUnique({ where: { conversationId_userId: { conversationId: message.conversationId, userId } }, select: { acceptedAt: true } });
   if (!member) throw new MessageError("That message is no longer there.");
@@ -813,6 +813,8 @@ export async function editMessage(userId: string, messageId: string, raw: string
   const message = await memberMessage(userId, messageId);
   if (message.senderId !== userId) throw new MessageError("Only the person who sent a message can change it.");
   if (message._count.flags > 0) throw new MessageError("This message was reported, so it cannot be changed.");
+  // (a poll's question, once asked, stays as people answered it)
+  if (message._count.pollOptions > 0) throw new MessageError("A poll's question cannot be changed once it is asked.");
   if (Date.now() - message.createdAt.getTime() >= EDIT_MINUTES * 60_000) throw new MessageError(`A message can be changed for ${EDIT_MINUTES} minutes after it is sent.`);
   const body = raw.replace(/\r\n/g, "\n").trim();
   if (!body) throw new MessageError("Write something, or delete the message.");

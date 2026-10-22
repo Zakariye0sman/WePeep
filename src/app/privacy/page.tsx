@@ -62,7 +62,8 @@ const sections: PolicySection[] = [
           <li>Your likes, what you repost, the evidence you marked as helpful, the people and places you follow, and the flags you raise.</li>
           <li>The posts you save, to find again, and the names of the folders you keep them in. Only you see them: nobody is told, and nothing anyone sees depends on them.</li>
           <li>The people, words and phrases you mute. Only you see them; nobody is told they were muted.</li>
-          <li>How many times each clip was watched (on the screen for two seconds or more): a number, and nothing else. Who watched is not kept.</li>
+          <li>How many times each post was opened, or each clip watched (two seconds on the screen), and how many times its card was seen in a feed (a second): numbers only, which its author sees under &ldquo;Insights&rdquo; (a clip&apos;s views are shown to everyone). Who looked is never kept, and an author&apos;s own looking is not counted.</li>
+          <li>Whether your account is verified, and what Prosophic confirmed it to be (&ldquo;Reporter at &hellip;&rdquo;): shown to everyone beside your name. Only an administrator gives it, once they have confirmed who runs the account; changing your display name takes it away.</li>
           <li>If you edit a post, its earlier wording is kept and stays public beside it, so that an edit never quietly changes what people answered.</li>
         </Points>
         <h3 className="pt-2 font-semibold">Notifications</h3>

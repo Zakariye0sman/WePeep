@@ -54,6 +54,10 @@ model User {
   cover           MediaAsset?  @relation("Cover", fields: [coverId], references: [id], onDelete: SetNull)
   /// A link of their own, shown on their profile (an https address).
   website         String?
+  /// What Prosophic confirmed this account to be ("Reporter at the Star Tribune"; lib/verified.ts): a check mark beside
+  /// the name. Given and taken only by an administrator; changing one's display name takes it away. Null: not verified.
+  verifiedAs      String?
+  verifiedAt      DateTime?
   /// One of their own posts, shown first on their profile.
   pinnedPostId    String?      @unique
   pinnedPost      Post?        @relation("Pinned", fields: [pinnedPostId], references: [id], onDelete: SetNull)
@@ -316,6 +320,9 @@ model Post {
   /// How many posts its author added to it as a thread, still up (lib/posts/threads.ts): kept here so a card can say
   /// "Thread of 4" in the same query. 0 for a reply.
   threadParts Int @default(0)
+  /// How many times its card was seen in a feed by someone other than its author (a second on the screen; lib/insights.ts):
+  /// a number, never who. Shown to its author only, under Insights.
+  seen        Int @default(0)
 
   author          User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
   location        Location? @relation(fields: [locationId], references: [id])

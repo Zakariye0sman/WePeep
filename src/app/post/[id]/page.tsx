@@ -9,6 +9,7 @@ import { SignInOrGetApp } from "@/components/app-only";
 import { BreakdownOpener } from "@/components/breakdown-opener";
 import { ClaimPanel } from "@/components/claim-panel";
 import { ClaimText } from "@/components/claim-text";
+import { CountView } from "@/components/count-view";
 import { LinkCard } from "@/components/link-card";
 import { TranslatePost } from "@/components/translate-post";
 import { PollBlock } from "@/components/poll";
@@ -69,11 +70,12 @@ function Edited({ post, revisions, now }: { post: FullPost; revisions: Revision[
   );
 }
 
-/** For the person who wrote it: change it, or delete it. */
+/** For the person who wrote it: change it, see how it was received (Insights), pin it, or delete it. */
 function OwnerTools({ post, pinned = false }: { post: FullPost; pinned?: boolean }) {
   return (
     <>
       <Link href={`/post/${post.id}/edit`} className="button button-small">Edit</Link>
+      {post.parentId ? null : <Link href={`/post/${post.id}/insights`} className="button button-small">Insights</Link>}
       {/* (one post of one's own, shown first on one's profile) */}
       {post.parentId ? null : (
         <form action={pinAction}>
@@ -311,6 +313,8 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
   return (
     <div className="max-w-3xl">
       <BreakdownOpener />
+      {/* (opened: counted for its author's Insights, lib/insights.ts) */}
+      {post.removedAt ? null : <CountView postId={post.id} />}
       {root ? (
         <p className="mb-3 text-sm">
           <Link href={`/post/${root.id}`} className="link">← In reply to: {root.headline || excerpt(root.body, 80)}</Link>

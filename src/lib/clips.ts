@@ -21,7 +21,7 @@ export type ClipCard = {
   /** The language the caption is in, once told (lib/translation.ts). */
   language: string | null;
   createdAt: string;
-  author: { username: string | null; displayName: string | null; avatarId: string | null };
+  author: { username: string | null; displayName: string | null; avatarId: string | null; verifiedAs: string | null };
   place: { slug: string; name: string } | null;
   /** Its picture or its video. */
   media: { id: string; kind: "IMAGE" | "VIDEO"; mimeType: string; width: number | null; height: number | null; durationSeconds: number | null; altText: string | null; facesBlurred: boolean; edited: boolean };
@@ -83,7 +83,7 @@ export async function clipFeed(request: { after?: string | null; placeSlug?: str
       sensitive: true,
       quoted: true,
       quoteOf: { select: { id: true, clip: true, removedAt: true, author: { select: { id: true, username: true, displayName: true } } } },
-      author: { select: { username: true, displayName: true, avatarId: true } },
+      author: { select: { username: true, displayName: true, avatarId: true, verifiedAs: true } },
       location: { select: { slug: true, name: true } },
       media: { where: { kind: { in: CLIP_KINDS }, status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, mimeType: true, width: true, height: true, durationSeconds: true, altText: true, faceBlurApplied: true, edits: true } },
       _count: { select: { votes: { where: { kind: "LIKE" } }, thread: { where: { removedAt: null } }, claims: true } },
@@ -143,13 +143,16 @@ export async function clipFeed(request: { after?: string | null; placeSlug?: str
 }
 
 /**
- * A clip watched (two seconds or more on the screen: the feed asks once a clip a page, components/clip-feed.tsx): one
- * more on its count. Only the number is kept, never who watched; a clip that is not one (or is gone) counts nothing.
- * Someone signed in is held to the brake on views (lib/limits.ts). Returns the count as it is now, or null.
+ * A clip watched (two seconds or more on the screen: the feed asks once a clip a page, components/clip-feed.tsx), or
+ * a post opened (two seconds on its page, components/count-view.tsx; since 17 October 2026, for its author's Insights,
+ * lib/insights.ts): one more on its count. Only the number is kept, never who; its author's own looking is not counted;
+ * a post taken down (or gone) counts nothing. Someone signed in is held to the brake on views (lib/limits.ts). Returns
+ * the count as it is now, or null.
  */
 export async function countView(postId: string, viewerId?: string | null): Promise<number | null> {
   if (viewerId) brake("view", viewerId);
-  const counted = await db.post.updateMany({ where: { id: postId, clip: true, removedAt: null }, data: { views: { increment: 1 } } });
-  if (!counted.count) return null;
-  return (await db.post.findUnique({ where: { id: postId }, select: { views: true } }))?.views ?? null;
+  const post = await db.post.findUnique({ where: { id: postId }, select: { authorId: true, removedAt: true, views: true } });
+  if (!post || post.removedAt) return null;
+  if (viewerId && post.authorId === viewerId) return post.views;
+  return (await db.post.update({ where: { id: postId }, data: { views: { increment: 1 } }, select: { views: true } })).views;
 }

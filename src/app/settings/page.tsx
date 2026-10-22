@@ -66,7 +66,7 @@ export default async function SettingsPage() {
   const [me, places, blocked, topics, mutedPeople, mutedWords] = await Promise.all([
     db.user.findUnique({
       where: { id: viewer.id },
-      select: { email: true, username: true, displayName: true, bio: true, avatarId: true, coverId: true, website: true, messagesFrom: true, mutedNotifications: true, nearbyAlerts: true, homeLocation: { select: { name: true } }, ...privacySelect },
+      select: { email: true, username: true, displayName: true, bio: true, avatarId: true, coverId: true, website: true, verifiedAs: true, messagesFrom: true, mutedNotifications: true, nearbyAlerts: true, homeLocation: { select: { name: true } }, ...privacySelect },
     }),
     knownPlaceNames(),
     db.block.findMany({ where: { blockerId: viewer.id }, orderBy: { createdAt: "desc" }, select: { blocked: { select: { id: true, username: true, displayName: true } } } }),
@@ -96,6 +96,8 @@ export default async function SettingsPage() {
           <div>
             <label htmlFor="displayName" className="label">Display name (optional)</label>
             <input id="displayName" name="displayName" maxLength={60} defaultValue={me.displayName ?? ""} className="field" />
+            {/* (lib/verified.ts: the check mark belongs to the name it was given for) */}
+            {me.verifiedAs ? <p className="hint mt-1">Changing it takes your check mark away until your account is confirmed again.</p> : null}
             <p className="hint mt-1">It does not have to be your real name.</p>
           </div>
           <div>

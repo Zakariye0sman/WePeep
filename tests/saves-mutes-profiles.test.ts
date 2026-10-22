@@ -141,11 +141,12 @@ describe("a profile", () => {
   });
 });
 
-describe("how often a clip was watched", () => {
-  it("is a number that goes up for a clip, and for nothing else", async () => {
+describe("how often a post was opened, or a clip watched", () => {
+  it("is a number that goes up when someone else looks, never for its author, nor once it is taken down", async () => {
     const { countView } = await import("@/lib/clips");
     const post = await report(cara, "Not a clip");
-    expect(await countView(post, ana)).toBeNull();
+    expect(await countView(post, ana)).toBe(1);   // (a post opened counts too, since 17 October 2026: Insights)
+    expect(await countView(post, cara)).toBe(1);   // (its author's own looking does not)
     const clip = await db.post.create({ data: { type: "FOOTAGE", clip: true, authorId: cara, body: "A clip." }, select: { id: true } });
     expect(await countView(clip.id)).toBe(1);
     expect(await countView(clip.id, ana)).toBe(2);

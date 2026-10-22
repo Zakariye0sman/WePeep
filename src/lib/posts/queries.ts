@@ -28,7 +28,7 @@ export const cardSelect = {
   eventAt: true,
   visibilityScore: true,
   links: { select: { url: true }, orderBy: { id: "asc" as const }, take: 1 },
-  author: { select: { id: true, username: true, displayName: true, avatarId: true } },
+  author: { select: { id: true, username: true, displayName: true, avatarId: true, verifiedAs: true } },
   location: { select: { slug: true, name: true } },
   claims: { select: { status: true } },
   media: { select: { id: true, kind: true, altText: true, width: true, height: true, edits: true }, where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 10 },
@@ -190,7 +190,7 @@ const claimInclude = {
 } satisfies Prisma.ClaimInclude;
 
 const postInclude = {
-  author: { select: { id: true, username: true, displayName: true, avatarId: true } },
+  author: { select: { id: true, username: true, displayName: true, avatarId: true, verifiedAs: true } },
   location: { select: { id: true, slug: true, name: true } },
   media: { where: { status: "READY" }, orderBy: { createdAt: "asc" }, select: { id: true, kind: true, mimeType: true, altText: true, width: true, height: true, durationSeconds: true, trimmedFrom: true, capturedAt: true, faceBlurApplied: true, edits: true, provenance: true, signedBySite: true } },
   links: { select: { id: true, url: true, title: true, source: { select: { name: true } } } },

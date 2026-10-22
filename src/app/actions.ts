@@ -29,6 +29,7 @@ import { toggleFollow, toggleHelpful, toggleLike } from "@/lib/votes";
 import { setNewsTopics } from "@/lib/interests";
 import { cancelScheduled, publishScheduled, reschedule, ScheduleError } from "@/lib/scheduled";
 import { removeFolder, SaveError, setSaveFolder } from "@/lib/saves";
+import { renamed } from "@/lib/verified";
 import { spotName } from "@/lib/places/geocode";
 
 export type ActionResult = { error?: string; field?: string; ok?: string };
@@ -196,10 +197,13 @@ export async function updateProfileAction(_previous: ActionResult, form: FormDat
   } catch (error) {
     return { error: (error as Error).message };
   }
-  await db.user.update({ where: { id: viewer.id }, data: { displayName: text(form, "displayName").slice(0, 60) || null, bio: text(form, "bio").slice(0, 500) || null, website } });
+  const displayName = text(form, "displayName").slice(0, 60) || null;
+  // (a new name takes a check mark away until it is confirmed again: lib/verified.ts)
+  const unverified = await renamed(viewer.id, displayName);
+  await db.user.update({ where: { id: viewer.id }, data: { displayName, bio: text(form, "bio").slice(0, 500) || null, website } });
   if (form.has("place")) await setHomePlace(viewer.id, text(form, "place"));
   refresh();
-  return { ok: "Saved." };
+  return { ok: unverified ? "Saved. Your check mark went with your old name, until your account is confirmed again." : "Saved." };
 }
 
 /** The wide picture across the top of a person's own profile: one of their uploads (its id), or none. */
