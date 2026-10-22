@@ -61,7 +61,11 @@ describe("the site on the open internet", () => {
     const { readFile } = await import("node:fs/promises");
     const script = await readFile("scripts/live.mjs", "utf8");
     expect(script).toContain('"-H", "127.0.0.1"');   // answers this computer only: the tunnel is the way in
-    expect(script).toMatch(/dev\\\.db[\s\S]{0,120}must not use the development database|must not use the development database/);
+    // (its settings, and the app preview's, are read in one place, which refuses the development database)
+    expect(script).toContain('from "./live-settings.mjs"');
+    expect(await readFile("scripts/live-settings.mjs", "utf8")).toMatch(/dev\\\.db[\s\S]{0,120}must not use the development database/);
+    // (the coming-soon page, on the same port while the site is not open, answers this computer only too)
+    expect(await readFile("scripts/coming-soon.mjs", "utf8")).toContain('.listen(port, "127.0.0.1"');
     const ignored = await readFile(".gitignore", "utf8");
     for (const kept of ["/.next-live/", "/storage-live/", "*.db", ".env*"]) expect(ignored, kept).toContain(kept);
   });
