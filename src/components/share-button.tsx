@@ -18,7 +18,7 @@ const canShare = () => typeof navigator !== "undefined" && typeof navigator.shar
  * Copies the link to a page of this site. Whether it was copied. (`within`: an open window the page behind cannot be
  * chosen from, where the older way's box must go.)
  */
-export async function copyLink(path: string, within?: HTMLElement | null): Promise<boolean> {
+async function copyLink(path: string, within?: HTMLElement | null): Promise<boolean> {
   const link = new URL(path, window.location.origin).toString();
   try {
     await navigator.clipboard.writeText(link);

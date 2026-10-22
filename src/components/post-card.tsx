@@ -1,6 +1,7 @@
 // A post as it appears in a feed. The badges on its claims come first; likes and replies are shown small, last, and
 // play no part in where the card sits.
 import Link from "next/link";
+import { Fragment } from "react";
 
 import { InlineAvatar } from "@/components/avatar";
 import { ClaimSummary } from "@/components/badge";
@@ -53,6 +54,13 @@ export function Times({ createdAt, eventAt, now }: { createdAt: Date; eventAt: D
 }
 
 export function PostCard({ post, now, saved = false, pinned = false }: { post: Card; now: Date; saved?: boolean; pinned?: boolean }) {
+  // (a thread: the post and what its author added to it, lib/posts/threads.ts; the replies are everyone else's)
+  const replies = post._count.thread - post.threadParts;
+  const counts: React.ReactNode[] = [
+    post.threadParts ? <Link href={`/post/${post.id}#thread`} className="font-semibold text-ink hover:underline">Thread of {post.threadParts + 1}</Link> : null,
+    replies ? plural(replies, "reply", "replies") : null,
+    post._count.votes ? plural(post._count.votes, "like") : null,
+  ].filter(Boolean);
   return (
     <article className="card p-4" data-hold-menu data-seen={post.id}>
       {pinned ? (
@@ -107,20 +115,20 @@ export function PostCard({ post, now, saved = false, pinned = false }: { post: C
         <Byline author={post.author} picture /> · <Times createdAt={post.createdAt} eventAt={post.eventAt} now={now} />
       </p>
       <div className="mt-1 flex items-center justify-between gap-2">
+        {/* (only what there is: no "0 replies · 0 likes" under every new post) */}
         <p className="text-xs text-ink-soft">
-          {/* (a thread: the post and what its author added to it, lib/posts/threads.ts; the replies are everyone else's) */}
-          {post.threadParts ? (
-            <>
-              <Link href={`/post/${post.id}#thread`} className="font-semibold text-ink hover:underline">Thread of {post.threadParts + 1}</Link> ·{" "}
-            </>
-          ) : null}
-          {plural(post._count.thread - post.threadParts, "reply", "replies")} · {plural(post._count.votes, "like")}
+          {counts.map((part, at) => (
+            <Fragment key={at}>
+              {at ? " · " : null}
+              {part}
+            </Fragment>
+          ))}
         </p>
         <span className="-my-2 -mr-2 flex items-center">
           <SaveButton postId={post.id} saved={saved} />
           <ShareButton look="icon" path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} />
           {/* (and the rest, also opened by a finger held on the card: components/post-menu.tsx) */}
-          <PostMenu postId={post.id} title={post.headline || excerpt(post.body, 90)} saved={saved} author={post.author} />
+          <PostMenu postId={post.id} title={post.headline || excerpt(post.body, 90)} author={post.author} />
         </span>
       </div>
     </article>

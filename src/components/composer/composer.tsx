@@ -427,7 +427,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
     });
   }
 
-  // A new post is kept on this device as it is written (a second after each change), under "Saved on this device", so
+  // A new post is kept on this device as it is written (a second after each change), under "On this device", so
   // that leaving the page loses nothing: not a reply or a challenge, nor a post already waiting to go. Emptied, it is
   // deleted; published or scheduled, it goes.
   const keeps = Boolean(viewerId) && !isReply && !challenge && openedFrom !== "post" && !queued;

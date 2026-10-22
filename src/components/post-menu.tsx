@@ -1,23 +1,20 @@
 "use client";
 
 // A post's menu (the owner, 15 October 2026: "long-press menus", as other apps have): the "…" beside Save and Share on
-// a card, or a finger held on the card in the app. Save it (or take it out of Saved posts), copy its link, share it to
-// another app, send it in a message; someone else's post: mute its author, report it; one's own: change it. The app's:
-// the website, for looking around, has Share alone (data-acts).
+// a card, or a finger held on the card in the app. What the card does not already show (22 October 2026: each thing
+// once, so Save and the Share sheet's ways are not here again): quote it; someone else's post: mute its author, report
+// it; one's own: change it. The app's: the website, for looking around, has Share alone (data-acts).
 //
 // A finger held still on the card for half a second opens it, with a firmer tap felt in the hand (components/haptics.ts).
 // Not on a picture or a video (they have taps of their own: two like the post, one opens it), nor on a button. The
 // phone's own menu for a held link, and choosing the words under the finger, are left out of the app's cards (globals.css,
 // [data-hold-menu]) so that only this one opens.
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useId, useRef } from "react";
 
 import { buzz } from "@/components/haptics";
-import { signInFor } from "@/components/heart-burst";
 import { mutedNote, setMuted } from "@/components/mute-button";
-import { SAVED, savedOut, switchSaved } from "@/components/save-button";
-import { copyLink } from "@/components/share-button";
 import { toast } from "@/components/toasts";
 import { useViewer } from "@/components/viewer";
 
@@ -27,9 +24,6 @@ const STILL = 10;
 /** What a held finger on leaves alone. */
 const NOT_FROM = "button, input, textarea, select, video, [data-media], dialog";
 
-const never = () => () => {};
-const canShare = () => typeof navigator !== "undefined" && typeof navigator.share === "function";
-
 type Author = { id: string; username: string | null; displayName: string | null };
 
 const ICON = "h-5 w-5 shrink-0";
@@ -37,27 +31,14 @@ const SOFT = `${ICON} text-ink-soft`;
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 const ROW = "flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left hover:bg-surface";
 
-export function PostMenu({ postId, title, saved: was, author }: { postId: string; title: string; saved: boolean; author: Author }) {
+export function PostMenu({ postId, title, author }: { postId: string; title: string; author: Author }) {
   const viewer = useViewer();
-  const router = useRouter();
   const path = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
   const more = useRef<HTMLButtonElement>(null);
   const heading = useId();
-  const [saved, setSaved] = useState(was);
-  const native = useSyncExternalStore(never, canShare, () => false);
   const own = Boolean(viewer && viewer.id === author.id);
   const who = author.username ? `@${author.username}` : author.displayName || "this person";
-
-  // (saved or taken out somewhere else on the page: the card's own button, or Undo)
-  useEffect(() => {
-    const heard = (event: Event) => {
-      const said = (event as CustomEvent<{ postId: string; saved: boolean }>).detail;
-      if (said?.postId === postId) setSaved(said.saved);
-    };
-    window.addEventListener(SAVED, heard);
-    return () => window.removeEventListener(SAVED, heard);
-  }, [postId]);
 
   // a finger held still on the card (the app only)
   useEffect(() => {
@@ -127,32 +108,6 @@ export function PostMenu({ postId, title, saved: was, author }: { postId: string
     dialog.current?.close();
   }
 
-  async function save() {
-    close();
-    const now = await switchSaved(postId);
-    if (now === "sign in") return router.push(signInFor());
-    if (now === null) return toast({ text: "That could not be saved just now. Please try again." });
-    setSaved(now);
-    if (now) {
-      buzz("tap");
-      toast({ text: "Saved. It's in Saved posts, on your You screen." });
-    } else savedOut(postId);
-  }
-
-  async function copy() {
-    close();
-    toast({ text: (await copyLink(`/post/${postId}`)) ? "Link copied" : "This phone would not copy the link. Use Share to another app instead." });
-  }
-
-  async function shareElsewhere() {
-    close();
-    try {
-      await navigator.share({ title, url: new URL(`/post/${postId}`, window.location.origin).toString() });
-    } catch {
-      /* the sheet was closed without sharing: nothing to say */
-    }
-  }
-
   async function mute() {
     close();
     try {
@@ -193,35 +148,9 @@ export function PostMenu({ postId, title, saved: was, author }: { postId: string
           <h2 id={heading} className="truncate px-3 pb-1 pt-2 text-sm font-semibold text-ink-soft">{title}</h2>
           <ul>
             <li>
-              <button type="button" className={ROW} onClick={() => void save()}>
-                <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke} fill={saved ? "currentColor" : "none"}><path d="M6 4h12v17l-6-4-6 4z" /></svg>
-                {saved ? "Remove from Saved posts" : "Save"}
-              </button>
-            </li>
-            <li>
-              <button type="button" className={ROW} onClick={() => void copy()}>
-                <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>
-                Copy link
-              </button>
-            </li>
-            {native ? (
-              <li>
-                <button type="button" className={ROW} onClick={() => void shareElsewhere()}>
-                  <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></svg>
-                  Share to another app
-                </button>
-              </li>
-            ) : null}
-            <li>
               <Link href={`/new?quote=${postId}`} className={ROW} onClick={close}>
                 <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><path d="M7 7h4v4c0 3-1.5 5-4 6M15 7h4v4c0 3-1.5 5-4 6" /></svg>
                 Quote
-              </Link>
-            </li>
-            <li>
-              <Link href={`/messages/new?post=${postId}`} className={ROW} onClick={close}>
-                <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg>
-                Send in a message
               </Link>
             </li>
             {own ? (

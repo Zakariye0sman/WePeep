@@ -339,11 +339,14 @@ function Clip({ clip, active, paused, muted, speed, commentsOpen, onPause, onSou
         </button>
         <SaveButton look="clip" postId={clip.id} saved={clip.saved} />
         <ShareButton look="clip" path={`/post/${clip.id}`} title={clip.caption.slice(0, 100)} message={`/messages/new?post=${clip.id}`} />
-        <button type="button" className={pill} onClick={() => (signedIn ? onReport() : router.push(SIGN_IN))} aria-label="Report this clip" title="Report" data-acts>
-          <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M6 21V4M6 4h11l-2 4 2 4H6" />
-          </svg>
-        </button>
+        {/* (not on one's own clip: nobody reports their own) */}
+        {clip.mine ? null : (
+          <button type="button" className={pill} onClick={() => (signedIn ? onReport() : router.push(SIGN_IN))} aria-label="Report this clip" title="Report" data-acts>
+            <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M6 21V4M6 4h11l-2 4 2 4H6" />
+            </svg>
+          </button>
+        )}
         {/* (a picture has no sound) */}
         {clip.media.kind === "VIDEO" ? (
           <button type="button" className={pill} onClick={onSound} aria-pressed={!muted} aria-label={muted ? "Turn the sound on" : "Turn the sound off"} title={muted ? "Sound on" : "Sound off"}>

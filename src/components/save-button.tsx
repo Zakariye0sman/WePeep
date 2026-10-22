@@ -3,8 +3,7 @@
 // Saving a post to find again (the owner, 15 October 2026: "Save or bookmark posts and clips"; lib/saves.ts): a
 // bookmark beside Share, filled when it is saved. Only the person sees what they saved ("Saved posts", on their You
 // screen). The app's: the website does not show it (data-acts). Taken out of Saved posts, it can be put back at once
-// ("Undo", components/toasts.tsx). A post's menu (components/post-menu.tsx) saves it too: every button for that post
-// shows it (SAVED, heard here).
+// ("Undo", components/toasts.tsx): every button for that post on the page shows it (SAVED, heard here).
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -14,10 +13,10 @@ import { toast } from "@/components/toasts";
 type Look = "icon" | "button" | "clip";
 
 /** A post saved or taken out of Saved posts, told to every button for it on the page. */
-export const SAVED = "prosophic:saved";
+const SAVED = "prosophic:saved";
 
 /** Saves a post or takes it out (the site switches it): whether it is saved now; "sign in"; or null when it could not. */
-export async function switchSaved(postId: string): Promise<boolean | "sign in" | null> {
+async function switchSaved(postId: string): Promise<boolean | "sign in" | null> {
   try {
     const answer = await fetch(`/api/posts/${encodeURIComponent(postId)}/save`, { method: "POST" });
     if (answer.status === 401) return "sign in";
@@ -31,7 +30,7 @@ export async function switchSaved(postId: string): Promise<boolean | "sign in" |
 }
 
 /** Says it was taken out of Saved posts, with the way to put it back. */
-export function savedOut(postId: string): void {
+function savedOut(postId: string): void {
   toast({
     text: "Removed from Saved posts",
     undo: async () => {

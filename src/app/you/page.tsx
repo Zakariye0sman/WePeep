@@ -1,6 +1,6 @@
 // "You": the app's account screen. In the installed app there is no website footer and no drop-down account menu;
-// what they hold is here, as a list to tap: your profile and settings, light or dark, how the site works, the rules,
-// the policies, and signing out. (Messages, notifications and search are not listed: they are in the top bar of every
+// what they hold is here, as a list to tap: your profile and settings, how the site works, the rules, the policies,
+// and signing out (and light or dark for someone signed out, who has no Settings). (Messages, notifications and search are not listed: they are in the top bar of every
 // screen.) It works in a browser too, but nothing there leads to it.
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
@@ -112,7 +112,8 @@ export default async function YouPage() {
           <Row href="/saved">Saved posts</Row>
           {scheduled ? <Row href="/you/scheduled" count={scheduled}>Scheduled posts</Row> : null}
           <Row href="/settings">Settings</Row>
-          <Row href="/outbox">Saved on this device</Row>
+          {/* (the page's own name: "Saved" is Saved posts, one row up) */}
+          <Row href="/outbox">On this device</Row>
           {/* (the app's address, to whoever they choose: the phone's share sheet, or the link to copy) */}
           <li className="flex min-h-14 items-center justify-between gap-3 pl-4 pr-2">
             <span>Invite friends</span>
@@ -123,12 +124,15 @@ export default async function YouPage() {
         </Group>
       ) : null}
 
-      <Group title="Appearance">
-        <li className="flex min-h-14 items-center justify-between gap-3 pl-4 pr-2">
-          <span>Light or dark</span>
-          <ThemeToggle />
-        </li>
-      </Group>
+      {/* (signed in, light or dark is in Settings, with the rest of how the app looks; it is said once) */}
+      {viewer ? null : (
+        <Group title="Appearance">
+          <li className="flex min-h-14 items-center justify-between gap-3 pl-4 pr-2">
+            <span>Light or dark</span>
+            <ThemeToggle />
+          </li>
+        </Group>
+      )}
 
       <Group title="About Prosophic">
         <Row href="/how-it-works">How it works</Row>

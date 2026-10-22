@@ -41,18 +41,20 @@ function ago(iso: string, now: number): string {
 /** A web address from a publisher goes into a link only if it is one (the server only sends web addresses, too). */
 const outward = (url: string) => (/^https?:\/\//i.test(url || "") ? url : null);
 
-function Meta({ article, now }: { article: Pick<ShownArticle, "source" | "leanLabel" | "publishedAt"> | AlsoReported; now: number }) {
+/** An article's outlet, its lean and its time. In a column, a lean that is the column's own word is not said again
+ *  ("Unbiased" under "Unbiased"); one finer than it still is ("Leans left" under "Left"). */
+function Meta({ article, now, column }: { article: Pick<ShownArticle, "source" | "leanLabel" | "publishedAt"> | AlsoReported; now: number; column?: Column }) {
   const when = ago(article.publishedAt, now);
   return (
     <p className="flex flex-wrap items-baseline gap-x-2 font-mono text-xs text-ink-soft">
       <span className="font-bold text-ink">{article.source}</span>
-      {article.leanLabel ? <span>{article.leanLabel}</span> : null}
+      {article.leanLabel && !(column && article.leanLabel === COLUMN_LABELS[column]) ? <span>{article.leanLabel}</span> : null}
       {when ? <time dateTime={article.publishedAt}>{when}</time> : null}
     </p>
   );
 }
 
-function Card({ article, now, open }: { article: ShownArticle; now: number; open: (article: ShownArticle, mode: Mode) => void }) {
+function Card({ article, now, open, column }: { article: ShownArticle; now: number; open: (article: ShownArticle, mode: Mode) => void; column?: Column }) {
   return (
     <article className="border-b border-rule py-4">
       {article.picture ? (
@@ -67,7 +69,7 @@ function Card({ article, now, open }: { article: ShownArticle; now: number; open
       </h3>
       {article.description ? <p className="mt-1 text-sm text-ink-soft">{article.description}</p> : null}
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <Meta article={article} now={now} />
+        <Meta article={article} now={now} column={column} />
         <button type="button" className="rounded-full" onClick={() => open(article, "score")} aria-label={`${scoreWords(article.reliability)}. Why?`}>
           <NewsScore reliability={article.reliability} />
         </button>
@@ -335,7 +337,7 @@ export function NewsView({ initial, chosen = [], renderedAt, read, show }: { ini
           <section key={column} aria-labelledby={`news-${column}`} className={phoneSide === column ? "" : "hidden md:block"}>
             <h2 id={`news-${column}`} className="kicker hidden border-b-2 border-ink pb-2 md:block">{COLUMN_LABELS[column]}</h2>
             {visible[column].map((article) => (
-              <Card key={article.id} article={article} now={now} open={(chosen, mode) => setOpened({ id: chosen.id, mode })} />
+              <Card key={article.id} article={article} now={now} column={column} open={(chosen, mode) => setOpened({ id: chosen.id, mode })} />
             ))}
             {visible[column].length === 0 && !nothingYet ? (
               <p className="py-4 text-sm text-ink-soft">

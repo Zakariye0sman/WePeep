@@ -1,12 +1,11 @@
 // Settings: everything a person can change about their own account, in one place. Their profile (picture, name, a
 // line about themselves, their place), their privacy, which notifications they get, who may message them and whom
-// they have blocked, the light or dark look, and their account (signing out here or everywhere, a copy of their
-// data, deleting it). Every control here does something: there are no switches for things the site does not do.
+// they have blocked, the light or dark look, and their account (signing out everywhere, a copy of their data,
+// deleting it). Every control here does something: there are no switches for things the site does not do.
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { blockAction, deleteAccountAction, messagesFromAction, muteAction, mutedWordAction, newsTopicsAction, notificationChoicesAction, privacyAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
-import { signOut } from "@/auth";
 import { ActionForm } from "@/components/action-form";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { CoverPicker } from "@/components/cover-picker";
@@ -256,31 +255,15 @@ export default async function SettingsPage() {
         <p className="hint mt-1">Kept on this device only.</p>
       </Part>
 
-      {/* (on the website only: in the app there is nothing to get) */}
-      <div className="app:hidden">
-        <Part id="settings-app" title="The app">
-          <Link href="/app" className="button button-small">Get the app</Link>
-        </Part>
-      </div>
-
       <Part id="settings-account" title="Account">
         <p>
           Signed in as <span className="font-semibold">{me.email}</span>
         </p>
         <p className="hint mt-1">Only you see this. Your email signs you in and is never shown to anyone else.</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <form
-            action={async () => {
-              "use server";
-              await signOut({ redirectTo: "/" });
-            }}
-          >
-            <button type="submit" className="button">Sign out</button>
-          </form>
-          <form action={signOutEverywhereAction} data-acts>
-            <button type="submit" className="button">Sign out everywhere</button>
-          </form>
-        </div>
+        {/* (signing out of this phone is on the You screen, which knows the other accounts on it) */}
+        <form action={signOutEverywhereAction} className="mt-3" data-acts>
+          <button type="submit" className="button">Sign out everywhere</button>
+        </form>
 
         <h3 className="mt-5 font-semibold">Your data</h3>
         <p className="mt-2" data-acts>

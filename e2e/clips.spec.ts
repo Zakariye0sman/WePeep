@@ -83,18 +83,9 @@ test("the app's round button opens the camera: a clip is recorded, posted in the
   await expect(panel).toBeHidden();
   await expect(comments).toHaveText("2");
 
-  // nobody reposts their own clip; anyone signed in can report one, under the same four rules as any post
+  // nobody reposts or reports their own clip (someone else reports it, below)
   await expect(clip.getByRole("button", { name: "Repost", exact: true })).toBeDisabled();
-  await clip.getByRole("button", { name: "Report this clip" }).click();
-  const report = page.getByRole("dialog", { name: "Report this clip" });
-  await report.getByLabel("Which rule does it break?").selectOption("SPAM");
-  await report.getByLabel("What should a moderator know?").fill("A test of reporting a clip from the feed.");
-  await page.screenshot({ path: testInfo.outputPath("clip-6-report.png") });
-  await report.getByRole("button", { name: "Report", exact: true }).click();
-  await expect(report.getByRole("status")).toContainText("Flagged");
-  await report.getByRole("button", { name: "Close", exact: true }).click();
-  await expect(report).toBeHidden();
-  await expect(clip).toBeVisible();   // (still in the feed, at the same place)
+  await expect(clip.getByRole("button", { name: "Report this clip" })).toBeHidden();
 
   // a clip is a post like any other: its page has the video, and room for evidence and replies
   await clip.getByRole("link", { name: "Open the report" }).click();
@@ -200,6 +191,17 @@ test("the app's round button opens the camera: a clip is recorded, posted in the
   await expect(others.locator("[data-comment]").filter({ hasText: "Thanks for filming it." })).toBeVisible();
   await expect(others.getByRole("heading", { name: "Comments (3)" })).toBeVisible();
   await others.getByRole("button", { name: "Close", exact: true }).click();
+  // anyone else signed in can report it, under the same four rules as any post
+  await theirs.getByRole("button", { name: "Report this clip" }).click();
+  const report = page.getByRole("dialog", { name: "Report this clip" });
+  await report.getByLabel("Which rule does it break?").selectOption("SPAM");
+  await report.getByLabel("What should a moderator know?").fill("A test of reporting a clip from the feed.");
+  await page.screenshot({ path: testInfo.outputPath("clip-6-report.png") });
+  await report.getByRole("button", { name: "Report", exact: true }).click();
+  await expect(report.getByRole("status")).toContainText("Flagged");
+  await report.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(report).toBeHidden();
+  await expect(theirs).toBeVisible();   // (still in the feed, at the same place)
   // what they reposted is on their profile, saying so
   await page.goto(`/u/${passer.username}`);
   await expect(page.getByText("Reposted by")).toBeVisible();

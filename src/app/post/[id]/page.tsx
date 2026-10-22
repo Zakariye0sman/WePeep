@@ -400,17 +400,21 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
                   <button type="submit" className="button button-small button-quiet" aria-pressed={post.sensitive}>{post.sensitive ? "Uncover" : "Cover as upsetting"}</button>
                 </form>
               ) : null}
-              {viewer?.id === post.authorId ? <span className="contents" data-acts><OwnerTools post={post} pinned={pinnedId === post.id} /></span> : null}
-              <details id="report" className="relative scroll-mt-24" open={reporting} data-acts>
-                <summary className="button button-small button-quiet list-none">Report this post</summary>
-                <div className="mt-2 w-full max-w-md rounded-lg border border-rule bg-raised p-3 sm:absolute sm:left-0 sm:z-10 sm:w-96 sm:shadow-lg">
-                  {viewer ? (
-                    <ReportForm postId={post.id} returnTo={returnTo} />
-                  ) : (
-                    <p className="text-sm"><SignInOrGetApp returnTo={returnTo} /> to report a post.</p>
-                  )}
-                </div>
-              </details>
+              {/* (its author has their own tools in its place: nobody reports their own post) */}
+              {viewer?.id === post.authorId ? (
+                <span className="contents" data-acts><OwnerTools post={post} pinned={pinnedId === post.id} /></span>
+              ) : (
+                <details id="report" className="relative scroll-mt-24" open={reporting} data-acts>
+                  <summary className="button button-small button-quiet list-none">Report this post</summary>
+                  <div className="mt-2 w-full max-w-md rounded-lg border border-rule bg-raised p-3 sm:absolute sm:left-0 sm:z-10 sm:w-96 sm:shadow-lg">
+                    {viewer ? (
+                      <ReportForm postId={post.id} returnTo={returnTo} />
+                    ) : (
+                      <p className="text-sm"><SignInOrGetApp returnTo={returnTo} /> to report a post.</p>
+                    )}
+                  </div>
+                </details>
+              )}
             </div>
           </>
         )}
@@ -435,7 +439,8 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
 
       <section aria-labelledby="discussion-title" className="mt-8">
         <h2 id="discussion-title" className="headline text-2xl">Discussion ({discussion.filter((reply) => !reply.removedAt).length})</h2>
-        <p className="hint mt-1">Replies are shown in the order they were written. A reply can challenge one claim with evidence.</p>
+        {/* (no line saying how replies are ordered or that a claim can be challenged: the order shows itself, and each
+            claim has its own "Challenge this claim") */}
         {discussion.length ? tree(post.id, 0) : <p className="mt-3 text-ink-soft">No replies yet.</p>}
       </section>
     </div>
