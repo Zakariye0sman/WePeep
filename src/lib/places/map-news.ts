@@ -49,6 +49,7 @@ export async function mapNews(take = MAP_NEWS_MAX): Promise<MapNews[]> {
       {
         id: post.id,
         kind: postKind(post),
+        sort: post.clip ? "clip" : post.type === "FOOTAGE" ? "footage" : post.type === "LOCAL_ISSUE" ? "issue" : "report",
         joiner: placeWord(post.type),
         title: post.headline || excerpt(post.body, 90),
         by: post.author.username ? nameOf(post.author) : "A reporter",

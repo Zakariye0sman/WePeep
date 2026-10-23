@@ -8,6 +8,7 @@
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 
+import { mapboxMaps } from "@/lib/map-provider";
 import { COOKIE_NOTICE_KEY } from "@/lib/site";
 
 const CHANGED = "prosophic:cookie-notice";
@@ -54,7 +55,7 @@ export function CookieNotice() {
       <div className="rounded-xl border border-rule-strong bg-raised p-4 shadow-lg">
         <p className="font-semibold">Cookies on Prosophic</p>
         <p className="mt-1 text-sm">
-          We only use the cookies needed to sign you in, and nothing is set while you just read. The details are in the <Link href="/cookies" className="link">Cookie Policy</Link> and the <Link href="/privacy" className="link">Privacy Policy</Link>.
+          We only use the cookies needed to sign you in, and nothing is set while you just read{mapboxMaps ? ", except that Mapbox, which draws the maps, keeps a note in your browser to count the maps it loads" : ""}. The details are in the <Link href="/cookies" className="link">Cookie Policy</Link> and the <Link href="/privacy" className="link">Privacy Policy</Link>.
         </p>
         <button type="button" className="button button-primary button-small mt-3" onClick={dismiss}>OK</button>
       </div>

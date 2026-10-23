@@ -343,6 +343,10 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
   transition: transform 0.15s ease-out;
 }
 .news-bubble:hover .news-bubble-face, .news-bubble:focus-visible .news-bubble-face { transform: scale(1.08); }
+/* ringed by what kind of post it is (maps/bubble.ts): a local issue in amber; what plays (a clip, a video) with a play mark */
+.news-bubble-face.news-bubble-issue { box-shadow: 0 0 0 3px #d97706, 0 6px 16px rgb(0 0 0 / 0.35); }
+.news-bubble-play { position: absolute; bottom: -4px; left: -6px; display: flex; width: 22px; height: 22px; align-items: center; justify-content: center; border: 2px solid var(--raised); border-radius: 9999px; background: var(--brand); color: #fff; }
+.news-bubble-play svg { width: 11px; height: 11px; margin-left: 1px; }
 .news-bubble-face img, .news-bubble-face video { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .news-bubble-face svg { display: block; width: 100%; height: 100%; padding: 22%; }
 .news-bubble-count {

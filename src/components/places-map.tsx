@@ -4,16 +4,17 @@
 // post whose reporter chose to share an exact position as a small dot (which leads to the post). With nothing to
 // show, nothing is drawn.
 //
-// It is Google's map once the site has a key for it (lib/map-provider.ts, maps/google.ts); otherwise Leaflet over
-// OpenStreetMap tiles that this site serves itself (app/map/tiles), so the reader's browser talks to nobody else.
+// It is Mapbox's map, in the owner's Mapbox Studio style, once the site has a Mapbox token (maps/mapbox-engine.ts);
+// Google's once the site has a key for it (lib/map-provider.ts, maps/google.ts); otherwise Leaflet over OpenStreetMap
+// tiles that this site serves itself (app/map/tiles), so the reader's browser talks to nobody else.
 import "leaflet/dist/leaflet.css";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { escapeHtml } from "@/components/maps/bubble";
 import { addMapCredit } from "@/components/map-credit";
-import { googleMaps } from "@/lib/map-provider";
+import { googleMaps, mapboxMaps } from "@/lib/map-provider";
 
 export type MapPlace = { slug: string; name: string; latitude: number; longitude: number; posts: number };
 export type MapPoint = { id: string; title: string; latitude: number; longitude: number };
@@ -58,12 +59,12 @@ function openLeaflet(element: HTMLElement, places: MapPlace[], points: MapPoint[
   };
 }
 
-function openGoogle(element: HTMLElement, places: MapPlace[], points: MapPoint[], go: (href: string) => void) {
+function openGoogle(element: HTMLElement, places: MapPlace[], points: MapPoint[], go: (href: string) => void, failed: () => void) {
   let gone = false;
   let undo = () => {};
   const all = [...places, ...points];
   void import("@/components/maps/google")
-    .then(({ openGoogleMap }) => (gone ? null : openGoogleMap(element, { center: all[0], zoom: 12, gestures: "cooperative" })))
+    .then(({ openGoogleMap }) => (gone ? null : openGoogleMap(element, { center: all[0], zoom: 12, gestures: "cooperative", failed })))
     .then((opened) => {
       if (!opened) return;
       if (gone) return opened.destroy();
@@ -82,7 +83,39 @@ function openGoogle(element: HTMLElement, places: MapPlace[], points: MapPoint[]
       }
       undo = () => opened.destroy();
     })
-    .catch(() => undefined);
+    .catch(() => {
+      if (!gone) failed();
+    });
+  return () => {
+    gone = true;
+    undo();
+  };
+}
+
+function openMapbox(element: HTMLElement, places: MapPlace[], points: MapPoint[], go: (href: string) => void, failed: () => void) {
+  let gone = false;
+  let undo = () => {};
+  const all = [...places, ...points];
+  void import("@/components/maps/mapbox-engine")
+    .then(({ openMapbox: open, ITS_ZOOM }) => (gone ? null : open(element, { center: all[0], zoom: 12, cooperative: true, failed }).then((opened) => ({ opened, ITS_ZOOM }))))
+    .then((done) => {
+      if (!done) return;
+      const { opened, ITS_ZOOM } = done;
+      if (gone) return opened.destroy();
+      opened.mark([
+        ...places.map((place) => ({ ...place, html: "", className: "place-area", size: circleOf(place.posts), name: `${place.name}: ${place.posts} ${place.posts === 1 ? "post" : "posts"}` })),
+        ...points.map((point) => ({ ...point, html: "", className: "place-point", size: POINT, name: point.title, onPress: () => go(`/post/${encodeURIComponent(point.id)}`) })),
+      ]);
+      if (all.length > 1) {
+        const bounds = new opened.mapboxgl.LngLatBounds();
+        for (const spot of all) bounds.extend([spot.longitude, spot.latitude]);
+        opened.map.fitBounds(bounds, { padding: 30, maxZoom: 13 + ITS_ZOOM, duration: 0 });
+      }
+      undo = () => opened.destroy();
+    })
+    .catch(() => {
+      if (!gone) failed();
+    });
   return () => {
     gone = true;
     undo();
@@ -92,12 +125,17 @@ function openGoogle(element: HTMLElement, places: MapPlace[], points: MapPoint[]
 export function PlacesMap({ places, points = [], className = "h-80", label }: { places: MapPlace[]; points?: MapPoint[]; className?: string; label: string }) {
   const box = useRef<HTMLDivElement>(null);
   const router = useRouter();
+  /** The map could not be shown (Mapbox or Google refused the site's key): then there is none. */
+  const [broken, setBroken] = useState(false);
 
   useEffect(() => {
     if (!box.current || (places.length === 0 && points.length === 0)) return;
-    return googleMaps ? openGoogle(box.current, places, points, (href) => router.push(href)) : openLeaflet(box.current, places, points);
+    const go = (href: string) => router.push(href);
+    const failed = () => setBroken(true);
+    if (mapboxMaps) return openMapbox(box.current, places, points, go, failed);
+    return googleMaps ? openGoogle(box.current, places, points, go, failed) : openLeaflet(box.current, places, points);
   }, [places, points, router]);
 
-  if (places.length === 0 && points.length === 0) return null;
+  if (broken || (places.length === 0 && points.length === 0)) return null;
   return <div ref={box} role="region" aria-label={label} data-no-pull className={`relative z-0 w-full overflow-hidden rounded-xl border border-rule ${className}`} />;
 }

@@ -39,10 +39,18 @@ describe("the map's own credit", () => {
     const page = await readFile("src/components/news-map.tsx", "utf8");
     expect(page).toContain('${open ? "bottom-[58%] md:bottom-0 md:right-96" : "bottom-0"}');
     expect(page).toContain("absolute inset-x-0 bottom-9 z-[1000]");
+    expect(page).toContain("absolute inset-x-0 bottom-[5.25rem] z-[1000]");   // (the time and the heat, above the slider)
+    expect(page).toContain("{open ? null : (");                                 // (and not while the news is open)
     const google = await readFile("src/components/maps/google.ts", "utf8");
     // (Google's own buttons are left out; its logo and credit cannot be, and nothing here tries)
     expect(google).toContain("disableDefaultUI: true");
     expect(google).not.toMatch(/gm-style-cc|gmnoprint|gm-style a/);   // (no style or code that reaches into Google's credit)
+    // (nor Mapbox's: its logo and credit are on, and nothing hides them)
+    const mapbox = await readFile("src/components/maps/mapbox-engine.ts", "utf8");
+    expect(mapbox).toContain("attributionControl: true");
+    const styles = await readFile("src/app/globals.css", "utf8");
+    expect(styles).not.toMatch(/mapboxgl-ctrl/);
+    expect(mapbox).not.toMatch(/mapboxgl-ctrl/);
   });
 });
 

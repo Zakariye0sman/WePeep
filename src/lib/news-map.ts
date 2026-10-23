@@ -7,6 +7,8 @@ export type MapNews = {
   id: string;
   /** "Clip", "Picture", "Report"..., and the word that joins it to its place ("from", "in"). */
   kind: string;
+  /** What kind of post it is, for its marker's ring: a report, footage, a local issue, or a clip. */
+  sort: "report" | "footage" | "issue" | "clip";
   joiner: string;
   title: string;
   by: string;
@@ -23,6 +25,31 @@ export type MapNews = {
 export type Position = { latitude: number; longitude: number };
 
 // ---------------------------------------------------------------- the radius slider
+
+const DAY = 86_400_000;
+
+/** The times the map can show (the owner, 22 October 2026): the posts of the last day, week or month, or all of them. */
+export const MAP_TIMES = [
+  { id: "day", label: "24 hours", span: DAY },
+  { id: "week", label: "Week", span: 7 * DAY },
+  { id: "month", label: "Month", span: 30 * DAY },
+  { id: "all", label: "All", span: Infinity },
+] as const;
+export type MapTime = (typeof MAP_TIMES)[number]["id"];
+
+/** The posts of a time on the map, as of `now`. */
+export function newsWithin(news: readonly MapNews[], time: MapTime, now: number): readonly MapNews[] {
+  const span = MAP_TIMES.find((one) => one.id === time)!.span;
+  return span === Infinity ? news : news.filter((item) => now - item.at < span);
+}
+
+/** How much a post counts on the heatmap, by how old it is: the newest the most (a month old, a fifth as much). */
+export function heatWeight(ageMs: number): number {
+  if (ageMs < DAY) return 1;
+  if (ageMs < 7 * DAY) return 0.65;
+  if (ageMs < 30 * DAY) return 0.4;
+  return 0.2;
+}
 
 /** The slider goes from a few streets to most of a continent. */
 export const RADIUS_MIN_KM = 0.5;

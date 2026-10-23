@@ -7,22 +7,37 @@
 // wheel, do the same and the slider follows).
 //
 // Where a bubble sits is decided on the server (lib/places/map-news.ts): the centre of the post's place, unless its
-// reporter shared exactly where it was. The numbers are in lib/news-map.ts. What draws the map is one of two: Google
-// Maps once the site has a key for it, otherwise Leaflet over OpenStreetMap served from this site (maps/engine.ts).
+// reporter shared exactly where it was. The numbers are in lib/news-map.ts. What draws the map is one of three: Mapbox,
+// in the style the owner makes in Mapbox Studio, once the site has a Mapbox token (the owner, 22 October 2026); Google
+// Maps once the site has a key for it; otherwise Leaflet over OpenStreetMap served from this site (maps/engine.ts).
+//
+// Under the markers, a heatmap (the owner: "use a Dynamic Heatmaps"): where posts are thick on the ground the map
+// glows, a newer post counting for more (heatWeight), fading as the map is brought close. It can be switched off,
+// and it follows the time chosen on the map (the last day, week, month, or all), as the markers do.
 // Either way the news, when it opens, takes part of the screen and the map is made smaller beside it, never covered:
 // so the map's own credit (Google's logo and terms, or OpenStreetMap's) is never laid over.
 import "leaflet/dist/leaflet.css";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { FeedVideos } from "@/components/feed-videos";
-import type { Engine } from "@/components/maps/engine";
+import type { Engine, HeatPoint } from "@/components/maps/engine";
 import { plural, timeAgo } from "@/lib/format";
-import { googleMaps } from "@/lib/map-provider";
-import { bubblesAt, onePlace, radiusAt, radiusLabel, radiusShown, SLIDER_STEPS, startView, stepFor, usesMiles, zoomFor, type MapNews, type Position } from "@/lib/news-map";
+import { googleMaps, mapboxMaps } from "@/lib/map-provider";
+import { bubblesAt, heatWeight, MAP_TIMES, newsWithin, onePlace, radiusAt, radiusLabel, radiusShown, SLIDER_STEPS, startView, stepFor, usesMiles, zoomFor, type MapNews, type MapTime, type Position } from "@/lib/news-map";
 
 const never = () => () => {};
+
+/** The time now, to the minute: the time chosen on the map, and how new a post is on the heat, are reckoned from it. It
+ *  moves on by itself, so that a page left open, or read again in place (as the app does when it comes back to the
+ *  front), is reckoned from the time it is. (0 while the page is first drawn, when nothing depends on it.) */
+const MINUTE = 60_000;
+const thisMinute = () => Math.floor(Date.now() / MINUTE) * MINUTE;
+const everyMinute = (changed: () => void) => {
+  const timer = window.setInterval(changed, MINUTE / 4);
+  return () => window.clearInterval(timer);
+};
 
 /**
  * `home`: the place of the person looking, where the map then starts. `above`: what is shown along the top of the
@@ -44,6 +59,13 @@ export function NewsMap({ news, home, label, above }: { news: MapNews[]; home: P
   const [open, setOpen] = useState<{ news: MapNews[]; now: number; at: Position } | null>(null);
   /** The map could not be shown (Google refused the key, say). */
   const [broken, setBroken] = useState(false);
+  /** The time the map shows (MAP_TIMES), and whether the heat is on. */
+  const [within, setWithin] = useState<MapTime>("all");
+  const [heatOn, setHeatOn] = useState(true);
+  const now = useSyncExternalStore(everyMinute, thisMinute, () => 0);
+  /** How many maps have been made here: a map made again (the news, or the reader's place, changed) is given the heat. */
+  const [made, setMade] = useState(0);
+  const shown = useMemo(() => newsWithin(news, within, now), [news, within, now]);
   const miles = useSyncExternalStore(never, () => usesMiles(navigator.language), () => false);
 
   // The map fills the screen from where it starts to the foot (or, in the app, to the tabs along the bottom).
@@ -84,7 +106,11 @@ export function NewsMap({ news, home, label, above }: { news: MapNews[]; home: P
       setStep(stepFor(radiusShown(zoom, middle, across)));
       setView({ zoom });
     };
-    const opening = googleMaps ? import("@/components/maps/google").then((module) => module.openGoogleNewsMap) : import("@/components/maps/leaflet-engine").then((module) => module.openLeafletMap);
+    const opening = mapboxMaps
+      ? import("@/components/maps/mapbox-engine").then((module) => module.openMapboxMap)
+      : googleMaps
+        ? import("@/components/maps/google").then((module) => module.openGoogleNewsMap)
+        : import("@/components/maps/leaflet-engine").then((module) => module.openLeafletMap);
     void opening
       // (not made at all if the page has already moved on: React, while the site is being worked on, sets things up
       // twice, and two maps in one box is an error)
@@ -106,6 +132,7 @@ export function NewsMap({ news, home, label, above }: { news: MapNews[]; home: P
         });
         sized.observe(element);
         engine.current = map;
+        setMade((count) => count + 1);
         drawn.current = "";
         touched.current = false;
         begin();
@@ -126,11 +153,11 @@ export function NewsMap({ news, home, label, above }: { news: MapNews[]; home: P
     };
   }, [latitude, longitude, radius]);
 
-  // The bubbles, for the zoom the map is at.
+  // The bubbles, for the zoom the map is at (and the time it shows).
   useEffect(() => {
     const map = held.current;
     if (!map || !view) return;
-    const bubbles = bubblesAt(news, view.zoom);
+    const bubbles = bubblesAt(shown, view.zoom);
     const which = bubbles.map((bubble) => bubble.news.map((item) => item.id).join(",")).join(" ");
     if (which === drawn.current) return;
     drawn.current = which;
@@ -138,7 +165,15 @@ export function NewsMap({ news, home, label, above }: { news: MapNews[]; home: P
       touched.current = true;
       setOpen({ news: bubble.news, now: Date.now(), at: { latitude: bubble.latitude, longitude: bubble.longitude } });
     });
-  }, [news, view]);
+  }, [shown, view]);
+
+  // The heat, for the posts of the time shown, on each map once it is there; none when it is switched off.
+  useEffect(() => {
+    const map = held.current;
+    if (!map || made === 0) return;
+    const points: HeatPoint[] = heatOn ? shown.map((item) => ({ latitude: item.latitude, longitude: item.longitude, weight: heatWeight(now - item.at) })) : [];
+    map.heat(points);
+  }, [shown, heatOn, made, now]);
 
   // When the news opens the map is made smaller: the bubble that was pressed is kept on what is left of it.
   const pressedAt = open?.at ?? null;
@@ -189,6 +224,30 @@ export function NewsMap({ news, home, label, above }: { news: MapNews[]; home: P
 
         {above ? <div className="pointer-events-none absolute inset-x-0 top-0 z-[1000] flex gap-2 overflow-x-auto p-3 [&>*]:pointer-events-auto [&>*]:shrink-0">{above}</div> : null}
         {broken ? <p role="status" className="absolute inset-x-3 top-16 z-[1000] rounded-lg border border-rule bg-paper p-3 text-sm">The map cannot be shown just now.</p> : null}
+
+        {/* the time the map shows, and the heat on or off: above the radius, and not while a bubble's news is open (what
+            is open is that bubble's, and on a phone the map is small then) */}
+        {open ? null : (
+          <div className="pointer-events-none absolute inset-x-0 bottom-[5.25rem] z-[1000] flex justify-center px-3">
+            <div className="pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-rule bg-paper/95 p-1 shadow-lg backdrop-blur [scrollbar-width:none]" role="group" aria-label="What the map shows">
+              {/* (Google's map has no heat: Google retired it; then there is no Heat button) */}
+              {googleMaps ? null : (
+                <>
+                  <button type="button" onClick={() => setHeatOn((on) => !on)} aria-pressed={heatOn} className={`flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold ${heatOn ? "bg-brand text-on-brand" : "text-ink-soft hover:text-ink"}`} title="The heatmap">
+                    <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.5 1 2.5 2 3 0-3 0-6 1-8.5z" /></svg>
+                    Heat
+                  </button>
+                  <span className="mx-0.5 h-5 w-px shrink-0 bg-rule" aria-hidden="true" />
+                </>
+              )}
+              {MAP_TIMES.map((one) => (
+                <button key={one.id} type="button" onClick={() => setWithin(one.id)} aria-pressed={within === one.id} className={`shrink-0 rounded-full px-2 py-1 text-sm font-semibold ${within === one.id ? "bg-ink text-paper" : "text-ink-soft hover:text-ink"}`}>
+                  {one.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* (clear of the foot of the map, where its credit is) */}
         <div className="pointer-events-none absolute inset-x-0 bottom-9 z-[1000] flex justify-center px-3">

@@ -3,6 +3,7 @@
 // corner (components/map-credit.ts has the rules it keeps to). What the Discover page needs of it: maps/engine.ts.
 import { BUBBLE, bubbleHtml } from "@/components/maps/bubble";
 import { nudgeFor, type OpenEngine } from "@/components/maps/engine";
+import { addHeat } from "@/components/maps/leaflet-heat";
 import { addMapCredit } from "@/components/map-credit";
 import { bubbleName } from "@/lib/news-map";
 
@@ -12,6 +13,8 @@ export const openLeafletMap: OpenEngine = async (element, events) => {
   const map = L.map(element, { zoomControl: false, attributionControl: false, zoomSnap: 0, minZoom: 2, maxZoom: 18, worldCopyJump: true, center: [0, 0], zoom: 2 });
   L.tileLayer("/map/tiles/{z}/{x}/{y}.png", { maxZoom: 18 }).addTo(map);
   const dropCredit = addMapCredit(L, map);
+  // (the heat under the markers: maps/leaflet-heat.ts)
+  const heat = addHeat(L, map);
   const layer = L.layerGroup().addTo(map);
   map.on("moveend", () => events.moved());   // (the end of a zoom is one too)
   map.on("click", () => events.pressed());
@@ -35,6 +38,7 @@ export const openLeafletMap: OpenEngine = async (element, events) => {
         marker.getElement()?.setAttribute("aria-label", name);
       }
     },
+    heat: (points) => heat.set(points),
     keepInView(position) {
       const size = map.getSize();
       const by = nudgeFor(map.latLngToContainerPoint([position.latitude, position.longitude]), size.x, size.y);
@@ -43,6 +47,7 @@ export const openLeafletMap: OpenEngine = async (element, events) => {
     resized: () => void map.invalidateSize({ pan: false }),
     destroy() {
       dropCredit();
+      heat.remove();
       map.remove();
     },
   };

@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import { ContactLink, Points, Policy, type PolicySection } from "@/components/policy";
 import { OUTBOX_DB, OUTBOX_OWNER_KEY } from "@/lib/outbox/logic";
 import { AUTOPLAY_KEY, COOKIE_NOTICE_KEY, HAPTICS_KEY, SEARCHES_KEY, SESSION_DAYS, TEXT_SIZE_KEY, THEME_KEY } from "@/lib/site";
-import { googleMaps } from "@/lib/map-provider";
+import { googleMaps, mapboxMaps } from "@/lib/map-provider";
 import { OPENING_KEY } from "@/lib/app";
 
 export const metadata: Metadata = { title: "Cookie Policy", description: "Every cookie Prosophic sets and everything it keeps in your browser." };
@@ -14,6 +14,7 @@ const GLANCE = [
   "Cookies are used for one thing: signing you in.",
   "If you only read, and never sign in, no cookie is set at all.",
   "Two of your own choices are remembered in your browser.",
+  ...(mapboxMaps ? ["Mapbox, which draws the maps, keeps a note in your browser to count the maps it loads."] : []),
 ];
 
 function Table({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) {
@@ -115,6 +116,23 @@ const sections: PolicySection[] = [
         },
       ]
     : []),
+  // (only while the maps are Mapbox's: what Mapbox keeps in the reader's browser, read from mapbox-gl itself)
+  ...(mapboxMaps
+    ? [
+        {
+          id: "maps",
+          title: "The maps",
+          body: (
+            <>
+              <p>
+                The maps are Mapbox&apos;s, fetched from Mapbox by your browser when you open a page with a map. They set no cookie, but Mapbox keeps three things in your browser&apos;s storage for this site, under names that begin <Name>mapbox.eventData</Name>: a random identifier, which it replaces every day; when it made it; and when it last counted a visit, with the name of Prosophic&apos;s account at Mapbox. Your browser sends the identifier to Mapbox with a note of each map it loads, which is how Mapbox counts the maps it draws for Prosophic. It is not used by Prosophic, and it says nothing about who you are on Prosophic.
+              </p>
+              <p>What your browser sends Mapbox is handled under <a href="https://www.mapbox.com/legal/privacy" className="link" target="_blank" rel="noopener noreferrer">Mapbox&apos;s Privacy Policy</a>.</p>
+            </>
+          ),
+        },
+      ]
+    : []),
   {
     id: "notice",
     title: "The notice about cookies",
@@ -122,7 +140,9 @@ const sections: PolicySection[] = [
       <>
         <p>The first time you visit, a short notice at the bottom of the page tells you what is on this page. It has one button, “OK”, which closes it.</p>
         <p>
-          It does not ask you to accept or refuse anything, because there is nothing optional to refuse: consent is needed for cookies that are not essential, such as tracking, advertising and third-party analytics, and Prosophic uses none. The sign-in cookies are strictly necessary for a service you asked to use. If that ever changes, we will ask first.
+          {mapboxMaps
+            ? "It does not ask you to accept or refuse anything. The sign-in cookies are strictly necessary for a service you asked to use, and Prosophic sets nothing for tracking, advertising or analytics. The one thing kept by another company is Mapbox's note for counting the maps it loads, described above."
+            : "It does not ask you to accept or refuse anything, because there is nothing optional to refuse: consent is needed for cookies that are not essential, such as tracking, advertising and third-party analytics, and Prosophic uses none. The sign-in cookies are strictly necessary for a service you asked to use. If that ever changes, we will ask first."}
         </p>
       </>
     ),

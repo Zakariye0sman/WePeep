@@ -189,6 +189,8 @@ export const openGoogleNewsMap: OpenEngine = async (element, events) => {
     draw(bubbles, onPress) {
       layer.build(bubbles.map((bubble) => ({ latitude: bubble.latitude, longitude: bubble.longitude, html: bubbleHtml(bubble), className: "news-bubble", size: BUBBLE, name: bubbleName(bubble), onPress: () => onPress(bubble) })));
     },
+    // (Google retired the heatmap of its Maps JavaScript API: on Google's map there is none; Mapbox's and Leaflet's have it)
+    heat() {},
     keepInView(position) {
       const point = layer.pointOf(position);
       if (!point) return map.panTo({ lat: position.latitude, lng: position.longitude });

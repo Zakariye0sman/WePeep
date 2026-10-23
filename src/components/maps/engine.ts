@@ -1,7 +1,10 @@
-// What the Discover page's map needs from whatever draws the map: Leaflet over OpenStreetMap (maps/leaflet-engine.ts),
-// or Google Maps (maps/google.ts). The page itself (components/news-map.tsx) is the same for both: the bubbles,
+// What the Discover page's map needs from whatever draws the map: Mapbox, with the owner's Mapbox Studio style
+// (maps/mapbox-engine.ts), Leaflet over OpenStreetMap (maps/leaflet-engine.ts), or Google Maps (maps/google.ts). The page itself (components/news-map.tsx) is the same for both: the bubbles,
 // the radius slider, the news that opens. (lib/map-provider.ts says which one the site uses.)
 import type { Bubble, Position } from "@/lib/news-map";
+
+/** A post on the heatmap: where it is, and how much it counts (the newer, the more: components/news-map.tsx). */
+export type HeatPoint = { latitude: number; longitude: number; weight: number };
 
 export type EngineEvents = {
   /** The map came to rest (after being moved or zoomed, by the reader or by the page). */
@@ -21,6 +24,8 @@ export type Engine = {
   state(): { zoom: number; latitude: number; across: number };
   /** Draws these bubbles in place of the ones before. `onPress`: what pressing one does. */
   draw(bubbles: readonly Bubble[], onPress: (bubble: Bubble) => void): void;
+  /** The heatmap, for these posts in place of the ones before (none: no heat). */
+  heat(points: readonly HeatPoint[]): void;
   /** Moves the map, if need be, so that this spot is clear of what lies over the map's edges (`nudgeFor`). */
   keepInView(position: Position): void;
   /** The map's box has changed size. */
@@ -31,11 +36,12 @@ export type Engine = {
 export type OpenEngine = (element: HTMLElement, events: EngineEvents) => Promise<Engine>;
 
 /** What lies over the map's edges, in pixels: the names of places along the top; the radius slider, and the map's own
- *  credit under it, along the foot (with room for a bubble's half and its name under it). */
+ *  credit under it, along the foot (with room for a bubble's half and its name under it). (The time and the heat, over
+ *  the slider, are not shown while a bubble's news is open, which is when a bubble is kept in view.) */
 const CLEAR = { top: 72, side: 48, bottom: 150 };
 
 /**
- * How far to move the map (as its middle moves: Leaflet's and Google's `panBy`) so that a point on it, in pixels from
+ * How far to move the map (as its middle moves: each map's `panBy`) so that a point on it, in pixels from
  * its top left, is clear of what lies over its edges. Nothing, if it already is; on a map too small for that, to the
  * middle.
  */

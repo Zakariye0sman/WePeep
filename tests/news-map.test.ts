@@ -60,9 +60,9 @@ describe("what is on the map", () => {
 
   it("says what each post is, who posted it, and shows only a file that is ready", async () => {
     const news = await mapNews();
-    expect(news.find((item) => item.title === "Flooding on the quay")).toMatchObject({ kind: "Report", joiner: "from", by: "Mara", place: { slug: "harbour-row", name: "Harbour Row" }, media: { kind: "IMAGE" } });
-    expect(news.find((item) => item.title === "Bridge closed")).toMatchObject({ kind: "Local issue", joiner: "in" });
-    expect(news.find((item) => item.title === "The ferry leaving")).toMatchObject({ kind: "Clip", by: "A reporter", media: null });
+    expect(news.find((item) => item.title === "Flooding on the quay")).toMatchObject({ kind: "Report", sort: "report", joiner: "from", by: "Mara", place: { slug: "harbour-row", name: "Harbour Row" }, media: { kind: "IMAGE" } });
+    expect(news.find((item) => item.title === "Bridge closed")).toMatchObject({ kind: "Local issue", sort: "issue", joiner: "in" });
+    expect(news.find((item) => item.title === "The ferry leaving")).toMatchObject({ kind: "Clip", sort: "clip", by: "A reporter", media: null });
   });
 
   it("is the newest posts only, when there are more than it shows", async () => {
@@ -153,7 +153,7 @@ describe("the radius slider", () => {
 
 describe("the bubbles", () => {
   const item = (id: string, at: number, position: { latitude: number; longitude: number }, place: string | null = "Harbour Row"): MapNews => ({
-    id, kind: "Report", joiner: "from", title: `Post ${id}`, by: "Mara", at, exact: false, media: null,
+    id, kind: "Report", sort: "report", joiner: "from", title: `Post ${id}`, by: "Mara", at, exact: false, media: null,
     place: place ? { slug: place.toLowerCase().replace(/ /g, "-"), name: place } : null, ...position,
   });
   // two places about 15 km apart, and two posts in the first

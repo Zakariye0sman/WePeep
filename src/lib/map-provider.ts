@@ -18,8 +18,24 @@ const raw = (process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY ?? "").trim();
 /** The key, or null when the site does not use Google's map. */
 export const GOOGLE_MAPS_KEY: string | null = raw || null;
 
-/** Whether the site's maps are Google's. Everything that says what the map is (the policies too) follows this. */
-export const googleMaps = GOOGLE_MAPS_KEY !== null;
+/** Whether the site's maps are Google's (when there is no Mapbox token). Everything that says what the map is follows this. */
+export const googleMaps = GOOGLE_MAPS_KEY !== null && (process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? "").trim() === "";
+
+// ---------------------------------------------------------------- Mapbox
+//
+// The owner, 22 October 2026: "For the custom map use Mapbox Studio". Once the site has a Mapbox access token, the map
+// is Mapbox's, in the style the owner made in Mapbox Studio, and it comes before Google's or OpenStreetMap's. The token
+// is a PUBLIC one ("pk."), sent to every reader's browser as Mapbox's maps work; it is kept safe by the addresses it is
+// limited to in the owner's Mapbox account (this site's). README, "The map: Mapbox".
+
+/** The Mapbox access token, or null when the site does not use Mapbox. */
+export const MAPBOX_TOKEN: string | null = (process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? "").trim() || null;
+
+/** The style made in Mapbox Studio ("mapbox://styles/<account>/<style>"), or Mapbox's own streets until there is one. */
+export const MAPBOX_STYLE: string = (process.env.NEXT_PUBLIC_MAPBOX_STYLE ?? "").trim() || "mapbox://styles/mapbox/streets-v12";
+
+/** Whether the site's maps are Mapbox's. Everything that says what the map is (the policies too) follows this. */
+export const mapboxMaps = MAPBOX_TOKEN !== null;
 
 /**
  * A Map ID made in Google Cloud, if the owner made one: its look is then the one set there (Google's "cloud-based
