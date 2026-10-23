@@ -2,7 +2,7 @@
 // panel"): http://localhost:3400 shows the app as the installed app shows it, in VS Code's Simple Browser
 // (Ctrl+Shift+P, "Simple Browser: Show") or any browser on this computer. It is a small go-between in front of the app:
 // every page is the app's own, with two changes made on the way, for this computer only. Each page is marked as the app
-// (data-app on <html>, which the installed app sets for itself: src/lib/app.ts, APP_BOOT), and the header that keeps the
+// (data-app on <html>, which the installed app sets for itself: src/lib/site/app.ts, APP_BOOT), and the header that keeps the
 // site out of other pages' frames is left off, since the Simple Browser shows a page in a frame. It answers this
 // computer only.
 //

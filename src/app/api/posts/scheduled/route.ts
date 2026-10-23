@@ -1,8 +1,8 @@
-// Scheduling a post (lib/scheduled.ts): what the editor would publish, and when. Signed-in people only, from this
+// Scheduling a post (lib/posts/scheduled.ts): what the editor would publish, and when. Signed-in people only, from this
 // site's own pages, as for publishing (app/api/posts/route.ts).
 import { clientIdOk } from "@/lib/outbox/logic";
-import { schedulePost, ScheduleError } from "@/lib/scheduled";
-import { getViewer } from "@/lib/session";
+import { schedulePost, ScheduleError } from "@/lib/posts/scheduled";
+import { getViewer } from "@/lib/accounts/session";
 
 const LARGEST = 512 * 1024;
 

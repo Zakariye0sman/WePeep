@@ -24,7 +24,7 @@ const { describeVideo, MediaError } = await import("@/lib/media/process");
 const { editQueuedVideo, saveUpload } = await import("@/lib/media/upload");
 const { publishedManifest } = await import("@/lib/media/provenance");
 const { getStorage } = await import("@/lib/storage");
-const { clock, readTrim, readVideoEdits, videoEditKinds, videoEditsSentence } = await import("@/lib/video-edits");
+const { clock, readTrim, readVideoEdits, videoEditKinds, videoEditsSentence } = await import("@/lib/media/video-edits");
 
 const ffmpeg = ffmpegPath as string;
 let work: string;

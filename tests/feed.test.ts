@@ -1,9 +1,9 @@
-// A feed of videos, in numbers (lib/feed.ts): which one is in front of the reader, and which one an arrow key goes
+// A feed of videos, in numbers (lib/clips/feed.ts): which one is in front of the reader, and which one an arrow key goes
 // to. The rules that must hold: one video plays at a time, the one most on the screen, and none when none is mostly
 // there; and an arrow goes to the next video that way, never to the one already in the middle.
 import { describe, expect, it } from "vitest";
 
-import { IN_FRONT, inFront, videoToward } from "@/lib/feed";
+import { IN_FRONT, inFront, videoToward } from "@/lib/clips/feed";
 
 describe("the video in front of the reader", () => {
   it("is the one most on the screen, when enough of it is", () => {

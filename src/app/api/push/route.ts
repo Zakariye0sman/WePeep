@@ -1,10 +1,10 @@
 // A phone turning its notifications on (POST: the subscription its browser made) or off (DELETE: its address), for the
-// person signed in on it (lib/push.ts). It belongs to that sign-in: signing out on the phone, or everywhere, ends it.
+// person signed in on it (lib/notifications/push.ts). It belongs to that sign-in: signing out on the phone, or everywhere, ends it.
 import { cookies } from "next/headers";
 
 import { db } from "@/lib/db";
-import { PushError, forgetPhone, savePhone } from "@/lib/push";
-import { getViewer } from "@/lib/session";
+import { PushError, forgetPhone, savePhone } from "@/lib/notifications/push";
+import { getViewer } from "@/lib/accounts/session";
 
 /** The sign-in this request comes with, if it is the viewer's own and still good. */
 async function thisSignIn(userId: string): Promise<string | null> {

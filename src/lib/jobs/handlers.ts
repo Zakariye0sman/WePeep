@@ -3,14 +3,14 @@ import { FACTCHECK_JOB } from "@/lib/claims/changed";
 import { factCheckClaim, type FactCheckOptions } from "@/lib/factcheck/pipeline";
 import type { JobHandlers } from "@/lib/jobs/queue";
 import { BLUR_JOB } from "@/lib/media/blur-video";
-import { EVENT_REMINDER_JOB, remindEvent } from "@/lib/events";
+import { EVENT_REMINDER_JOB, remindEvent } from "@/lib/posts/events";
 import { editQueuedVideo } from "@/lib/media/upload";
 import { nameTheSpot, SPOT_JOB } from "@/lib/places/spot";
-import { NEARBY_JOB, tellNearby } from "@/lib/nearby";
-import { deliverMessage, deliverNotification } from "@/lib/push";
-import { PUSH_MESSAGE_JOB, PUSH_NOTIFICATION_JOB } from "@/lib/push-jobs";
-import { LANGUAGE_JOB, tellLanguage } from "@/lib/translation";
-import { publishScheduled, SCHEDULED_JOB } from "@/lib/scheduled";
+import { NEARBY_JOB, tellNearby } from "@/lib/notifications/nearby";
+import { deliverMessage, deliverNotification } from "@/lib/notifications/push";
+import { PUSH_MESSAGE_JOB, PUSH_NOTIFICATION_JOB } from "@/lib/notifications/push-jobs";
+import { LANGUAGE_JOB, tellLanguage } from "@/lib/posts/translation";
+import { publishScheduled, SCHEDULED_JOB } from "@/lib/posts/scheduled";
 
 export function jobHandlers(options: { factCheck?: FactCheckOptions } = {}): JobHandlers {
   return {

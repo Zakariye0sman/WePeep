@@ -5,37 +5,37 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { aiMadeAction, deletePostAction, likeAction, pinAction, sensitiveAction } from "@/app/actions";
-import { SignInOrGetApp } from "@/components/app-only";
-import { BreakdownOpener } from "@/components/breakdown-opener";
-import { ClaimPanel } from "@/components/claim-panel";
-import { ClaimText } from "@/components/claim-text";
-import { CountView } from "@/components/count-view";
-import { SourceLabels } from "@/components/credibility";
-import { LinkCard } from "@/components/link-card";
-import { TranslatePost } from "@/components/translate-post";
-import { PollBlock } from "@/components/poll";
-import { Byline, Times } from "@/components/post-card";
-import { EventBlock } from "@/components/event-block";
-import { QuotedPost } from "@/components/quoted-post";
-import { ReportForm } from "@/components/report-form";
-import { SensitiveCover } from "@/components/sensitive-cover";
-import { SaveButton } from "@/components/save-button";
-import { ShareButton } from "@/components/share-button";
-import { ViewablePicture } from "@/components/viewable-picture";
+import { SignInOrGetApp } from "@/components/shell/app-only";
+import { BreakdownOpener } from "@/components/claims/breakdown-opener";
+import { ClaimPanel } from "@/components/claims/claim-panel";
+import { ClaimText } from "@/components/claims/claim-text";
+import { CountView } from "@/components/posts/count-view";
+import { SourceLabels } from "@/components/posts/credibility";
+import { LinkCard } from "@/components/posts/link-card";
+import { TranslatePost } from "@/components/posts/translate-post";
+import { PollBlock } from "@/components/posts/poll";
+import { Byline, Times } from "@/components/posts/post-card";
+import { EventBlock } from "@/components/posts/event-block";
+import { QuotedPost } from "@/components/posts/quoted-post";
+import { ReportForm } from "@/components/posts/report-form";
+import { SensitiveCover } from "@/components/posts/sensitive-cover";
+import { SaveButton } from "@/components/posts/save-button";
+import { ShareButton } from "@/components/posts/share-button";
+import { ViewablePicture } from "@/components/media/viewable-picture";
 import { db } from "@/lib/db";
-import { madeWithAi } from "@/lib/credibility";
-import { dayOnly, excerpt, fullDate, placeWord, plural, postKind, timeAgo, viewsWord } from "@/lib/format";
+import { madeWithAi } from "@/lib/posts/credibility";
+import { dayOnly, excerpt, fullDate, placeWord, plural, postKind, timeAgo, viewsWord } from "@/lib/site/format";
 import { asProvenance, describeProvenance } from "@/lib/media/credentials";
-import { REMOVAL_LABEL, type RemovalReason } from "@/lib/removal-reasons";
-import { linkOf } from "@/lib/link-rules";
-import { editsSentence } from "@/lib/picture-edits";
-import { videoEditsSentence } from "@/lib/video-edits";
-import { hasMutedWord, quietFor } from "@/lib/mutes";
+import { REMOVAL_LABEL, type RemovalReason } from "@/lib/moderation/removal-reasons";
+import { linkOf } from "@/lib/posts/link-rules";
+import { editsSentence } from "@/lib/media/picture-edits";
+import { videoEditsSentence } from "@/lib/media/video-edits";
+import { hasMutedWord, quietFor } from "@/lib/moderation/mutes";
 import { getPost, viewerMarks, type FullPost } from "@/lib/posts/queries";
 import { partsOf, placeInThread } from "@/lib/posts/threads";
-import { getViewer } from "@/lib/session";
-import { shareMeta, siteBase } from "@/lib/share";
-import { hostOf } from "@/lib/text";
+import { getViewer } from "@/lib/accounts/session";
+import { shareMeta, siteBase } from "@/lib/site/share";
+import { hostOf } from "@/lib/site/text";
 
 export const dynamic = "force-dynamic";
 
@@ -257,12 +257,12 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
   const viewer = await getViewer();
   const now = new Date();
   const returnTo = `/post/${post.id}`;
-  // (sent here from a post's menu to report it: the form is open already, components/post-menu.tsx)
+  // (sent here from a post's menu to report it: the form is open already, components/posts/post-menu.tsx)
   // ("False or misleading?" from a post's menu: the same form, on that)
   const asked = (await searchParams).report;
   const reporting = asked === "1" || asked === "misleading";
   const marks = await viewerMarks(viewer?.id ?? null, [post, ...replies]);
-  // (a reply by someone the reader muted, or with a word they muted, is folded: lib/mutes.ts)
+  // (a reply by someone the reader muted, or with a word they muted, is folded: lib/moderation/mutes.ts)
   const quiet = await quietFor(viewer?.id);
   const isMuted = (reply: FullPost) => quiet.people.includes(reply.authorId) || hasMutedWord(`${reply.headline ?? ""} ${reply.body}`, quiet.words);
   // (the post its author pinned to their profile: they see Pin or Unpin)
@@ -317,7 +317,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
   return (
     <div className="max-w-3xl">
       <BreakdownOpener />
-      {/* (opened: counted for its author's Insights, lib/insights.ts) */}
+      {/* (opened: counted for its author's Insights, lib/posts/insights.ts) */}
       {post.removedAt ? null : <CountView postId={post.id} />}
       {root ? (
         <p className="mb-3 text-sm">
@@ -345,7 +345,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
               <Byline author={post.author} picture /> · <Times createdAt={post.createdAt} eventAt={post.eventAt} now={now} />
               {post.clip && post.views ? <> · {viewsWord(post.views)}</> : null}
             </p>
-            {/* (who reported it, whether its pictures were made with AI: lib/credibility.ts) */}
+            {/* (who reported it, whether its pictures were made with AI: lib/posts/credibility.ts) */}
             <SourceLabels className="mt-2" verifiedAs={post.author.verifiedAs} ai={madeWithAi(post)} />
             {/* (context a moderator added, after it was reported as false or misleading and the report was upheld) */}
             {post.contextNote ? (

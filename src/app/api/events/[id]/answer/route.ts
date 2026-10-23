@@ -1,7 +1,7 @@
-// Going, interested, or neither, for an event (lib/events.ts). Signed-in people only, from this site's own pages.
-import { EventError, answerEvent } from "@/lib/events";
-import { LimitError } from "@/lib/limits";
-import { getViewer } from "@/lib/session";
+// Going, interested, or neither, for an event (lib/posts/events.ts). Signed-in people only, from this site's own pages.
+import { EventError, answerEvent } from "@/lib/posts/events";
+import { LimitError } from "@/lib/moderation/limits";
+import { getViewer } from "@/lib/accounts/session";
 
 export async function POST(request: Request, { params }: RouteContext<"/api/events/[id]/answer">) {
   const from = request.headers.get("sec-fetch-site");

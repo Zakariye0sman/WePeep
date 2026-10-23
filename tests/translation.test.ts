@@ -12,9 +12,9 @@ const { db } = await import("@/lib/db");
 const { createPost } = await import("@/lib/posts/create");
 const { editPost } = await import("@/lib/posts/manage");
 const { ProviderBusy } = await import("@/lib/factcheck/providers");
-const { allowed, LimitError, resetLimits } = await import("@/lib/limits");
-const { LANGUAGE_JOB, queueLanguage, queueUntoldLanguages, tellLanguage, translatePost, TranslationError } = await import("@/lib/translation");
-const { baseLanguage, isLanguage, languageName, translateInto } = await import("@/lib/translation-rules");
+const { allowed, LimitError, resetLimits } = await import("@/lib/moderation/limits");
+const { LANGUAGE_JOB, queueLanguage, queueUntoldLanguages, tellLanguage, translatePost, TranslationError } = await import("@/lib/posts/translation");
+const { baseLanguage, isLanguage, languageName, translateInto } = await import("@/lib/posts/translation-rules");
 
 type Asked = { system: string; user: string };
 /** A stand-in for the AI: answers with what it is given, and remembers what it was asked. */

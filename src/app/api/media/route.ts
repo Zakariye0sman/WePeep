@@ -7,9 +7,9 @@ import { readBlurBoxes } from "@/lib/media/blur-video";
 import { MediaError, MAX_BYTES } from "@/lib/media/process";
 import { saveUpload, uploadByKey } from "@/lib/media/upload";
 import { clientIdOk } from "@/lib/outbox/logic";
-import { readEdits } from "@/lib/picture-edits";
-import { readVideoEdits } from "@/lib/video-edits";
-import { getViewer } from "@/lib/session";
+import { readEdits } from "@/lib/media/picture-edits";
+import { readVideoEdits } from "@/lib/media/video-edits";
+import { getViewer } from "@/lib/accounts/session";
 
 const LARGEST = Math.max(...Object.values(MAX_BYTES));
 

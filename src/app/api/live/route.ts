@@ -1,9 +1,9 @@
-// The connection a signed-in person's page keeps open, to be told at once when something changes for them (lib/live.ts):
+// The connection a signed-in person's page keeps open, to be told at once when something changes for them (lib/notifications/live.ts):
 // a stream of small events, each only saying WHAT changed. The page then asks for itself again, so nothing private
 // travels on this connection and nothing is trusted from it.
 import { db } from "@/lib/db";
-import { listen } from "@/lib/live";
-import { getViewer } from "@/lib/session";
+import { listen } from "@/lib/notifications/live";
+import { getViewer } from "@/lib/accounts/session";
 
 export const dynamic = "force-dynamic";
 

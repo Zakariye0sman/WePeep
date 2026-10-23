@@ -1,7 +1,7 @@
 // A person's own place: the town, city or neighbourhood that Local shows first, named on their profile. Chosen
 // when they join (step 2 of /welcome) or later. Only the place's name is kept: never a position.
 import { db } from "@/lib/db";
-import { slugify } from "@/lib/text";
+import { slugify } from "@/lib/site/text";
 
 export const PLACE_NAME_MAX = 80;
 

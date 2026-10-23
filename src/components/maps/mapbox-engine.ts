@@ -1,15 +1,15 @@
 // The map drawn with Mapbox (the owner, 22 October 2026: "For the custom map use Mapbox Studio, and use a Dynamic
-// Heatmaps and use Custom Location Markers"), once the site has a Mapbox access token (lib/map-provider.ts). Its look is
+// Heatmaps and use Custom Location Markers"), once the site has a Mapbox access token (lib/places/map-provider.ts). Its look is
 // the style the owner makes in Mapbox Studio (NEXT_PUBLIC_MAPBOX_STYLE), or Mapbox's own streets until there is one.
-// It draws the Discover page's map (openMapboxMap) and a place's small one (components/places-map.tsx).
+// It draws the Discover page's map (openMapboxMap) and a place's small one (components/maps/places-map.tsx).
 //
 // - The heatmap is Mapbox's own layer, in the colours and reach of the one drawn on the free map (maps/leaflet-heat.ts):
-//   the posts as points, each weighed by how recent it is (components/news-map.tsx), a few in one spot amber and many
+//   the posts as points, each weighed by how recent it is (components/maps/news-map.tsx), a few in one spot amber and many
 //   red, fading away by street level, where the markers take over. It follows the posts as they change (the time chosen
 //   on the map) and the map as it moves.
 // - The markers are this site's own (maps/bubble.ts): a round picture of the newest post at a spot, ringed by what kind
 //   of post it is, with how many are there and the place's name.
-// - The map is flat (Mercator, as the radius and the bubbles reckon it: lib/news-map.ts) whatever the style asks, and is
+// - The map is flat (Mercator, as the radius and the bubbles reckon it: lib/places/news-map.ts) whatever the style asks, and is
 //   never turned or tilted, by fingers, mouse or keys.
 // Mapbox's logo and credit stay in their corner, as its terms ask. Its performance figures are not sent (what it sends
 // and keeps in a reader's browser all the same is in the Privacy and Cookie policies). What the Discover page needs of
@@ -21,8 +21,8 @@ import { BUBBLE, bubbleHtml } from "@/components/maps/bubble";
 import { nudgeFor, type HeatPoint, type OpenEngine } from "@/components/maps/engine";
 import type { HtmlMarker } from "@/components/maps/google";
 import { HEAT_COLOURS, HEAT_FULL_UNTIL, HEAT_GONE_AT, HEAT_OPACITY, HEAT_REACH, ONE_POST } from "@/components/maps/leaflet-heat";
-import { MAPBOX_STYLE, MAPBOX_TOKEN } from "@/lib/map-provider";
-import { bubbleName, type Position } from "@/lib/news-map";
+import { MAPBOX_STYLE, MAPBOX_TOKEN } from "@/lib/places/map-provider";
+import { bubbleName, type Position } from "@/lib/places/news-map";
 
 /** Mapbox's zoom for the same view as the others' (its tiles are twice as large). */
 export const ITS_ZOOM = -1;

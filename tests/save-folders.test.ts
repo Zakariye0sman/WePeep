@@ -8,8 +8,8 @@ import { withTestDatabase } from "./helpers/test-db";
 
 withTestDatabase();
 const { db } = await import("@/lib/db");
-const { FOLDERS_MAX, SaveError, foldersOf, removeFolder, savedPosts, setSaveFolder, toggleSave } = await import("@/lib/saves");
-const { resetLimits } = await import("@/lib/limits");
+const { FOLDERS_MAX, SaveError, foldersOf, removeFolder, savedPosts, setSaveFolder, toggleSave } = await import("@/lib/posts/saves");
+const { resetLimits } = await import("@/lib/moderation/limits");
 
 let reader = "";
 const posts: string[] = [];

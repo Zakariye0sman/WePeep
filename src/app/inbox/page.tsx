@@ -1,19 +1,19 @@
 // The Inbox (the owner, 22 October 2026): a person's messages and notifications under one tab. Along the top, a bar of
 // its own: a new group chat at the left, "Inbox" in the middle with how their activity status looks to others
-// (components/activity-status.tsx), and search at the right. Under it, the stories (components/stories-row.tsx: their
+// (components/messages/activity-status.tsx), and search at the right. Under it, the stories (components/stories/stories-row.tsx: their
 // own picture under a thought cloud, and the people they follow who have stories up). Then what has happened that
 // concerns them (notifications, message requests), and their conversations, the most recent first, with a green dot on
 // whoever is here now.
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { ActivityStatus } from "@/components/activity-status";
-import { ConversationList } from "@/components/conversation-list";
-import { StoriesRow } from "@/components/stories-row";
+import { ActivityStatus } from "@/components/messages/activity-status";
+import { ConversationList } from "@/components/messages/conversation-list";
+import { StoriesRow } from "@/components/stories/stories-row";
 import { db } from "@/lib/db";
 import { SEARCH_MESSAGES_MAX, activeNow, archivedCount, conversationsFor, requestCount } from "@/lib/messages";
 import { notificationsFor, unreadNotificationCount } from "@/lib/notifications";
-import { requireViewer } from "@/lib/session";
+import { requireViewer } from "@/lib/accounts/session";
 import { storyRow } from "@/lib/stories";
 
 export const metadata: Metadata = { title: "Inbox" };

@@ -1,8 +1,8 @@
-// Cards seen in a feed (components/seen-in-feed.tsx): one more on each one's count (lib/insights.ts), for their authors'
+// Cards seen in a feed (components/feed/seen-in-feed.tsx): one more on each one's count (lib/posts/insights.ts), for their authors'
 // Insights. Anyone may look; only the numbers are kept, never who, and an author's own looking is not counted.
-import { countSeen } from "@/lib/insights";
-import { LimitError, addressKey } from "@/lib/limits";
-import { getViewer } from "@/lib/session";
+import { countSeen } from "@/lib/posts/insights";
+import { LimitError, addressKey } from "@/lib/moderation/limits";
+import { getViewer } from "@/lib/accounts/session";
 
 export async function POST(request: Request) {
   const from = request.headers.get("sec-fetch-site");

@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { db } from "@/lib/db";
-import { excerpt, fullDate } from "@/lib/format";
+import { excerpt, fullDate } from "@/lib/site/format";
 import { REMOVAL_LABEL, type RemovalReason } from "@/lib/moderation";
 
 export const metadata: Metadata = { title: "Public record" };

@@ -1,7 +1,7 @@
 // Source independence: links that lead back to one place count once.
 import { describe, expect, it } from "vitest";
 
-import { clusterByIndependence, countIndependentSources, independenceKey, type EvidenceOrigin } from "@/lib/independence";
+import { clusterByIndependence, countIndependentSources, independenceKey, type EvidenceOrigin } from "@/lib/claims/independence";
 
 let next = 0;
 /** A piece of evidence; anything not said is unique to it. */

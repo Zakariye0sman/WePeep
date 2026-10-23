@@ -1,4 +1,4 @@
-// A picture edited before it is posted (words, a drawing, a filter: lib/picture-edits.ts). The rules that must hold:
+// A picture edited before it is posted (words, a drawing, a filter: lib/media/picture-edits.ts). The rules that must hold:
 // an upload may say only the known kinds of edit; only a picture is taken as edited (a video never is); what was done
 // is kept with the file, and the post and the clips say it was edited; a filter does to the pixels what the editor
 // showed. Against a real (temporary) database; nothing leaves this computer.
@@ -23,7 +23,7 @@ const { db } = await import("@/lib/db");
 const { clipFeed } = await import("@/lib/clips");
 const { saveUpload } = await import("@/lib/media/upload");
 const { createPost } = await import("@/lib/posts/create");
-const { applyFilter, editsSentence, filterMatrix, readEdits } = await import("@/lib/picture-edits");
+const { applyFilter, editsSentence, filterMatrix, readEdits } = await import("@/lib/media/picture-edits");
 
 let work: string;
 let reporter: string;

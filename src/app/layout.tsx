@@ -2,32 +2,32 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { AppOnlyGate } from "@/components/app-only";
-import { AppBadge } from "@/components/app-badge";
-import { AppOpening } from "@/components/app-opening";
-import { Interactions } from "@/components/interactions";
-import { RegisterApp } from "@/components/app-install";
-import { AppTabs } from "@/components/app-shell";
-import { BackButton } from "@/components/back-button";
-import { CookieNotice } from "@/components/cookie-notice";
-import { ExceptOn } from "@/components/except-on";
-import { LiveRefresh } from "@/components/live";
-import { PushFollows } from "@/components/push-follows";
-import { Wordmark } from "@/components/logo";
-import { NavigationSkeleton } from "@/components/navigation-skeleton";
-import { OutboxRunner } from "@/components/outbox";
-import { PullToRefresh } from "@/components/pull-to-refresh";
-import { SiteHeader } from "@/components/site-header";
-import { SwipeBack } from "@/components/swipe-back";
-import { Toasts } from "@/components/toasts";
-import { ViewerProvider } from "@/components/viewer";
-import { APP_BACKGROUND, APP_BOOT, APP_NAME } from "@/lib/app";
+import { AppOnlyGate } from "@/components/shell/app-only";
+import { AppBadge } from "@/components/shell/app-badge";
+import { AppOpening } from "@/components/shell/app-opening";
+import { Interactions } from "@/components/shell/interactions";
+import { RegisterApp } from "@/components/shell/app-install";
+import { AppTabs } from "@/components/shell/app-shell";
+import { BackButton } from "@/components/shell/back-button";
+import { CookieNotice } from "@/components/shell/cookie-notice";
+import { ExceptOn } from "@/components/shell/except-on";
+import { LiveRefresh } from "@/components/shell/live-updates";
+import { PushFollows } from "@/components/settings/push-follows";
+import { Wordmark } from "@/components/shell/logo";
+import { NavigationSkeleton } from "@/components/shell/navigation-skeleton";
+import { OutboxRunner } from "@/components/composer/outbox";
+import { PullToRefresh } from "@/components/shell/pull-to-refresh";
+import { SiteHeader } from "@/components/shell/site-header";
+import { SwipeBack } from "@/components/shell/swipe-back";
+import { Toasts } from "@/components/shell/toasts";
+import { ViewerProvider } from "@/components/shell/signed-in";
+import { APP_BACKGROUND, APP_BOOT, APP_NAME } from "@/lib/site/app";
 import { db } from "@/lib/db";
-import { pushPublicKey } from "@/lib/push";
+import { pushPublicKey } from "@/lib/notifications/push";
 import { unreadCount } from "@/lib/messages";
 import { unreadNotificationCount } from "@/lib/notifications";
-import { getViewer } from "@/lib/session";
-import { SHARE_PICTURE, siteBase } from "@/lib/share";
+import { getViewer } from "@/lib/accounts/session";
+import { SHARE_PICTURE, siteBase } from "@/lib/site/share";
 import { CONTACT_EMAIL, TEXT_BOOT, THEME_BOOT } from "@/lib/site";
 
 import "./globals.css";
@@ -40,7 +40,7 @@ export const metadata: Metadata = {
   // the same to every other device, and Next links it and the icons from every page.)
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
   // (a link to any page, pasted into another app, comes with a title and a picture: pages with their own say so,
-  // lib/share.ts)
+  // lib/site/share.ts)
   metadataBase: siteBase(),
   openGraph: { siteName: APP_NAME, type: "website", images: [SHARE_PICTURE] },
   twitter: { card: "summary" },
@@ -57,11 +57,11 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const viewer = await getViewer();
   const [unread, notices] = viewer ? await Promise.all([unreadCount(viewer.id), unreadNotificationCount(viewer.id)]) : [0, 0];
-  // (the people the reader muted or blocked: a post of theirs quoted in another is not shown, components/quoted-post.tsx)
+  // (the people the reader muted or blocked: a post of theirs quoted in another is not shown, components/posts/quoted-post.tsx)
   const quiet = viewer
     ? [...(await db.mute.findMany({ where: { muterId: viewer.id }, select: { mutedId: true } })).map((row) => row.mutedId), ...(await db.block.findMany({ where: { blockerId: viewer.id }, select: { blockedId: true } })).map((row) => row.blockedId)]
     : [];
-  // (whether they have pictures and videos that show injury, violence or death covered: components/sensitive-cover.tsx)
+  // (whether they have pictures and videos that show injury, violence or death covered: components/posts/sensitive-cover.tsx)
   const coverSensitive = viewer ? (await db.user.findUnique({ where: { id: viewer.id }, select: { coverSensitive: true } }))?.coverSensitive !== false : true;
   return (
     <html lang="en" suppressHydrationWarning>
@@ -75,7 +75,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <ViewerProvider viewer={viewer ? { id: viewer.id, username: viewer.username ?? null, quiet, coverSensitive } : null}>
         {/* As the installed app is opened: the logo and the name, over everything, for a moment (it shows nothing anywhere else). */}
         <AppOpening />
-        {/* (a toggle pops as it is pressed: components/interactions.tsx) */}
+        {/* (a toggle pops as it is pressed: components/shell/interactions.tsx) */}
         <Interactions />
         {/* (pulled down from its top, a screen of the app is read again) */}
         <PullToRefresh />
@@ -89,7 +89,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <OutboxRunner viewerId={viewer?.id ?? null} />
         {/* A message, a request, a notification: the page a signed-in person has open shows it as it happens. */}
         {viewer ? <LiveRefresh /> : null}
-        {/* (this phone's notifications go to the account in use: components/push-follows.tsx) */}
+        {/* (this phone's notifications go to the account in use: components/settings/push-follows.tsx) */}
         {viewer && pushPublicKey() ? <PushFollows userId={viewer.id} /> : null}
         {/* (in the app, room at the foot of every screen for the tabs) */}
         <main id="main" className="mx-auto max-w-6xl px-4 pb-24 pt-5 app:pb-32">
@@ -126,7 +126,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           </div>
         </footer>
         <CookieNotice />
-        {/* (a line after something is done, with Undo where it can be taken back: components/toasts.tsx) */}
+        {/* (a line after something is done, with Undo where it can be taken back: components/shell/toasts.tsx) */}
         <Toasts />
         <RegisterApp />
         </ViewerProvider>

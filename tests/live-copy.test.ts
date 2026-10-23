@@ -1,7 +1,7 @@
 // The copy of the live database that `npm run live:build` makes before changing it (scripts/live-copy.mjs), against a
 // temporary database and a made-up list of migrations. What must hold: a copy, whole and checked, only when a migration
 // is waiting, named for it; none when nothing is waiting or there is no database; and it is among the copies deleted
-// after a week (lib/backups.ts). The data is fictional.
+// after a week (lib/site/backups.ts). The data is fictional.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -36,7 +36,7 @@ process.env.DATABASE_URL = `file:${file.replace(/\\/g, "/")}`;
 process.env.STORAGE_DRIVER = "s3";   // (the uploads are not what this tests: with them elsewhere, only the database is copied)
 
 const { copyBeforeChange, sqliteFile, waitingMigrations } = await import("../scripts/live-copy.mjs");
-const { backUp } = await import("@/lib/backups");
+const { backUp } = await import("@/lib/site/backups");
 
 describe("the copy made before the live database is changed", () => {
   it("is made when a migration is waiting, whole, and named for it", async () => {

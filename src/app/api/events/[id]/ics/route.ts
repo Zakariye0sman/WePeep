@@ -1,7 +1,7 @@
-// An event as a calendar file (lib/events.ts, `icsFor`): "Add to calendar" opens it in the phone's or the computer's own
+// An event as a calendar file (lib/posts/events.ts, `icsFor`): "Add to calendar" opens it in the phone's or the computer's own
 // calendar. Anyone may have it: the event is public, as its post is.
-import { icsFor } from "@/lib/events";
-import { siteBase } from "@/lib/share";
+import { icsFor } from "@/lib/posts/events";
+import { siteBase } from "@/lib/site/share";
 
 export async function GET(_request: Request, { params }: RouteContext<"/api/events/[id]/ics">) {
   const id = (await params).id;

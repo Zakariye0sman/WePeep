@@ -1,4 +1,4 @@
-// Notifications on the phone (lib/push.ts), against a real (temporary) database, with Web Push itself stood in for:
+// Notifications on the phone (lib/notifications/push.ts), against a real (temporary) database, with Web Push itself stood in for:
 // nothing leaves this computer. The rules that must hold: a phone is kept only from a real push service, and for its
 // own sign-in (signing out takes it away); what the person is told, and a message written to them, go to their
 // phones in the app's own words (never the words of a message), with the number of things waiting; a phone that let
@@ -26,11 +26,11 @@ process.env.VAPID_PUBLIC_KEY = "test-public-key";
 process.env.VAPID_PRIVATE_KEY = "test-private-key";
 process.env.VAPID_SUBJECT = "mailto:push-test@example.test";
 const { db } = await import("@/lib/db");
-const { PushError, deliverMessage, deliverNotification, forgetPhone, savePhone, waitingFor } = await import("@/lib/push");
-const { PUSH_MESSAGE_JOB, PUSH_NOTIFICATION_JOB } = await import("@/lib/push-jobs");
+const { PushError, deliverMessage, deliverNotification, forgetPhone, savePhone, waitingFor } = await import("@/lib/notifications/push");
+const { PUSH_MESSAGE_JOB, PUSH_NOTIFICATION_JOB } = await import("@/lib/notifications/push-jobs");
 const { notify } = await import("@/lib/notifications");
 const { sendMessage, setMuted } = await import("@/lib/messages");
-const { toggleFollow } = await import("@/lib/votes");
+const { toggleFollow } = await import("@/lib/posts/votes");
 
 let made = 0;
 const person = async (name: string) => (await db.user.create({ data: { email: `${name}-${(made += 1)}@example.test`, username: `${name}_${made}`, displayName: `${name[0].toUpperCase()}${name.slice(1)}` }, select: { id: true } })).id;

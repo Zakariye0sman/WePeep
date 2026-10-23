@@ -6,8 +6,8 @@ import { useRef, useState } from "react";
 
 import { ACCEPTED_FILES, uploadFile } from "@/components/composer/upload";
 import { EVIDENCE_TYPES, type EvidenceType } from "@/lib/claims/status";
-import { EVIDENCE_TYPE_LABEL } from "@/lib/format";
-import { ownPostId } from "@/lib/text";
+import { EVIDENCE_TYPE_LABEL } from "@/lib/site/format";
+import { ownPostId } from "@/lib/site/text";
 
 export type EvidenceRow = {
   key: string;

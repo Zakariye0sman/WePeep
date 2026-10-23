@@ -1,6 +1,6 @@
 // The portal's pages: what each shows, and the forms on it. (Its data: data.ts. Its frame and its safety: html.ts.)
-import { FEEDBACK_KIND_LABEL, type FeedbackKind } from "@/lib/feedback";
-import { REMOVAL_LABEL, REMOVAL_REASONS, type RemovalReason } from "@/lib/removal-reasons";
+import { FEEDBACK_KIND_LABEL, type FeedbackKind } from "@/lib/site/feedback";
+import { REMOVAL_LABEL, REMOVAL_REASONS, type RemovalReason } from "@/lib/moderation/removal-reasons";
 
 import type * as data from "./data";
 import { badge, excerpt, form, Html, html, tabs, type Tone, who } from "./html";

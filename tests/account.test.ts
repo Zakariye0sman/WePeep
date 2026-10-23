@@ -14,13 +14,13 @@ const storageDir = mkdtempSync(path.join(tmpdir(), "prosophic-account-storage-")
 process.env.STORAGE_DRIVER = "local";
 process.env.STORAGE_LOCAL_DIR = storageDir;
 const { db } = await import("@/lib/db");
-const { deleteAccount } = await import("@/lib/account");
+const { deleteAccount } = await import("@/lib/accounts/deletion");
 const { createPost } = await import("@/lib/posts/create");
 const { attachEvidence } = await import("@/lib/claims/attach");
 const { saveUpload } = await import("@/lib/media/upload");
-const { toggleFollow, toggleLike } = await import("@/lib/votes");
+const { toggleFollow, toggleLike } = await import("@/lib/posts/votes");
 const { raiseFlag } = await import("@/lib/moderation");
-const { housekeeping, UNPOSTED_UPLOAD_HOURS } = await import("@/lib/housekeeping");
+const { housekeeping, UNPOSTED_UPLOAD_HOURS } = await import("@/lib/site/housekeeping");
 
 const person = async (name: string) => (await db.user.create({ data: { email: `${name}@example.test`, username: name }, select: { id: true } })).id;
 const photo = () => sharp({ create: { width: 40, height: 30, channels: 3, background: "#888888" } }).jpeg().toBuffer();

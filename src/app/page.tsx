@@ -1,9 +1,9 @@
-// Home: the feeds. Which posts appear, and in what order, is decided by evidence and time (lib/ranking.ts).
+// Home: the feeds. Which posts appear, and in what order, is decided by evidence and time (lib/posts/ranking.ts).
 //
 // Since 22 October 2026 (the owner: Home "similar to facebook or tiktok with a twist ... you can scroll thru short form
 // videos or news articles or local reports") the newsrooms' stories are in the feed too, among the posts: every
 // STORY_EVERY posts on Breaking, one story, said plainly to be a newsroom's report (components/news/story-card.tsx).
-// The News page they had of their own is gone. A short video tapped here opens the clips (components/clip-feed.tsx).
+// The News page they had of their own is gone. A short video tapped here opens the clips (components/clips/clip-feed.tsx).
 //
 // Home says each thing once (the owner's decision, 4 October 2026). Discover is a place of its own, in the tabs, so it
 // is not a tab here as well; no line under the tabs explains them (how ranking works is on "How it works").
@@ -11,18 +11,18 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 
-import { SignInOrGetApp } from "@/components/app-only";
-import { NewPosts } from "@/components/new-posts";
+import { SignInOrGetApp } from "@/components/shell/app-only";
+import { NewPosts } from "@/components/feed/new-posts";
 import { StoryCard } from "@/components/news/story-card";
-import { PeopleToFollow } from "@/components/people-to-follow";
-import { PostList } from "@/components/post-card";
+import { PeopleToFollow } from "@/components/search/people-to-follow";
+import { PostList } from "@/components/posts/post-card";
 import { db } from "@/lib/db";
 import { newsService } from "@/lib/news";
-import { stepHref } from "@/lib/onboarding";
+import { stepHref } from "@/lib/accounts/onboarding";
 import { feed } from "@/lib/posts/queries";
-import { savedAmong } from "@/lib/saves";
-import { getViewer } from "@/lib/session";
-import { peopleToFollow } from "@/lib/discovery";
+import { savedAmong } from "@/lib/posts/saves";
+import { getViewer } from "@/lib/accounts/session";
+import { peopleToFollow } from "@/lib/search/discovery";
 
 export const dynamic = "force-dynamic";
 

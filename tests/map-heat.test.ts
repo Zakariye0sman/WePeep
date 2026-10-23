@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { bubbleHtml } from "@/components/maps/bubble";
 import { HEAT_COLOURS, HEAT_REACH, heatOpacityAt, ONE_POST } from "@/components/maps/leaflet-heat";
 import { BUBBLE } from "@/components/maps/bubble";
-import { heatWeight, MAP_TIMES, newsWithin, type MapNews } from "@/lib/news-map";
+import { heatWeight, MAP_TIMES, newsWithin, type MapNews } from "@/lib/places/news-map";
 
 const HOUR = 3_600_000;
 const NOW = Date.UTC(2026, 9, 22, 12);
@@ -50,7 +50,7 @@ describe("the heat", () => {
   });
 
   it("is gone by the slider's closest on a phone", async () => {
-    const { radiusAt, zoomFor } = await import("@/lib/news-map");
+    const { radiusAt, zoomFor } = await import("@/lib/places/news-map");
     expect(heatOpacityAt(zoomFor(radiusAt(0), 45, 390))).toBe(0);
   });
 
@@ -98,7 +98,7 @@ describe("whose map it is", () => {
     vi.stubEnv("NEXT_PUBLIC_MAPBOX_TOKEN", mapbox);
     vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_KEY", google);
     vi.resetModules();
-    return import("@/lib/map-provider");
+    return import("@/lib/places/map-provider");
   };
 
   it("is Mapbox's once there is a Mapbox token, even with a Google key, in Mapbox's own streets until a Studio style is set", async () => {

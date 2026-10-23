@@ -15,8 +15,8 @@ import { BLUR_JOB, BLUR_MAX_SECONDS, editVideo, readBlurBoxes, type BlurBox, typ
 import { MediaError, processUpload, sniff, type Processed } from "@/lib/media/process";
 import { readProvenance, signPublished, type Provenance } from "@/lib/media/provenance";
 import { LIMITS } from "@/lib/posts/input";
-import type { EditKind } from "@/lib/picture-edits";
-import { TRIM_SHORTEST, VIDEO_EDIT_MAX_SECONDS, readTrim, videoEditKinds, type Trim, type VideoEdits } from "@/lib/video-edits";
+import type { EditKind } from "@/lib/media/picture-edits";
+import { TRIM_SHORTEST, VIDEO_EDIT_MAX_SECONDS, readTrim, videoEditKinds, type Trim, type VideoEdits } from "@/lib/media/video-edits";
 import { getStorage } from "@/lib/storage";
 
 /** Uploads one person may make in an hour. */
@@ -84,7 +84,7 @@ export async function saveUpload(uploaderId: string, input: Buffer, options: { a
   if (options.videoEdits && processed.kind !== "VIDEO") throw new MediaError("Only a video can be trimmed, or have its sound taken off.");
   const trim = processed.kind === "VIDEO" ? trimWithin(options.videoEdits?.trim ?? null, processed.durationSeconds) : null;
   const mute = processed.kind === "VIDEO" && options.videoEdits?.mute === true;
-  // (a picture is edited on a device, lib/picture-edits.ts; a video says what the site is asked to do to it)
+  // (a picture is edited on a device, lib/media/picture-edits.ts; a video says what the site is asked to do to it)
   const edits = processed.kind === "IMAGE" ? (options.edits?.length ? options.edits : null) : trim || mute ? videoEditKinds({ trim, mute }) : null;
   const kept = trim ? trim.end - trim.start : (processed.durationSeconds ?? 0);
   if (blurring && kept > BLUR_MAX_SECONDS + 1) {
@@ -257,7 +257,7 @@ export function parseRange(header: string | null, size: number): { start: number
 }
 
 /**
- * A copy of an upload, made this person's: a message forwarded (lib/messages.ts), so that each conversation keeps its
+ * A copy of an upload, made this person's: a message forwarded (lib/messages/index.ts), so that each conversation keeps its
  * own file, which goes when its message goes. The same bytes under a new key, with what was said of them (their kind
  * and size, their credentials as read, whether faces were blurred, how they were edited, their description).
  */

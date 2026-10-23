@@ -1,4 +1,4 @@
-// Several accounts on one phone (lib/accounts.ts), against a real (temporary) database. What must hold: only
+// Several accounts on one phone (lib/accounts/on-this-phone.ts), against a real (temporary) database. What must hold: only
 // well-formed tokens are read from the cookie; the accounts kept are sign-ins still good, of accounts with a username,
 // each once, never the one in use, and reading them ends nothing (a page drawn just after a switch sees the new cookie
 // with the old sign-in, and must not end the account just kept); adding one keeps the one in
@@ -11,7 +11,7 @@ import { withTestDatabase } from "./helpers/test-db";
 
 withTestDatabase();
 const { db } = await import("@/lib/db");
-const { ACCOUNTS_MAX, endKept, keepForAnother, keptAccounts, switchTo, tokensIn } = await import("@/lib/accounts");
+const { ACCOUNTS_MAX, endKept, keepForAnother, keptAccounts, switchTo, tokensIn } = await import("@/lib/accounts/on-this-phone");
 
 const DAY = 86_400_000;
 let counter = 0;

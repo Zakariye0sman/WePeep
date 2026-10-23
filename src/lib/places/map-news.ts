@@ -1,12 +1,12 @@
-// What the Discover page's map of news shows (lib/news-map.ts has how it is drawn).
+// What the Discover page's map of news shows (lib/places/news-map.ts has how it is drawn).
 //
 // A post is on the map at the centre of the place it was filed under. Only a post whose reporter chose, for that
 // post, to share exactly where it was is put there instead. Nothing else about where anyone stood is ever sent to a
 // reader's browser. Replies and posts that were taken down or deleted are never on it.
-import { nameOf } from "@/lib/comments-rules";
+import { nameOf } from "@/lib/posts/comments-rules";
 import { db } from "@/lib/db";
-import { excerpt, placeWord, postKind } from "@/lib/format";
-import type { MapNews } from "@/lib/news-map";
+import { excerpt, placeWord, postKind } from "@/lib/site/format";
+import type { MapNews } from "@/lib/places/news-map";
 
 /** The map shows the newest posts, this many at most. */
 export const MAP_NEWS_MAX = 300;

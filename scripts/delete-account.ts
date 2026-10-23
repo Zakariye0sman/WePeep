@@ -3,7 +3,7 @@
 //   npm run account:delete -- <username or email>          shows what would be deleted
 //   npm run account:delete -- <username or email> --yes    deletes it
 //
-// It does exactly what "Delete your account" on a profile does (src/lib/account.ts), and cannot be undone.
+// It does exactly what "Delete your account" on a profile does (src/lib/accounts/deletion.ts), and cannot be undone.
 import "dotenv/config";
 
 async function main() {
@@ -14,7 +14,7 @@ async function main() {
     return;
   }
   const { db } = await import("@/lib/db");
-  const { deleteAccount } = await import("@/lib/account");
+  const { deleteAccount } = await import("@/lib/accounts/deletion");
   const wanted = who.trim().toLowerCase().replace(/^@/, "");
   const user = await db.user.findFirst({
     where: wanted.includes("@") ? { email: wanted } : { username: wanted },

@@ -12,20 +12,20 @@ import { after } from "next/server";
 import { z } from "zod";
 
 import { appleIsConfigured, auth, googleIsConfigured, signIn } from "@/auth";
-import { AppleLogo } from "@/components/apple-logo";
-import { InlineAvatar } from "@/components/avatar";
-import { GoogleLogo } from "@/components/google-logo";
+import { AppleLogo } from "@/components/accounts/apple-logo";
+import { InlineAvatar } from "@/components/people/avatar";
+import { GoogleLogo } from "@/components/accounts/google-logo";
 import { NewsPicture } from "@/components/news/news-picture";
 import { NewsScore } from "@/components/news/news-score";
-import { Logo } from "@/components/logo";
-import { SwitchAccount } from "@/components/phone-accounts";
-import { ACCOUNTS_COOKIE, keptAccounts, tokensIn } from "@/lib/accounts";
-import { emailSignInWorks } from "@/lib/dev-mail";
+import { Logo } from "@/components/shell/logo";
+import { SwitchAccount } from "@/components/accounts/phone-accounts";
+import { ACCOUNTS_COOKIE, keptAccounts, tokensIn } from "@/lib/accounts/on-this-phone";
+import { emailSignInWorks } from "@/lib/accounts/dev-mail";
 import { db } from "@/lib/db";
-import { excerpt, placeWord, postKind } from "@/lib/format";
-import { addressKey, allowed } from "@/lib/limits";
+import { excerpt, placeWord, postKind } from "@/lib/site/format";
+import { addressKey, allowed } from "@/lib/moderation/limits";
 import { newsService } from "@/lib/news";
-import { safeReturnPath } from "@/lib/session";
+import { safeReturnPath } from "@/lib/accounts/session";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -63,7 +63,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
   const returnTo = safeReturnPath(query.callbackUrl);
   const session = await auth();
   if (session?.user?.id) redirect(session.user.username ? returnTo : `/welcome?next=${encodeURIComponent(returnTo)}`);
-  // (other accounts still signed in on this phone, lib/accounts.ts: one tap back into any of them)
+  // (other accounts still signed in on this phone, lib/accounts/on-this-phone.ts: one tap back into any of them)
   const kept = await keptAccounts(tokensIn((await cookies()).get(ACCOUNTS_COOKIE)?.value), null);
   const errorKey = Array.isArray(query.error) ? query.error[0] : query.error;
   const error = errorKey ? ERRORS[errorKey] ?? "Signing in did not work. Please try again." : null;
@@ -81,7 +81,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
     if (!parsed.success) redirect(`/signin?error=email&callbackUrl=${encodeURIComponent(back)}`);
     // A field no person sees or fills: something that fills it is a program, and is told a link was sent when none was.
     if (String(formData.get("website") ?? "").trim()) redirect(`/signin/check-email?email=${encodeURIComponent(parsed.data)}`);
-    // A brake on links asked for by the hundred (lib/limits.ts): so many to one address, so many from one connection.
+    // A brake on links asked for by the hundred (lib/moderation/limits.ts): so many to one address, so many from one connection.
     const from = addressKey(await headers());
     if (!allowed("signInLink", parsed.data) || (from && !allowed("signInFrom", from))) redirect(`/signin?error=many&callbackUrl=${encodeURIComponent(back)}`);
     try {

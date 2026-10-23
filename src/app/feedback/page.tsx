@@ -1,14 +1,14 @@
 // Feedback: anyone, signed in or not, tells the people who run Prosophic what is broken, what is missing, what they
-// would change (lib/feedback.ts). It is private, and it is not how a post or a person is reported.
+// would change (lib/site/feedback.ts). It is private, and it is not how a post or a person is reported.
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 
 import { sendFeedbackAction } from "@/app/actions";
-import { ActionForm } from "@/components/action-form";
-import { FeedbackMessage } from "@/components/feedback-form";
-import { FEEDBACK_KIND_LABEL, FEEDBACK_KINDS, FEEDBACK_MAX, pageOf } from "@/lib/feedback";
-import { getViewer } from "@/lib/session";
+import { ActionForm } from "@/components/shell/action-form";
+import { FeedbackMessage } from "@/components/settings/feedback-form";
+import { FEEDBACK_KIND_LABEL, FEEDBACK_KINDS, FEEDBACK_MAX, pageOf } from "@/lib/site/feedback";
+import { getViewer } from "@/lib/accounts/session";
 
 export const metadata: Metadata = { title: "Feedback", description: "Tell the people who run Prosophic what is broken, what is missing, and what you would change." };
 export const dynamic = "force-dynamic";

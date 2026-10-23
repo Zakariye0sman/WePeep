@@ -24,7 +24,7 @@ const { processUpload, describeVideo } = await import("@/lib/media/process");
 const { saveUpload } = await import("@/lib/media/upload");
 const { sendMessage, thread, MessageError } = await import("@/lib/messages");
 const { createPost, PostError } = await import("@/lib/posts/create");
-const { toggleFollow } = await import("@/lib/votes");
+const { toggleFollow } = await import("@/lib/posts/votes");
 
 let work: string;
 beforeAll(async () => {

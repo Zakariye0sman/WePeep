@@ -14,13 +14,13 @@ import type { Prisma } from "@/generated/prisma/client";
 import { inputHash, loadClaim, refreshClaimAndPost, type LoadedClaim } from "@/lib/claims/refresh";
 import { deriveStatus, type AttachedEvidence, type EvidenceType, type FactCheckRating } from "@/lib/claims/status";
 import { db } from "@/lib/db";
-import { clusterByIndependence } from "@/lib/independence";
+import { clusterByIndependence } from "@/lib/claims/independence";
 import { retryPrompt, SYSTEM_PROMPT, userPrompt, type Material, type MaterialItem } from "@/lib/factcheck/prompt";
 import { providerFromEnvironment, type Provider } from "@/lib/factcheck/providers";
 import { fetchPageText, NotFetchable } from "@/lib/factcheck/retrieve";
 import { breakdown as breakdownSchema, LOADEDNESS_LABEL, modelAnswer, type Breakdown, type ModelAnswer } from "@/lib/factcheck/schema";
 import { notify } from "@/lib/notifications";
-import { hostOf } from "@/lib/text";
+import { hostOf } from "@/lib/site/text";
 
 export type PageReader = (url: string) => Promise<{ title: string | null; text: string }>;
 

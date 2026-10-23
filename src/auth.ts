@@ -9,10 +9,10 @@ import Google from "next-auth/providers/google";
 import Nodemailer from "next-auth/providers/nodemailer";
 import { createTransport } from "nodemailer";
 
-import { appleIsConfigured as appleSettingsAreThere, currentAppleSecret } from "@/lib/apple";
-import { authAdapter } from "@/lib/auth-adapter";
+import { appleIsConfigured as appleSettingsAreThere, currentAppleSecret } from "@/lib/accounts/apple";
+import { authAdapter } from "@/lib/accounts/auth-adapter";
 import { db } from "@/lib/db";
-import { mailIsConfigured, writeDevMail } from "@/lib/dev-mail";
+import { mailIsConfigured, writeDevMail } from "@/lib/accounts/dev-mail";
 import { notify } from "@/lib/notifications";
 import { SESSION_DAYS, SIGNIN_LINK_MINUTES } from "@/lib/site";
 
@@ -71,7 +71,7 @@ if (appleIsConfigured) {
     Apple({
       clientId: process.env.AUTH_APPLE_ID,
       // (Apple's "secret" is a token the site signs itself, good for some months: read afresh each time, so that a
-      // site left running for a year is never caught with an old one. See lib/apple.ts.)
+      // site left running for a year is never caught with an old one. See lib/accounts/apple.ts.)
       get clientSecret() {
         return currentAppleSecret();
       },
@@ -100,7 +100,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           callbackUrl: { options: { sameSite: "none", secure: true } },
         }
       : undefined,
-  // Security notices (lib/notifications.ts; they cannot be switched off). A sign-in to an account that already
+  // Security notices (lib/notifications/index.ts; they cannot be switched off). A sign-in to an account that already
   // existed is told to that account, so that a sign-in its owner did not make is seen; so is a new way of signing in
   // being added to it. Nothing about the device or the connection is kept: only that it happened, and when.
   events: {

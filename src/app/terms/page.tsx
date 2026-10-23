@@ -1,12 +1,12 @@
 // The Terms of Service. They describe what the site actually does: when the software changes in a way that makes a
-// sentence here untrue, the sentence is changed with it (and TERMS_VERSION in lib/site.ts moved on).
+// sentence here untrue, the sentence is changed with it (and TERMS_VERSION in lib/site/index.ts moved on).
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { ContactLink, Points, Policy, type PolicySection } from "@/components/policy";
+import { ContactLink, Points, Policy, type PolicySection } from "@/components/shell/policy";
 import { REMOVAL_LABEL, REMOVAL_REASONS } from "@/lib/moderation";
 import { governingLaw } from "@/lib/site";
-import { googleMaps, mapboxMaps } from "@/lib/map-provider";
+import { googleMaps, mapboxMaps } from "@/lib/places/map-provider";
 
 export const metadata: Metadata = { title: "Terms of Service", description: "The agreement between you and Prosophic." };
 

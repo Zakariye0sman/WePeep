@@ -9,7 +9,7 @@ import { withTestDatabase } from "./helpers/test-db";
 withTestDatabase();
 const { db } = await import("@/lib/db");
 const { createPost } = await import("@/lib/posts/create");
-const { NEARBY_JOB, NEARBY_PER_DAY, setNearbyAlerts, tellNearby } = await import("@/lib/nearby");
+const { NEARBY_JOB, NEARBY_PER_DAY, setNearbyAlerts, tellNearby } = await import("@/lib/notifications/nearby");
 const { notificationsFor } = await import("@/lib/notifications");
 
 let made = 0;

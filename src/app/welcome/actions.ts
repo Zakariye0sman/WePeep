@@ -1,16 +1,16 @@
 "use server";
 
-// What the setting-up steps save (lib/onboarding.ts). Each needs a signed-in person who has chosen a username.
+// What the setting-up steps save (lib/accounts/onboarding.ts). Each needs a signed-in person who has chosen a username.
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
-import { setGenres } from "@/lib/interests";
+import { setGenres } from "@/lib/accounts/interests";
 import { setMessagesFrom } from "@/lib/messages";
-import { afterStep, finishOnboarding, followChosen } from "@/lib/onboarding";
+import { afterStep, finishOnboarding, followChosen } from "@/lib/accounts/onboarding";
 import { setHomePlace } from "@/lib/places/home";
-import { safeReturnPath } from "@/lib/session";
+import { safeReturnPath } from "@/lib/accounts/session";
 
 async function signedIn(form: FormData): Promise<{ userId: string; next: string }> {
   const session = await auth();
@@ -31,7 +31,7 @@ export async function saveProfileAction(form: FormData): Promise<void> {
   redirect(afterStep("profile", next));
 }
 
-/** Step 3: the genres of short video they want to watch (lib/genres.ts). */
+/** Step 3: the genres of short video they want to watch (lib/clips/genres.ts). */
 export async function saveTopicsAction(form: FormData): Promise<void> {
   const { userId, next } = await signedIn(form);
   await setGenres(userId, list(form, "genre"));

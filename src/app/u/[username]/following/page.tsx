@@ -1,13 +1,13 @@
-// The people and places a person follows, the latest first (lib/profile.ts), unless they keep the list to themselves
+// The people and places a person follows, the latest first (lib/accounts/profile.ts), unless they keep the list to themselves
 // (Settings, "Privacy"). The news topics they chose are their own reading, and are not shown.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { PeopleList } from "@/components/people-list";
+import { PeopleList } from "@/components/people/people-list";
 import { db } from "@/lib/db";
-import { followingOf } from "@/lib/profile";
-import { getViewer } from "@/lib/session";
+import { followingOf } from "@/lib/accounts/profile";
+import { getViewer } from "@/lib/accounts/session";
 
 export const dynamic = "force-dynamic";
 

@@ -1,4 +1,4 @@
-// The picture of a link's card (lib/link-previews.ts): fetched by this server from the address the page gave, made small
+// The picture of a link's card (lib/posts/link-previews.ts): fetched by this server from the address the page gave, made small
 // and shown from here (lib/news/images.ts), so the reader's browser goes nowhere else. Only for a page a post links to.
 import { db } from "@/lib/db";
 import { newsPictures } from "@/lib/news/images";

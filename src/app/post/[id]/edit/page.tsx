@@ -4,10 +4,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { editPostAction } from "@/app/actions";
-import { ActionForm } from "@/components/action-form";
+import { ActionForm } from "@/components/shell/action-form";
 import { db } from "@/lib/db";
 import { LIMITS } from "@/lib/posts/input";
-import { requireViewer } from "@/lib/session";
+import { requireViewer } from "@/lib/accounts/session";
 
 export const metadata: Metadata = { title: "Edit post" };
 export const dynamic = "force-dynamic";

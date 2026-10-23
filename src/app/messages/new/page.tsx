@@ -4,13 +4,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { sendMessageAction } from "@/app/actions";
-import { ActionForm } from "@/components/action-form";
+import { ActionForm } from "@/components/shell/action-form";
 import { SharedCard } from "@/components/messages/shared-card";
 import { db } from "@/lib/db";
-import { excerpt } from "@/lib/format";
-import { MESSAGE_MAX } from "@/lib/message-limits";
+import { excerpt } from "@/lib/site/format";
+import { MESSAGE_MAX } from "@/lib/messages/limits";
 import { conversationsFor, whyNotMessage } from "@/lib/messages";
-import { requireViewer } from "@/lib/session";
+import { requireViewer } from "@/lib/accounts/session";
 
 export const metadata: Metadata = { title: "New message" };
 export const dynamic = "force-dynamic";

@@ -1,5 +1,5 @@
 // Sending a file to the site from the browser.
-import type { VideoEdits } from "@/lib/video-edits";
+import type { VideoEdits } from "@/lib/media/video-edits";
 
 /** PROCESSING: a video the site is still blurring, trimming or taking the sound off (it cannot be published until it is READY). */
 export type Uploaded = { id: string; kind: "IMAGE" | "VIDEO" | "DOCUMENT" | "AUDIO"; status: "READY" | "PROCESSING"; mimeType: string; url: string };
@@ -32,8 +32,8 @@ export async function uploadFile(file: Blob, options: { altText?: string; faceBl
   if (options.altText) form.set("altText", options.altText);
   if (options.faceBlurApplied) form.set("faceBlurApplied", "1");
   if (options.blurAreas?.length) form.set("blurBoxes", JSON.stringify(options.blurAreas));
-  if (options.edits?.length) form.set("edits", options.edits.join(","));   // (an edited picture says so: lib/picture-edits.ts)
-  if (options.videoEdits) form.set("videoEdits", JSON.stringify(options.videoEdits));   // (and a trimmed video: lib/video-edits.ts)
+  if (options.edits?.length) form.set("edits", options.edits.join(","));   // (an edited picture says so: lib/media/picture-edits.ts)
+  if (options.videoEdits) form.set("videoEdits", JSON.stringify(options.videoEdits));   // (and a trimmed video: lib/media/video-edits.ts)
   let response: Response;
   try {
     response = await fetch("/api/media", { method: "POST", body: form });

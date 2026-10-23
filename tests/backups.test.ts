@@ -18,7 +18,7 @@ const uploads = mkdtempSync(path.join(tmpdir(), "prosophic-uploads-"));
 process.env.STORAGE_DRIVER = "local";
 process.env.STORAGE_LOCAL_DIR = uploads;
 const { db } = await import("@/lib/db");
-const { BACKUP_KEPT_DAYS, backUp, databaseFile } = await import("@/lib/backups");
+const { BACKUP_KEPT_DAYS, backUp, databaseFile } = await import("@/lib/site/backups");
 
 const folder = mkdtempSync(path.join(tmpdir(), "prosophic-backups-"));
 afterAll(() => {

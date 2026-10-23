@@ -8,7 +8,7 @@ Four reasons a post can be removed, and no others: illegal content, doxxing, a c
 
 ## Brakes on flooding and on automation
 
-`src/lib/limits.ts` and `src/lib/spam.ts`. Every limit is far above what a person does by hand.
+`src/lib/moderation/limits.ts` and `src/lib/moderation/spam.ts`. Every limit is far above what a person does by hand.
 
 - **Counted from the database** (they survive a restart): 60 posts and replies an hour, 120 messages an hour, 30 new conversations a day, 40 uploads an hour, 20 flags a day.
 - **Counted in the server's memory** (nothing is written anywhere; forgotten on restart): 15 posts or replies in a minute, 30 messages in a minute, 300 likes, 60 reposts, 100 follows and 60 blocks an hour, 60 settings changes an hour, 3 data downloads a day, 5 sign-in links an hour to one address and 20 from one connection.
@@ -20,7 +20,7 @@ Four reasons a post can be removed, and no others: illegal content, doxxing, a c
 
 ## Feedback
 
-Anyone, signed in or not, can tell the people who run Prosophic what is broken, missing or wanted: `/feedback`, linked from the foot of every page, the account menu and the You screen in the app (`src/lib/feedback.ts`).
+Anyone, signed in or not, can tell the people who run Prosophic what is broken, missing or wanted: `/feedback`, linked from the foot of every page, the account menu and the You screen in the app (`src/lib/site/feedback.ts`).
 
 - **Private.** Feedback is never shown on the site. Only an administrator reads it, at `/feedback/inbox` (to anyone else that page does not exist): new feedback, feedback dealt with, and a Delete button. Moderators do not see it. It is not how a post is reported: that is Report on the post, which is public.
 - **What is kept**: the words, the kind (a problem, an idea, something liked, something else), the page the person came from (the path only), whether it was written in the app or on the website, and who wrote it if they were signed in. A visitor may leave an email address to be answered at. No IP address, nothing about the device.

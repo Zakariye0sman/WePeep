@@ -99,7 +99,7 @@ export async function seedDemoData(log: (line: string) => void = console.log): P
   const { NotFetchable } = await import("@/lib/factcheck/retrieve");
   const { saveUpload } = await import("@/lib/media/upload");
   const { raiseFlag, resolveFlag } = await import("@/lib/moderation");
-  const { toggleFollow, toggleHelpful, toggleLike } = await import("@/lib/votes");
+  const { toggleFollow, toggleHelpful, toggleLike } = await import("@/lib/posts/votes");
 
   if (await db.user.count({ where: { email: { endsWith: `@${SEED_DOMAIN}` } } })) {
     log("The demo data is already here. Nothing was changed.");
@@ -544,7 +544,7 @@ export async function seedDemoData(log: (line: string) => void = console.log): P
  */
 export async function removeDemoData(log: (line: string) => void = console.log): Promise<number> {
   const { db } = await import("@/lib/db");
-  const { deleteAccount } = await import("@/lib/account");
+  const { deleteAccount } = await import("@/lib/accounts/deletion");
   const people = await db.user.findMany({ where: { email: { endsWith: `@${SEED_DOMAIN}` } }, select: { id: true } });
   for (const person of people) await deleteAccount(person.id);
 

@@ -14,7 +14,7 @@ The rules are in `src/lib/claims/status.ts` and are pure functions.
 | Disputed | There is evidence for and against, or one source against and none for. |
 | Contradicted by evidence | Two or more independent sources contradict it and none supports it, or the analysis found the evidence shows it is wrong. |
 
-**Independent sources** (`src/lib/independence.ts`). Evidence counts as one source when it comes from the same source (one site, one public body, one person here), or from sources in the same group. A group (the `SourceGroup` table) is either outlets with one owner or reports that repeat one original, such as a wire story. Evidence with no known source is counted with everything else its submitter attached without one, so re-uploading the same thing does not raise a count. An opinion piece never counts as a source for or against a claim of fact.
+**Independent sources** (`src/lib/claims/independence.ts`). Evidence counts as one source when it comes from the same source (one site, one public body, one person here), or from sources in the same group. A group (the `SourceGroup` table) is either outlets with one owner or reports that repeat one original, such as a wire story. Evidence with no known source is counted with everything else its submitter attached without one, so re-uploading the same thing does not raise a count. An opinion piece never counts as a source for or against a claim of fact.
 
 **The analysis may lower a badge, never raise it.** If the model says "corroborated" and only one independent source is attached, the claim stays Supported and the Breakdown says the model's conclusion was not applied.
 

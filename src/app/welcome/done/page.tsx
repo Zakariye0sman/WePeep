@@ -3,13 +3,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { settingUp } from "@/app/welcome/guard";
-import { Avatar } from "@/components/avatar";
-import { Logo } from "@/components/logo";
+import { Avatar } from "@/components/people/avatar";
+import { Logo } from "@/components/shell/logo";
 import { db } from "@/lib/db";
-import { genresOf } from "@/lib/interests";
+import { genresOf } from "@/lib/accounts/interests";
 import { MESSAGES_FROM_LABEL } from "@/lib/messages";
-import { GENRES } from "@/lib/genres";
-import { finishOnboarding } from "@/lib/onboarding";
+import { GENRES } from "@/lib/clips/genres";
+import { finishOnboarding } from "@/lib/accounts/onboarding";
 
 export const metadata: Metadata = { title: "You're all set" };
 

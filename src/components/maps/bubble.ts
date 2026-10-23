@@ -3,7 +3,7 @@
 // location markers", 22 October 2026), with a play mark when what it shows plays (a clip, or a video), how many posts
 // are there, and the place's name under it. The look is in globals.css (".news-bubble"). Shared by every map
 // (maps/*-engine.ts, maps/google.ts).
-import { onePlace, type Bubble } from "@/lib/news-map";
+import { onePlace, type Bubble } from "@/lib/places/news-map";
 
 /** How wide a bubble is on the screen, in pixels. */
 export const BUBBLE = 56;

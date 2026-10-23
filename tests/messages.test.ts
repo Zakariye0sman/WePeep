@@ -8,9 +8,9 @@ import { withTestDatabase } from "./helpers/test-db";
 withTestDatabase();
 const { db } = await import("@/lib/db");
 const { MESSAGE_MAX, MessageError, conversationsFor, deleteMessage, sendMessage, setBlocked, setMessagesFrom, thread, unreadCount, whyNotMessage } = await import("@/lib/messages");
-const { toggleFollow } = await import("@/lib/votes");
+const { toggleFollow } = await import("@/lib/posts/votes");
 const { createPost } = await import("@/lib/posts/create");
-const { deleteAccount } = await import("@/lib/account");
+const { deleteAccount } = await import("@/lib/accounts/deletion");
 
 let made = 0;
 const person = async (name: string) => (await db.user.create({ data: { email: `${name}-${(made += 1)}@example.test`, username: `${name}_${made}` }, select: { id: true } })).id;

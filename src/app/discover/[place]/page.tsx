@@ -4,18 +4,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { setHomePlaceAction } from "@/app/actions";
-import { EventWhen } from "@/components/event-when";
-import { FollowButton } from "@/components/follow-button";
-import { PostList } from "@/components/post-card";
-import { PlacesMap } from "@/components/places-map";
-import { ShareButton } from "@/components/share-button";
+import { EventWhen } from "@/components/posts/event-when";
+import { FollowButton } from "@/components/people/follow-button";
+import { PostList } from "@/components/posts/post-card";
+import { PlacesMap } from "@/components/maps/places-map";
+import { ShareButton } from "@/components/posts/share-button";
 import { db } from "@/lib/db";
-import { upcomingIn } from "@/lib/events";
-import { quietFor } from "@/lib/mutes";
+import { upcomingIn } from "@/lib/posts/events";
+import { quietFor } from "@/lib/moderation/mutes";
 import { placePosts } from "@/lib/posts/queries";
-import { savedAmong } from "@/lib/saves";
-import { getViewer } from "@/lib/session";
-import { shareMeta } from "@/lib/share";
+import { savedAmong } from "@/lib/posts/saves";
+import { getViewer } from "@/lib/accounts/session";
+import { shareMeta } from "@/lib/site/share";
 
 export const dynamic = "force-dynamic";
 
@@ -109,7 +109,7 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/di
         </div>
       ) : null}
 
-      {/* (events announced from here, the soonest first: lib/events.ts) */}
+      {/* (events announced from here, the soonest first: lib/posts/events.ts) */}
       {upcoming.length ? (
         <section aria-labelledby="coming-up" className="mt-6">
           <h2 id="coming-up" className="kicker border-b-2 border-ink pb-2">Coming up</h2>

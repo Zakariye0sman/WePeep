@@ -1,11 +1,11 @@
-// A post's Insights (lib/insights.ts): its numbers, for its author only; anyone else finds nothing here. Numbers, never
+// A post's Insights (lib/posts/insights.ts): its numbers, for its author only; anyone else finds nothing here. Numbers, never
 // who. Opening posts and seeing cards were counted from 18 October 2026 (only clips were watched-counted before).
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { fullDate } from "@/lib/format";
-import { insightsFor } from "@/lib/insights";
-import { requireViewer } from "@/lib/session";
+import { fullDate } from "@/lib/site/format";
+import { insightsFor } from "@/lib/posts/insights";
+import { requireViewer } from "@/lib/accounts/session";
 
 export const metadata: Metadata = { title: "Insights" };
 export const dynamic = "force-dynamic";

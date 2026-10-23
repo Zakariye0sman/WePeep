@@ -1,14 +1,14 @@
-// The clips: short videos of what is happening where people live, one to a screen (lib/clips.ts), in feeds side by
-// side (lib/genres.ts; components/clip-feed.tsx). Opened by tapping a short video on Home: `start` is that clip, and
+// The clips: short videos of what is happening where people live, one to a screen (lib/clips/index.ts), in feeds side by
+// side (lib/clips/genres.ts; components/clips/clip-feed.tsx). Opened by tapping a short video on Home: `start` is that clip, and
 // the clips begin with it, in For you. `section`: a feed to open on. Anyone may watch; recording one is done in the
 // app (/capture).
 import type { Metadata } from "next";
 
-import { ClipFeed } from "@/components/clip-feed";
+import { ClipFeed } from "@/components/clips/clip-feed";
 import { clipById, clipFeed } from "@/lib/clips";
-import { FOR_YOU, sectionsFor } from "@/lib/genres";
-import { genresOf } from "@/lib/interests";
-import { getViewer } from "@/lib/session";
+import { FOR_YOU, sectionsFor } from "@/lib/clips/genres";
+import { genresOf } from "@/lib/accounts/interests";
+import { getViewer } from "@/lib/accounts/session";
 
 export const metadata: Metadata = { title: "Clips", description: "Short videos of events and issues where people live, newest first." };
 export const dynamic = "force-dynamic";

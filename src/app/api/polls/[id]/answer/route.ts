@@ -1,7 +1,7 @@
-// Answering a poll, once (lib/polls.ts). Signed-in people only, from this site's own pages.
-import { LimitError } from "@/lib/limits";
-import { PollError, answerPoll } from "@/lib/polls";
-import { getViewer } from "@/lib/session";
+// Answering a poll, once (lib/posts/polls.ts). Signed-in people only, from this site's own pages.
+import { LimitError } from "@/lib/moderation/limits";
+import { PollError, answerPoll } from "@/lib/posts/polls";
+import { getViewer } from "@/lib/accounts/session";
 
 export async function POST(request: Request, { params }: RouteContext<"/api/polls/[id]/answer">) {
   // only this site's own pages may act in someone's name: a browser says when a request comes from another site

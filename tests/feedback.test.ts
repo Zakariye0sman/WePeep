@@ -7,9 +7,9 @@ import { withTestDatabase } from "./helpers/test-db";
 
 withTestDatabase();
 const { db } = await import("@/lib/db");
-const { deleteAccount } = await import("@/lib/account");
-const { FEEDBACK_KEPT_DAYS, FEEDBACK_MAX, FEEDBACK_PER_DAY, FeedbackError, HANDLED_FEEDBACK_KEPT_DAYS, VISITOR_FEEDBACK_PER_HOUR, feedbackInbox, forgetOldFeedback, handleFeedback, newFeedbackCount, pageOf, sendFeedback } = await import("@/lib/feedback");
-const { housekeeping } = await import("@/lib/housekeeping");
+const { deleteAccount } = await import("@/lib/accounts/deletion");
+const { FEEDBACK_KEPT_DAYS, FEEDBACK_MAX, FEEDBACK_PER_DAY, FeedbackError, HANDLED_FEEDBACK_KEPT_DAYS, VISITOR_FEEDBACK_PER_HOUR, feedbackInbox, forgetOldFeedback, handleFeedback, newFeedbackCount, pageOf, sendFeedback } = await import("@/lib/site/feedback");
+const { housekeeping } = await import("@/lib/site/housekeeping");
 
 const DAY = 86_400_000;
 let reporter: { id: string; role: "USER" };

@@ -8,7 +8,7 @@ withTestDatabase();
 const { db } = await import("@/lib/db");
 const { createPost, PostError } = await import("@/lib/posts/create");
 const { refreshPostScore } = await import("@/lib/claims/refresh");
-const { NO_CLAIMS_SCORE, WIDE_FEED_THRESHOLD } = await import("@/lib/ranking");
+const { NO_CLAIMS_SCORE, WIDE_FEED_THRESHOLD } = await import("@/lib/posts/ranking");
 
 let ana: string, ben: string, cara: string;
 beforeAll(async () => {
@@ -24,7 +24,7 @@ const KNOWN = "I think the council has known for months.";
 const link = (url: string, type: string = "NEWS_ARTICLE") => ({ type, url });
 
 let reports = 0;
-/** (Each report has its own headline: the same words posted again and again by one person are refused, lib/spam.ts.) */
+/** (Each report has its own headline: the same words posted again and again by one person are refused, lib/moderation/spam.ts.) */
 async function report(claims: unknown[], extra: Record<string, unknown> = {}, author = ana) {
   reports += 1;
   const { id } = await createPost(author, { type: "REPORT", headline: `Marlow Road bridge closed (report ${reports})`, body: BODY, place: "Ashby Vale", claims, ...extra });

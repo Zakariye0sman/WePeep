@@ -5,13 +5,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { ContactLink, Points, Policy, type PolicySection } from "@/components/policy";
-import { BACKUP_KEPT_DAYS } from "@/lib/backups";
-import { FEEDBACK_KEPT_DAYS, HANDLED_FEEDBACK_KEPT_DAYS } from "@/lib/feedback";
-import { UNPOSTED_UPLOAD_HOURS } from "@/lib/housekeeping";
+import { ContactLink, Points, Policy, type PolicySection } from "@/components/shell/policy";
+import { BACKUP_KEPT_DAYS } from "@/lib/site/backups";
+import { FEEDBACK_KEPT_DAYS, HANDLED_FEEDBACK_KEPT_DAYS } from "@/lib/site/feedback";
+import { UNPOSTED_UPLOAD_HOURS } from "@/lib/site/housekeeping";
 import { DATA_LOCATION, OPERATOR_COUNTRY, SESSION_DAYS, SIGNIN_LINK_MINUTES } from "@/lib/site";
-import { googleMaps, mapboxMaps } from "@/lib/map-provider";
-import { STORY_HOURS } from "@/lib/story-rules";
+import { googleMaps, mapboxMaps } from "@/lib/places/map-provider";
+import { STORY_HOURS } from "@/lib/stories/rules";
 
 export const metadata: Metadata = { title: "Privacy Policy", description: "What Prosophic collects, why, who else sees it, how long it is kept, and what you can do about it." };
 

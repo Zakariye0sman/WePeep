@@ -1,8 +1,8 @@
 // The worker's loop: take a job, run it, repeat; rest when there is nothing to do. One loop per process.
 import { randomUUID } from "node:crypto";
 
-import { backUp } from "@/lib/backups";
-import { housekeeping } from "@/lib/housekeeping";
+import { backUp } from "@/lib/site/backups";
+import { housekeeping } from "@/lib/site/housekeeping";
 import { jobHandlers } from "@/lib/jobs/handlers";
 import { runOne } from "@/lib/jobs/queue";
 import { newsService } from "@/lib/news";

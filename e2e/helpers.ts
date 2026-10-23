@@ -1,12 +1,12 @@
 import { expect, test as base, type BrowserContext, type Page } from "@playwright/test";
 
-import { OPENING_KEY } from "../src/lib/app";
+import { OPENING_KEY } from "../src/lib/site/app";
 
 /**
  * From here on, pages in this browser are told they were opened from a phone's home screen. That is how an iPhone
- * says it; the page answers to it exactly as it answers to an installed window elsewhere (lib/app.ts: APP_BOOT), which
+ * says it; the page answers to it exactly as it answers to an installed window elsewhere (lib/site/app.ts: APP_BOOT), which
  * a test browser cannot be put into. As if the app had been opened already in this visit, so that its opening (the
- * logo and the name over the screen for a moment, components/app-opening.tsx) is not in front of every test;
+ * logo and the name over the screen for a moment, components/shell/app-opening.tsx) is not in front of every test;
  * `justOpened` for a test of the opening itself.
  */
 export const openedAsTheApp = (context: BrowserContext, { justOpened = false } = {}) =>

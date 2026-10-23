@@ -1,8 +1,8 @@
-// Saving a post, or taking it out of what was saved, without leaving the page (lib/saves.ts): the Save buttons on
+// Saving a post, or taking it out of what was saved, without leaving the page (lib/posts/saves.ts): the Save buttons on
 // cards, a post's page and a clip. Signed-in people only; nobody else ever sees what someone saved.
-import { LimitError } from "@/lib/limits";
-import { toggleSave } from "@/lib/saves";
-import { getViewer } from "@/lib/session";
+import { LimitError } from "@/lib/moderation/limits";
+import { toggleSave } from "@/lib/posts/saves";
+import { getViewer } from "@/lib/accounts/session";
 
 export async function POST(request: Request, { params }: RouteContext<"/api/posts/[id]/save">) {
   // only this site's own pages may act in someone's name: a browser says when a request comes from another site

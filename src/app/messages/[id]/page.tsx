@@ -2,24 +2,24 @@
 // not exist. A conversation its viewer has not accepted is a REQUEST: they read it (without its sender being told),
 // and accept it, decline it, or block whoever sent it. A message can be reacted to, and one's own changed for a quarter
 // of an hour; messages can be set to disappear; who is typing is shown; a message can be passed on ("Forward"); it can
-// carry a document, a place, or, in a group, a poll (lib/messages.ts).
+// carry a document, a place, or, in a group, a poll (lib/messages/index.ts).
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { addToGroupAction, answerRequestAction, archiveConversationAction, blockAction, chatPollAction, clearConversationAction, deleteMessageAction, disappearingAction, editMessageAction, leaveGroupAction, muteConversationAction, pinConversationAction, reactAction, reportMessageAction } from "@/app/actions";
-import { ActionForm } from "@/components/action-form";
-import { Avatar } from "@/components/avatar";
-import { LinkedText } from "@/components/linked-text";
+import { ActionForm } from "@/components/shell/action-form";
+import { Avatar } from "@/components/people/avatar";
+import { LinkedText } from "@/components/posts/linked-text";
 import { StayAtNewest } from "@/components/messages/live";
 import { LocationCard } from "@/components/messages/location-card";
 import { MessageForm } from "@/components/messages/message-form";
 import { SharedCard } from "@/components/messages/shared-card";
 import { TypingLine } from "@/components/messages/typing";
-import { fullDate, plural, timeAgo } from "@/lib/format";
+import { fullDate, plural, timeAgo } from "@/lib/site/format";
 import { DISAPPEAR_HOURS, DISAPPEAR_LABEL, GROUP_MAX, REACTIONS, thread, type ShownMessage } from "@/lib/messages";
 import { REMOVAL_LABEL, REMOVAL_REASONS } from "@/lib/moderation";
-import { requireViewer } from "@/lib/session";
+import { requireViewer } from "@/lib/accounts/session";
 
 export const metadata: Metadata = { title: "Messages" };
 export const dynamic = "force-dynamic";
@@ -66,7 +66,7 @@ export default async function ConversationPage({ params, searchParams }: PagePro
   const lastMine = [...messages].reverse().find((message) => message.mine) ?? null;
   const seen = Boolean(lastMine && conversation.seenUpTo && new Date(lastMine.at) <= new Date(conversation.seenUpTo));
   const activity = conversation.activity ? (conversation.activity.now ? "Active now" : conversation.activity.at ? `Active ${timeAgo(new Date(conversation.activity.at), now)}` : null) : null;
-  // (a message set to disappear is not passed on: lib/messages.ts, forwardMessage)
+  // (a message set to disappear is not passed on: lib/messages/index.ts, forwardMessage)
   const disappears = (message: ShownMessage) => Boolean(conversation.disappearing && new Date(message.at) >= new Date(conversation.disappearing.since));
 
   return (

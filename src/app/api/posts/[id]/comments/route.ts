@@ -1,7 +1,7 @@
-// The comments on a post, for the panel beside a clip (lib/comments.ts). Anyone may read them: they are public
+// The comments on a post, for the panel beside a clip (lib/posts/comments.ts). Anyone may read them: they are public
 // posts. (Writing one is publishing a reply: POST /api/posts.)
-import { commentsOn } from "@/lib/comments";
-import { getViewer } from "@/lib/session";
+import { commentsOn } from "@/lib/posts/comments";
+import { getViewer } from "@/lib/accounts/session";
 
 export async function GET(_request: Request, { params }: RouteContext<"/api/posts/[id]/comments">) {
   const { id } = await params;

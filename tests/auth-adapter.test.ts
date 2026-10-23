@@ -7,7 +7,7 @@ import { withTestDatabase } from "./helpers/test-db";
 
 withTestDatabase();
 const { db } = await import("@/lib/db");
-const { authAdapter } = await import("@/lib/auth-adapter");
+const { authAdapter } = await import("@/lib/accounts/auth-adapter");
 
 describe("ending a session", () => {
   it("ends the one named, leaves the others, and does nothing (without failing) when it is already gone", async () => {

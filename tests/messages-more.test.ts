@@ -15,7 +15,7 @@ process.env.STORAGE_LOCAL_DIR = mkdtempSync(path.join(tmpdir(), "prosophic-messa
 const { db } = await import("@/lib/db");
 const { GROUP_MAX, addToGroup, conversationsFor, deleteMessage, leaveGroup, mayViewMessagePhoto, sendMessage, setBlocked, setMessagesFrom, startGroup, thread, unreadCount } = await import("@/lib/messages");
 const { saveUpload } = await import("@/lib/media/upload");
-const { housekeeping, UNPOSTED_UPLOAD_HOURS } = await import("@/lib/housekeeping");
+const { housekeeping, UNPOSTED_UPLOAD_HOURS } = await import("@/lib/site/housekeeping");
 const { raiseFlag, resolveFlag } = await import("@/lib/moderation");
 const { getStorage } = await import("@/lib/storage");
 

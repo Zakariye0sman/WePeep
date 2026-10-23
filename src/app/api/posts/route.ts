@@ -3,7 +3,7 @@
 // post sent twice is published once (lib/posts/create.ts).
 import { clientIdOk } from "@/lib/outbox/logic";
 import { createPost, PostError } from "@/lib/posts/create";
-import { getViewer } from "@/lib/session";
+import { getViewer } from "@/lib/accounts/session";
 
 /** A page's worth of text and a few dozen addresses: far more than any post, far less than could be a burden. */
 const LARGEST = 512 * 1024;

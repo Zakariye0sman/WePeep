@@ -24,7 +24,7 @@ import sharp from "sharp";
 
 /** What an icon's square is made of: white, in a browser. */
 const PLATE = { r: 0xff, g: 0xff, b: 0xff };
-/** The app's icons: its cream (lib/app.ts APP_BACKGROUND, globals.css --paper), and its dark (--paper in dark). */
+/** The app's icons: its cream (lib/site/app.ts APP_BACKGROUND, globals.css --paper), and its dark (--paper in dark). */
 const CREAM = { r: 0xf7, g: 0xf2, b: 0xe7 };
 const DARK = { r: 0x14, g: 0x12, b: 0x0f };
 /** How round the square's corners are, as a share of its width. */
@@ -245,7 +245,7 @@ function shapesIn(solid: Float64Array, width: number, height: number): { shapes:
  *   - each dot is set over the middle of its stem (the i's was a few pixels to the left).
  * Written: the name whole (public/wordmark.png, for the foot of the website), and the same picture in two parts, the
  * logo and the letters after it (public/wordmark-mark.png, public/wordmark-name.png, for the app's opening, where the
- * letters come out of the logo), all in the logo's green; and their measurements, src/lib/wordmark.ts.
+ * letters come out of the logo), all in the logo's green; and their measurements, src/lib/site/wordmark.ts.
  */
 async function wordmark(root: string, logo: Buffer, ink: number[]) {
   const source = path.join(root, "assets", "wordmark-source.png");
@@ -394,7 +394,7 @@ async function wordmark(root: string, logo: Buffer, ink: number[]) {
   };
   const fields = Object.entries(measured).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join(", ");
   await writeFile(
-    path.join(root, "src", "lib", "wordmark.ts"),
+    path.join(root, "src", "lib", "site", "wordmark.ts"),
     `// Written by scripts/make-icons.ts (npx tsx scripts/make-icons.ts) from assets/wordmark-source.png: not edited by hand.
 
 /**

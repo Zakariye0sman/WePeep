@@ -5,10 +5,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { handleFeedbackAction } from "@/app/actions";
-import { ActionForm } from "@/components/action-form";
-import { FEEDBACK_KEPT_DAYS, FEEDBACK_KIND_LABEL, HANDLED_FEEDBACK_KEPT_DAYS, feedbackInbox, newFeedbackCount, type FeedbackKind } from "@/lib/feedback";
-import { fullDate } from "@/lib/format";
-import { requireViewer } from "@/lib/session";
+import { ActionForm } from "@/components/shell/action-form";
+import { FEEDBACK_KEPT_DAYS, FEEDBACK_KIND_LABEL, HANDLED_FEEDBACK_KEPT_DAYS, feedbackInbox, newFeedbackCount, type FeedbackKind } from "@/lib/site/feedback";
+import { fullDate } from "@/lib/site/format";
+import { requireViewer } from "@/lib/accounts/session";
 
 export const metadata: Metadata = { title: "Feedback inbox" };
 export const dynamic = "force-dynamic";

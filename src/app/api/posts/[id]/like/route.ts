@@ -3,9 +3,9 @@
 // no body it switches the like; with {"liked": true} (a double tap) it only ever likes. (A like is shown and counted,
 // and never changes where a post appears.)
 import { db } from "@/lib/db";
-import { LimitError } from "@/lib/limits";
-import { getViewer } from "@/lib/session";
-import { toggleLike } from "@/lib/votes";
+import { LimitError } from "@/lib/moderation/limits";
+import { getViewer } from "@/lib/accounts/session";
+import { toggleLike } from "@/lib/posts/votes";
 
 export async function POST(request: Request, { params }: RouteContext<"/api/posts/[id]/like">) {
   // only this site's own pages may act in someone's name: a browser says when a request comes from another site

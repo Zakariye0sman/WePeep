@@ -3,8 +3,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { OutboxList } from "@/components/outbox";
-import { getViewer } from "@/lib/session";
+import { OutboxList } from "@/components/composer/outbox";
+import { getViewer } from "@/lib/accounts/session";
 
 export const metadata: Metadata = { title: "On this device", description: "Reports written with no connection, kept on this device until they are published." };
 export const dynamic = "force-dynamic";

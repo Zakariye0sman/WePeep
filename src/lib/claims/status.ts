@@ -9,7 +9,7 @@
 //
 // Pure functions: the same input always gives the same badge.
 
-import { clusterByIndependence, type EvidenceOrigin } from "@/lib/independence";
+import { clusterByIndependence, type EvidenceOrigin } from "@/lib/claims/independence";
 
 export const CLAIM_STATUSES = ["UNSUPPORTED", "SUPPORTED", "CORROBORATED", "DISPUTED", "CONTRADICTED"] as const;
 export type ClaimStatus = (typeof CLAIM_STATUSES)[number];

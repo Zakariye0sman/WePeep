@@ -9,13 +9,13 @@ import { withTestDatabase } from "./helpers/test-db";
 
 withTestDatabase();
 const { db } = await import("@/lib/db");
-const { commentsOn } = await import("@/lib/comments");
-const { COMMENTS_SHOWN, threadsOf } = await import("@/lib/comments-rules");
+const { commentsOn } = await import("@/lib/posts/comments");
+const { COMMENTS_SHOWN, threadsOf } = await import("@/lib/posts/comments-rules");
 const { notificationsFor } = await import("@/lib/notifications");
 const { createPost } = await import("@/lib/posts/create");
 const { deletePost } = await import("@/lib/posts/manage");
 const { feed, PAGE_SIZE, postsBy } = await import("@/lib/posts/queries");
-const { toggleFollow, toggleLike, toggleRepost } = await import("@/lib/votes");
+const { toggleFollow, toggleLike, toggleRepost } = await import("@/lib/posts/votes");
 
 let ana: string, ben: string, cara: string, dev: string;
 beforeAll(async () => {

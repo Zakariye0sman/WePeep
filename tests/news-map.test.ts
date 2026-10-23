@@ -10,8 +10,8 @@ import { withTestDatabase } from "./helpers/test-db";
 withTestDatabase();
 const { db } = await import("@/lib/db");
 const { mapNews, placesOffTheMap } = await import("@/lib/places/map-news");
-const { bubbleName, bubblesAt, kmBetween, onePlace, radiusAt, radiusLabel, radiusShown, RADIUS_MAX_KM, RADIUS_MIN_KM, SLIDER_STEPS, startView, stepFor, usesMiles, zoomFor } = await import("@/lib/news-map");
-type MapNews = import("@/lib/news-map").MapNews;
+const { bubbleName, bubblesAt, kmBetween, onePlace, radiusAt, radiusLabel, radiusShown, RADIUS_MAX_KM, RADIUS_MIN_KM, SLIDER_STEPS, startView, stepFor, usesMiles, zoomFor } = await import("@/lib/places/news-map");
+type MapNews = import("@/lib/places/news-map").MapNews;
 
 // (fictional places; the positions are only numbers)
 const HARBOUR = { latitude: 44.95, longitude: -93.09 };
@@ -80,7 +80,7 @@ describe("the credit on the map", () => {
   // map is used, as long as it can be brought back; they do not let it be hidden, put under the map, or left out.
   // (What it does in a browser is in e2e/app.spec.ts.)
   it("names OpenStreetMap, with its licence, and stays open at least the five seconds their rules ask", async () => {
-    const { CREDIT_HTML, CREDIT_OPEN_MS } = await import("@/components/map-credit");
+    const { CREDIT_HTML, CREDIT_OPEN_MS } = await import("@/components/maps/map-credit");
     expect(CREDIT_HTML).toBe('&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors');
     expect(CREDIT_OPEN_MS).toBeGreaterThanOrEqual(5000);
   });
@@ -88,12 +88,12 @@ describe("the credit on the map", () => {
   it("is on every map, in place of Leaflet's own corner, and opens as the map does", async () => {
     const { readFile } = await import("node:fs/promises");
     // (every OpenStreetMap map: the Discover page's, drawn by maps/leaflet-engine.ts, and a place's own)
-    for (const file of ["src/components/maps/leaflet-engine.ts", "src/components/places-map.tsx"]) {
+    for (const file of ["src/components/maps/leaflet-engine.ts", "src/components/maps/places-map.tsx"]) {
       const source = await readFile(file, "utf8");
       expect(source, file).toMatch(/addMapCredit\(L, map\);/);
       expect(source.match(/L\.map\(/g), file).toHaveLength(1);   // (one map in the file, and it has the credit)
     }
-    const credit = await readFile("src/components/map-credit.ts", "utf8");
+    const credit = await readFile("src/components/maps/map-credit.ts", "utf8");
     expect(credit).toMatch(/control\.addTo\(map\);[\s\S]*\n  open\(\);\n/);   // (put on the map, and open from the start)
     expect(credit).toContain('<span class="map-credit-text">${CREDIT_HTML}</span>');
   });

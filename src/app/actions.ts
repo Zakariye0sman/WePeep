@@ -7,29 +7,29 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { signOut } from "@/auth";
-import { deleteAccount } from "@/lib/account";
-import { ACCOUNTS_COOKIE, SESSION_COOKIE, clearCookie, cookieOptions, endKept, keepForAnother, switchTo, tokensIn, writeKept } from "@/lib/accounts";
+import { deleteAccount } from "@/lib/accounts/deletion";
+import { ACCOUNTS_COOKIE, SESSION_COOKIE, clearCookie, cookieOptions, endKept, keepForAnother, switchTo, tokensIn, writeKept } from "@/lib/accounts/on-this-phone";
 import { attachEvidence } from "@/lib/claims/attach";
 import { db } from "@/lib/db";
-import { FeedbackError, handleFeedback, sendFeedback } from "@/lib/feedback";
-import { LimitError, take } from "@/lib/limits";
+import { FeedbackError, handleFeedback, sendFeedback } from "@/lib/site/feedback";
+import { LimitError, take } from "@/lib/moderation/limits";
 import { MessageError, acceptRequest, addToGroup, answerChatPoll, clearConversation, declineRequest, deleteMessage, editMessage, forwardMessage, leaveGroup, reactToMessage, sendMessage, setArchived, setBlocked, setDisappearing, setMessagesFrom, setMuted, setPinned, startGroup } from "@/lib/messages";
 import { FlagError, raiseFlag, resolveFlag } from "@/lib/moderation";
-import { MuteError, addMutedWord, removeMutedWord, toggleMute } from "@/lib/mutes";
-import { setNearbyAlerts } from "@/lib/nearby";
+import { MuteError, addMutedWord, removeMutedWord, toggleMute } from "@/lib/moderation/mutes";
+import { setNearbyAlerts } from "@/lib/notifications/nearby";
 import { NOTIFICATION_CHOICES, setMutedNotifications } from "@/lib/notifications";
 import { nearestPlaceName } from "@/lib/places/geocode";
 import { setHomePlace } from "@/lib/places/home";
 import { PostError } from "@/lib/posts/create";
 import { deletePost, editPost, setAiMade, setSensitive } from "@/lib/posts/manage";
-import { ProfileError, pinPost, removeAvatar, removeCover, setAvatar, setCover, setPrivacy, websiteFrom } from "@/lib/profile";
-import { getViewer, safeReturnPath, type Viewer } from "@/lib/session";
-import { ownPostId } from "@/lib/text";
-import { toggleFollow, toggleHelpful, toggleLike } from "@/lib/votes";
-import { setGenres } from "@/lib/interests";
-import { cancelScheduled, publishScheduled, reschedule, ScheduleError } from "@/lib/scheduled";
-import { removeFolder, SaveError, setSaveFolder } from "@/lib/saves";
-import { renamed } from "@/lib/verified";
+import { ProfileError, pinPost, removeAvatar, removeCover, setAvatar, setCover, setPrivacy, websiteFrom } from "@/lib/accounts/profile";
+import { getViewer, safeReturnPath, type Viewer } from "@/lib/accounts/session";
+import { ownPostId } from "@/lib/site/text";
+import { toggleFollow, toggleHelpful, toggleLike } from "@/lib/posts/votes";
+import { setGenres } from "@/lib/accounts/interests";
+import { cancelScheduled, publishScheduled, reschedule, ScheduleError } from "@/lib/posts/scheduled";
+import { removeFolder, SaveError, setSaveFolder } from "@/lib/posts/saves";
+import { renamed } from "@/lib/accounts/verified";
 import { StoryError, createStory } from "@/lib/stories";
 import { spotName } from "@/lib/places/geocode";
 
@@ -74,7 +74,7 @@ export async function attachEvidenceAction(_previous: ActionResult, form: FormDa
   return { ok: "Attached. The badge has been updated, and a fresh analysis is on its way." };
 }
 
-/** (Someone far past a person's pace is simply not counted again: lib/limits.ts. The page shows what stands.) */
+/** (Someone far past a person's pace is simply not counted again: lib/moderation/limits.ts. The page shows what stands.) */
 async function unlessFlooding(work: () => Promise<unknown>): Promise<void> {
   try {
     await work();
@@ -199,7 +199,7 @@ export async function updateProfileAction(_previous: ActionResult, form: FormDat
     return { error: (error as Error).message };
   }
   const displayName = text(form, "displayName").slice(0, 60) || null;
-  // (a new name takes a check mark away until it is confirmed again: lib/verified.ts)
+  // (a new name takes a check mark away until it is confirmed again: lib/accounts/verified.ts)
   const unverified = await renamed(viewer.id, displayName);
   await db.user.update({ where: { id: viewer.id }, data: { displayName, bio: text(form, "bio").slice(0, 500) || null, website } });
   if (form.has("place")) await setHomePlace(viewer.id, text(form, "place"));
@@ -236,7 +236,7 @@ export async function pinAction(form: FormData): Promise<void> {
   refresh();
 }
 
-/** Mutes someone, or unmutes them (lib/mutes.ts): they are not told. */
+/** Mutes someone, or unmutes them (lib/moderation/mutes.ts): they are not told. */
 export async function muteAction(form: FormData): Promise<void> {
   const viewer = await viewerOrSignIn(text(form, "returnTo") || "/settings");
   await unlessFlooding(async () => {
@@ -323,7 +323,7 @@ export async function activityStatusAction(form: FormData): Promise<void> {
   refresh();
 }
 
-/** A story of words alone, on a colour (/stories/new; lib/stories.ts). Added, the Inbox, where the stories are. */
+/** A story of words alone, on a colour (/stories/new; lib/stories/index.ts). Added, the Inbox, where the stories are. */
 export async function addWordsStoryAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
   const viewer = await viewerOrSignIn("/stories/new");
   try {
@@ -364,7 +364,7 @@ export async function spotNameAction(latitude: number, longitude: number): Promi
   }
 }
 
-/** The genres of short video a person wants to watch (Settings; lib/genres.ts). */
+/** The genres of short video a person wants to watch (Settings; lib/clips/genres.ts). */
 export async function genresAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
   const viewer = await viewerOrSignIn("/settings");
   try {
@@ -463,7 +463,7 @@ export async function sendMessageAction(_previous: ActionResult, form: FormData)
   return {};
 }
 
-/** "Forward" (lib/messages.ts): a message passed on to one of the person's conversations, or to someone by username. */
+/** "Forward" (lib/messages/index.ts): a message passed on to one of the person's conversations, or to someone by username. */
 export async function forwardMessageAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
   const viewer = await viewerOrSignIn("/messages");
   const messageId = text(form, "messageId");
@@ -487,7 +487,7 @@ export async function forwardMessageAction(_previous: ActionResult, form: FormDa
   redirect(`/messages/${sent.conversationId}`);
 }
 
-/** An answer to a poll in a group: chosen, changed, or taken back (lib/messages.ts). */
+/** An answer to a poll in a group: chosen, changed, or taken back (lib/messages/index.ts). */
 export async function chatPollAction(form: FormData): Promise<void> {
   const viewer = await viewerOrSignIn("/messages");
   try {
@@ -627,7 +627,7 @@ export async function aiMadeAction(form: FormData): Promise<void> {
   refresh();
 }
 
-/** Puts a saved post in a folder, a new one, or none (lib/saves.ts): the folder it is in now, or why not. */
+/** Puts a saved post in a folder, a new one, or none (lib/posts/saves.ts): the folder it is in now, or why not. */
 export async function saveFolderAction(postId: string, folder: string | null): Promise<{ folder?: string | null; error?: string }> {
   const viewer = await viewerOrSignIn("/saved");
   try {
@@ -639,7 +639,7 @@ export async function saveFolderAction(postId: string, folder: string | null): P
 }
 
 /**
- * "Add another account" (You; lib/accounts.ts): the account in use stays signed in on this phone, kept aside, and the
+ * "Add another account" (You; lib/accounts/on-this-phone.ts): the account in use stays signed in on this phone, kept aside, and the
  * page then opens the sign-in. False when nobody is signed in, or the phone has as many accounts as it may.
  */
 export async function addAccountAction(): Promise<boolean> {
@@ -676,7 +676,7 @@ export async function removeFolderAction(form: FormData): Promise<void> {
   redirect("/saved");
 }
 
-/** Publishes a scheduled post now (lib/scheduled.ts): where it is, or why it cannot be published. */
+/** Publishes a scheduled post now (lib/posts/scheduled.ts): where it is, or why it cannot be published. */
 export async function publishScheduledAction(scheduledId: string): Promise<{ url?: string; error?: string }> {
   const viewer = await viewerOrSignIn("/you/scheduled");
   try {
@@ -706,7 +706,7 @@ export async function cancelScheduledAction(scheduledId: string): Promise<void> 
   await cancelScheduled(viewer.id, String(scheduledId));
 }
 
-/** Reacts to a message, changes the reaction, or takes it back (lib/messages.ts). */
+/** Reacts to a message, changes the reaction, or takes it back (lib/messages/index.ts). */
 export async function reactAction(form: FormData): Promise<void> {
   const viewer = await viewerOrSignIn("/messages");
   await reactToMessage(viewer.id, text(form, "messageId"), text(form, "emoji")).catch((error: unknown) => {

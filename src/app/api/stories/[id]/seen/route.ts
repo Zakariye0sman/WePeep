@@ -1,6 +1,6 @@
-// A story seen (lib/stories.ts): noted once, so that it is not new to this person again; its author sees a number.
+// A story seen (lib/stories/index.ts): noted once, so that it is not new to this person again; its author sees a number.
 import { seeStory } from "@/lib/stories";
-import { getViewer } from "@/lib/session";
+import { getViewer } from "@/lib/accounts/session";
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const from = request.headers.get("sec-fetch-site");

@@ -8,7 +8,7 @@ import path from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { APPLE_SECRET_DAYS, appleClientSecret, appleIsConfigured, currentAppleSecret } from "@/lib/apple";
+import { APPLE_SECRET_DAYS, appleClientSecret, appleIsConfigured, currentAppleSecret } from "@/lib/accounts/apple";
 
 const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const pem = privateKey.export({ type: "pkcs8", format: "pem" }) as string;

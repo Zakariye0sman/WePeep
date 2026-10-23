@@ -6,8 +6,8 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { ClaimStatus } from "@/lib/claims/status";
 import { db } from "@/lib/db";
 import { breakdown as breakdownSchema, type Breakdown } from "@/lib/factcheck/schema";
-import { quietFor, quietWhere, type Quiet } from "@/lib/mutes";
-import { breakingScore, localScore, WIDE_FEED_THRESHOLD } from "@/lib/ranking";
+import { quietFor, quietWhere, type Quiet } from "@/lib/moderation/mutes";
+import { breakingScore, localScore, WIDE_FEED_THRESHOLD } from "@/lib/posts/ranking";
 
 export const FEED_TABS = ["breaking", "local", "corroborated", "following"] as const;
 export type FeedTab = (typeof FEED_TABS)[number];
@@ -32,10 +32,10 @@ export const cardSelect = {
   location: { select: { slug: true, name: true } },
   claims: { select: { status: true } },
   media: { select: { id: true, kind: true, altText: true, width: true, height: true, edits: true, provenance: true }, where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 10 },
-  // (made with AI, and context a moderator added: components/credibility.tsx)
+  // (made with AI, and context a moderator added: components/posts/credibility.tsx)
   aiMade: true,
   contextNote: true,
-  // (a poll's answers with how many chose each, and the post it quotes: components/poll.tsx, components/quoted-post.tsx)
+  // (a poll's answers with how many chose each, and the post it quotes: components/posts/poll.tsx, components/posts/quoted-post.tsx)
   poll: { select: { id: true, closesAt: true, options: { orderBy: { position: "asc" }, select: { id: true, text: true, _count: { select: { votes: true } } } } } },
   sensitive: true,
   event: { select: { id: true, startsAt: true, endsAt: true, place: true } },
@@ -88,7 +88,7 @@ const paged = (posts: PostCard[], page: number): Feed => ({ posts: posts.slice(p
 export async function feed(request: FeedRequest): Promise<Feed> {
   const page = Math.max(0, Math.floor(request.page ?? 0));
   const now = request.now ?? new Date();
-  // (what the reader muted, people and words, stays out of every feed: lib/mutes.ts)
+  // (what the reader muted, people and words, stays out of every feed: lib/moderation/mutes.ts)
   const quiet = await quietFor(request.viewerId);
   const keep = quietWhere(quiet);
 
@@ -132,7 +132,7 @@ export async function feed(request: FeedRequest): Promise<Feed> {
 
 /**
  * How many posts have come into a feed since a moment (when the reader's page was drawn): what the "New posts" button
- * says (components/new-posts.tsx). Breaking and Following only, the feeds a new post comes into at the top; the
+ * says (components/feed/new-posts.tsx). Breaking and Following only, the feeds a new post comes into at the top; the
  * reader's own posts are not news to them.
  */
 export async function newPostsSince(request: { tab: FeedTab; viewerId?: string | null; since: Date }): Promise<number> {

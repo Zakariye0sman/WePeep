@@ -14,7 +14,7 @@
 // This file is the part with no browser in it (what an item is, when to try again), so it can be tested. The storage
 // is store.ts (IndexedDB), the sending is send.ts. public/offline.html writes drafts into the same store with a few
 // lines of its own, since it can load nothing: the names below are repeated there (and a test checks they match).
-import type { ClipAnswer } from "@/lib/clips-rules";
+import type { ClipAnswer } from "@/lib/clips/rules";
 
 export const OUTBOX_DB = "prosophic-outbox";
 export const OUTBOX_VERSION = 1;
@@ -41,7 +41,7 @@ export type OutboxFile = {
   /** A draft's edited picture, to edit again: the picture before the edits, and the edits. Never sent. */
   editBase?: Blob;
   editLayers?: unknown;
-  /** A video to trim or take the sound off: what the site is to do before it is shown (lib/video-edits.ts). The
+  /** A video to trim or take the sound off: what the site is to do before it is shown (lib/media/video-edits.ts). The
    *  video is kept whole on the device, so the trim can be changed until it is sent. */
   videoEdits?: { trim: { start: number; end: number } | null; mute: boolean };
   /** A try at sending it has begun. Before another, the site is asked whether the first arrived (send.ts). */

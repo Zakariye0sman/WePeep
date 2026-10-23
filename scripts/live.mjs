@@ -56,7 +56,7 @@ if (what === "build") {
   const settings = liveSettings();
   const soon = settings.SITE_MODE === "soon";
   // (BACKUPS_DIR: copies of the live database and uploads each day, kept a week, in backups/ unless .env.production.local
-  // says otherwise; src/lib/backups.ts. Only the live site makes them.)
+  // says otherwise; src/lib/site/backups.ts. Only the live site makes them.)
   const env = { ...process.env, BACKUPS_DIR: "backups", ...settings, NEXT_DIST_DIR: DIST, NEXT_TELEMETRY_DISABLED: "1", NODE_ENV: "production" };
   if (existsSync(`${NEXT_BUILD}/BUILD_ID`)) {
     // a finished new build is waiting: it takes the old one's place now

@@ -6,9 +6,9 @@ import { withTestDatabase } from "./helpers/test-db";
 
 withTestDatabase();
 const { db } = await import("@/lib/db");
-const { afterStep, finishOnboarding, followChosen, stepHref, suggestionsToFollow } = await import("@/lib/onboarding");
-const { genreTopicId, genresOf, setGenres } = await import("@/lib/interests");
-const { FOLLOWING, FOR_YOU, sectionAfter, sectionsFor } = await import("@/lib/genres");
+const { afterStep, finishOnboarding, followChosen, stepHref, suggestionsToFollow } = await import("@/lib/accounts/onboarding");
+const { genreTopicId, genresOf, setGenres } = await import("@/lib/accounts/interests");
+const { FOLLOWING, FOR_YOU, sectionAfter, sectionsFor } = await import("@/lib/clips/genres");
 
 let made = 0;
 const person = async (name: string) => (await db.user.create({ data: { email: `${name}-${(made += 1)}@example.test`, username: `${name}_${made}` }, select: { id: true } })).id;

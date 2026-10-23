@@ -1,8 +1,8 @@
-// A post in the reader's language (lib/translation.ts): GET ?to=<language>. Anyone may ask, as anyone may read the post;
+// A post in the reader's language (lib/posts/translation.ts): GET ?to=<language>. Anyone may ask, as anyone may read the post;
 // how many the AI makes for one person (or, before sign-in, one connection) in an hour is limited.
-import { addressKey, LimitError } from "@/lib/limits";
-import { getViewer } from "@/lib/session";
-import { translatePost, TranslationError } from "@/lib/translation";
+import { addressKey, LimitError } from "@/lib/moderation/limits";
+import { getViewer } from "@/lib/accounts/session";
+import { translatePost, TranslationError } from "@/lib/posts/translation";
 
 export async function GET(request: Request, { params }: RouteContext<"/api/posts/[id]/translation">) {
   const viewer = await getViewer();

@@ -1,4 +1,4 @@
--- Messages (lib/messages.ts): a message passed on from another conversation says so (forwarded); a place its sender
+-- Messages (lib/messages/index.ts): a message passed on from another conversation says so (forwarded); a place its sender
 -- shared (latitude, longitude, placeLabel); and polls in group conversations (ChatPollOption, ChatPollVote). The
 -- columns are added in place (SQLite gives the rows already there the default), rather than by building the table again.
 ALTER TABLE "Message" ADD COLUMN "forwarded" BOOLEAN NOT NULL DEFAULT false;

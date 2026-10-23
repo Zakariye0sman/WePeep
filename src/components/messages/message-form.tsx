@@ -14,19 +14,19 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { sendMessageAction, spotNameAction, type ActionResult } from "@/app/actions";
 import { uploadFile } from "@/components/composer/upload";
 import { useTypingSignal } from "@/components/messages/typing";
-import { MESSAGE_MAX } from "@/lib/message-limits";
+import { MESSAGE_MAX } from "@/lib/messages/limits";
 
 /** What goes with the message: uploaded already, with a copy on this device to show before it is sent. */
 type Attached = { id: string; name: string; kind: "IMAGE" | "VIDEO" | "AUDIO" | "DOCUMENT"; preview: string };
 /** A place to share: where the phone said it was, and its name in words (when it could be found). */
 type Place = { latitude: number; longitude: number; label: string | null };
 
-/** How long a video or a voice message may be (lib/messages.ts, MESSAGE_MEDIA_SECONDS). */
+/** How long a video or a voice message may be (lib/messages/index.ts, MESSAGE_MEDIA_SECONDS). */
 const LONGEST = 120;
 const PICKABLE = "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,application/pdf";
 /** What the phone records sound in, best first. */
 const SOUND_KINDS = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
-/** A poll's answers: two to start with, four at most (lib/messages.ts). */
+/** A poll's answers: two to start with, four at most (lib/messages/index.ts). */
 const POLL_ANSWERS_MAX = 4;
 
 /** How long a video on this device lasts (null if it cannot be told). */

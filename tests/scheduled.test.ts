@@ -15,10 +15,10 @@ withTestDatabase();
 process.env.STORAGE_DRIVER = "local";
 process.env.STORAGE_LOCAL_DIR = mkdtempSync(path.join(tmpdir(), "prosophic-scheduled-storage-"));
 const { db } = await import("@/lib/db");
-const { housekeeping } = await import("@/lib/housekeeping");
-const { exportData } = await import("@/lib/export");
+const { housekeeping } = await import("@/lib/site/housekeeping");
+const { exportData } = await import("@/lib/accounts/export");
 const { REPLY_TYPE } = await import("@/lib/posts/input");
-const { SCHEDULED_JOB, SCHEDULED_MAX, ScheduleError, cancelScheduled, publishScheduled, reschedule, scheduledOf, schedulePost } = await import("@/lib/scheduled");
+const { SCHEDULED_JOB, SCHEDULED_MAX, ScheduleError, cancelScheduled, publishScheduled, reschedule, scheduledOf, schedulePost } = await import("@/lib/posts/scheduled");
 
 let made = 0;
 const person = async (name: string) => (await db.user.create({ data: { email: `${name}-${(made += 1)}@example.test`, username: `${name}_${made}` }, select: { id: true, username: true } }));

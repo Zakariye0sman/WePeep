@@ -1,12 +1,12 @@
 // How Prosophic works, in plain words. The numbers on this page are read from the code that does the ranking
-// (lib/ranking.ts), so the page cannot say one thing while the site does another.
+// (lib/posts/ranking.ts), so the page cannot say one thing while the site does another.
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { StatusBadge } from "@/components/badge";
+import { StatusBadge } from "@/components/claims/badge";
 import { BADGE_MEANINGS } from "@/lib/claims/meaning";
 import type { EvidenceType } from "@/lib/claims/status";
-import { EVIDENCE_TYPE_LABEL } from "@/lib/format";
+import { EVIDENCE_TYPE_LABEL } from "@/lib/site/format";
 import {
   BREAKING_HALF_LIFE_HOURS,
   BREAKING_RECENCY_FLOOR,
@@ -18,7 +18,7 @@ import {
   STATUS_FLOOR,
   STATUS_WEIGHT,
   WIDE_FEED_THRESHOLD,
-} from "@/lib/ranking";
+} from "@/lib/posts/ranking";
 
 export const metadata: Metadata = { title: "How it works", description: "How claims are rated, how posts are ranked, and how the fact-check works on Prosophic." };
 

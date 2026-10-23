@@ -19,7 +19,7 @@ import {
   recency,
   type RankedClaim,
   type RankedEvidence,
-} from "@/lib/ranking";
+} from "@/lib/posts/ranking";
 
 let next = 0;
 /** One piece of evidence from a source of its own, unless said otherwise. */

@@ -4,22 +4,22 @@
 // post gets its visibility, and a fact-check is queued for every claim whose evidence changed.
 import { Prisma } from "@/generated/prisma/client";
 import { claimChanged } from "@/lib/claims/changed";
-import { CLIP_MAX_SECONDS } from "@/lib/clips-rules";
-import { GENRES, genreSlug } from "@/lib/genres";
-import { EVENT_REMINDER_JOB, REMIND_BEFORE_MS } from "@/lib/events";
-import { NEARBY_JOB } from "@/lib/nearby";
+import { CLIP_MAX_SECONDS } from "@/lib/clips/rules";
+import { GENRES, genreSlug } from "@/lib/clips/genres";
+import { EVENT_REMINDER_JOB, REMIND_BEFORE_MS } from "@/lib/posts/events";
+import { NEARBY_JOB } from "@/lib/notifications/nearby";
 import { refreshPostScore } from "@/lib/claims/refresh";
 import { db } from "@/lib/db";
-import { RULES, allowed, limitFor } from "@/lib/limits";
-import { closesAfter } from "@/lib/poll-rules";
+import { RULES, allowed, limitFor } from "@/lib/moderation/limits";
+import { closesAfter } from "@/lib/posts/poll-rules";
 import { enqueue } from "@/lib/jobs/queue";
-import { queueLanguage } from "@/lib/translation";
+import { queueLanguage } from "@/lib/posts/translation";
 import { notify, notifyMentions } from "@/lib/notifications";
 import { postInput, type EvidenceInput } from "@/lib/posts/input";
 import { whyNotReply } from "@/lib/posts/replies";
-import { postedAlready } from "@/lib/spam";
-import { sourceForReporter, sourceForUrl } from "@/lib/sources";
-import { slugify } from "@/lib/text";
+import { postedAlready } from "@/lib/moderation/spam";
+import { sourceForReporter, sourceForUrl } from "@/lib/claims/sources";
+import { slugify } from "@/lib/site/text";
 import { queueSpotName } from "@/lib/places/spot";
 import { recountThread } from "@/lib/posts/threads";
 
@@ -54,7 +54,7 @@ async function resolveEvidence(tx: Tx, evidence: EvidenceInput, authorId: string
 }
 
 /** The place a post is tagged to: found by its name, or made the first time someone reports from there. */
-/** A genre's Topic row (lib/genres.ts; lib/interests.ts keeps the watchers' choices in the same rows). */
+/** A genre's Topic row (lib/clips/genres.ts; lib/accounts/interests.ts keeps the watchers' choices in the same rows). */
 async function genreTopic(tx: Tx, id: string): Promise<string | null> {
   const genre = GENRES.find((one) => one.id === id);
   if (!genre) return null;
@@ -89,7 +89,7 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
     throw new PostError(issue?.message ?? "That post could not be saved.", issue?.path[0] ? String(issue.path[0]) : undefined);
   }
   const input = parsed.data;
-  // Brakes on flooding and on automated posting (lib/limits.ts, lib/spam.ts): not in a burst, not past the hour's
+  // Brakes on flooding and on automated posting (lib/moderation/limits.ts, lib/moderation/spam.ts): not in a burst, not past the hour's
   // allowance (a third of it for an account made today), and not the same words over and over.
   if (!allowed("postBurst", authorId)) throw new PostError(RULES.postBurst.say);
   const [lastHour, author] = await Promise.all([
@@ -166,7 +166,7 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
         quoted: Boolean(input.quoteOfId),
         sensitive: Boolean(input.sensitive),
         aiMade: Boolean(input.aiMade),
-        // (a clip's genre: the feed of the clips it is in, lib/genres.ts; its Topic row is made the first time)
+        // (a clip's genre: the feed of the clips it is in, lib/clips/genres.ts; its Topic row is made the first time)
         topicId: input.clip && input.genre ? await genreTopic(tx, input.genre) : null,
       },
       select: { id: true },
@@ -228,7 +228,7 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
   if (created.parentAuthorId && created.parentAuthorId !== created.challenged?.authorId) {
     await notify({ userId: created.parentAuthorId, kind: "REPLY", actorId: authorId, postId: created.id, detail: input.body });
   }
-  // An event: whoever says they are going is reminded an hour before it starts (lib/events.ts).
+  // An event: whoever says they are going is reminded an hour before it starts (lib/posts/events.ts).
   if (input.event) {
     const event = await db.event.findUnique({ where: { postId: created.id }, select: { id: true, startsAt: true } });
     if (event && event.startsAt.getTime() - REMIND_BEFORE_MS > Date.now()) {
@@ -241,10 +241,10 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
   await notifyMentions(authorId, created.id, [input.headline ?? "", input.body].join(" "), [created.parentAuthorId, created.challenged?.authorId, created.quotedAuthorId]);
 
   // An exact position is put into words in the background (lib/places/spot.ts); and the language it is in is told
-  // (lib/translation.ts), so that readers in another language are offered a translation.
+  // (lib/posts/translation.ts), so that readers in another language are offered a translation.
   if (input.precise) await queueSpotName(created.id);
   await queueLanguage(created.id);
-  // The people who asked to be told of reports from this place are, in the background (lib/nearby.ts): queued only
+  // The people who asked to be told of reports from this place are, in the background (lib/notifications/nearby.ts): queued only
   // when someone there has asked.
   if (!input.parentId && input.place) {
     const placed = await db.post.findUnique({ where: { id: created.id }, select: { locationId: true } });

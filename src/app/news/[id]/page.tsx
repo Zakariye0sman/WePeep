@@ -6,11 +6,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { NewsPicture } from "@/components/news/news-picture";
-import { ShareButton } from "@/components/share-button";
-import { timeAgo } from "@/lib/format";
+import { ShareButton } from "@/components/posts/share-button";
+import { timeAgo } from "@/lib/site/format";
 import { newsService } from "@/lib/news";
 import type { ShownArticle } from "@/lib/news/types";
-import { shareMeta } from "@/lib/share";
+import { shareMeta } from "@/lib/site/share";
 
 export const dynamic = "force-dynamic";
 

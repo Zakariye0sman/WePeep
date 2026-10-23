@@ -5,8 +5,8 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import QRCode from "qrcode";
 
-import { InstallButton } from "@/components/app-install";
-import { phoneAddress } from "@/lib/app";
+import { InstallButton } from "@/components/shell/app-install";
+import { phoneAddress } from "@/lib/site/app";
 
 export const metadata: Metadata = { title: "Get the app" };
 

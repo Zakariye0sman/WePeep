@@ -21,11 +21,11 @@ delete process.env.C2PA_SIGN_CERT;
 delete process.env.C2PA_SIGN_KEY;
 const { db } = await import("@/lib/db");
 const { clipById, clipFeed } = await import("@/lib/clips");
-const { CLIP_MAX_SECONDS, CLIPS_PER_PAGE } = await import("@/lib/clips-rules");
+const { CLIP_MAX_SECONDS, CLIPS_PER_PAGE } = await import("@/lib/clips/rules");
 const { saveUpload } = await import("@/lib/media/upload");
 const { noticeFor } = await import("@/lib/outbox/logic");
 const { createPost, PostError } = await import("@/lib/posts/create");
-const { toggleFollow, toggleLike, toggleRepost } = await import("@/lib/votes");
+const { toggleFollow, toggleLike, toggleRepost } = await import("@/lib/posts/votes");
 const { setHomePlace } = await import("@/lib/places/home");
 
 let work: string;

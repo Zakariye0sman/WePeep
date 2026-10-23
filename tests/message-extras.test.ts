@@ -16,9 +16,9 @@ process.env.STORAGE_DRIVER = "local";
 process.env.STORAGE_LOCAL_DIR = mkdtempSync(path.join(tmpdir(), "prosophic-message-extras-storage-"));
 const { db } = await import("@/lib/db");
 const { MessageError, editMessage, reactToMessage, sendMessage, setDisappearing, signalTyping, sweepDisappearedMessages, thread } = await import("@/lib/messages");
-const { toggleFollow } = await import("@/lib/votes");
+const { toggleFollow } = await import("@/lib/posts/votes");
 const { raiseFlag, REMOVAL_REASONS } = await import("@/lib/moderation");
-const { listen, resetLive } = await import("@/lib/live");
+const { listen, resetLive } = await import("@/lib/notifications/live");
 
 let made = 0;
 const person = async (name: string) => (await db.user.create({ data: { email: `${name}-${(made += 1)}@example.test`, username: `${name}_${made}` }, select: { id: true } })).id;

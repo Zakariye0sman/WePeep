@@ -21,7 +21,7 @@ const { createPost, PostError } = await import("@/lib/posts/create");
 const { setSensitive } = await import("@/lib/posts/manage");
 const { saveUpload } = await import("@/lib/media/upload");
 const { clipFeed } = await import("@/lib/clips");
-const { setPrivacy } = await import("@/lib/profile");
+const { setPrivacy } = await import("@/lib/accounts/profile");
 
 let made = 0;
 const person = async (name: string, role: "USER" | "MODERATOR" = "USER") => (await db.user.create({ data: { email: `${name}-${(made += 1)}@example.test`, username: `${name}_${made}`, role }, select: { id: true } })).id;

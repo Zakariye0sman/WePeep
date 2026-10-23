@@ -21,7 +21,7 @@ const { clipFeed } = await import("@/lib/clips");
 const { saveUpload } = await import("@/lib/media/upload");
 const { createPost, PostError } = await import("@/lib/posts/create");
 const { deletePost } = await import("@/lib/posts/manage");
-const { resetLimits } = await import("@/lib/limits");
+const { resetLimits } = await import("@/lib/moderation/limits");
 
 let reporter = "";
 let neighbour = "";

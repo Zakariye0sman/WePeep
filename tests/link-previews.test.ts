@@ -12,9 +12,9 @@ import { withTestDatabase } from "./helpers/test-db";
 
 withTestDatabase();
 const { db } = await import("@/lib/db");
-const { linkOf } = await import("@/lib/link-rules");
-const { cardFrom, cardOf, previewOf } = await import("@/lib/link-previews");
-const { allowed, LimitError, resetLimits } = await import("@/lib/limits");
+const { linkOf } = await import("@/lib/posts/link-rules");
+const { cardFrom, cardOf, previewOf } = await import("@/lib/posts/link-previews");
+const { allowed, LimitError, resetLimits } = await import("@/lib/moderation/limits");
 type FetchPolicy = NonNullable<Parameters<typeof previewOf>[1]>["policy"];
 
 describe("the link a post is shown with", () => {

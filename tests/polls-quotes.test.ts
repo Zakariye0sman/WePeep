@@ -11,10 +11,10 @@ withTestDatabase();
 const { db } = await import("@/lib/db");
 const { createPost, PostError } = await import("@/lib/posts/create");
 const { deletePost } = await import("@/lib/posts/manage");
-const { PollError, answerPoll, pollFor } = await import("@/lib/polls");
-const { timeLeft } = await import("@/lib/poll-rules");
+const { PollError, answerPoll, pollFor } = await import("@/lib/posts/polls");
+const { timeLeft } = await import("@/lib/posts/poll-rules");
 const { notificationsFor } = await import("@/lib/notifications");
-const { exportData } = await import("@/lib/export");
+const { exportData } = await import("@/lib/accounts/export");
 
 let made = 0;
 const person = async (name: string) =>

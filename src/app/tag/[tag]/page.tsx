@@ -1,13 +1,13 @@
-// The posts with a hashtag (lib/tags.ts, lib/discovery.ts): "#flood" in a post leads here. Newest first; what the
+// The posts with a hashtag (lib/posts/tags.ts, lib/search/discovery.ts): "#flood" in a post leads here. Newest first; what the
 // reader muted stays out. For reading: the website shows it too.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { PostList } from "@/components/post-card";
-import { postsTagged } from "@/lib/discovery";
-import { savedAmong } from "@/lib/saves";
-import { getViewer } from "@/lib/session";
-import { normalTag } from "@/lib/tags";
+import { PostList } from "@/components/posts/post-card";
+import { postsTagged } from "@/lib/search/discovery";
+import { savedAmong } from "@/lib/posts/saves";
+import { getViewer } from "@/lib/accounts/session";
+import { normalTag } from "@/lib/posts/tags";
 
 export const dynamic = "force-dynamic";
 

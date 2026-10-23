@@ -1,6 +1,6 @@
-// Answering a story: a private message to its author, saying which story it answers (lib/stories.ts).
+// Answering a story: a private message to its author, saying which story it answers (lib/stories/index.ts).
 import { StoryError, replyToStory } from "@/lib/stories";
-import { getViewer } from "@/lib/session";
+import { getViewer } from "@/lib/accounts/session";
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const from = request.headers.get("sec-fetch-site");

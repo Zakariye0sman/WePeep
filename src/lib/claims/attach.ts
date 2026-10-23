@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { notify } from "@/lib/notifications";
 import { PostError } from "@/lib/posts/create";
 import { evidenceInput, LIMITS } from "@/lib/posts/input";
-import { sourceForReporter, sourceForUrl } from "@/lib/sources";
+import { sourceForReporter, sourceForUrl } from "@/lib/claims/sources";
 
 const attachInput = z.object({
   claimId: z.string().min(1).max(64),

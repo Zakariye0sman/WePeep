@@ -1,4 +1,4 @@
--- Link cards (lib/link-previews.ts): what a page a post links to says of itself, read by this server and kept a week.
+-- Link cards (lib/posts/link-previews.ts): what a page a post links to says of itself, read by this server and kept a week.
 
 -- CreateTable
 CREATE TABLE "LinkPreview" (

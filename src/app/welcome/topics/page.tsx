@@ -1,13 +1,13 @@
 // Setting up, step 3: the genres of short video to watch (the owner, 22 October 2026; each with its emoji, tapped
-// like Reddit's or X's; lib/genres.ts). Each is then a feed of its own in the clips, a swipe to the side from the next;
+// like Reddit's or X's; lib/clips/genres.ts). Each is then a feed of its own in the clips, a swipe to the side from the next;
 // they can be changed in Settings. Optional.
 import type { Metadata } from "next";
 
 import { saveTopicsAction } from "@/app/welcome/actions";
 import { settingUp } from "@/app/welcome/guard";
-import { SkipLinks, StepHeader } from "@/components/onboarding";
-import { GenreChoices } from "@/components/genre-choices";
-import { genresOf } from "@/lib/interests";
+import { SkipLinks, StepHeader } from "@/components/accounts/onboarding";
+import { GenreChoices } from "@/components/accounts/genre-choices";
+import { genresOf } from "@/lib/accounts/interests";
 
 export const metadata: Metadata = { title: "What you watch" };
 

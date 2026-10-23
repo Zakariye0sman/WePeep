@@ -5,11 +5,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { resolveFlagAction } from "@/app/actions";
-import { ActionForm } from "@/components/action-form";
+import { ActionForm } from "@/components/shell/action-form";
 import { db } from "@/lib/db";
-import { excerpt, fullDate } from "@/lib/format";
+import { excerpt, fullDate } from "@/lib/site/format";
 import { REMOVAL_LABEL, type RemovalReason } from "@/lib/moderation";
-import { requireViewer } from "@/lib/session";
+import { requireViewer } from "@/lib/accounts/session";
 
 export const metadata: Metadata = { title: "Moderation" };
 export const dynamic = "force-dynamic";

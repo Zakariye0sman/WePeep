@@ -1,6 +1,6 @@
-// Taking one's own story down before its day is up (lib/stories.ts).
+// Taking one's own story down before its day is up (lib/stories/index.ts).
 import { deleteStory } from "@/lib/stories";
-import { getViewer } from "@/lib/session";
+import { getViewer } from "@/lib/accounts/session";
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const from = request.headers.get("sec-fetch-site");

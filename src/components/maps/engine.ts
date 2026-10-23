@@ -1,9 +1,9 @@
 // What the Discover page's map needs from whatever draws the map: Mapbox, with the owner's Mapbox Studio style
-// (maps/mapbox-engine.ts), Leaflet over OpenStreetMap (maps/leaflet-engine.ts), or Google Maps (maps/google.ts). The page itself (components/news-map.tsx) is the same for both: the bubbles,
-// the radius slider, the news that opens. (lib/map-provider.ts says which one the site uses.)
-import type { Bubble, Position } from "@/lib/news-map";
+// (maps/mapbox-engine.ts), Leaflet over OpenStreetMap (maps/leaflet-engine.ts), or Google Maps (maps/google.ts). The page itself (components/maps/news-map.tsx) is the same for both: the bubbles,
+// the radius slider, the news that opens. (lib/places/map-provider.ts says which one the site uses.)
+import type { Bubble, Position } from "@/lib/places/news-map";
 
-/** A post on the heatmap: where it is, and how much it counts (the newer, the more: components/news-map.tsx). */
+/** A post on the heatmap: where it is, and how much it counts (the newer, the more: components/maps/news-map.tsx). */
 export type HeatPoint = { latitude: number; longitude: number; weight: number };
 
 export type EngineEvents = {

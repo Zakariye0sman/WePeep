@@ -152,7 +152,7 @@ export type PublishedFacts = {
   /** how the file was rewritten: a photo is re-encoded, a video copied into a new container or re-encoded */
   rewritten: "re-encoded" | "repackaged";
   facesBlurred: boolean;
-  /** an edited picture: what the person did to it (lib/picture-edits.ts) */
+  /** an edited picture: what the person did to it (lib/media/picture-edits.ts) */
   edits?: readonly string[] | null;
   /** what the original's credentials said, if it had any */
   original: Provenance | null;

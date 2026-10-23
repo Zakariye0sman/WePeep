@@ -1,7 +1,7 @@
-// Someone is writing in a conversation (lib/messages.ts, `signalTyping`): the others with it open are told who, never
+// Someone is writing in a conversation (lib/messages/index.ts, `signalTyping`): the others with it open are told who, never
 // what. Sent by the page now and then while they type (components/messages/typing.tsx). Answers nothing either way.
 import { signalTyping } from "@/lib/messages";
-import { getViewer } from "@/lib/session";
+import { getViewer } from "@/lib/accounts/session";
 
 export async function POST(request: Request, { params }: RouteContext<"/api/messages/[id]/typing">) {
   const from = request.headers.get("sec-fetch-site");

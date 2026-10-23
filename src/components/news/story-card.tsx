@@ -6,7 +6,7 @@ import Link from "next/link";
 
 import { NewsPicture } from "@/components/news/news-picture";
 import { NewsScore, scoreWords } from "@/components/news/news-score";
-import { excerpt, timeAgo } from "@/lib/format";
+import { excerpt, timeAgo } from "@/lib/site/format";
 import type { Headline } from "@/lib/news/types";
 
 export function StoryCard({ story, now }: { story: Headline; now: Date }) {

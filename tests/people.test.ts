@@ -1,7 +1,7 @@
 // What protects people from each other and from programs, and what each person decides for themselves: the brakes on
-// flooding (lib/limits.ts, lib/spam.ts), which notifications a person gets (lib/notifications.ts), who may reply to
-// their posts (lib/posts/replies.ts), message requests and each person's own view of a conversation (lib/messages.ts),
-// their profile picture and privacy choices (lib/profile.ts), and the copy of their data (lib/export.ts).
+// flooding (lib/moderation/limits.ts, lib/moderation/spam.ts), which notifications a person gets (lib/notifications/index.ts), who may reply to
+// their posts (lib/posts/replies.ts), message requests and each person's own view of a conversation (lib/messages/index.ts),
+// their profile picture and privacy choices (lib/accounts/profile.ts), and the copy of their data (lib/accounts/export.ts).
 // Against a real (temporary) database. Places and people are fictional.
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,19 +18,19 @@ process.env.STORAGE_LOCAL_DIR = mkdtempSync(path.join(tmpdir(), "prosophic-peopl
 delete process.env.C2PA_SIGN_CERT;
 delete process.env.C2PA_SIGN_KEY;
 const { db } = await import("@/lib/db");
-const { RULES, LimitError, NEW_ACCOUNT_HOURS, addressKey, allowed, isNewAccount, limitFor, resetLimits, take } = await import("@/lib/limits");
-const { SAME_MESSAGE_CONVERSATIONS, SAME_SHORT_POST_TIMES, sameWords } = await import("@/lib/spam");
+const { RULES, LimitError, NEW_ACCOUNT_HOURS, addressKey, allowed, isNewAccount, limitFor, resetLimits, take } = await import("@/lib/moderation/limits");
+const { SAME_MESSAGE_CONVERSATIONS, SAME_SHORT_POST_TIMES, sameWords } = await import("@/lib/moderation/spam");
 const { ALWAYS_TOLD, NOTIFICATION_CHOICES, isMuted, mentionsIn, mutedChoices, notificationsFor, notify, setMutedNotifications } = await import("@/lib/notifications");
 const { POSTS_PER_HOUR, createPost } = await import("@/lib/posts/create");
 const { whyNotReply } = await import("@/lib/posts/replies");
-const { toggleFollow, toggleLike } = await import("@/lib/votes");
+const { toggleFollow, toggleLike } = await import("@/lib/posts/votes");
 const { REQUEST_MESSAGES_MAX, acceptRequest, clearConversation, conversationsFor, declineRequest, requestCount, sendMessage, setBlocked, setMuted, startGroup, thread, unreadCount } = await import("@/lib/messages");
-const { ProfileError, removeAvatar, setAvatar, setPrivacy } = await import("@/lib/profile");
-const { exportData } = await import("@/lib/export");
+const { ProfileError, removeAvatar, setAvatar, setPrivacy } = await import("@/lib/accounts/profile");
+const { exportData } = await import("@/lib/accounts/export");
 const { search } = await import("@/lib/search");
-const { housekeeping } = await import("@/lib/housekeeping");
+const { housekeeping } = await import("@/lib/site/housekeeping");
 const { saveUpload } = await import("@/lib/media/upload");
-const { LISTENERS_MAX, isHere, listen, tell } = await import("@/lib/live");
+const { LISTENERS_MAX, isHere, listen, tell } = await import("@/lib/notifications/live");
 
 const HOUR = 3_600_000;
 let made = 0;

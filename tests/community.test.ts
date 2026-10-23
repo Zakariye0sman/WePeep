@@ -8,12 +8,12 @@ withTestDatabase();
 const { db } = await import("@/lib/db");
 const { createPost, PostError } = await import("@/lib/posts/create");
 const { attachEvidence } = await import("@/lib/claims/attach");
-const { toggleFollow, toggleHelpful, toggleLike } = await import("@/lib/votes");
+const { toggleFollow, toggleHelpful, toggleLike } = await import("@/lib/posts/votes");
 const { FlagError, raiseFlag, resolveFlag } = await import("@/lib/moderation");
 const { feed, trackRecord } = await import("@/lib/posts/queries");
 const { factCheckClaim } = await import("@/lib/factcheck/pipeline");
 const { parseRange } = await import("@/lib/media/upload");
-const { MAX_HELPFUL_BOOST, WIDE_FEED_THRESHOLD } = await import("@/lib/ranking");
+const { MAX_HELPFUL_BOOST, WIDE_FEED_THRESHOLD } = await import("@/lib/posts/ranking");
 
 let ana: string, ben: string, cara: string, dev: string;
 let moderator: { id: string; role: string };

@@ -1,7 +1,7 @@
-// Liking a story, or taking the like back (lib/stories.ts). Its author is told of a like.
-import { LimitError } from "@/lib/limits";
+// Liking a story, or taking the like back (lib/stories/index.ts). Its author is told of a like.
+import { LimitError } from "@/lib/moderation/limits";
 import { StoryError, likeStory } from "@/lib/stories";
-import { getViewer } from "@/lib/session";
+import { getViewer } from "@/lib/accounts/session";
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const from = request.headers.get("sec-fetch-site");

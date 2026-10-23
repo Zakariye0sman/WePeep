@@ -1,12 +1,12 @@
-// One person's stories (components/story-viewer.tsx; lib/stories.ts), for someone who may see them: their author, or
+// One person's stories (components/stories/story-viewer.tsx; lib/stories/index.ts), for someone who may see them: their author, or
 // someone who follows them. `me`: one's own. After the last, the next person in the Inbox's row, and before the first,
 // the one before. A person with no stories up (or ones this person may not see) is not found here; one's own, when
 // there are none, is the way to add one.
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
-import { StoryViewer } from "@/components/story-viewer";
-import { requireViewer } from "@/lib/session";
+import { StoryViewer } from "@/components/stories/story-viewer";
+import { requireViewer } from "@/lib/accounts/session";
 import { storiesOf, storyRow } from "@/lib/stories";
 
 export const metadata: Metadata = { title: "Stories" };

@@ -1,4 +1,4 @@
--- Translating posts (lib/translation.ts): the language a post is in, as the AI told it, and the translations made for readers.
+-- Translating posts (lib/posts/translation.ts): the language a post is in, as the AI told it, and the translations made for readers.
 
 -- AlterTable
 ALTER TABLE "Post" ADD COLUMN "language" TEXT;

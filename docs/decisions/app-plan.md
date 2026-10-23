@@ -28,11 +28,11 @@ The owner's decisions (4 October 2026): Prosophic is made for the phone, the web
 
 How it is done, and its limit:
 
-- The app and the website are the same pages at the same address, and a server cannot tell which of the two asked for a page. Only the page knows whether it is running as the installed app (`APP_BOOT` puts `data-app` on `<html>`). So this is done in the page, by CSS (`src/components/app-only.tsx`): a part of the site that is for acting (`isAppOnly` in `src/lib/app.ts`) is shown in the app and replaced on the website by "This is in the Prosophic app" with "Get the app"; a control that acts on a page anyone may read carries `data-acts` and is not shown on the website.
+- The app and the website are the same pages at the same address, and a server cannot tell which of the two asked for a page. Only the page knows whether it is running as the installed app (`APP_BOOT` puts `data-app` on `<html>`). So this is done in the page, by CSS (`src/components/shell/app-only.tsx`): a part of the site that is for acting (`isAppOnly` in `src/lib/site/app.ts`) is shown in the app and replaced on the website by "This is in the Prosophic app" with "Get the app"; a control that acts on a page anyone may read carries `data-acts` and is not shown on the website.
 - That makes it a rule of the product, not a lock. Someone who knows how could still make a browser tab pass for the app. The server's own checks (who may post, who may read a conversation) are unchanged and do not depend on it.
 - On Android and on a computer the installed app and the browser share their sign-in, so someone signed in in the app who opens prosophic.com in the browser is signed in there too, and still sees nothing to act with.
 - **"Get the app" is said once on a page**: a button in the website's bar, after the search icon, at every width. (A line across the top of every page, and a link at the foot, used to say it too; the owner found the repeats unnecessary, and they are gone.)
-- **On a computer**, "Get the app" shows a code to scan with the phone's camera (`phoneAddress` in `src/lib/app.ts`), once the site has a real `https://` address.
+- **On a computer**, "Get the app" shows a code to scan with the phone's camera (`phoneAddress` in `src/lib/site/app.ts`), once the site has a real `https://` address.
 - The owner, on a computer: install the site as an app from the browser's menu (Edge: Apps, Install this site as an app) to sign in, moderate and read feedback.
 
 ## The approach
@@ -47,7 +47,7 @@ The other route, a separate app written for phones (React Native or similar), wo
 |---|---|---|
 | 1 | **Installable app that looks like one.** Icon, own window, an app's tabs and top bar, shortcuts, "share to Prosophic", an offline page, a "Get the app" page. | **Built.** Works once the site is online at an `https://` address (and on `localhost` for testing). |
 | 1b | **Reporting with no connection.** A report written offline is kept on the phone and published when the connection returns; the "You're offline" page has a form to write one. | **Built** (see "Reporting with no connection" below). Checked in a desktop browser with its network switched off; not yet on a real phone. |
-| 2 | **Notifications on the phone** (a reply, a challenge to your claim, a new message) even when the app is closed, and the number of things waiting on the app's icon. | **Built** (15 October 2026): Settings, "Notifications on this phone" (`src/lib/push.ts`, `public/sw.js`, `docs/features/messages-and-notifications.md`, "Notifications on the phone"). Sent through the phone browser's own push service, sealed; a message's words never go. On an iPhone it works for the app on the home screen (iOS 16.4 and later). Not yet seen on a real phone. |
+| 2 | **Notifications on the phone** (a reply, a challenge to your claim, a new message) even when the app is closed, and the number of things waiting on the app's icon. | **Built** (15 October 2026): Settings, "Notifications on this phone" (`src/lib/notifications/push.ts`, `public/sw.js`, `docs/features/messages-and-notifications.md`, "Notifications on the phone"). Sent through the phone browser's own push service, sealed; a message's words never go. On an iPhone it works for the app on the home screen (iOS 16.4 and later). Not yet seen on a real phone. |
 | 3 | **Google Play (Android).** The installed app, packaged for the store. | Not started. Needs the site online, a Google Play developer account (a one-off US$25), and a signing key. This site's side is ready (see "Android" below). |
 | 4 | **App Store (iPhone).** A thin app around the site. | Not started. Needs an Apple developer account (US$99 a year) and a Mac, or a cloud build service, to build it. Apple can refuse apps that are only a website, so this comes after stage 2: notifications are what make it more than one. |
 
@@ -69,12 +69,12 @@ differently from the website, from the same pages:
 
 How it is done:
 
-- **Knowing which it is** (`APP_BOOT` in `src/lib/app.ts`): a few lines that run before the page is drawn put `data-app`
+- **Knowing which it is** (`APP_BOOT` in `src/lib/site/app.ts`): a few lines that run before the page is drawn put `data-app`
   on `<html>` when the page is running as an installed app (the browser's `display-mode`, or what an iPhone reports for
   a page opened from the home screen).
 - **Everything else is CSS**: the `app:` variant in `src/app/globals.css` (`app:hidden`, `app:flex`, ...). The same HTML
   is sent either way, so nothing flashes or jumps, and there is one set of pages to maintain.
-- **The pieces** are in `src/components/app-shell.tsx` (the tabs, the bar's title, logo-or-back-arrow), the header
+- **The pieces** are in `src/components/shell/app-shell.tsx` (the tabs, the bar's title, logo-or-back-arrow), the header
   (`site-header.tsx`), and `src/app/you/page.tsx`.
 - The colour a phone puts around the app (the status bar) follows the look: cream, or near-black in the dark look.
 
@@ -97,7 +97,7 @@ The owner's flow (8 October 2026): open the camera, take a picture or record, Po
 
 - **The manifest** (`src/app/manifest.ts`, served at `/manifest.webmanifest`): the name, the icons, the cream background while it opens, that it opens in its own window, four shortcuts (Report, News, Discover, Messages), and the share target.
 - **The logo and the icons**: the owner's artwork is `assets/logo-source.png` (a green P that grows like a shoot, on cream). `scripts/make-icons.ts` cuts the logo out of its background and makes every picture of it, in two forms. The **icon** is the logo inside a rounded square (the owner's decision, 4 October 2026), wherever a device shows the site or the app as a tile: white for the browser tab (`src/app/favicon.ico`, `src/app/icon.png`); the app's own cream for an iPhone's home screen (`src/app/apple-icon.png`) and the app itself (`public/icons/`), since 14 October 2026, when the owner asked for the icon to be the colour of the app, dark when the app is dark. The cream is also the colour of the screen the phone shows while the app opens (the manifest's `background_color`), so that screen shows the logo alone, and the app's own opening carries on from it with the same logo. An installed web app cannot have a dark icon: the phone keeps the icon it was installed with, and a manifest can name none for dark mode. The store apps can: `assets/app-icons/dark-1024.png` is the iPhone's dark icon (iOS 18 shows it when the phone is in dark mode) beside `light-1024.png`, and Android's themed icons (drawn in the phone's own colours, dark when it is dark) use `public/icons/monochrome-512.png`, which the manifest names too. The **logo** on the pages is the mark alone: `public/logo.png`, `public/logo-512.png`, and the copy inside the offline page. To change the logo, replace that one file and run `npx tsx scripts/make-icons.ts`.
-- **Share to Prosophic** (Android): "Share" in a browser or a news app offers Prosophic, and the link opens in a new post about that story (`sharedStory` in `src/lib/app.ts`, read by `/new`). It is the same path the News page's "Discuss this story" uses.
+- **Share to Prosophic** (Android): "Share" in a browser or a news app offers Prosophic, and the link opens in a new post about that story (`sharedStory` in `src/lib/site/app.ts`, read by `/new`). It is the same path the News page's "Discuss this story" uses.
 - **The offline page** (`public/offline.html`, shown by `public/sw.js`): with no connection, the app shows "You're offline", offers a form to write a report, and carries on when the connection returns.
 - **Get the app** (`/app`, linked from the footer): on a phone, an Install button where the browser offers one, and steps for Android and iPhone; on anything else, a line saying the app is made for phones.
 - **Fitting a phone's screen**: the page reaches the screen's edges and keeps clear of a notch and the bar at the bottom (`viewportFit` in `src/app/layout.tsx`, the `env(safe-area-inset-*)` padding in `globals.css`). The back arrow at the top of each page stands in for the browser's back button, which an installed app does not have.
@@ -160,7 +160,7 @@ the manifest, not written by hand.
    - `ANDROID_APP_PACKAGE`: the package name.
    - `ANDROID_APP_SHA256`: the signing key's SHA-256 fingerprint (several, separated by commas: Google Play re-signs
      the app with a key of its own, shown in the Play Console under App integrity, and both must be listed).
-   The site then answers at `/.well-known/assetlinks.json` (`assetLinks` in `src/lib/app.ts`). Until both are set it
+   The site then answers at `/.well-known/assetlinks.json` (`assetLinks` in `src/lib/site/app.ts`). Until both are set it
    answers with an empty list.
 4. **The store page**: name, short and full description, the 512 icon (`public/icons/icon-512.png`), a 1024 by 500
    picture for the top of the page, at least two phone screenshots, the Privacy Policy's address, a content rating,

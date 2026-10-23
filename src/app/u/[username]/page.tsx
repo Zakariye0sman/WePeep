@@ -11,24 +11,24 @@ import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 
 import { blockAction } from "@/app/actions";
-import { Avatar } from "@/components/avatar";
-import { StatusBadge } from "@/components/badge";
-import { FollowButton } from "@/components/follow-button";
-import { MuteButton } from "@/components/mute-button";
-import { PostList } from "@/components/post-card";
-import { ShareButton } from "@/components/share-button";
-import { StoryRing } from "@/components/story-ring";
-import { VerifiedMark } from "@/components/verified-mark";
+import { Avatar } from "@/components/people/avatar";
+import { StatusBadge } from "@/components/claims/badge";
+import { FollowButton } from "@/components/people/follow-button";
+import { MuteButton } from "@/components/people/mute-button";
+import { PostList } from "@/components/posts/post-card";
+import { ShareButton } from "@/components/posts/share-button";
+import { StoryRing } from "@/components/stories/story-ring";
+import { VerifiedMark } from "@/components/people/verified-mark";
 import type { ClaimStatus } from "@/lib/claims/status";
 import { db } from "@/lib/db";
-import { dayOnly, plural, viewsWord } from "@/lib/format";
+import { dayOnly, plural, viewsWord } from "@/lib/site/format";
 import { CLIP_GRID, PAGE_SIZE, cardOf, profileClips, profilePosts, profileReposts, trackRecord, type PostCard } from "@/lib/posts/queries";
-import { followCounts } from "@/lib/profile";
-import { savedAmong } from "@/lib/saves";
-import { getViewer } from "@/lib/session";
+import { followCounts } from "@/lib/accounts/profile";
+import { savedAmong } from "@/lib/posts/saves";
+import { getViewer } from "@/lib/accounts/session";
 import { hasStories } from "@/lib/stories";
-import { shareMeta, siteBase } from "@/lib/share";
-import { hostOf } from "@/lib/text";
+import { shareMeta, siteBase } from "@/lib/site/share";
+import { hostOf } from "@/lib/site/text";
 
 export const dynamic = "force-dynamic";
 
@@ -128,7 +128,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
               {person.displayName || `@${person.username}`}
               {person.verifiedAs ? <VerifiedMark as={person.verifiedAs} className="h-6 w-6 text-brand" /> : null}
             </h1>
-            {/* (what Prosophic confirmed the account to be: lib/verified.ts) */}
+            {/* (what Prosophic confirmed the account to be: lib/accounts/verified.ts) */}
             {person.verifiedAs ? <p className="text-sm font-semibold text-brand-ink" data-verified-as>Verified: {person.verifiedAs}</p> : null}
             <p className="text-ink-soft">
               @{person.username}

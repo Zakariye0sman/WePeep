@@ -6,24 +6,24 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { blockAction, deleteAccountAction, genresAction, messagesFromAction, muteAction, mutedWordAction, notificationChoicesAction, privacyAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
-import { ActionForm } from "@/components/action-form";
-import { AvatarPicker } from "@/components/avatar-picker";
-import { CoverPicker } from "@/components/cover-picker";
-import { DeviceSettings } from "@/components/device-settings";
-import { HapticsToggle } from "@/components/haptics-toggle";
-import { PhoneNotifications } from "@/components/phone-notifications";
-import { PlaceField } from "@/components/place-field";
-import { GenreChoices } from "@/components/genre-choices";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { ActionForm } from "@/components/shell/action-form";
+import { AvatarPicker } from "@/components/settings/avatar-picker";
+import { CoverPicker } from "@/components/settings/cover-picker";
+import { DeviceSettings } from "@/components/settings/device-settings";
+import { HapticsToggle } from "@/components/settings/haptics-toggle";
+import { PhoneNotifications } from "@/components/settings/phone-notifications";
+import { PlaceField } from "@/components/accounts/place-field";
+import { GenreChoices } from "@/components/accounts/genre-choices";
+import { ThemeToggle } from "@/components/settings/theme-toggle";
 import { db } from "@/lib/db";
-import { genresOf } from "@/lib/interests";
+import { genresOf } from "@/lib/accounts/interests";
 import { MESSAGES_FROM, MESSAGES_FROM_LABEL } from "@/lib/messages";
 import { NOTIFICATION_CHOICES, mutedChoices } from "@/lib/notifications";
 import { knownPlaceNames } from "@/lib/places/home";
-import { WORD_MAX } from "@/lib/mutes";
-import { pushPublicKey } from "@/lib/push";
-import { AUDIENCES, AUDIENCE_LABEL, WEBSITE_MAX, privacySelect } from "@/lib/profile";
-import { requireViewer } from "@/lib/session";
+import { WORD_MAX } from "@/lib/moderation/mutes";
+import { pushPublicKey } from "@/lib/notifications/push";
+import { AUDIENCES, AUDIENCE_LABEL, WEBSITE_MAX, privacySelect } from "@/lib/accounts/profile";
+import { requireViewer } from "@/lib/accounts/session";
 
 export const metadata: Metadata = { title: "Settings" };
 export const dynamic = "force-dynamic";
@@ -95,7 +95,7 @@ export default async function SettingsPage() {
           <div>
             <label htmlFor="displayName" className="label">Display name (optional)</label>
             <input id="displayName" name="displayName" maxLength={60} defaultValue={me.displayName ?? ""} className="field" />
-            {/* (lib/verified.ts: the check mark belongs to the name it was given for) */}
+            {/* (lib/accounts/verified.ts: the check mark belongs to the name it was given for) */}
             {me.verifiedAs ? <p className="hint mt-1">Changing it takes your check mark away until your account is confirmed again.</p> : null}
             <p className="hint mt-1">It does not have to be your real name.</p>
           </div>
@@ -158,7 +158,7 @@ export default async function SettingsPage() {
               <Tick key={choice.key} name={`tell-${choice.key}`} on={!muted.includes(choice.key)}>{choice.label}</Tick>
             ))}
           </fieldset>
-          {/* (reports from one's own place, as they come: off unless asked for; lib/nearby.ts) */}
+          {/* (reports from one's own place, as they come: off unless asked for; lib/notifications/nearby.ts) */}
           <fieldset className="mt-3">
             <legend className="label">Near you</legend>
             <Tick name="nearbyAlerts" on={me.nearbyAlerts}>New reports from {me.homeLocation?.name ?? "my place"}, three a day at most</Tick>
@@ -204,7 +204,7 @@ export default async function SettingsPage() {
 
       <Part id="settings-muted" title="Muted">
         {/* (muted: what they post, comment and repost, and whatever has a muted word in it, stays out of your feeds and
-            clips and folds away in comments; they notify you of nothing; nobody is told: lib/mutes.ts) */}
+            clips and folds away in comments; they notify you of nothing; nobody is told: lib/moderation/mutes.ts) */}
         <h3 className="font-semibold">People</h3>
         {mutedPeople.length === 0 ? (
           <p className="mt-1 text-ink-soft">Nobody. Mute someone from their profile.</p>

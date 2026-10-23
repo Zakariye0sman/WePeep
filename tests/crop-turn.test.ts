@@ -1,12 +1,12 @@
-// Turning and cropping a picture before it is posted (lib/picture-edits.ts, components/picture-editor.tsx). What must
+// Turning and cropping a picture before it is posted (lib/media/picture-edits.ts, components/media/picture-editor.tsx). What must
 // hold: a spot turned and turned back is where it was, and four quarter turns are none; a crop turned four times is
 // itself; a spot of the picture keeps its place through any change of frame, and a line its thickness on the picture; a
 // crop of a shape is the largest in the middle; a crop is said on the post and in the credentials, and turning alone is
 // not an edit the post tells of.
 import { describe, expect, it } from "vitest";
 
-const { cropOfShape, editsSentence, frameWidth, readEdits, reframePoint, turnCrop, turnPoint, unturnPoint, wholeCrop } = await import("@/lib/picture-edits");
-const { NO_EDITS, editKinds, reframe, untouched } = await import("@/components/picture-editor");
+const { cropOfShape, editsSentence, frameWidth, readEdits, reframePoint, turnCrop, turnPoint, unturnPoint, wholeCrop } = await import("@/lib/media/picture-edits");
+const { NO_EDITS, editKinds, reframe, untouched } = await import("@/components/media/picture-editor");
 const { publishedManifest } = await import("@/lib/media/provenance");
 
 type Turn = 0 | 1 | 2 | 3;

@@ -316,7 +316,7 @@ test("the camera opens looking at the person, shows the whole picture, zooms, an
   const drawn = () => picture.evaluate((video: HTMLVideoElement) => getComputedStyle(video).transform);
   await expect(camera).toHaveAttribute("data-capture", "ready");
 
-  // it looks at the person holding it, and the picture was asked for the long way round (see lib/camera.ts)
+  // it looks at the person holding it, and the picture was asked for the long way round (see lib/media/camera.ts)
   await expect(camera).toHaveAttribute("data-facing", "user");
   const first = (await noted()).asks.at(-1)!;
   expect(first.video.facingMode.ideal).toBe("user");

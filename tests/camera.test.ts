@@ -1,9 +1,9 @@
-// The camera's numbers (lib/camera.ts). The rules that must hold: the picture is asked for the long way round, so
+// The camera's numbers (lib/media/camera.ts). The rules that must hold: the picture is asked for the long way round, so
 // that a phone held upright is given the whole of it and not a strip cut from its middle; zoom stays within what the
 // camera can do, whatever numbers the camera counts in; and two quick taps are told from a pinch, a hold or a slide.
 import { describe, expect, it } from "vitest";
 
-import { EDGE_SLIP, LOCK_DISTANCE, PICTURE_ZOOM, cameraAsk, clampZoom, clockOf, isDoubleTap, isTap, middleOf, pinched, slidOff, stepZoom, zoomLabel, zoomRangeOf, type ZoomRange } from "@/lib/camera";
+import { EDGE_SLIP, LOCK_DISTANCE, PICTURE_ZOOM, cameraAsk, clampZoom, clockOf, isDoubleTap, isTap, middleOf, pinched, slidOff, stepZoom, zoomLabel, zoomRangeOf, type ZoomRange } from "@/lib/media/camera";
 
 const phone: ZoomRange = { min: 1, max: 8, step: 0.1, unit: 1, native: true };
 

@@ -1,13 +1,13 @@
-// "Forward" (lib/messages.ts, forwardMessage): a message passed on to one of the person's other conversations, or to
+// "Forward" (lib/messages/index.ts, forwardMessage): a message passed on to one of the person's other conversations, or to
 // someone by their username. It goes marked as forwarded, never saying who wrote it first. In the app only.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { forwardMessageAction } from "@/app/actions";
-import { ActionForm } from "@/components/action-form";
+import { ActionForm } from "@/components/shell/action-form";
 import { db } from "@/lib/db";
 import { conversationsFor } from "@/lib/messages";
-import { requireViewer } from "@/lib/session";
+import { requireViewer } from "@/lib/accounts/session";
 
 export const metadata: Metadata = { title: "Forward" };
 export const dynamic = "force-dynamic";

@@ -19,7 +19,7 @@ const { deletePost } = await import("@/lib/posts/manage");
 const { restorePost, takeDown } = await import("@/lib/moderation");
 const { partsOf, placeInThread } = await import("@/lib/posts/threads");
 const { cardSelect } = await import("@/lib/posts/queries");
-const { resetLimits } = await import("@/lib/limits");
+const { resetLimits } = await import("@/lib/moderation/limits");
 
 const person = async (name: string, role: "USER" | "MODERATOR" = "USER") => db.user.create({ data: { email: `${name}@example.test`, username: name, role }, select: { id: true, role: true } });
 const reply = async (authorId: string, body: string, parentId: string) => (await createPost(authorId, { type: "DEBATE", body, parentId })).id;

@@ -4,12 +4,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { Composer } from "@/components/composer/composer";
-import { sharedStory } from "@/lib/app";
+import { sharedStory } from "@/lib/site/app";
 import { db } from "@/lib/db";
-import { excerpt } from "@/lib/format";
+import { excerpt } from "@/lib/site/format";
 import { POST_TYPES, type PostType } from "@/lib/posts/input";
 import { placeInThread } from "@/lib/posts/threads";
-import { requireViewer } from "@/lib/session";
+import { requireViewer } from "@/lib/accounts/session";
 
 export const metadata: Metadata = { title: "New post" };
 export const dynamic = "force-dynamic";

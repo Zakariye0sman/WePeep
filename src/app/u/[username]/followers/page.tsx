@@ -1,13 +1,13 @@
-// Who follows a person, the latest first (lib/profile.ts), unless they keep the list to themselves (Settings,
+// Who follows a person, the latest first (lib/accounts/profile.ts), unless they keep the list to themselves (Settings,
 // "Privacy"): then how many is on their profile, and who is not shown.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { PeopleList } from "@/components/people-list";
+import { PeopleList } from "@/components/people/people-list";
 import { db } from "@/lib/db";
-import { followersOf } from "@/lib/profile";
-import { getViewer } from "@/lib/session";
+import { followersOf } from "@/lib/accounts/profile";
+import { getViewer } from "@/lib/accounts/session";
 
 export const dynamic = "force-dynamic";
 

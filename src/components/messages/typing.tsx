@@ -1,11 +1,11 @@
 "use client";
 
-// "Ana is typing…" (the owner's list, 15 October 2026: "a typing indicator"; lib/messages.ts, `signalTyping`). Someone
+// "Ana is typing…" (the owner's list, 15 October 2026: "a typing indicator"; lib/messages/index.ts, `signalTyping`). Someone
 // writing in the conversation tells the others, every few seconds while they type; the line shows while that keeps
 // coming and goes a few seconds after it stops. Only between people who both show when they are active.
 import { useEffect, useRef, useState } from "react";
 
-/** Heard from the live connection (components/live.tsx). */
+/** Heard from the live connection (components/shell/live-updates.tsx). */
 export const TYPING = "prosophic:typing";
 /** How often the page says its person is typing, and how long the line stays after the last word of it. */
 export const TYPING_EVERY_MS = 3000;

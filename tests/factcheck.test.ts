@@ -69,7 +69,7 @@ const readPage = async (url: string) => {
 };
 
 let reports = 0;
-/** (Each report has its own headline: the same words posted again and again by one person are refused, lib/spam.ts.) */
+/** (Each report has its own headline: the same words posted again and again by one person are refused, lib/moderation/spam.ts.) */
 async function claimWith(evidence: { url: string; type?: string }[]) {
   reports += 1;
   const { id } = await createPost(ana, {

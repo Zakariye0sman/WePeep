@@ -4,8 +4,8 @@ import type { Metadata } from "next";
 
 import { savePlaceAction } from "@/app/welcome/actions";
 import { settingUp } from "@/app/welcome/guard";
-import { SkipLinks, StepHeader } from "@/components/onboarding";
-import { PlaceField } from "@/components/place-field";
+import { SkipLinks, StepHeader } from "@/components/accounts/onboarding";
+import { PlaceField } from "@/components/accounts/place-field";
 import { db } from "@/lib/db";
 import { knownPlaceNames } from "@/lib/places/home";
 

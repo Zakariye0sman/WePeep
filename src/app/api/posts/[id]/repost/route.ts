@@ -1,10 +1,10 @@
 // Reposting a post, or taking the repost back, without leaving the page: the feed of clips uses it. Signed-in people
 // only. (A repost lists the post on the reposter's profile and, in Following, for the people who follow them; it never
-// changes where a post appears anywhere else: lib/votes.ts.)
+// changes where a post appears anywhere else: lib/posts/votes.ts.)
 import { db } from "@/lib/db";
-import { LimitError } from "@/lib/limits";
-import { getViewer } from "@/lib/session";
-import { toggleRepost } from "@/lib/votes";
+import { LimitError } from "@/lib/moderation/limits";
+import { getViewer } from "@/lib/accounts/session";
+import { toggleRepost } from "@/lib/posts/votes";
 
 export async function POST(request: Request, { params }: RouteContext<"/api/posts/[id]/repost">) {
   // only this site's own pages may act in someone's name: a browser says when a request comes from another site

@@ -1,12 +1,12 @@
-// Google's map in Prosophic's look (lib/map-style.ts), and what the site promises about it. The rules that must hold:
+// Google's map in Prosophic's look (lib/places/map-style.ts), and what the site promises about it. The rules that must hold:
 // the look is a list Google accepts (each rule changes something), Google's own pins for businesses are off so that
 // what is on the map is the news, cream and dark are two looks; and wherever the site's maps are drawn, the map's own
-// credit is left where it is: the news is put beside the map, never over the foot of it (components/news-map.tsx).
+// credit is left where it is: the news is put beside the map, never over the foot of it (components/maps/news-map.tsx).
 import { readFile } from "node:fs/promises";
 
 import { describe, expect, it } from "vitest";
 
-import { mapBackground, mapStyle } from "@/lib/map-style";
+import { mapBackground, mapStyle } from "@/lib/places/map-style";
 
 describe("the look of Google's map", () => {
   it("is a list of rules Google reads, each of which changes something", () => {
@@ -36,7 +36,7 @@ describe("the look of Google's map", () => {
 
 describe("the map's own credit", () => {
   it("is never laid over: the news opens beside the map, which is made smaller, and the slider sits clear of its foot", async () => {
-    const page = await readFile("src/components/news-map.tsx", "utf8");
+    const page = await readFile("src/components/maps/news-map.tsx", "utf8");
     expect(page).toContain('${open ? "bottom-[58%] md:bottom-0 md:right-96" : "bottom-0"}');
     expect(page).toContain("absolute inset-x-0 bottom-9 z-[1000]");
     expect(page).toContain("absolute inset-x-0 bottom-[5.25rem] z-[1000]");   // (the time and the heat, above the slider)

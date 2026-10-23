@@ -1,4 +1,4 @@
--- Scheduled posts (lib/scheduled.ts): what the editor would publish, kept until its time, and the files held for it.
+-- Scheduled posts (lib/posts/scheduled.ts): what the editor would publish, kept until its time, and the files held for it.
 
 -- CreateTable
 CREATE TABLE "ScheduledPost" (

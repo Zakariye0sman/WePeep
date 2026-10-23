@@ -1,17 +1,17 @@
-// Google Maps, in Prosophic's own look (lib/map-style.ts), for when the site has a key for it (lib/map-provider.ts).
+// Google Maps, in Prosophic's own look (lib/places/map-style.ts), for when the site has a key for it (lib/places/map-provider.ts).
 //
 // What Google's rules ask, and how it is met here:
 //   - its logo and its credit ("Map data ©Google", Terms) stay on the map, never covered, hidden or moved: the site's
 //     own things on the map (the radius slider, the news that opens) sit clear of the foot of the map, and the map is
-//     made smaller to make room for the news rather than having the news laid over it (components/news-map.tsx);
+//     made smaller to make room for the news rather than having the news laid over it (components/maps/news-map.tsx);
 //   - the map is loaded from Google by the reader's browser, never copied or kept by this site;
 //   - the site's Terms and Privacy Policy say that Google Maps is used, and point to Google's own.
 // The bubbles are the site's own, drawn on the map in the reader's browser: what they show is never sent to Google.
 import { BUBBLE, bubbleHtml } from "@/components/maps/bubble";
 import { nudgeFor, type OpenEngine } from "@/components/maps/engine";
-import { GOOGLE_KEYLESS, GOOGLE_MAPS_KEY, GOOGLE_MAP_ID } from "@/lib/map-provider";
-import { mapBackground, mapStyle } from "@/lib/map-style";
-import { bubbleName, type Position } from "@/lib/news-map";
+import { GOOGLE_KEYLESS, GOOGLE_MAPS_KEY, GOOGLE_MAP_ID } from "@/lib/places/map-provider";
+import { mapBackground, mapStyle } from "@/lib/places/map-style";
+import { bubbleName, type Position } from "@/lib/places/news-map";
 
 type Maps = typeof google.maps;
 

@@ -4,8 +4,8 @@ import type { Metadata } from "next";
 
 import { saveFollowsAction } from "@/app/welcome/actions";
 import { settingUp } from "@/app/welcome/guard";
-import { SkipLinks, StepHeader } from "@/components/onboarding";
-import { suggestionsToFollow, type Suggestion } from "@/lib/onboarding";
+import { SkipLinks, StepHeader } from "@/components/accounts/onboarding";
+import { suggestionsToFollow, type Suggestion } from "@/lib/accounts/onboarding";
 
 export const metadata: Metadata = { title: "Follow" };
 

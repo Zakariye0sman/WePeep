@@ -1,4 +1,4 @@
-// Forwarding, documents, places and polls in messages (lib/messages.ts, 17 October 2026), against a real (temporary)
+// Forwarding, documents, places and polls in messages (lib/messages/index.ts, 17 October 2026), against a real (temporary)
 // database. What must hold: a PDF can go with a message; a place is kept to about a metre and shown to the
 // conversation, with its name; a poll is asked in a group only, with its question and different answers, one answer
 // each (changed, or taken back), seen by the group with who chose what, and never answered from outside it; a forwarded
@@ -24,7 +24,7 @@ const { db } = await import("@/lib/db");
 const { answerChatPoll, editMessage, forwardMessage, sendMessage, setDisappearing, startGroup, thread } = await import("@/lib/messages");
 const { saveUpload } = await import("@/lib/media/upload");
 const { REMOVAL_REASONS, raiseFlag, resolveFlag } = await import("@/lib/moderation");
-const { resetLimits } = await import("@/lib/limits");
+const { resetLimits } = await import("@/lib/moderation/limits");
 
 let made = 0;
 const person = async (name: string, role: "USER" | "MODERATOR" = "USER") => (await db.user.create({ data: { email: `${name}-${(made += 1)}@example.test`, username: `${name}_${made}`, role }, select: { id: true } })).id;

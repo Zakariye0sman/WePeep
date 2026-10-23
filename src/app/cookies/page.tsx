@@ -1,12 +1,12 @@
 // The Cookie Policy: every cookie the site sets and everything it keeps in the browser, by name. The sign-in cookies
-// are set by Auth.js (src/auth.ts); the two browser-storage keys are in lib/site.ts.
+// are set by Auth.js (src/auth.ts); the two browser-storage keys are in lib/site/index.ts.
 import type { Metadata } from "next";
 
-import { ContactLink, Points, Policy, type PolicySection } from "@/components/policy";
+import { ContactLink, Points, Policy, type PolicySection } from "@/components/shell/policy";
 import { OUTBOX_DB, OUTBOX_OWNER_KEY } from "@/lib/outbox/logic";
 import { AUTOPLAY_KEY, COOKIE_NOTICE_KEY, HAPTICS_KEY, SEARCHES_KEY, SESSION_DAYS, TEXT_SIZE_KEY, THEME_KEY } from "@/lib/site";
-import { googleMaps, mapboxMaps } from "@/lib/map-provider";
-import { OPENING_KEY } from "@/lib/app";
+import { googleMaps, mapboxMaps } from "@/lib/places/map-provider";
+import { OPENING_KEY } from "@/lib/site/app";
 
 export const metadata: Metadata = { title: "Cookie Policy", description: "Every cookie Prosophic sets and everything it keeps in your browser." };
 

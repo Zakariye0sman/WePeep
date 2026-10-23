@@ -1,12 +1,12 @@
-// Local: a map with the news on it (components/news-map.tsx). Each post is a bubble at the centre of its place, never
+// Local: a map with the news on it (components/maps/news-map.tsx). Each post is a bubble at the centre of its place, never
 // where anyone stood, unless its reporter shared that for the post; touching a bubble shows the news from there.
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { NewsMap } from "@/components/news-map";
+import { NewsMap } from "@/components/maps/news-map";
 import { db } from "@/lib/db";
 import { mapNews, placesOffTheMap } from "@/lib/places/map-news";
-import { getViewer } from "@/lib/session";
+import { getViewer } from "@/lib/accounts/session";
 
 export const metadata: Metadata = { title: "Discover", description: "A map of what has been reported, place by place." };
 export const dynamic = "force-dynamic";

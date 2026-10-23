@@ -1,4 +1,4 @@
-// Right after the first sign-in, step 1 of the setting-up steps (lib/onboarding.ts): choose the public handle and
+// Right after the first sign-in, step 1 of the setting-up steps (lib/accounts/onboarding.ts): choose the public handle and
 // agree to the Terms. A pseudonym is fine; the email is never shown. The steps after this one can be skipped.
 import type { Metadata } from "next";
 import { revalidatePath } from "next/cache";
@@ -6,12 +6,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { auth } from "@/auth";
-import { StepHeader } from "@/components/onboarding";
+import { StepHeader } from "@/components/accounts/onboarding";
 import { db } from "@/lib/db";
-import { stepHref } from "@/lib/onboarding";
-import { safeReturnPath } from "@/lib/session";
+import { stepHref } from "@/lib/accounts/onboarding";
+import { safeReturnPath } from "@/lib/accounts/session";
 import { TERMS_VERSION } from "@/lib/site";
-import { displayNameSchema, usernameSchema } from "@/lib/usernames";
+import { displayNameSchema, usernameSchema } from "@/lib/accounts/usernames";
 
 export const metadata: Metadata = { title: "Choose a username" };
 

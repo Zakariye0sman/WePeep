@@ -1,21 +1,21 @@
 // Search: people, posts and places. Only what is public is searched. Before anything is searched it is the place to
 // look around (the owner's list, 15 October 2026: "A trending or explore page", "Recent searches", "search filters"):
-// the latest searches made on this device, what is being reported now (lib/discovery.ts: by how many people report it,
+// the latest searches made on this device, what is being reported now (lib/search/discovery.ts: by how many people report it,
 // never by likes), and people to follow. A search can be narrowed to posts, people or places, and posts to the past
 // day, week or month. "#tag" goes to the tag's page.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { PeopleToFollow } from "@/components/people-to-follow";
-import { PostList } from "@/components/post-card";
-import { RecentSearches, RememberSearch } from "@/components/recent-searches";
-import { peopleToFollow, trendingNow } from "@/lib/discovery";
-import { plural } from "@/lib/format";
-import { savedAmong } from "@/lib/saves";
+import { PeopleToFollow } from "@/components/search/people-to-follow";
+import { PostList } from "@/components/posts/post-card";
+import { RecentSearches, RememberSearch } from "@/components/search/recent-searches";
+import { peopleToFollow, trendingNow } from "@/lib/search/discovery";
+import { plural } from "@/lib/site/format";
+import { savedAmong } from "@/lib/posts/saves";
 import { search, SEARCH_KINDS, SEARCH_MAX, SEARCH_WHEN, type SearchKind, type SearchWhen } from "@/lib/search";
-import { getViewer } from "@/lib/session";
-import { tagHref } from "@/lib/tags";
+import { getViewer } from "@/lib/accounts/session";
+import { tagHref } from "@/lib/posts/tags";
 
 export const metadata: Metadata = { title: "Search" };
 export const dynamic = "force-dynamic";
@@ -55,7 +55,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 
       {results.query ? (
         <>
-          {/* (remembered on this device as the latest search: components/recent-searches.tsx) */}
+          {/* (remembered on this device as the latest search: components/search/recent-searches.tsx) */}
           <RememberSearch query={results.query} />
           <nav aria-label="Look among" className="mt-4 flex flex-wrap gap-2">
             {SEARCH_KINDS.map((option) => (

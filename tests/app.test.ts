@@ -12,10 +12,10 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 import manifest from "@/app/manifest";
-import { APP_BACKGROUND, APP_BOOT, APP_TABS, OPENING_KEY, SHARE_PARAMS, appTabFor, appTitle, assetLinks, barTitle, isAppOnly, isAppRoot, phoneAddress, sharedStory } from "@/lib/app";
+import { APP_BACKGROUND, APP_BOOT, APP_TABS, OPENING_KEY, SHARE_PARAMS, appTabFor, appTitle, assetLinks, barTitle, isAppOnly, isAppRoot, phoneAddress, sharedStory } from "@/lib/site/app";
 import { CHOOSABLE_TOPICS, DEFAULT_TOPIC, TOPICS, topicsInOrder } from "@/lib/news/topics";
 import { THEME_BOOT, THEME_KEY } from "@/lib/site";
-import { WORDMARK } from "@/lib/wordmark";
+import { WORDMARK } from "@/lib/site/wordmark";
 
 const env = (values: Record<string, string>) => values as unknown as NodeJS.ProcessEnv;
 
@@ -311,7 +311,7 @@ describe("the offline page", () => {
 describe("the website leads to the app", () => {
   it("says \"Get the app\" once on a page: in the website's bar, at every width, and not in the app", async () => {
     const at = (...parts: string[]) => readFile(path.join(process.cwd(), "src", ...parts), "utf8");
-    const bar = await at("components", "site-header.tsx");
+    const bar = await at("components", "shell", "site-header.tsx");
     const button = /<Link href="\/app" data-get-app className="([^"]*)">/.exec(bar)?.[1] ?? "";
     expect(button).toContain("app:hidden");                    // (the app does not lead to itself)
     expect(button.split(" ")).not.toContain("hidden");         // there on a phone's screen as on a wide one
@@ -354,11 +354,11 @@ describe("the website is for looking around", () => {
     expect(await at("app", "layout.tsx")).toContain("<AppOnlyGate>{children}</AppOnlyGate>");
     expect(await at("app", "globals.css")).toContain("html:not([data-app]) [data-acts] { display: none !important; }");
     // every form that runs a server function, and the forms and rows written out by hand on pages anyone may read
-    expect(await at("components", "action-form.tsx")).toMatch(/<form ref=\{form\} action=\{run\} className=\{className\} data-acts>/);
+    expect(await at("components", "shell", "action-form.tsx")).toMatch(/<form ref=\{form\} action=\{run\} className=\{className\} data-acts>/);
     for (const [file, mark] of [
-      [["components", "follow-button.tsx"], "<form action={followAction} onSubmit={offerUndo} data-acts>"],
-      [["components", "mute-button.tsx"], "<form action={muteAction} onSubmit={offerUndo} data-acts>"],
-      [["components", "claim-panel.tsx"], '<form action={helpfulAction} className="mt-2" data-acts>'],
+      [["components", "people", "follow-button.tsx"], "<form action={followAction} onSubmit={offerUndo} data-acts>"],
+      [["components", "people", "mute-button.tsx"], "<form action={muteAction} onSubmit={offerUndo} data-acts>"],
+      [["components", "claims", "claim-panel.tsx"], '<form action={helpfulAction} className="mt-2" data-acts>'],
       // (a post's row: what acts is put away one by one; Share stays, on the website too)
       [["app", "post", "[id]", "page.tsx"], "<form action={likeAction} data-acts>"],
       [["app", "post", "[id]", "page.tsx"], 'href={`/new?replyTo=${post.id}`} className="button button-small" data-acts>Reply</Link>'],
@@ -370,12 +370,12 @@ describe("the website is for looking around", () => {
       expect(await at(...file), file.join("/")).toContain(mark);
     }
     // a post's menu (its "…" and the window it opens) is the app's: the website has Share alone
-    expect(await at("components", "post-menu.tsx")).toMatch(/aria-label="More"[\s\S]*?data-acts\s*>/);
-    expect(await at("components", "post-menu.tsx")).toMatch(/<dialog[\s\S]*?data-acts\s*>/);
+    expect(await at("components", "posts", "post-menu.tsx")).toMatch(/aria-label="More"[\s\S]*?data-acts\s*>/);
+    expect(await at("components", "posts", "post-menu.tsx")).toMatch(/<dialog[\s\S]*?data-acts\s*>/);
   });
 
   it("has no way in, and nothing to do, in the website's bar: those are the app's", async () => {
-    const bar = await readFile(path.join(process.cwd(), "src", "components", "site-header.tsx"), "utf8");
+    const bar = await readFile(path.join(process.cwd(), "src", "components", "shell", "site-header.tsx"), "utf8");
     // "Sign in" is there for the app only; since 22 October 2026 notifications and messages are in the Inbox, a tab,
     // and not in the bar at all
     expect(bar).toMatch(/href="\/signin" className="[^"]*\bhidden\b[^"]*app:inline-flex/);
@@ -482,7 +482,8 @@ describe("the scripts that run before the page is drawn", () => {
       const from = layout.split("\n").find((line) => line.startsWith("import {") && line.split(/[{},\s]+/).includes(name))?.match(/from "@\/([^"]+)"/)?.[1];
       expect(from, name).toBeDefined();
       // (a file's first line marks it for the browser only; .ts files hold values, .tsx components)
-      const source = await readFile(path.join(process.cwd(), "src", `${from}.ts`), "utf8").catch(() => readFile(path.join(process.cwd(), "src", `${from}.tsx`), "utf8"));
+      const read = (file: string) => readFile(path.join(process.cwd(), "src", file), "utf8");
+      const source = await read(`${from}.ts`).catch(() => read(`${from}.tsx`)).catch(() => read(`${from}/index.ts`));
       expect(/^\s*["']use client["']/m.test(source), `${name} is exported from a browser-only file`).toBe(false);
     }
   });

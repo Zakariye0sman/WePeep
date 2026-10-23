@@ -1,7 +1,7 @@
-// Adding a story (lib/stories.ts): a picture or a video uploaded first (/api/media), or a few words; or a duet, which
+// Adding a story (lib/stories/index.ts): a picture or a video uploaded first (/api/media), or a few words; or a duet, which
 // answers another story side by side. Signed-in people only, from this site's own pages.
 import { StoryError, createStory } from "@/lib/stories";
-import { getViewer } from "@/lib/session";
+import { getViewer } from "@/lib/accounts/session";
 
 export async function POST(request: Request) {
   // only this site's own pages may act in someone's name: a browser says when a request comes from another site

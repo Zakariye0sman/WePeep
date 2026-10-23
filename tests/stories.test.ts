@@ -1,4 +1,4 @@
-// Stories (lib/stories.ts; the owner, 22 October 2026), against a real (temporary) database. What must hold: a story is a
+// Stories (lib/stories/index.ts; the owner, 22 October 2026), against a real (temporary) database. What must hold: a story is a
 // picture, a video or words, up for a day; its author and the people who follow them see it, and nobody else (not
 // someone blocked either way); the Inbox's row puts what is new first, and someone muted is not in it; a story seen is
 // noted once, its count going up for others only; a like tells its author, and only its author sees the counts; an
@@ -12,11 +12,11 @@ import { withTestDatabase } from "./helpers/test-db";
 withTestDatabase();
 const { db } = await import("@/lib/db");
 const { StoryError, createStory, deleteStory, expireStories, hasStories, likeStory, maySee, replyToStory, seeStory, storiesOf, storyRow, storyToAnswer } = await import("@/lib/stories");
-const { STORY_HOURS, promptFor, PROMPTS } = await import("@/lib/story-rules");
-const { toggleFollow } = await import("@/lib/votes");
+const { STORY_HOURS, promptFor, PROMPTS } = await import("@/lib/stories/rules");
+const { toggleFollow } = await import("@/lib/posts/votes");
 const { setBlocked } = await import("@/lib/messages");
-const { toggleMute } = await import("@/lib/mutes");
-const { housekeeping } = await import("@/lib/housekeeping");
+const { toggleMute } = await import("@/lib/moderation/mutes");
+const { housekeeping } = await import("@/lib/site/housekeeping");
 
 let made = 0;
 const person = async (name: string) => {

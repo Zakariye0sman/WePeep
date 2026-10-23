@@ -1,10 +1,10 @@
 // "Download your data" (Settings): a copy of everything Prosophic holds about the signed-in person, as one file
-// (lib/export.ts). Only ever their own, a few times a day at most, and their account is told each time it is done,
+// (lib/accounts/export.ts). Only ever their own, a few times a day at most, and their account is told each time it is done,
 // so that a copy made by someone else who got into the account does not go unnoticed.
-import { exportData } from "@/lib/export";
-import { allowed, RULES } from "@/lib/limits";
+import { exportData } from "@/lib/accounts/export";
+import { allowed, RULES } from "@/lib/moderation/limits";
 import { notify } from "@/lib/notifications";
-import { getViewer } from "@/lib/session";
+import { getViewer } from "@/lib/accounts/session";
 
 export const dynamic = "force-dynamic";
 

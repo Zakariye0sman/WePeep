@@ -14,7 +14,7 @@ What Prosophic does not do yet, or does only in part, and why.
 - The map's pictures come from OpenStreetMap's public tile server, through this site. That is fine for a small site; with real traffic, OpenStreetMap's rules ask for a tile provider of your own (several are paid, some free at low volume) or self-hosted tiles: change the address in `src/lib/places/tiles.ts`.
 - Messages are not end-to-end encrypted. Photos, videos and voice messages can be sent in a message; documents cannot.
 - Messages and notifications arrive at once over a connection this one server keeps ("As it happens"); with several servers, that needs a shared channel between them.
-- The Terms, Privacy Policy and Cookie Policy have not been reviewed by a lawyer, and two facts in them are still to be set (`GOVERNING_STATE`, `DATA_LOCATION` in `src/lib/site.ts`).
+- The Terms, Privacy Policy and Cookie Policy have not been reviewed by a lawyer, and two facts in them are still to be set (`GOVERNING_STATE`, `DATA_LOCATION` in `src/lib/site/index.ts`).
 - When the Terms change, people are not asked to agree again: the new date is shown on the page, and each account keeps the version it agreed to.
 - The outlet lean table and the list of feeds are in code (`src/lib/news/lean.ts`, `feeds.ts`); changing them is an edit and a deploy.
 - After changing `prisma/schema.prisma`, restart `npm run dev`: the background worker keeps running the code it started with.

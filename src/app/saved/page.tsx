@@ -1,14 +1,14 @@
-// What a person saved to find again (lib/saves.ts), the latest saved first, and the folders they keep it in: one folder
+// What a person saved to find again (lib/posts/saves.ts), the latest saved first, and the folders they keep it in: one folder
 // at a time, or all. Only they see it. In the app only.
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { removeFolderAction } from "@/app/actions";
-import { FeedVideos } from "@/components/feed-videos";
-import { PostCard } from "@/components/post-card";
-import { SaveFolderPicker } from "@/components/save-folder-picker";
-import { foldersOf, savedPosts } from "@/lib/saves";
-import { requireViewer } from "@/lib/session";
+import { FeedVideos } from "@/components/feed/feed-videos";
+import { PostCard } from "@/components/posts/post-card";
+import { SaveFolderPicker } from "@/components/posts/save-folder-picker";
+import { foldersOf, savedPosts } from "@/lib/posts/saves";
+import { requireViewer } from "@/lib/accounts/session";
 
 export const metadata: Metadata = { title: "Saved posts" };
 export const dynamic = "force-dynamic";

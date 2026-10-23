@@ -10,7 +10,7 @@ import { withTestDatabase } from "./helpers/test-db";
 withTestDatabase();
 const { db } = await import("@/lib/db");
 const { MessageError, acceptRequest, archivedCount, conversationsFor, sendMessage, setArchived, setPinned, thread, unreadCount } = await import("@/lib/messages");
-const { resetLimits } = await import("@/lib/limits");
+const { resetLimits } = await import("@/lib/moderation/limits");
 
 let made = 0;
 const person = async (name: string) => (await db.user.create({ data: { email: `${name}-${(made += 1)}@example.test`, username: `${name}_${made}` }, select: { id: true } })).id;

@@ -4,8 +4,8 @@ import type { Metadata } from "next";
 
 import { saveProfileAction } from "@/app/welcome/actions";
 import { settingUp } from "@/app/welcome/guard";
-import { AvatarPicker } from "@/components/avatar-picker";
-import { SkipLinks, StepHeader } from "@/components/onboarding";
+import { AvatarPicker } from "@/components/settings/avatar-picker";
+import { SkipLinks, StepHeader } from "@/components/accounts/onboarding";
 import { db } from "@/lib/db";
 import { MESSAGES_FROM, MESSAGES_FROM_LABEL } from "@/lib/messages";
 

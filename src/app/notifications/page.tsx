@@ -1,13 +1,13 @@
 // Notifications: what has happened that concerns you. Private to you. Opening this page marks them as seen (on the
 // Mentions list, those it shows). Likes on one post, reposts of one post and new followers close together in time are
-// one line, with the faces of the people (lib/notifications.ts).
+// one line, with the faces of the people (lib/notifications/index.ts).
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { Avatar } from "@/components/avatar";
-import { fullDate, timeAgo } from "@/lib/format";
+import { Avatar } from "@/components/people/avatar";
+import { fullDate, timeAgo } from "@/lib/site/format";
 import { markAllRead, notificationsFor, type NotificationsShown, type ShownNotification } from "@/lib/notifications";
-import { requireViewer } from "@/lib/session";
+import { requireViewer } from "@/lib/accounts/session";
 
 export const metadata: Metadata = { title: "Notifications" };
 export const dynamic = "force-dynamic";

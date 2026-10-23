@@ -6,8 +6,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { canFindFaces, facesIn, outline, pixelate, useBoxDrawing, type Box } from "@/components/composer/blur-tools";
-import { lengthOf } from "@/components/video-trimmer";
-import type { Trim } from "@/lib/video-edits";
+import { lengthOf } from "@/components/media/video-trimmer";
+import type { Trim } from "@/lib/media/video-edits";
 
 const LONGEST_SIDE = 1280;
 /** As on the site (lib/media/blur-video.ts), so the preview is what will be published. */

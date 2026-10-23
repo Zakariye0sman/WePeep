@@ -2,7 +2,7 @@
 // that it opens in a window of its own). Served at /manifest.webmanifest and linked from every page.
 import type { MetadataRoute } from "next";
 
-import { APP_BACKGROUND, APP_NAME, CAPTURE, SHARE_PARAMS } from "@/lib/app";
+import { APP_BACKGROUND, APP_NAME, CAPTURE, SHARE_PARAMS } from "@/lib/site/app";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {

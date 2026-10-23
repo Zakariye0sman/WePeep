@@ -5,10 +5,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { ConversationList } from "@/components/conversation-list";
-import { INBOX } from "@/lib/app";
+import { ConversationList } from "@/components/messages/conversation-list";
+import { INBOX } from "@/lib/site/app";
 import { SEARCH_MESSAGES_MAX, conversationsFor } from "@/lib/messages";
-import { requireViewer } from "@/lib/session";
+import { requireViewer } from "@/lib/accounts/session";
 
 export const metadata: Metadata = { title: "Messages" };
 export const dynamic = "force-dynamic";

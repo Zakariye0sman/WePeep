@@ -1,4 +1,4 @@
-// Where a post comes from (lib/credibility.ts; the owner, 22 October 2026: "distinguish verified reporting from
+// Where a post comes from (lib/posts/credibility.ts; the owner, 22 October 2026: "distinguish verified reporting from
 // unverified eyewitness submissions. Give users tools to report misinformation ... and identify AI-generated or edited
 // media when possible"). Against a real (temporary) database. What must hold: a post says who reported it (a verified
 // reporter or an unverified eyewitness); it says it was made with AI when its author or a moderator says so, or its
@@ -14,7 +14,7 @@ const { db } = await import("@/lib/db");
 const { createPost, PostError } = await import("@/lib/posts/create");
 const { setAiMade } = await import("@/lib/posts/manage");
 const { FlagError, raiseFlag, resolveFlag } = await import("@/lib/moderation");
-const { madeWithAi, reporterLabel } = await import("@/lib/credibility");
+const { madeWithAi, reporterLabel } = await import("@/lib/posts/credibility");
 
 let author: string, reader: string;
 let moderator: { id: string; role: string };

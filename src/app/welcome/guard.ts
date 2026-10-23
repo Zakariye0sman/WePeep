@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 
 import { auth } from "@/auth";
-import { safeReturnPath } from "@/lib/session";
+import { safeReturnPath } from "@/lib/accounts/session";
 
 export async function settingUp(nextParam: string | string[] | undefined): Promise<{ userId: string; username: string; displayName: string | null; next: string }> {
   const next = safeReturnPath(nextParam);

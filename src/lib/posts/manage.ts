@@ -17,7 +17,7 @@ import { PostError } from "@/lib/posts/create";
 import { LIMITS } from "@/lib/posts/input";
 import { recountThread } from "@/lib/posts/threads";
 import { getStorage } from "@/lib/storage";
-import { queueLanguage } from "@/lib/translation";
+import { queueLanguage } from "@/lib/posts/translation";
 
 const editInput = z.object({
   headline: z.string().trim().max(LIMITS.headline).optional().transform((value) => value || null),

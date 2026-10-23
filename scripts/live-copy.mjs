@@ -1,6 +1,6 @@
 // A copy of the live database before `npm run live:build` changes it (scripts/live.mjs): when a migration is waiting to
 // be applied, the database as it is, checked, in the backups folder, named for the change it comes before
-// (`live-2026-10-17-1902-before-save_folders.db`). It is deleted after a week with the daily copies (src/lib/backups.ts).
+// (`live-2026-10-17-1902-before-save_folders.db`). It is deleted after a week with the daily copies (src/lib/site/backups.ts).
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from "node:fs";
 import path from "node:path";
 

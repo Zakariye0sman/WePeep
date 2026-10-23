@@ -1,10 +1,10 @@
-// A person's scheduled posts (lib/scheduled.ts), the soonest first: each can be published now, set for another time, or
+// A person's scheduled posts (lib/posts/scheduled.ts), the soonest first: each can be published now, set for another time, or
 // cancelled; one that could not be published at its time says why. Only they see it. In the app only.
 import type { Metadata } from "next";
 
-import { ScheduledList } from "@/components/scheduled-list";
-import { scheduledOf } from "@/lib/scheduled";
-import { requireViewer } from "@/lib/session";
+import { ScheduledList } from "@/components/posts/scheduled-list";
+import { scheduledOf } from "@/lib/posts/scheduled";
+import { requireViewer } from "@/lib/accounts/session";
 
 export const metadata: Metadata = { title: "Scheduled" };
 export const dynamic = "force-dynamic";

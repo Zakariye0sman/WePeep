@@ -1,6 +1,6 @@
 // Prosophic's service worker: the small program a browser keeps for an installed app. It does two things: when a page
 // is asked for and there is no connection, it shows the "You're offline" page instead of the browser's error; and it
-// shows the notifications the site sends to this phone (lib/push.ts), with the number of things waiting on the app's
+// shows the notifications the site sends to this phone (lib/notifications/push.ts), with the number of things waiting on the app's
 // icon, opening the app where a notification leads when it is tapped.
 //
 // On purpose it keeps NOTHING else on the device: no pages, no messages, no pictures, no answers from the site. What
@@ -36,7 +36,7 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(fetch(event.request).catch(() => caches.match(OFFLINE_PAGE).then((page) => page ?? Response.error())));
 });
 
-// ---- notifications on the phone (lib/push.ts): what the site sends is shown as the phone's own notification
+// ---- notifications on the phone (lib/notifications/push.ts): what the site sends is shown as the phone's own notification
 self.addEventListener("push", (event) => {
   let note = {};
   try {

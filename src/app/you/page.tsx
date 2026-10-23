@@ -7,14 +7,14 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 
 import { signOut } from "@/auth";
-import { Avatar, InlineAvatar } from "@/components/avatar";
-import { AddAccount, SignOutPhone, SwitchAccount } from "@/components/phone-accounts";
-import { ShareButton } from "@/components/share-button";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { ACCOUNTS_COOKIE, ACCOUNTS_MAX, keptAccounts, tokensIn } from "@/lib/accounts";
+import { Avatar, InlineAvatar } from "@/components/people/avatar";
+import { AddAccount, SignOutPhone, SwitchAccount } from "@/components/accounts/phone-accounts";
+import { ShareButton } from "@/components/posts/share-button";
+import { ThemeToggle } from "@/components/settings/theme-toggle";
+import { ACCOUNTS_COOKIE, ACCOUNTS_MAX, keptAccounts, tokensIn } from "@/lib/accounts/on-this-phone";
 import { db } from "@/lib/db";
-import { newFeedbackCount } from "@/lib/feedback";
-import { getViewer } from "@/lib/session";
+import { newFeedbackCount } from "@/lib/site/feedback";
+import { getViewer } from "@/lib/accounts/session";
 import { CONTACT_EMAIL } from "@/lib/site";
 
 export const metadata: Metadata = { title: "You" };
@@ -58,7 +58,7 @@ export default async function YouPage() {
   const feedback = viewer ? await newFeedbackCount(viewer) : 0;
   // (shown once there is one: scheduling is offered where a post is published)
   const scheduled = viewer ? await db.scheduledPost.count({ where: { authorId: viewer.id } }) : 0;
-  // (the other accounts signed in on this phone: lib/accounts.ts)
+  // (the other accounts signed in on this phone: lib/accounts/on-this-phone.ts)
   const others = await keptAccounts(tokensIn((await cookies()).get(ACCOUNTS_COOKIE)?.value), viewer?.id ?? null);
 
   return (

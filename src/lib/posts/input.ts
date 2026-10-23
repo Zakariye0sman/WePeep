@@ -2,9 +2,9 @@
 import { z } from "zod";
 
 import { EVIDENCE_TYPES } from "@/lib/claims/status";
-import { eventInput } from "@/lib/event-rules";
-import { LOCAL, isGenre } from "@/lib/genres";
-import { pollInput } from "@/lib/poll-rules";
+import { eventInput } from "@/lib/posts/event-rules";
+import { LOCAL, isGenre } from "@/lib/clips/genres";
+import { pollInput } from "@/lib/posts/poll-rules";
 
 /** What a post of its own can be. */
 export const POST_TYPES = ["REPORT", "FOOTAGE", "LOCAL_ISSUE"] as const;
@@ -80,9 +80,9 @@ export const postInput = z
     parentId: z.string().min(1).max(64).optional(),
     challenge: challengeInput.optional(),
     mediaIds: z.array(z.string().min(1).max(64)).max(LIMITS.media).default([]),
-    /** A clip: one picture or one short video, and a line about it (lib/clips.ts). */
+    /** A clip: one picture or one short video, and a line about it (lib/clips/index.ts). */
     clip: z.boolean().optional(),
-    /** A clip's genre (lib/genres.ts), as its reporter chose: the feed of the clips it is in. Never Local (that is its place). */
+    /** A clip's genre (lib/clips/genres.ts), as its reporter chose: the feed of the clips it is in. Never Local (that is its place). */
     genre: z
       .string()
       .max(32)
@@ -90,15 +90,15 @@ export const postInput = z
       .optional(),
     links: z.array(z.object({ url: webAddress, title: optionalText(LIMITS.title) })).max(LIMITS.links).default([]),
     claims: z.array(claimInput).max(LIMITS.claims).default([]),
-    /** A question with two to four answers (lib/polls.ts). */
+    /** A question with two to four answers (lib/posts/polls.ts). */
     poll: pollInput.optional(),
     /** The post this one quotes, shown inside it. */
     quoteOfId: z.string().min(1).max(64).optional(),
     /** It shows injury, violence or death: its pictures and videos are covered until the reader chooses to see them. */
     sensitive: z.boolean().optional(),
-    /** Its pictures or videos were made or changed with AI, as its author says (lib/credibility.ts). */
+    /** Its pictures or videos were made or changed with AI, as its author says (lib/posts/credibility.ts). */
     aiMade: z.boolean().optional(),
-    /** An event it announces: when, until when, where (lib/events.ts). */
+    /** An event it announces: when, until when, where (lib/posts/events.ts). */
     event: eventInput.optional(),
   })
   .superRefine((post, context) => {

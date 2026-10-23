@@ -10,15 +10,15 @@ import { withTestDatabase } from "./helpers/test-db";
 withTestDatabase();
 const { db } = await import("@/lib/db");
 const { createPost, PostError } = await import("@/lib/posts/create");
-const { EVENT_REMINDER_JOB, EventError, answerEvent, eventFor, icsFor, remindEvent, upcomingIn } = await import("@/lib/events");
+const { EVENT_REMINDER_JOB, EventError, answerEvent, eventFor, icsFor, remindEvent, upcomingIn } = await import("@/lib/posts/events");
 const { notificationsFor } = await import("@/lib/notifications");
-const { whenWords } = await import("@/lib/event-rules");
+const { whenWords } = await import("@/lib/posts/event-rules");
 
 let made = 0;
 const person = async (name: string) => (await db.user.create({ data: { email: `${name}-${(made += 1)}@example.test`, username: `${name}_${made}`, displayName: `${name[0].toUpperCase()}${name.slice(1)}` }, select: { id: true } })).id;
 const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000);
 let told = 0;
-// (each announcement in words of its own: the same words three times are refused as spam, lib/spam.ts)
+// (each announcement in words of its own: the same words three times are refused as spam, lib/moderation/spam.ts)
 const announce = (author: string, event: Record<string, unknown>) => createPost(author, { type: "LOCAL_ISSUE", headline: `Flood meeting ${(told += 1)}`, body: `Meeting number ${told} about the flood defences.`, place: "Harbour Row", event });
 const eventOf = async (postId: string) => (await db.event.findUniqueOrThrow({ where: { postId }, select: { id: true } })).id;
 

@@ -1,4 +1,4 @@
-// A place shared in a message (lib/messages.ts, "Location"): a small map of it, from this site's own copy of
+// A place shared in a message (lib/messages/index.ts, "Location"): a small map of it, from this site's own copy of
 // OpenStreetMap's tiles (so a reader's browser asks this site, never anyone else), with a pin, its name in words, and a
 // link to open it in a map. The map's credit is on it, as OpenStreetMap's rules ask of any map drawn from their tiles.
 const ZOOM = 16;

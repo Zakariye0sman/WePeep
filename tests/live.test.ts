@@ -2,7 +2,7 @@
 // machine shows the link on the page instead.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { devMailAllowed, emailSignInWorks, mailIsConfigured } from "@/lib/dev-mail";
+import { devMailAllowed, emailSignInWorks, mailIsConfigured } from "@/lib/accounts/dev-mail";
 
 import config from "../next.config";
 

@@ -1,7 +1,7 @@
-// An event as it stands (lib/events.ts): how many are going and interested, and the asker's own answer. Anyone may ask;
+// An event as it stands (lib/posts/events.ts): how many are going and interested, and the asker's own answer. Anyone may ask;
 // who answered what is never in it.
-import { eventFor } from "@/lib/events";
-import { getViewer } from "@/lib/session";
+import { eventFor } from "@/lib/posts/events";
+import { getViewer } from "@/lib/accounts/session";
 
 export async function GET(_request: Request, { params }: RouteContext<"/api/events/[id]">) {
   const viewer = await getViewer();

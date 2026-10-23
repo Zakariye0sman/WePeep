@@ -1,0 +1,74 @@
+"use client";
+
+// Two choices kept on this device (Settings, "Appearance"; the owner's list, 15 October 2026: "text size ... autoplay
+// or data saver"): how large the words are (everything on the page is measured from them, so it all grows), and
+// whether videos play by themselves (components/feed/autoplay.ts). Both apply at once.
+import { useEffect, useState } from "react";
+
+import { autoplayChosen, savingData } from "@/components/feed/autoplay";
+import { AUTOPLAY_KEY, TEXT_SIZE_KEY, TEXT_SIZES, type TextSize } from "@/lib/site";
+
+const SIZE_LABEL: Record<TextSize, string> = { small: "Small", usual: "Usual", large: "Large", larger: "Larger" };
+
+function keep(key: string, value: string | null) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    /* private mode: the choice lasts for this page only */
+  }
+}
+
+export function DeviceSettings() {
+  const [size, setSize] = useState<TextSize>("usual");
+  const [autoplay, setAutoplay] = useState(true);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the choices live outside React (in the browser's storage): read once after mounting
+    setAutoplay(autoplayChosen());
+    setSaving(savingData());
+    try {
+      const kept = localStorage.getItem(TEXT_SIZE_KEY) as TextSize | null;
+      if (kept && kept in TEXT_SIZES) setSize(kept);
+    } catch {
+      /* nothing kept */
+    }
+  }, []);
+
+  return (
+    <>
+      <label className="mt-3 flex items-center justify-between gap-3">
+        <span>Text size</span>
+        <select
+          className="field w-auto py-1"
+          value={size}
+          onChange={(event) => {
+            const next = event.target.value as TextSize;
+            setSize(next);
+            keep(TEXT_SIZE_KEY, next === "usual" ? null : next);
+            document.documentElement.style.fontSize = next === "usual" ? "" : `${TEXT_SIZES[next] * 100}%`;
+          }}
+        >
+          {(Object.keys(TEXT_SIZES) as TextSize[]).map((one) => (
+            <option key={one} value={one}>{SIZE_LABEL[one]}</option>
+          ))}
+        </select>
+      </label>
+      <label className="mt-3 flex items-center justify-between gap-3">
+        <span>
+          Play videos by themselves
+          {saving ? <span className="block text-sm text-ink-soft">Off while your phone saves data.</span> : null}
+        </span>
+        <input
+          type="checkbox"
+          className="h-5 w-5 shrink-0 accent-[var(--brand)]"
+          checked={autoplay}
+          onChange={(event) => {
+            setAutoplay(event.target.checked);
+            keep(AUTOPLAY_KEY, event.target.checked ? null : "off");
+          }}
+        />
+      </label>
+    </>
+  );
+}

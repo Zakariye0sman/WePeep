@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { Logo } from "@/components/logo";
-import { devMailAllowed, latestDevMail } from "@/lib/dev-mail";
+import { Logo } from "@/components/shell/logo";
+import { devMailAllowed, latestDevMail } from "@/lib/accounts/dev-mail";
 
 export const metadata: Metadata = { title: "Check your email" };
 

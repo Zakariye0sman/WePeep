@@ -1,11 +1,11 @@
-// A new story of words alone, on a colour (components/story-words.tsx): from the thought cloud over one's own picture
+// A new story of words alone, on a colour (components/stories/story-words.tsx): from the thought cloud over one's own picture
 // in the Inbox, or "Words" in the camera. A picture or a video is taken with the camera (/capture?story=1).
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { StoryWords } from "@/components/story-words";
-import { requireViewer } from "@/lib/session";
-import { promptFor } from "@/lib/story-rules";
+import { StoryWords } from "@/components/stories/story-words";
+import { requireViewer } from "@/lib/accounts/session";
+import { promptFor } from "@/lib/stories/rules";
 
 export const metadata: Metadata = { title: "Your story" };
 export const dynamic = "force-dynamic";

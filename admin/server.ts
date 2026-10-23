@@ -1,7 +1,7 @@
 // The admin portal's own small web server (no framework), on this computer only. Who may use it: security.ts. What
 // its pages read: data.ts. The pages: pages.ts. Started by start.ts (`npm run admin`).
 //
-// What it does goes through the same code as the site's own moderation (src/lib/moderation.ts and the rest), so a
+// What it does goes through the same code as the site's own moderation (src/lib/moderation/index.ts and the rest), so a
 // decision made here is recorded, made public and told to the people it concerns exactly as one made on the site.
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -9,12 +9,12 @@ import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import path from "node:path";
 
-import { deleteAccount } from "@/lib/account";
+import { deleteAccount } from "@/lib/accounts/deletion";
 import { db } from "@/lib/db";
-import { FeedbackError, feedbackInbox, handleFeedback } from "@/lib/feedback";
+import { FeedbackError, feedbackInbox, handleFeedback } from "@/lib/site/feedback";
 import { FlagError, resolveFlag, restorePost, takeDown } from "@/lib/moderation";
 import { getStorage } from "@/lib/storage";
-import { setVerified } from "@/lib/verified";
+import { setVerified } from "@/lib/accounts/verified";
 
 import * as data from "./data";
 import { type Flash, type Frame, lockedPage, page, STYLE } from "./html";

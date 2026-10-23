@@ -2,7 +2,7 @@
 // the ground the map glows, from the site's green through lime and amber to red. One new post is a soft green, a few in
 // one spot amber, many red; an older post adds less (heatWeight). Each post's glow reaches well past its bubble, so that
 // a place's own posts glow around it. It is redrawn as the map comes to rest and as the posts it is given change (the
-// time chosen on the map, components/news-map.tsx), hidden while the map zooms (it was drawn for the zoom before), and
+// time chosen on the map, components/maps/news-map.tsx), hidden while the map zooms (it was drawn for the zoom before), and
 // fades as the map is brought close, where the markers say it better. Drawn on a canvas of its own, under the markers.
 // (Mapbox has a heatmap of its own, given the same colours and reach: maps/mapbox-engine.ts.)
 //

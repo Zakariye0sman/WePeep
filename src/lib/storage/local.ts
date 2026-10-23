@@ -5,7 +5,7 @@ import path from "node:path";
 import { assertSafeKey, type Storage } from "@/lib/storage";
 
 export class LocalStorage implements Storage {
-  /** The folder, as a whole path (lib/backups.ts copies the uploads from it). */
+  /** The folder, as a whole path (lib/site/backups.ts copies the uploads from it). */
   readonly root: string;
 
   constructor(root: string) {

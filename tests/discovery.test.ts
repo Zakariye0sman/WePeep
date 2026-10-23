@@ -10,8 +10,8 @@ import { withTestDatabase } from "./helpers/test-db";
 withTestDatabase();
 const { db } = await import("@/lib/db");
 const { createPost } = await import("@/lib/posts/create");
-const { hashtagsIn, tagHref } = await import("@/lib/tags");
-const { peopleToFollow, postsTagged, trendingNow } = await import("@/lib/discovery");
+const { hashtagsIn, tagHref } = await import("@/lib/posts/tags");
+const { peopleToFollow, postsTagged, trendingNow } = await import("@/lib/search/discovery");
 const { search } = await import("@/lib/search");
 
 let made = 0;

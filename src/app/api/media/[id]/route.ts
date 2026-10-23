@@ -2,7 +2,7 @@
 // uploaded it is told anything. And its description, set by them while they write the post it is for (PATCH).
 import { db } from "@/lib/db";
 import { describeUpload } from "@/lib/media/upload";
-import { getViewer } from "@/lib/session";
+import { getViewer } from "@/lib/accounts/session";
 
 export async function GET(_request: Request, context: RouteContext<"/api/media/[id]">) {
   const { id } = await context.params;

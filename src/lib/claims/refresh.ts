@@ -1,13 +1,13 @@
 // Keeping a claim's badge and its post's visibility in step with what is attached.
 //
 // Called whenever evidence or counter-evidence is added to a claim, a helpful-evidence vote changes, or a fact-check
-// finishes. The rules themselves are pure (lib/claims/status.ts, lib/ranking.ts); this file only reads the rows, applies
+// finishes. The rules themselves are pure (lib/claims/status.ts, lib/posts/ranking.ts); this file only reads the rows, applies
 // them and stores the result.
 import { createHash } from "node:crypto";
 
 import { db } from "@/lib/db";
 import { deriveStatus, type AttachedEvidence, type EvidenceType, type FactCheckRating } from "@/lib/claims/status";
-import { RANKING_VERSION, postScore, type RankedClaim } from "@/lib/ranking";
+import { RANKING_VERSION, postScore, type RankedClaim } from "@/lib/posts/ranking";
 
 /** Bumped when the fact-check's instructions or answer shape change, so stored analyses are redone. */
 export const FACTCHECK_PROMPT_VERSION = 1;

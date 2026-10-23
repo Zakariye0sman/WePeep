@@ -1,4 +1,4 @@
-// Check marks and Insights (lib/verified.ts, lib/insights.ts; 17 October 2026), against a real (temporary) database.
+// Check marks and Insights (lib/accounts/verified.ts, lib/posts/insights.ts; 17 October 2026), against a real (temporary) database.
 // What must hold: a check mark is given as what an account was confirmed to be, and taken away by nothing written, or
 // by its owner's new display name (not by the same name saved again); a post's numbers are its author's only; cards
 // seen count once each a report, never the author's own looking, never a post taken down; a reply has no Insights. The
@@ -9,12 +9,12 @@ import { withTestDatabase } from "./helpers/test-db";
 
 withTestDatabase();
 const { db } = await import("@/lib/db");
-const { renamed, setVerified } = await import("@/lib/verified");
-const { countSeen, insightsFor } = await import("@/lib/insights");
+const { renamed, setVerified } = await import("@/lib/accounts/verified");
+const { countSeen, insightsFor } = await import("@/lib/posts/insights");
 const { countView } = await import("@/lib/clips");
 const { createPost } = await import("@/lib/posts/create");
-const { resetLimits } = await import("@/lib/limits");
-const { toggleLike } = await import("@/lib/votes");
+const { resetLimits } = await import("@/lib/moderation/limits");
+const { toggleLike } = await import("@/lib/posts/votes");
 
 let made = 0;
 const person = async (name: string, displayName: string | null = null) => (await db.user.create({ data: { email: `${name}-${(made += 1)}@example.test`, username: `${name}_${made}`, displayName }, select: { id: true } })).id;

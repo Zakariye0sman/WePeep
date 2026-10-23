@@ -8,7 +8,7 @@
 // The areas stay where they were drawn for the whole video. Nothing follows a face that moves: the reporter is told
 // so and checks the video through before uploading.
 //
-// The same job trims a video and takes off its sound (lib/video-edits.ts), in the same pass: what the reporter cut away
+// The same job trims a video and takes off its sound (lib/media/video-edits.ts), in the same pass: what the reporter cut away
 // is not kept either. A trim re-encodes what is kept, so that it starts and ends where it was asked to, not at the
 // nearest whole picture the video happens to store; sound taken off alone copies the picture as it is.
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { MediaError, type Processed, describeVideo, readVideoInfo, runFfmpeg, sniff } from "@/lib/media/process";
-import { VIDEO_EDIT_MAX_SECONDS, type Trim } from "@/lib/video-edits";
+import { VIDEO_EDIT_MAX_SECONDS, type Trim } from "@/lib/media/video-edits";
 
 /** An area to blur, as fractions of the picture (0 to 1) measured from its top left, the right way up. */
 export type BlurBox = { x: number; y: number; width: number; height: number };

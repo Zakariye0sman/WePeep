@@ -7,7 +7,7 @@
 // A sentence that is not marked is just text. A marked sentence gets a badge, and the evidence attached to it is what
 // carries the post into the wide feeds.
 //
-// A post of one's own can ask a question with two to four answers (a poll: lib/polls.ts), and can quote another post
+// A post of one's own can ask a question with two to four answers (a poll: lib/posts/polls.ts), and can quote another post
 // (/new?quote=<post>: shown inside it).
 //
 // With no connection (lib/outbox): a file that cannot be sent is kept on the device, and so is the post when it is
@@ -21,19 +21,19 @@ import { FaceBlur } from "@/components/composer/face-blur";
 import { FileRow } from "@/components/composer/file-row";
 import { ACCEPTED_FILES, UploadError, describeUpload, uploadFile, uploadStatus, type BlurArea, type Uploaded } from "@/components/composer/upload";
 import { VideoBlur } from "@/components/composer/video-blur";
-import { VideoTrimmer } from "@/components/video-trimmer";
-import { useMentions } from "@/components/mentions";
-import { OutboxReceipt, useOutbox } from "@/components/outbox";
+import { VideoTrimmer } from "@/components/media/video-trimmer";
+import { useMentions } from "@/components/posts/mentions";
+import { OutboxReceipt, useOutbox } from "@/components/composer/outbox";
 import type { EvidenceType } from "@/lib/claims/status";
-import { POST_TYPE_LABEL } from "@/lib/format";
+import { POST_TYPE_LABEL } from "@/lib/site/format";
 import { editHref, mine, newClientId, titleOf, type OutboxFile } from "@/lib/outbox/logic";
-import { EVENT_PLACE_MAX } from "@/lib/event-rules";
-import { POLL_DAYS, POLL_OPTION_MAX, POLL_OPTIONS_MAX, POLL_OPTIONS_MIN } from "@/lib/poll-rules";
+import { EVENT_PLACE_MAX } from "@/lib/posts/event-rules";
+import { POLL_DAYS, POLL_OPTION_MAX, POLL_OPTIONS_MAX, POLL_OPTIONS_MIN } from "@/lib/posts/poll-rules";
 import { submitPost } from "@/lib/outbox/send";
 import { askToKeep, getItem, kickOutbox, putItem, removeItem } from "@/lib/outbox/store";
 import { LIMITS, POST_TYPES, REPLY_TYPE, type PostType } from "@/lib/posts/input";
-import { splitSentences } from "@/lib/text";
-import { clock, type VideoEdits } from "@/lib/video-edits";
+import { splitSentences } from "@/lib/site/text";
+import { clock, type VideoEdits } from "@/lib/media/video-edits";
 import { spotNameAction } from "@/app/actions";
 
 type Attached = Uploaded & { name: string; blurred: boolean; video?: VideoEdits | null; altText?: string | null };
@@ -128,7 +128,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   const [type, setType] = useState<PostType | typeof REPLY_TYPE>(isReply ? REPLY_TYPE : initialType);
   const [headline, setHeadline] = useState("");
   const [body, setBody] = useState("");
-  const mention = useMentions(body, setBody);   // (suggestions after an "@": components/mentions.tsx)
+  const mention = useMentions(body, setBody);   // (suggestions after an "@": components/posts/mentions.tsx)
   const [step, setStep] = useState<"write" | "claims">("write");
   /** Marked claims, by the sentence's own words; each with its evidence. */
   const [marked, setMarked] = useState<Record<string, EvidenceRow[]>>({});
@@ -150,9 +150,9 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   const [poll, setPoll] = useState<{ options: string[]; days: PollDays } | null>(null);
   /** Its pictures and videos show injury, violence or death: covered until each reader chooses to see them. */
   const [sensitive, setSensitive] = useState(false);
-  /** Its pictures or videos were made or changed with AI (lib/credibility.ts): the post says so. */
+  /** Its pictures or videos were made or changed with AI (lib/posts/credibility.ts): the post says so. */
   const [aiMade, setAiMade] = useState(false);
-  /** An event it announces (lib/events.ts): when (the device's own time), until when, where. */
+  /** An event it announces (lib/posts/events.ts): when (the device's own time), until when, where. */
   const [event, setEvent] = useState<{ startsAt: string; endsAt: string; place: string } | null>(null);
   const [result, setResult] = useState<{ error?: string; field?: string }>({});
   const [publishing, startPublishing] = useTransition();
@@ -336,7 +336,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
     );
   }
 
-  /** The post as it is sent: to be published now, or kept until its time (lib/scheduled.ts). */
+  /** The post as it is sent: to be published now, or kept until its time (lib/posts/scheduled.ts). */
   function payloadOf(): StoredPost {
     const origin = window.location.origin;
     const rows = (list: EvidenceRow[]) => list.map((row) => rowAsInput(row, origin)).filter((row) => row !== null);
@@ -403,7 +403,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
     });
   }
 
-  /** Keeps the post to be published at the time chosen (lib/scheduled.ts): online only, with every file sent. */
+  /** Keeps the post to be published at the time chosen (lib/posts/scheduled.ts): online only, with every file sent. */
   function schedule() {
     if (scheduling === null) return;
     setResult({});

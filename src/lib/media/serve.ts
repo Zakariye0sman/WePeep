@@ -4,7 +4,7 @@
 // small picture of it (app/media/[id]/small).
 import { db } from "@/lib/db";
 import { mayViewMessagePhoto } from "@/lib/messages";
-import { getViewer } from "@/lib/session";
+import { getViewer } from "@/lib/accounts/session";
 
 export type ServedMedia = { storageKey: string; mimeType: string; kind: "IMAGE" | "VIDEO" | "DOCUMENT" | "AUDIO"; published: boolean };
 

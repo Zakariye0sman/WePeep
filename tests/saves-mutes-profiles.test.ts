@@ -9,12 +9,12 @@ const { db } = await import("@/lib/db");
 const { createPost } = await import("@/lib/posts/create");
 const { deletePost } = await import("@/lib/posts/manage");
 const { feed } = await import("@/lib/posts/queries");
-const { savedAmong, savedPosts, toggleSave } = await import("@/lib/saves");
-const { MuteError, addMutedWord, hasMutedWord, quietFor, removeMutedWord, tidyWord, toggleMute } = await import("@/lib/mutes");
-const { ProfileError, followCounts, followersOf, followingOf, pinPost, websiteFrom } = await import("@/lib/profile");
-const { toggleFollow, toggleRepost } = await import("@/lib/votes");
+const { savedAmong, savedPosts, toggleSave } = await import("@/lib/posts/saves");
+const { MuteError, addMutedWord, hasMutedWord, quietFor, removeMutedWord, tidyWord, toggleMute } = await import("@/lib/moderation/mutes");
+const { ProfileError, followCounts, followersOf, followingOf, pinPost, websiteFrom } = await import("@/lib/accounts/profile");
+const { toggleFollow, toggleRepost } = await import("@/lib/posts/votes");
 const { notify } = await import("@/lib/notifications");
-const { commentsOn } = await import("@/lib/comments");
+const { commentsOn } = await import("@/lib/posts/comments");
 
 let made = 0;
 const person = async (name: string) => (await db.user.create({ data: { email: `${name}-${(made += 1)}@example.test`, username: `${name}_${made}` }, select: { id: true } })).id;
