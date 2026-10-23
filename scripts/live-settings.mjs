@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 
 export function liveSettings() {
   if (!existsSync(".env.production.local")) {
-    console.error("There is no .env.production.local: the live site's settings (DATABASE_URL, AUTH_URL, STORAGE_LOCAL_DIR). See README, \"Putting it online\".");
+    console.error("There is no .env.production.local: the live site's settings (DATABASE_URL, AUTH_URL, STORAGE_LOCAL_DIR). See docs/running/live-site.md.");
     process.exit(1);
   }
   const settings = {};

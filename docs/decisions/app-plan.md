@@ -47,7 +47,7 @@ The other route, a separate app written for phones (React Native or similar), wo
 |---|---|---|
 | 1 | **Installable app that looks like one.** Icon, own window, an app's tabs and top bar, shortcuts, "share to Prosophic", an offline page, a "Get the app" page. | **Built.** Works once the site is online at an `https://` address (and on `localhost` for testing). |
 | 1b | **Reporting with no connection.** A report written offline is kept on the phone and published when the connection returns; the "You're offline" page has a form to write one. | **Built** (see "Reporting with no connection" below). Checked in a desktop browser with its network switched off; not yet on a real phone. |
-| 2 | **Notifications on the phone** (a reply, a challenge to your claim, a new message) even when the app is closed, and the number of things waiting on the app's icon. | **Built** (15 October 2026): Settings, "Notifications on this phone" (`src/lib/push.ts`, `public/sw.js`, README "Notifications on the phone"). Sent through the phone browser's own push service, sealed; a message's words never go. On an iPhone it works for the app on the home screen (iOS 16.4 and later). Not yet seen on a real phone. |
+| 2 | **Notifications on the phone** (a reply, a challenge to your claim, a new message) even when the app is closed, and the number of things waiting on the app's icon. | **Built** (15 October 2026): Settings, "Notifications on this phone" (`src/lib/push.ts`, `public/sw.js`, `docs/features/messages-and-notifications.md`, "Notifications on the phone"). Sent through the phone browser's own push service, sealed; a message's words never go. On an iPhone it works for the app on the home screen (iOS 16.4 and later). Not yet seen on a real phone. |
 | 3 | **Google Play (Android).** The installed app, packaged for the store. | Not started. Needs the site online, a Google Play developer account (a one-off US$25), and a signing key. This site's side is ready (see "Android" below). |
 | 4 | **App Store (iPhone).** A thin app around the site. | Not started. Needs an Apple developer account (US$99 a year) and a Mac, or a cloud build service, to build it. Apple can refuse apps that are only a website, so this comes after stage 2: notifications are what make it more than one. |
 
@@ -85,13 +85,13 @@ and on the main screens the screen's name is shown twice, in the bar and as the 
 
 There is no introduction to go through in front of the app. There was one (five short animated screens on the first
 opening); the owner took it out on 4 October 2026. The app shows its name for a moment as it opens (the opening, since
-10 October 2026), then Home (not the camera: the owner, 14 October 2026). A new account sets up its profile, its news topics and its place in the steps after signing up (README,
+10 October 2026), then Home (not the camera: the owner, 14 October 2026). A new account sets up its profile, its news topics and its place in the steps after signing up (`docs/features/accounts-and-settings.md`,
 "Setting up a new account"), which move a little: each step rises into place, and the line at the top fills as far as
 the step you are on (`globals.css`, under "Movement"; still for a device set to reduce motion).
 
 ### The camera
 
-The owner's flow (8 October 2026): open the camera, take a picture or record, Post; the clip is sent in the background while the feed of clips sweeps in. The round button opens it, and Post hands the clip to the outbox and goes to `/clips`. The app opened on the camera from 8 October; on 14 October the owner said "it shouldnt be camera first", so the manifest's `start_url` is Home (`/`) again. Someone not signed in who opens the camera is asked to sign in when they go to record. After the owner's first try on a phone the same day: the camera opens facing the person, two taps on the picture turn it round, and two fingers zoom. On 14 October 2026: a tap takes a picture, a hold records, and a finger moved off while holding leaves it recording until a tap; up to two minutes, never shown, with a clock at the top while it records; a flash button (the camera's own light where it has one, the screen lit white for the front camera). Beside each clip in the feed: like, comments (a panel from the side), repost and report. See README, "Clips, and the camera".
+The owner's flow (8 October 2026): open the camera, take a picture or record, Post; the clip is sent in the background while the feed of clips sweeps in. The round button opens it, and Post hands the clip to the outbox and goes to `/clips`. The app opened on the camera from 8 October; on 14 October the owner said "it shouldnt be camera first", so the manifest's `start_url` is Home (`/`) again. Someone not signed in who opens the camera is asked to sign in when they go to record. After the owner's first try on a phone the same day: the camera opens facing the person, two taps on the picture turn it round, and two fingers zoom. On 14 October 2026: a tap takes a picture, a hold records, and a finger moved off while holding leaves it recording until a tap; up to two minutes, never shown, with a clock at the top while it records; a flash button (the camera's own light where it has one, the screen lit white for the front camera). Beside each clip in the feed: like, comments (a panel from the side), repost and report. See `docs/features/clips-and-camera.md`.
 
 ### The rest
 
@@ -188,7 +188,7 @@ it turns away apps that are only that.
    - *More than a website* (their rule 4.2). Notifications on the phone (stage 2) are the usual answer, with the
      camera for reports and sharing into the app.
    - *Sign in with Apple* (their rule 4.8): **built**, and switched on by four settings once there is an Apple
-     Developer account (README, "Sign in with Apple"). It is needed because Google sign-in is offered: an app that offers another company's
+     Developer account (`docs/features/accounts-and-settings.md`, "Sign in with Apple"). It is needed because Google sign-in is offered: an app that offers another company's
      sign-in must also offer one that keeps the email address private. The alternative is to leave Google out of the
      iPhone app.
    - *Google sign-in itself* does not work inside such an app as it stands: Google refuses to sign people in from a

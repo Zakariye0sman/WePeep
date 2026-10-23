@@ -7,7 +7,7 @@
 //
 // A moderator works the moderation queue (/moderation). An administrator can do that too, and reads the feedback
 // people send (/feedback/inbox). There is no page for this on the site, on purpose: it is done from the server, here
-// or in the admin portal (admin/, README.md "The admin portal").
+// or in the admin portal (admin/, docs/running/admin-portal.md).
 import "dotenv/config";
 
 const ROLES = ["USER", "MODERATOR", "ADMIN"] as const;

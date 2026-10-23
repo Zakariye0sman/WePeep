@@ -1,4 +1,4 @@
-# The admin portal (README.md, "The admin portal"): started in this window and opened in the browser. Closing the
+# The admin portal (docs/running/admin-portal.md): started in this window and opened in the browser. Closing the
 # window stops it. Double-click scripts\admin.cmd, or run:
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\admin-windows.ps1
 $ErrorActionPreference = "Stop"

@@ -1,0 +1,51 @@
+# Accounts and settings
+
+Signing in, setting up, several accounts on one phone, and the Settings page.
+
+## The sign-in page
+
+Laid out the way people know from other sites: on a wide screen the logo, a line about what the site is and what is on it today on the left, and the form on the right, with "Create new account" under it; on a phone the form comes first. There is no bar above it, and the policy links are at the bottom. What appears beside the form is real: current headlines the News page holds and photos members posted. With neither, nothing is shown there.
+
+## Sign in with Apple
+
+"Continue with Apple" is built and appears on the sign-in page once the site has been given what Apple needs (`src/lib/apple.ts`, `src/auth.ts`). Until then it is not shown: the page offers only what works.
+
+- **What it takes** (the owner's, at developer.apple.com; an Apple Developer account is US$99 a year):
+  1. An **App ID** with "Sign in with Apple" switched on (Identifiers, App IDs).
+  2. A **Services ID**, for example `com.prosophic.signin`, with "Sign in with Apple" configured: domain `prosophic.com`, return address `https://prosophic.com/api/auth/callback/apple`. This is `AUTH_APPLE_ID`.
+  3. A **key** with "Sign in with Apple" switched on (Keys). Apple lets it be downloaded once, as a `.p8` file: keep it somewhere safe and outside this folder. Its ID is `AUTH_APPLE_KEY_ID`; the file's path (or its text) is `AUTH_APPLE_KEY`.
+  4. The **Team ID** (Membership details): `AUTH_APPLE_TEAM_ID`.
+  Put the four in `.env.production.local`, then `npm run live:build` and `npm run live:restart`.
+- **No secret to renew.** Apple gives a site no fixed secret: the site signs a short-lived token with that key. It is made here when needed and made again every month, so nothing runs out.
+- **Only the email address is asked for**, not the person's name. With Apple's "Hide My Email" the site gets the private address Apple makes, and nothing else. Someone who already has an account under the same address (from an emailed link or Google) reaches that same account.
+- **It works only over https, at an address registered with Apple**: it cannot be tried on `localhost`. What the site asks Apple for has been checked (the right address, `scope=email`, the answer posted back); a whole sign-in through Apple has not been run, because there are no Apple credentials yet.
+- Apple posts its answer back from apple.com, so the three short-lived cookies that tie the answer to the sign-in are marked to be sent with it (`sameSite: none`). The session cookie is not.
+
+## Setting up a new account
+
+Five short steps after the first sign-in (`src/lib/onboarding.ts`, `src/app/welcome/`), the first required and the rest skippable; whoever leaves part-way picks up again from Home ("Finish setting up").
+
+1. **Your name**: the username (a pseudonym is fine), an optional display name, and agreeing to the Terms.
+2. **Your profile**: a picture (saved as it is chosen, stripped of its hidden details like any upload), a line about yourself, and who can send you private messages.
+3. **Your topics**: the news topics to see first, tapped like Reddit's or X's, each with its emoji (`src/components/topic-choices.tsx`; the topics and their emojis are in `src/lib/news/topics.ts`). The News page then shows them right after Top stories. They can be changed in Settings ("News topics"). They are kept as follows of topics (`src/lib/interests.ts`, in the Topic and Follow tables the closed Debate section used to fill), so they are in "Download your data" and go with the account.
+4. **Your place**: Discover opens on it.
+5. **Follow**: places and reporters that really have posts.
+
+"How Prosophic works" and "Staying safe" used to be steps of their own; they said what How it works already says, and the one choice in them (who can message you) is now on the profile step. An old link to either goes to the profile step.
+
+## Several accounts on one phone
+
+(`src/lib/accounts.ts`, `src/components/phone-accounts.tsx`; 17 October 2026.) On the You screen, "Accounts on this phone": "Add another account" keeps the account in use signed in, aside, and opens the sign-in for the next; each account kept is a row with "Switch" (or "Continue" when nobody is signed in), and the sign-in page offers "Continue as @name" for them. Five accounts at most on one phone. The account in use is Auth.js's own session cookie; the others are kept in one more cookie, `prosophic.accounts` (`__Secure-` on the live site), holding their sign-in tokens: as secret as the session cookie, and kept the same way (httpOnly, SameSite=Lax, the site's only). Switching swaps the two and moves this phone's notifications (`PushSubscription`, kept with a sign-in) to the account now in use; it ends in a whole new page, so nothing on the screen stays from the account that was in use (an outbox item waits for its own account). Nothing new is stored on the server: a token that no longer names a sign-in still good (signed out, signed out everywhere by the admin portal, the account deleted, expired) is dropped as the cookie is read; nothing is ended as it is read (a page drawn just after a change can see the new cookie with the old sign-in), and a second sign-in kept for one account is left out, ending by itself. "Sign out of @name" signs out the account in use only (the others stay, and the sign-in page offers them); "Sign out of every account on this phone" ends them all. This phone's notifications follow the account in use: switching moves them at once, and each time the app is opened a notification address the browser holds (where the phone allows notifications) is handed to the account signed in (`src/components/push-follows.tsx`), so an account just added is the one told. The Cookie Policy lists the cookie.
+
+## Settings
+
+`/settings` is the one place for everything a person can change about their own account. Every control on it changes
+something real. It is reached from the account menu, from the Settings button on one's own profile, and from the You
+screen in the app.
+
+- **Profile**: a picture (`src/lib/profile.ts`: an upload of theirs, stripped like any other and shown as the small picture the site makes of it; choosing another or removing it deletes the old one), display name, a line about themselves, their place.
+- **Privacy**: whether their place is on their profile; whether they are found by a search for people; who may reply to their posts and who may mention them (anyone, only people they follow, nobody); whether others see that they have read a message, and when they were last here. A claim can always be challenged with evidence, whoever may reply (`src/lib/posts/replies.ts`): a person decides who talks under their posts, not whether their claims go unanswered.
+- **Notifications**: which kinds they are told about.
+- **Messages**: who may start a conversation with them, and the people they have blocked (with Unblock).
+- **Appearance**: light or dark (for someone signed in, only here; the You screen has it for someone signed out).
+- **Account**: their sign-in email (shown to them only), **sign out everywhere** (signing out of this phone is on the You screen, which knows the other accounts on it) (every session of theirs is ended), **download your data** (`src/lib/export.ts`, `GET /api/account/export`: one JSON file with everything held about them and nothing that is someone else's; three times a day at most, and the account is told each time), and deleting the account.

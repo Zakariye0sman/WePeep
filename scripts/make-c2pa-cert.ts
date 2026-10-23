@@ -6,7 +6,7 @@
 //
 // It is for development. Files signed with it check as unchanged since Prosophic published them, but a checker such
 // as contentcredentials.org/verify will say the signer is not recognised: nobody else has vouched for a certificate
-// made here. The live site needs one bought from an authority on the C2PA trust list (see README).
+// made here. The live site needs one bought from an authority on the C2PA trust list (docs/features/posts.md, "Content Credentials (C2PA)").
 import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";

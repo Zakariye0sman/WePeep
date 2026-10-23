@@ -1,6 +1,6 @@
 # Prosophic rebuild: plan and progress
 
-The brief, the decisions and the reasoning are in the reviewed plan, [`docs/reviewed-plan.md`](docs/reviewed-plan.md)
+The brief, the decisions and the reasoning are in the reviewed plan, [`reviewed-plan.md`](reviewed-plan.md)
 (written before the build, and kept as it was). This file tracks where the build is.
 
 ## Decisions in force
@@ -16,7 +16,7 @@ The brief, the decisions and the reasoning are in the reviewed plan, [`docs/revi
 - Local pages are lists by place, with a map. The map's pictures and place look-ups come from OpenStreetMap through this site's own server, so a reader's browser talks to nobody else.
 - Face blur: photos in the browser before upload; videos on the server, which deletes the unblurred copy (boxes drawn by hand; found automatically where the browser can).
 - Sign-in: Auth.js 5, emailed link, and Google (switched on, 2 October 2026). No passwords.
-- The app is this site, installed (`APP.md`): no second codebase. App stores come after the site is online. It is mobile first, and for now mobile only: no laptop or tablet layout of the app (3 October 2026).
+- The app is this site, installed ([`app-plan.md`](app-plan.md)): no second codebase. App stores come after the site is online. It is mobile first, and for now mobile only: no laptop or tablet layout of the app (3 October 2026).
 - The fact-check's provider is a setting. The owner chose Groq (3 October 2026); Anthropic stays supported and runs only if asked for by name (`FACTCHECK_PROVIDER=anthropic`).
 
 ## Build order and status
@@ -26,7 +26,7 @@ The brief, the decisions and the reasoning are in the reviewed plan, [`docs/revi
 | Project, data model, database | Done. Prisma 7.10.0, SQLite, first migration applied. |
 | Core logic: source independence, claim badges, ranking | Done and unit-tested. |
 | 1. Sign-in, username | Done. Emailed link, and Google (keys set; Google accepts them and both return addresses). Browser-tested. |
-| Sign in with Apple | Built, not switched on: it appears on the sign-in page once the four Apple settings are given (README, "Sign in with Apple"), which needs an Apple Developer account (US$99 a year). What the site asks Apple for is checked; a whole sign-in through Apple has not been run. |
+| Sign in with Apple | Built, not switched on: it appears on the sign-in page once the four Apple settings are given (`docs/features/accounts-and-settings.md`, "Sign in with Apple"), which needs an Apple Developer account (US$99 a year). What the site asks Apple for is checked; a whole sign-in through Apple has not been run. |
 | 2. Posts and uploads | Done. Composer, uploads with metadata stripping, face blur in photos (in the browser) and in videos (on the server). |
 | The website is look-only | Done (the owner's decision, 4 October 2026). In a browser tab people read; signing in, reporting, replying, messages and settings are in the installed app. The browser tests run as the app, with tests of the website proving it offers nothing to act with. |
 | Clips, and the camera | Done. The app opens on Home (on its camera until 14 October 2026); the round button opens the camera, facing the person: a tap takes a picture, a hold records, and a held finger slid away keeps recording until a tap. A clip (a picture, or a video of two minutes at most, a limit the app never shows, with a line about it) is posted in the background and read in a swipe-through feed, `/clips`, which the website shows too. A clip is a post like any other. Beside each clip: like, comments (a panel from the side, where a comment can be written, answered and liked), repost (shown on the reposter's profile and in their followers' Following feed, and nowhere else) and report. The camera shows the whole of its picture, zooms (two fingers, or two buttons), turns round on a double tap, and has a flash and a timer. Browser-tested with a stand-in camera. The owner's first try on a real phone (8 October 2026) found the picture far too close; that is changed, and not yet tried on a phone again. Direct upload to Cloudflare R2 and ads are not built (see "Not done yet"). |
@@ -34,7 +34,7 @@ The brief, the decisions and the reasoning are in the reviewed plan, [`docs/revi
 | Reporting with no connection | Done. A report published with no connection is kept on the device with its files and published, once, when the connection returns; the "You're offline" page has a form to write one, which is finished in the editor (face blur, claims) once online. `/outbox` shows what is waiting. Browser-tested with the network switched off; not yet on a real phone. Sent only while Prosophic is open. |
 | Content Credentials (C2PA) | Done. A file's own credentials are checked and shown with the post (what made it, who signed, capture or AI, whether the signature holds), keeping nothing about a person; the published copy is signed as Prosophic's. Signing uses a development certificate here: the live site needs one from an authority on the C2PA trust list. |
 | 3. Claims and evidence | Done. Sentences marked as claims, evidence for and against, badges on the sentence. Browser-tested. |
-| 4. Ranking in the feeds | Done. Home: Breaking, Most corroborated, Following. Local is its own page (it was a Home tab too, until the owner asked for the repeats to go). The Debate page was closed on 8 October 2026 (see README, "The Debate section is closed"). |
+| 4. Ranking in the feeds | Done. Home: Breaking, Most corroborated, Following. Local is its own page (it was a Home tab too, until the owner asked for the repeats to go). The Debate page was closed on 8 October 2026 (see [`closed-features.md`](closed-features.md)). |
 | 5. Fact-check pipeline | Done. Run end to end with Groq; Anthropic is supported but has not been run (no key yet). |
 | 6. Breakdown panel | Done, with public flags and version history. |
 | 7. Discussion under a post | Done. Replies, and challenges to one claim with counter-evidence. (The Debate section itself, with its topics, was closed on 8 October 2026 at the owner's request; replies and comments stay.) |
@@ -46,9 +46,9 @@ The brief, the decisions and the reasoning are in the reviewed plan, [`docs/revi
 | Setting up after joining | Done. Five steps: username and Terms, your place (typed, or from the device's position rounded to about a kilometre), how Prosophic works, staying safe, what to follow. Skippable after the first; picked up again if left part-way. Browser-tested. |
 | A back arrow on every page but Home | Done. Never takes anyone off the site. |
 | Settings | Done. One screen (`/settings`): profile (with a picture) and place, privacy (place, search, who may reply and mention, read receipts, last active), notification choices, who may message you and whom you have blocked, light or dark, signing out (here or everywhere), a copy of your data, and deleting the account. Reached from the account menu, your own profile, and the You screen in the app. |
-| The app, stage 1 (`APP.md`) | Done: installable (manifest, icons, shortcuts, share to Prosophic), an offline page, "Get the app", an app's own layout when it is opened as the installed app (tabs, top bar with a back arrow, a "You" screen) in place of the website's links and footer. It opens straight on Home (an animated introduction was built and then taken out at the owner's request). Checked in a desktop browser; a real phone needs the site online. Stages 2 to 4 (notifications, Google Play, App Store) not started. |
+| The app, stage 1 ([`app-plan.md`](app-plan.md)) | Done: installable (manifest, icons, shortcuts, share to Prosophic), an offline page, "Get the app", an app's own layout when it is opened as the installed app (tabs, top bar with a back arrow, a "You" screen) in place of the website's links and footer. It opens straight on Home (an animated introduction was built and then taken out at the owner's request). Checked in a desktop browser; a real phone needs the site online. Stages 2 to 4 (notifications, Google Play, App Store) not started. |
 | Sign-in page | Done. Two columns like the well-known sites, form on the right, real content on the left, policies at the bottom. |
-| Brakes on flooding and automation | Done (9 October 2026): limits on how much one account, and before sign-in one connection, may do in a stretch of time; a third as much for an account made today; the same words posted or sent over and over are refused. No CAPTCHA: it would be another company's script (README, "Brakes on flooding and on automation"). |
+| Brakes on flooding and automation | Done (9 October 2026): limits on how much one account, and before sign-in one connection, may do in a stretch of time; a third as much for an account made today; the same words posted or sent over and over are refused. No CAPTCHA: it would be another company's script (`docs/features/moderation-and-safety.md`). |
 | Real information only | The made-up demo data is out of the development database and is now a developer and test tool only (`db:seed` / `db:unseed`). |
 | News page (carried over from the Python site) | Done. Three columns by outlet lean, AI reliability with reasons, search, filters, two windows, headlines on Home, "discuss this story". Headlines are added to as newer ones come in and kept for a week, with "Show older headlines" for the earlier ones; the column names carry no count (8 October 2026). Run against the live feeds, GNews and Groq. |
 
@@ -60,10 +60,10 @@ that failed when the browser still held the cookie of a session already ended), 
 ## Not done yet
 
 - It is online at https://prosophic.com since 4 October 2026, from the owner's own computer through a Cloudflare
-  Tunnel (README, "Putting it online"): good for showing it and testing on a phone, not for a public launch. Still to
+  Tunnel (`docs/running/live-site.md`): good for showing it and testing on a phone, not for a public launch. Still to
   come before that: a mail service (so sign-in links are really sent; only Google sign-in works now), the two facts
   the policies lack (governing state, where the servers are), copies of the data kept away from that computer (a copy
-  of the database is made on it each day: README, "Copies of the database"), and a rented server in place of the
+  of the database is made on it each day: `docs/running/live-site.md`), and a rented server in place of the
   owner's computer.
 - Asked for on 8 October 2026 and not built, each waiting on the owner:
   - **Ads (Google AdMob).** AdMob is for apps built with Android's or Apple's own tools; this app is the website
@@ -75,9 +75,9 @@ that failed when the browser still held the cookie of a session already ended), 
   - **Sending clips straight to Cloudflare R2.** Needs an R2 bucket and its keys, and a step that strips a file's
     hidden details after it has landed in the bucket (today that happens as the file passes through the server).
 - Not carried over from the Python site, and not decided: communities, Ask AI, the other languages, the help pages.
-- The app's later stages (`APP.md`): Google Play and the App Store (notifications on the phone were built on 15 October
+- The app's later stages ([`app-plan.md`](app-plan.md)): Google Play and the App Store (notifications on the phone were built on 15 October
   2026).
-- See "Known limits" in the README: a screen for source groups, and the parts not yet run against a real service (S3
+- See `docs/running/known-limits.md`: a screen for source groups, and the parts not yet run against a real service (S3
   storage, mail, Anthropic, Postgres).
 
 ## The old Python site

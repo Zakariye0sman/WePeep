@@ -9,7 +9,7 @@
 //     screen, the app's own icon): the logo inside a rounded square. A browser's is white. The app's is the app's own
 //     colour (the owner, 14 October 2026: the icon is the colour of the app, cream as the app is cream, dark as it is
 //     dark): cream, the colour of the screen the phone shows while the app opens, so that what is seen as it opens is
-//     the logo alone, never a square or a circle around it. The dark ones are for the store apps (APP.md), since the
+//     the logo alone, never a square or a circle around it. The dark ones are for the store apps (docs/decisions/app-plan.md), since the
 //     phone keeps the icon of an installed web app as it was installed, and its manifest can name no dark one;
 //   - the LOGO on the pages themselves: the mark alone, with nothing behind it.
 //
@@ -453,7 +453,7 @@ async function main() {
   await writeFile(path.join(root, "public", "icons", "icon-512.png"), await icon(logo, 512, 0.72, "rounded", CREAM));
   await writeFile(path.join(root, "public", "icons", "maskable-512.png"), await icon(logo, 512, 0.56, "square", CREAM));
   await writeFile(path.join(root, "public", "icons", "monochrome-512.png"), await silhouette(logo, 512, 0.56));
-  // the store apps' icons, light and dark (an iPhone shows the dark one when it is in dark mode: APP.md)
+  // the store apps' icons, light and dark (an iPhone shows the dark one when it is in dark mode: docs/decisions/app-plan.md)
   await mkdir(path.join(root, "assets", "app-icons"), { recursive: true });
   await writeFile(path.join(root, "assets", "app-icons", "light-1024.png"), await icon(logo, 1024, 0.62, "square", CREAM));
   await writeFile(path.join(root, "assets", "app-icons", "dark-1024.png"), await icon(logo, 1024, 0.62, "square", DARK));
