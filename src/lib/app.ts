@@ -1,5 +1,5 @@
 // Prosophic as an app: the site installed on a phone or a computer, where it has its own icon and opens in its own
-// window (APP.md). What is here is shared by the manifest (app/manifest.ts), "share to Prosophic" from another app,
+// window (docs/decisions/app-plan.md). What is here is shared by the manifest (app/manifest.ts), "share to Prosophic" from another app,
 // and the link between this site and the Android app when there is one.
 
 export const APP_NAME = "Prosophic";
@@ -110,9 +110,9 @@ const APP_TITLES: Record<string, string> = {
   "/capture": "",
   [INBOX]: "",   // (its own bar: the Inbox's title in the middle, app/inbox/page.tsx)
   "/discover": "Discover",
-  "/new": "New post",
+  "/new": "",
   "/messages": "Messages",
-  "/messages/new": "New message",
+  "/messages/new": "",
   "/notifications": "Notifications",
   "/search": "Search",
   "/you": "You",

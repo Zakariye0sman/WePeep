@@ -48,6 +48,8 @@ export function StoryViewer({ author, stories: first, mine, next, before }: { au
   const name = author.displayName || `@${author.username}`;
 
   const leave = useCallback(() => router.push("/inbox"), [router]);
+  /** The back arrow (and Escape): back where the stories were opened from (the Inbox, a profile), or the Inbox. */
+  const close = useCallback(() => (window.history.length > 1 ? router.back() : router.push("/inbox")), [router]);
   const forward = useCallback(() => {
     spent.current = 0;
     if (at < stories.length - 1) setAt(at + 1);
@@ -109,17 +111,17 @@ export function StoryViewer({ author, stories: first, mine, next, before }: { au
     return () => cancelAnimationFrame(frame);
   }, [story.id, story.media?.kind, paused, forward]);
 
-  // the keys: the arrows go back and on, Escape leaves
+  // the keys: the arrows go back and on, Escape goes back where they were opened from
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (typing || document.querySelector("dialog[open]")) return;
       if (event.key === "ArrowRight") forward();
       else if (event.key === "ArrowLeft") back();
-      else if (event.key === "Escape") leave();
+      else if (event.key === "Escape") close();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [typing, forward, back, leave]);
+  }, [typing, forward, back, close]);
 
   function down(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType === "mouse" && event.button !== 0) return;
@@ -209,7 +211,7 @@ export function StoryViewer({ author, stories: first, mine, next, before }: { au
         </div>
         <p className="sr-only" aria-live="polite">Story {at + 1} of {stories.length}</p>
         <div className="pointer-events-auto mt-2 flex items-center gap-2">
-          <button type="button" onClick={leave} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-white/10" aria-label="Back" title="Back">
+          <button type="button" onClick={close} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-white/10" aria-label="Back" title="Back">
             <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" {...stroke}><path d="M15 5l-7 7 7 7" /></svg>
           </button>
           <Link href={`/u/${author.username}`} className="flex min-w-0 items-center gap-2">
@@ -266,7 +268,6 @@ export function StoryViewer({ author, stories: first, mine, next, before }: { au
         <div className="absolute inset-0 z-30 flex items-end justify-center bg-black/50 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:items-center" role="dialog" aria-modal="true" aria-label="Take this story down?">
           <div className="w-full max-w-sm rounded-2xl bg-raised p-4 text-ink">
             <p className="font-semibold">Take this story down?</p>
-            <p className="mt-1 text-sm text-ink-soft">It goes now, for everyone, with its picture or video.</p>
             <div className="mt-4 flex gap-2">
               <button type="button" className="button flex-1" onClick={() => setAsking(false)}>Keep it</button>
               <button type="button" className="button button-primary flex-1" onClick={() => void takeDown()}>Take it down</button>

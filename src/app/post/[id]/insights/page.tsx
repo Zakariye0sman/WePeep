@@ -1,7 +1,6 @@
 // A post's Insights (lib/insights.ts): its numbers, for its author only; anyone else finds nothing here. Numbers, never
 // who. Opening posts and seeing cards were counted from 18 October 2026 (only clips were watched-counted before).
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { fullDate } from "@/lib/format";
@@ -29,10 +28,7 @@ export default async function InsightsPage({ params }: { params: Promise<{ id: s
   ];
   return (
     <div className="mx-auto max-w-xl">
-      <h1 className="headline text-3xl app:sr-only">Insights</h1>
-      <p className="text-sm">
-        <Link href={`/post/${id}`} className="link">← The post</Link>
-      </p>
+      <h1 className="headline text-3xl">Insights</h1>
       <dl className="card mt-3 grid grid-cols-2 gap-px overflow-hidden bg-rule" data-insights>
         {rows.map(([label, value], at) => (
           // (an odd number: the last spans the row, so no empty square is left)

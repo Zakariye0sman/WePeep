@@ -18,7 +18,7 @@ export function StoryWords({ prompt }: { prompt: string }) {
       </div>
       <div>
         <label htmlFor="story-text" className="label">What it says</label>
-        <textarea id="story-text" name="text" rows={3} required maxLength={STORY_TEXT_MAX} placeholder={prompt} value={words} onChange={(event) => setWords(event.target.value)} className="field font-serif text-lg" />
+        <textarea id="story-text" name="text" rows={3} required maxLength={STORY_TEXT_MAX} value={words} onChange={(event) => setWords(event.target.value)} className="field font-serif text-lg" />
       </div>
       <fieldset>
         <legend className="label">On</legend>

@@ -209,10 +209,12 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             </ul>
           </>
         )}
-        <p className="mt-3 text-sm">
-          Attached {plural(record.evidenceGiven, "piece")} of evidence to other people&apos;s claims and {plural(record.challengesMade, "piece")} of counter-evidence. Marked as helpful {plural(record.helpfulMarks, "time")}.
-        </p>
-        <p className="hint mt-2">A count of what happened to this person&apos;s claims, not a rating of the person. Badges change as evidence is added.</p>
+        {record.evidenceGiven || record.challengesMade || record.helpfulMarks ? (
+          <p className="mt-3 text-sm">
+            Attached {plural(record.evidenceGiven, "piece")} of evidence to other people&apos;s claims and {plural(record.challengesMade, "piece")} of counter-evidence. Marked as helpful {plural(record.helpfulMarks, "time")}.
+          </p>
+        ) : null}
+        {record.claims ? <p className="hint mt-2">A count of what happened to this person&apos;s claims, not a rating of the person. Badges change as evidence is added.</p> : null}
       </section>
 
       <nav aria-label="What they posted" className="-mx-4 mt-8 flex overflow-x-auto border-b border-rule px-4">

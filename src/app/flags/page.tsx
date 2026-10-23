@@ -43,7 +43,6 @@ export default async function FlagsPage() {
     <div className="max-w-3xl space-y-10">
       <header>
         <h1 className="headline text-4xl">Public record</h1>
-        <p className="mt-3 text-ink-soft">Moderation here is done in the open. This page lists every challenge to a fact-check and every removal, with the reason given.</p>
       </header>
 
       <section aria-labelledby="breakdown-flags">
@@ -94,7 +93,6 @@ export default async function FlagsPage() {
         ) : (
           <p className="mt-3 text-ink-soft">No post has been removed.</p>
         )}
-        <p className="hint mt-3">Posts are removed only under the four rules on the <Link href="/rules" className="link">rules page</Link>.</p>
       </section>
 
       <section aria-labelledby="contexts">
@@ -113,7 +111,6 @@ export default async function FlagsPage() {
         ) : (
           <p className="mt-3 text-ink-soft">No context has been added to a post.</p>
         )}
-        <p className="hint mt-3">A post reported as false or misleading is never taken down for it: its claims are checked again, and a moderator who upholds the report adds context, shown with the post.</p>
       </section>
     </div>
   );

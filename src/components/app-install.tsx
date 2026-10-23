@@ -1,6 +1,6 @@
 "use client";
 
-// Prosophic as an installed app (APP.md): starting its service worker (public/sw.js: the "You're offline" page), and
+// Prosophic as an installed app (docs/decisions/app-plan.md): starting its service worker (public/sw.js: the "You're offline" page), and
 // the Install button, which works where the browser offers to install (Chrome and Edge, on Android and on computers).
 // On an iPhone there is no such offer to make: the person adds it from Safari's Share menu, and the page says how.
 import { useEffect, useState, useSyncExternalStore } from "react";

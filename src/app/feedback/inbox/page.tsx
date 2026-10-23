@@ -25,7 +25,7 @@ export default async function FeedbackInboxPage({ searchParams }: PageProps<"/fe
     <div className="max-w-3xl">
       <h1 className="headline text-3xl">Feedback inbox</h1>
       <p className="mt-2 text-ink-soft">
-        What people have told you about Prosophic. Only administrators see this. Feedback you mark as dealt with is deleted {HANDLED_FEEDBACK_KEPT_DAYS} days later; anything else, {FEEDBACK_KEPT_DAYS} days after it was sent.
+        Only administrators see this. Feedback you mark as dealt with is deleted {HANDLED_FEEDBACK_KEPT_DAYS} days later; anything else, {FEEDBACK_KEPT_DAYS} days after it was sent.
       </p>
       <nav aria-label="Which feedback" className="mt-4 flex gap-2 text-sm font-semibold">
         <Link href="/feedback/inbox" className={`button button-small ${show === "new" ? "border-brand text-brand-ink" : ""}`} aria-current={show === "new" ? "page" : undefined}>New ({waiting})</Link>

@@ -1,6 +1,6 @@
 // Whose map the site shows: Google's, once the site has a key for Google Maps, and otherwise the map it has always
 // shown (OpenStreetMap's, served from this site). The owner decided on 9 October 2026 to use a customised Google map;
-// it needs a Google Cloud account with billing, which is the owner's (README, "The map: Google Maps").
+// it needs a Google Cloud account with billing, which is the owner's (docs/features/map.md, "Google Maps, once there is a key").
 //
 // The key is a PUBLIC one: it is sent to every reader's browser, which is how Google Maps works. It is kept safe by
 // what Google is told it may be used for: this site's address only, and the Maps JavaScript API only.
@@ -26,7 +26,7 @@ export const googleMaps = GOOGLE_MAPS_KEY !== null && (process.env.NEXT_PUBLIC_M
 // The owner, 22 October 2026: "For the custom map use Mapbox Studio". Once the site has a Mapbox access token, the map
 // is Mapbox's, in the style the owner made in Mapbox Studio, and it comes before Google's or OpenStreetMap's. The token
 // is a PUBLIC one ("pk."), sent to every reader's browser as Mapbox's maps work; it is kept safe by the addresses it is
-// limited to in the owner's Mapbox account (this site's). README, "The map: Mapbox".
+// limited to in the owner's Mapbox account (this site's). docs/features/map.md, "Mapbox, once there is a token".
 
 /** The Mapbox access token, or null when the site does not use Mapbox. */
 export const MAPBOX_TOKEN: string | null = (process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? "").trim() || null;

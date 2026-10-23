@@ -151,7 +151,7 @@ export function VideoBlur({ file, within, onDone, onCancel }: { file: File; with
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
         onError={() =>
-          setProblem("This video cannot be shown in this browser, so faces cannot be marked here. Phones sometimes record in a format only they can play: try your phone's own browser, or upload it without blurring.")
+          setProblem("This video cannot be shown here, so faces cannot be marked. Upload it without blurring, or blur it on your phone first.")
         }
       />
       <canvas

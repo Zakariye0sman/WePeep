@@ -32,8 +32,8 @@ export const HOW =
   "Scored by Prosophic's AI from the headline, the publisher's summary and the other newsrooms reporting the same story. It cannot look anything up, so this is its judgement of how much stands behind the report.";
 export const NOT_A_VERDICT =
   "A low number means little stands behind the report yet, which is normal for a new, local or exclusive story. It is not a finding that the report is wrong, and it has nothing to do with the outlet's side.";
-export const NOT_SCORED_YET = "The AI has not scored this report yet. Scores usually appear within a minute or two of a headline arriving.";
-export const OPINION = "This is an opinion or commentary piece. An opinion is not a factual report, so Prosophic does not put a number on it.";
+export const NOT_SCORED_YET = "Scores usually appear within a minute or two of a headline arriving.";
+export const OPINION = "An opinion is not a factual report.";
 
 export function isOpinion(article: Pick<Article, "title" | "url">): boolean {
   const title = article.title || "";

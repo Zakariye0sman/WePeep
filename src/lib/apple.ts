@@ -5,7 +5,7 @@
 // months at most, so it is made here when it is needed and made again well before it runs out: nobody has to
 // remember to renew anything.
 //
-// Four settings switch it on (README, "Sign in with Apple"); until they are all there, the sign-in page does not offer
+// Four settings switch it on (docs/features/accounts-and-settings.md, "Sign in with Apple"); until they are all there, the sign-in page does not offer
 // Apple at all:
 //   AUTH_APPLE_ID        the Services ID (for example com.prosophic.signin)
 //   AUTH_APPLE_TEAM_ID   the Apple Developer team's ID

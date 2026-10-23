@@ -12,7 +12,7 @@ export function SharedCard({ article, post }: { article: SharedArticle | null; p
     const href = outward(article.url);
     return (
       <div className="rounded-lg border border-rule bg-raised p-3 text-ink">
-        <p className="kicker">News{article.source ? ` · ${article.source}` : ""}</p>
+        <p className="kicker">Newsroom report{article.source ? ` · ${article.source}` : ""}</p>
         {href ? (
           <a href={href} target="_blank" rel="noopener noreferrer nofollow ugc" className="headline mt-1 block text-base hover:underline">{article.title}</a>
         ) : (

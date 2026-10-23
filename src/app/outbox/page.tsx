@@ -14,9 +14,6 @@ export default async function OutboxPage() {
   return (
     <div className="max-w-2xl">
       <h1 className="headline text-3xl">On this device</h1>
-      <p className="mt-3 text-ink-soft">
-        What you wrote with no connection waits here, and is published once there is one.
-      </p>
       {viewer ? null : (
         <p className="mt-3 rounded-lg border border-rule-strong bg-raised p-3">
           <Link href="/signin?callbackUrl=%2Foutbox" className="link font-semibold">Sign in</Link> to publish what is waiting.

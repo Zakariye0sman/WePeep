@@ -1,4 +1,4 @@
-// Setting up, step 4: your place. Optional. Local shows it first, and it is named on your profile;
+// Setting up, step 4: your place. Optional. Discover opens on it, and it is named on your profile;
 // only the place's name is kept.
 import type { Metadata } from "next";
 
@@ -20,7 +20,7 @@ export default async function WelcomePlacePage({ searchParams }: PageProps<"/wel
       <StepHeader step="place" />
       <h1 id="place-title" className="headline text-3xl">Where are you?</h1>
       <p className="mt-2 text-ink-soft">
-        Choose your town, city or neighbourhood, and Local will show what is reported there first. Your place is shown on your profile, so pick one you are happy for people to see, or skip this.
+        Choose your town, city or neighbourhood, and Discover will open there. Your place is shown on your profile, so pick one you are happy for people to see.
       </p>
       <form action={savePlaceAction} className="mt-6 space-y-4">
         <input type="hidden" name="next" value={next} />
@@ -28,7 +28,6 @@ export default async function WelcomePlacePage({ searchParams }: PageProps<"/wel
         <button type="submit" className="button button-primary w-full">Continue</button>
       </form>
       <SkipLinks step="place" next={next} />
-      <p className="hint mt-4 text-center">You can change or remove your place at any time in Settings.</p>
     </section>
   );
 }

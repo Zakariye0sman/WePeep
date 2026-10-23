@@ -3,7 +3,7 @@
 // camera can do, whatever numbers the camera counts in; and two quick taps are told from a pinch, a hold or a slide.
 import { describe, expect, it } from "vitest";
 
-import { LOCK_DISTANCE, PICTURE_ZOOM, cameraAsk, clampZoom, clockOf, isDoubleTap, isTap, middleOf, pinched, slidOff, stepZoom, zoomLabel, zoomRangeOf, type ZoomRange } from "@/lib/camera";
+import { EDGE_SLIP, LOCK_DISTANCE, PICTURE_ZOOM, cameraAsk, clampZoom, clockOf, isDoubleTap, isTap, middleOf, pinched, slidOff, stepZoom, zoomLabel, zoomRangeOf, type ZoomRange } from "@/lib/camera";
 
 const phone: ZoomRange = { min: 1, max: 8, step: 0.1, unit: 1, native: true };
 
@@ -104,6 +104,14 @@ describe("the button that takes a clip", () => {
     expect(slidOff(down, { x: 205, y: 690 })).toBe(false);   // (a thumb is never quite still)
     expect(slidOff(down, { x: 200, y: 700 - LOCK_DISTANCE })).toBe(true);   // up, towards the lock
     expect(slidOff(down, { x: 200 + LOCK_DISTANCE, y: 700 })).toBe(true);   // or to the side
+  });
+
+  it("does so as soon as the finger is off the button itself, when it went down near the button's edge", () => {
+    const button = { x: 200, y: 700, radius: 40 };
+    const nearEdge = { x: 200, y: 700 - 34 };
+    expect(slidOff(nearEdge, { x: 200, y: 700 - 40 - EDGE_SLIP + 2 }, button)).toBe(false);   // (on its edge still)
+    expect(slidOff(nearEdge, { x: 200, y: 700 - 40 - EDGE_SLIP - 2 }, button)).toBe(true);   // off it: 16 pixels moved
+    expect(slidOff({ x: 200, y: 700 }, { x: 205, y: 690 }, button)).toBe(false);   // (a thumb wobbling in the middle)
   });
 
   it("shows the time recorded as a clock, never what is left", () => {

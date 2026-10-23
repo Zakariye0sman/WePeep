@@ -34,10 +34,10 @@ test("a message from a stranger is a request; accepted, the two talk as it happe
   // The writer: nothing is counted as waiting (a request is not an unread message), and it is under Requests. They
   // read it without the reader being told, and what came with it is held back until they accept.
   await theirs.goto("/");
-  await expect(theirs.getByRole("link", { name: "Messages", exact: true })).toBeVisible();
-  await theirs.goto("/messages");
+  await expect(theirs.getByRole("link", { name: /^Inbox/ })).toBeVisible();
+  await theirs.goto("/inbox");
   await expect(theirs.getByText("No conversations yet.")).toBeVisible();
-  await theirs.getByRole("navigation", { name: "Which messages" }).getByRole("link", { name: /Requests/ }).click();
+  await theirs.getByRole("link", { name: /Message requests/ }).click();
   await theirs.getByRole("list", { name: "Requests" }).getByRole("link").click();
   await expect(said(theirs)).toContainText("Did you see the footbridge report?");
   await expect(theirs.getByText("Sent with a link: accept to see it.")).toBeVisible();
@@ -81,10 +81,10 @@ test("a message from a stranger is a request; accepted, the two talk as it happe
 
   // their conversations can be looked through, by what was said
   await theirs.goto("/messages");
-  await theirs.getByRole("searchbox", { name: "Search your conversations" }).fill("footbridge");
+  await theirs.getByRole("searchbox", { name: "Search your messages" }).fill("footbridge");
   await theirs.getByRole("button", { name: "Search" }).click();
   await expect(theirs.getByRole("list", { name: "Conversations" })).toContainText("Did you see the footbridge report?");
-  await theirs.getByRole("searchbox", { name: "Search your conversations" }).fill("no such words");
+  await theirs.getByRole("searchbox", { name: "Search your messages" }).fill("no such words");
   await theirs.getByRole("button", { name: "Search" }).click();
   await expect(theirs.getByText("Nothing found for “no such words”.")).toBeVisible();
 

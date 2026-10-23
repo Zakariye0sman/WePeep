@@ -1,4 +1,4 @@
-// Get the app: Prosophic installed on a phone. It is this site, with its own icon and its own screen (APP.md);
+// Get the app: Prosophic installed on a phone. It is this site, with its own icon and its own screen (docs/decisions/app-plan.md);
 // nothing is downloaded from an app store. The app is made for phones for now: a computer is told so, and not offered it.
 import type { Metadata } from "next";
 import { headers } from "next/headers";
@@ -55,7 +55,7 @@ export default function GetTheAppPage() {
         <h2 className="mt-8 font-semibold">What you get</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5">
           <li>An icon on your home screen, and Prosophic on a screen of its own, with tabs along the bottom.</li>
-          <li>Shortcuts from the icon (press and hold it): report something, News, Discover, Messages.</li>
+          <li>Shortcuts from the icon (press and hold it): report something, Clips, Discover, Inbox.</li>
           <li>On Android: Share a link from your browser or another app straight into a new Prosophic post.</li>
           <li>Reporting with no connection: write a report where there is no signal, and it is kept on your phone and published when the connection is back.</li>
         </ul>

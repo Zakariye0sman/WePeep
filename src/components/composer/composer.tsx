@@ -386,7 +386,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
           if (outcome.field && outcome.field !== "claims" && outcome.field !== "challenge") setStep("write");
           return;
         }
-        if (outcome.kind === "signed-out") return setResult({ error: "Your sign-in has ended. Sign in again in another tab, then publish (what you wrote is kept on this page)." });
+        if (outcome.kind === "signed-out") return setResult({ error: keeps ? "Your sign-in has ended. Sign in again, then publish: what you wrote is kept on this device, under \"On this device\"." : "Your sign-in has ended. Copy what you wrote, then sign in again and publish it." });
         if (outcome.kind === "failed") return setResult({ error: "That could not be published. Please try again." });
       }
       // No connection (or files kept for want of one): the post is kept on this device, and sent when there is one.
@@ -426,7 +426,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
         return;
       }
       finished.current = false;
-      if (response.status === 401) return setResult({ error: "Your sign-in has ended. Sign in again in another tab, then schedule it (what you wrote is kept on this page)." });
+      if (response.status === 401) return setResult({ error: "Your sign-in has ended. Sign in again, then schedule it: what you wrote is kept on this device, under \"On this device\"." });
       setResult({ error: data?.error ?? "That could not be scheduled. Please try again.", field: data?.field });
       if (data?.field && !["claims", "challenge", "publishAt", "event"].includes(data.field)) setStep("write");
     });
@@ -503,7 +503,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
 
       {about ? (
         <p className="mt-3 rounded-lg border border-rule bg-surface p-3 text-sm">
-          About the news story: <strong>{about.title}</strong>. It will be linked from your post, and you can attach it as evidence to a claim in the next step.{" "}
+          About the news story: <strong>{about.title}</strong>. It will be linked from your post.{" "}
           <button type="button" className="link" onClick={() => setAbout(null)}>Remove</button>
         </p>
       ) : null}
@@ -544,7 +544,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
               <textarea id="body" className="field font-serif text-lg" rows={8} maxLength={LIMITS.body} value={body} {...mention.field} aria-invalid={result.field === "body" || undefined} />
               {mention.list}
             </div>
-            <p className="hint mt-1">Write in full sentences. In the next step you choose which of them are claims of fact.</p>
+            <p className="hint mt-1">Write in full sentences.</p>
           </div>
 
           {challenge ? (
@@ -813,7 +813,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                       onClick={() => toggle(sentence.text)}
                       className={`w-full rounded-lg border p-3 text-left font-serif text-lg ${on ? "border-brand bg-raised" : "border-rule bg-surface"}`}
                     >
-                      <span className="kicker mb-1 block">{on ? "Claim (tap to unmark)" : "Not a claim (tap to mark)"}</span>
+                      <span className="kicker mb-1 block">{on ? "Claim" : "Not a claim"}</span>
                       {sentence.text}
                     </button>
                     {on ? (

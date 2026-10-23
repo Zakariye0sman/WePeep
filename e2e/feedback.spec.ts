@@ -1,5 +1,5 @@
 // Feedback, in the app: someone not signed in and someone signed in each send some; neither can read the inbox; the
-// person who runs the site (made an administrator from the server, as the README says) reads it and deals with it.
+// person who runs the site (made an administrator from the server, as docs/features/moderation-and-safety.md says) reads it and deals with it.
 import { spawnSync } from "node:child_process";
 
 import { expect, signInAsNewPerson, signOut, test } from "./helpers";

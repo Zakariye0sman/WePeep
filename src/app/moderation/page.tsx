@@ -37,7 +37,7 @@ export default async function ModerationPage() {
     <div className="max-w-3xl">
       <h1 className="headline text-3xl">Moderation</h1>
       <p className="mt-2 text-ink-soft">
-        {flags.length ? `${flags.length} open ${flags.length === 1 ? "flag" : "flags"}, oldest first.` : "No open flags."} A post is removed only under the four rules on the <Link href="/rules" className="link">rules page</Link>. Your reason is published.
+        {flags.length ? `${flags.length} open ${flags.length === 1 ? "flag" : "flags"}, oldest first.` : "No open flags."} A post is removed only under the four rules on the <Link href="/rules" className="link">rules page</Link>.
       </p>
       <ol className="mt-5 space-y-4">
         {flags.map((flag) => (
@@ -83,7 +83,7 @@ export default async function ModerationPage() {
                   <input type="radio" name="decision" value="uphold" /> {flag.kind === "BREAKDOWN_WRONG" ? "Upheld: withdraw the analysis" : flag.kind === "MISLEADING" ? "Upheld: show the reason below with the post, as context (it stays up)" : flag.message ? "Upheld: remove the message" : "Upheld: remove the post"}
                 </label>
               </fieldset>
-              <label htmlFor={`why-${flag.id}`} className="label mt-3">Why? (published)</label>
+              <label htmlFor={`why-${flag.id}`} className="label mt-3">Why?{flag.kind === "BREAKDOWN_WRONG" ? " (published)" : flag.message ? " (not published)" : " (published if upheld)"}</label>
               <textarea id={`why-${flag.id}`} name="resolution" required minLength={10} maxLength={1000} rows={2} className="field" />
             </ActionForm>
           </li>

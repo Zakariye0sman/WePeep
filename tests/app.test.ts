@@ -130,7 +130,7 @@ describe("the manifest", () => {
     const shape = await read(path.join(process.cwd(), "public", "icons", "monochrome-512.png"));
     expect(shape.corner.solid, "monochrome: nothing around the shape").toBe(0);
     expect(manifest().icons?.map((icon) => icon.purpose)).toEqual(["any", "any", "maskable", "monochrome"]);
-    // and the store apps' icons, light and dark (APP.md)
+    // and the store apps' icons, light and dark (docs/decisions/app-plan.md)
     const dark = await read(path.join(process.cwd(), "assets", "app-icons", "dark-1024.png"));
     expect(hex(dark.corner)).toBe("#14120f");
     expect(cream((await read(path.join(process.cwd(), "assets", "app-icons", "light-1024.png"))).corner)).toBe(true);

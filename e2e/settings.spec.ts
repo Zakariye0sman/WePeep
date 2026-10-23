@@ -42,7 +42,7 @@ test("a person's own picture, privacy, notifications and data, and signing out e
   await page.reload();
   await expect(page.getByLabel("Show my place on my profile")).not.toBeChecked();
   await expect(page.getByLabel("Who may reply to your posts")).toHaveValue("FOLLOWING");
-  await expect(page.getByLabel("Show people I talk with when I was last here")).toBeChecked();
+  await expect(page.getByLabel("Show my activity status to the people I message")).toBeChecked();
 
   // notifications: a kind switched off stays off
   await page.getByLabel("Likes on your posts").uncheck();

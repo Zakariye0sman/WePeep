@@ -76,7 +76,7 @@ export default async function NewMessagePage({ searchParams }: PageProps<"/messa
             <div>
               <label htmlFor="to" className="label">{group ? "Who is in it (their usernames)" : "To (their username, or several for a group)"}</label>
               <input id="to" name="to" required maxLength={600} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder={group ? "name_one, name_two" : "username, or name_one, name_two"} className="field" list="recent-people" />
-              <p className="hint mt-1">Separate several usernames with commas to start a group (up to 20 people).</p>
+              {group ? <p className="hint mt-1">Up to 20 people.</p> : null}
               <label htmlFor="title" className="label mt-3">{group ? "Group name (optional)" : "Group name (optional, for a group)"}</label>
               <input id="title" name="title" maxLength={80} className="field" />
               <datalist id="recent-people">

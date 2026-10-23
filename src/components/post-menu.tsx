@@ -31,7 +31,7 @@ const SOFT = `${ICON} text-ink-soft`;
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 const ROW = "flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left hover:bg-surface";
 
-export function PostMenu({ postId, title, author }: { postId: string; title: string; author: Author }) {
+export function PostMenu({ postId, title, author, reply = false }: { postId: string; title: string; author: Author; reply?: boolean }) {
   const viewer = useViewer();
   const path = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -147,12 +147,14 @@ export function PostMenu({ postId, title, author }: { postId: string; title: str
         <div className="p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <h2 id={heading} className="truncate px-3 pb-1 pt-2 text-sm font-semibold text-ink-soft">{title}</h2>
           <ul>
-            <li>
-              <Link href={`/new?quote=${postId}`} className={ROW} onClick={close}>
-                <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><path d="M7 7h4v4c0 3-1.5 5-4 6M15 7h4v4c0 3-1.5 5-4 6" /></svg>
-                Quote
-              </Link>
-            </li>
+            {reply ? null : (
+              <li>
+                <Link href={`/new?quote=${postId}`} className={ROW} onClick={close}>
+                  <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><path d="M7 7h4v4c0 3-1.5 5-4 6M15 7h4v4c0 3-1.5 5-4 6" /></svg>
+                  Quote
+                </Link>
+              </li>
+            )}
             {own ? (
               <li>
                 <Link href={`/post/${postId}/edit`} className={ROW} onClick={close}>

@@ -23,14 +23,14 @@ const ICON = "flex h-11 w-11 items-center justify-center rounded-full text-ink h
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
 /** A line at the top of the Inbox: what it is, the newest of it, and how many are new. */
-function Row({ href, title, detail, count, children }: { href: string; title: string; detail: string; count: number; children: React.ReactNode }) {
+function Row({ href, title, detail, count, children }: { href: string; title: string; detail?: string; count: number; children: React.ReactNode }) {
   return (
     <li>
       <Link href={href} className="flex items-center gap-3 px-1 py-3 hover:bg-surface">
         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand text-on-brand" aria-hidden="true">{children}</span>
         <span className="min-w-0 flex-1">
           <span className={`block truncate ${count ? "font-bold" : "font-semibold"}`}>{title}</span>
-          <span className={`block truncate text-sm ${count ? "text-ink" : "text-ink-soft"}`}>{detail}</span>
+          {detail ? <span className={`block truncate text-sm ${count ? "text-ink" : "text-ink-soft"}`}>{detail}</span> : null}
         </span>
         {count ? <span className="shrink-0 rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-on-brand" aria-label={`${count} new`}>{count > 99 ? "99+" : count}</span> : null}
       </Link>
@@ -85,7 +85,7 @@ export default async function InboxPage() {
           </svg>
         </Row>
         {waiting ? (
-          <Row href="/messages?box=requests" title="Message requests" detail="From people you do not follow: accept, decline or block" count={waiting}>
+          <Row href="/messages?box=requests" title="Message requests" count={waiting}>
             <svg viewBox="0 0 24 24" className="h-6 w-6" {...stroke}>
               <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
               <path d="M12 8v4M12 15.5v.5" />
@@ -112,7 +112,7 @@ export default async function InboxPage() {
           </div>
         </>
       ) : (
-        <p className="card mt-2 p-6 text-ink-soft">No conversations yet. Write to someone from their profile, or start a group with the button at the top left.</p>
+        <p className="card mt-2 p-6 text-ink-soft">No conversations yet.</p>
       )}
     </div>
   );

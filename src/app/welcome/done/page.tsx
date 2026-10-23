@@ -32,7 +32,6 @@ export default async function WelcomeDonePage({ searchParams }: PageProps<"/welc
       <Link href="/" aria-label="Prosophic, home" className="mb-6 inline-block">
         <span className="sway block"><Logo large className="sprout h-24 w-24" /></span>
       </Link>
-      <p className="kicker">Setup complete</p>
       <h1 id="done-title" className="headline text-3xl">You&apos;re all set, {displayName || `@${username}`}.</h1>
 
       <dl className="card mt-6 divide-y divide-rule">
@@ -65,8 +64,8 @@ export default async function WelcomeDonePage({ searchParams }: PageProps<"/welc
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <Link href={next} className="button button-primary">{next === "/" ? "Go to Home" : "Carry on where you were"}</Link>
         <Link href="/new" className="button">Post your first report</Link>
-        <Link href="/clips" className="button">Watch short videos</Link>
-        <Link href="/discover" className="button">Browse places</Link>
+        <Link href="/clips" className="button">Watch clips</Link>
+        <Link href="/discover" className="button">Discover</Link>
       </div>
     </section>
   );

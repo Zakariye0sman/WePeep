@@ -140,7 +140,7 @@ export default async function SettingsPage() {
           <fieldset>
             <legend className="label">Your messages</legend>
             <Tick name="readReceipts" on={me.readReceipts}>Show people when I have seen their message</Tick>
-            <Tick name="showActive" on={me.showActive}>Show people I talk with when I was last here</Tick>
+            <Tick name="showActive" on={me.showActive}>Show my activity status to the people I message</Tick>
             <p className="hint mt-1">Each works both ways: switch one off and you do not see it for other people either.</p>
           </fieldset>
           <fieldset>

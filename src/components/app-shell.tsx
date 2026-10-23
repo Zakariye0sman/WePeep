@@ -86,8 +86,10 @@ export function AppTabs({ waiting = 0, me = null }: { waiting?: number; me?: { a
               >
                 {tab.href === CAPTURE ? (
                   <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand text-on-brand shadow-sm">
-                    <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
-                      <path d="M12 5v14M5 12h14" />
+                    {/* (the camera: the owner, 23 October 2026, "change the create button to a camera icon") */}
+                    <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M4 8.5h2.8l1.7-2.5h7l1.7 2.5H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1z" />
+                      <circle cx="12" cy="13.5" r="3.3" />
                     </svg>
                   </span>
                 ) : tab.href === "/you" && me ? (

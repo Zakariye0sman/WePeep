@@ -17,9 +17,7 @@ class SiteSaid extends Error {}
 /** Whether this browser can be sent notifications at all (an iPhone only for the app on its home screen). */
 function canHere(): Can {
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
-    const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent);
-    const installed = (navigator as { standalone?: boolean }).standalone === true || window.matchMedia("(display-mode: standalone)").matches;
-    return iPhone && !installed ? "home screen" : "no";
+    return "no";
   }
   return "yes";
 }
@@ -92,14 +90,11 @@ export function PhoneNotifications({ publicKey }: { publicKey: string | null }) 
     }
   }
 
+  if (!publicKey) return null;
   return (
     <div className="mt-5 border-t border-rule pt-4" data-acts>
       <h3 className="font-semibold">Notifications on this phone</h3>
-      {!publicKey ? (
-        <p className="mt-1 text-ink-soft">Not available yet.</p>
-      ) : can === "checking" ? null : can === "home screen" ? (
-        <p className="mt-1 text-ink-soft">On an iPhone, notifications come to the app on the home screen: add Prosophic to your home screen, open it from there, then turn them on here.</p>
-      ) : can === "no" ? (
+      {can === "checking" ? null : can === "no" ? (
         <p className="mt-1 text-ink-soft">This browser cannot show notifications from Prosophic.</p>
       ) : state === "blocked" ? (
         <p className="mt-1 text-ink-soft">Notifications are blocked for Prosophic on this phone. Allow them in the phone&apos;s settings, then come back here.</p>

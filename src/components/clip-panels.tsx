@@ -103,7 +103,7 @@ function OneComment({ comment, to, postId, signedIn, onAnswer }: { comment: Comm
               <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill={liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
                 <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
               </svg>
-              {likes}
+              {likes || null}
             </button>
             {/* (on the website, where nobody likes anything: how many did) */}
             {likes ? <span className="app:hidden">{likes === 1 ? "1 like" : `${likes} likes`}</span> : null}
@@ -195,7 +195,7 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
   return (
     <div ref={root} className="flex h-full flex-col">
       <div className="flex items-center justify-between gap-3 border-b border-rule px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <h2 id="comments-title" className="headline text-xl">Comments{list ? ` (${list.total})` : ""}</h2>
+        <h2 id="comments-title" className="headline text-xl">Comments{list?.total ? ` (${list.total})` : ""}</h2>
         <button type="button" className="button button-small button-quiet" onClick={onClose}>Close</button>
       </div>
 

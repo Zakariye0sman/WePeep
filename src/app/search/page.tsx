@@ -106,7 +106,6 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       {results.posts.length ? (
         <section aria-labelledby="posts" className="mt-8">
           <h2 id="posts" className="kicker border-b-2 border-ink pb-2">Posts</h2>
-          <p className="hint mt-2">The better evidenced first, then the newer.</p>
           <div className="mt-3"><PostList posts={results.posts} now={now} saved={saved} empty="" /></div>
         </section>
       ) : null}

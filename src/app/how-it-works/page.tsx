@@ -89,7 +89,7 @@ export default function HowItWorksPage() {
           </ul>
           <h3 className="pt-2 font-semibold">What counts as an independent source</h3>
           <p>Ten links are not ten sources if they lead back to one place. Evidence counts as <em>one</em> source when it comes from the same outlet or the same person, from outlets with the same owner, or from reports that all repeat one original (a wire story, a single press release). An opinion piece shows that someone holds a view; it never counts as a source for or against a claim of fact.</p>
-          <p>If you disagree with a claim, you do not flag the post: you challenge the claim, with counter-evidence. The claim becomes Disputed, and everyone can see both sides.</p>
+          <p>If you disagree with a claim, challenge it with counter-evidence: the claim becomes Disputed, and everyone can see both sides. A post that is false or misleading can be reported as such; it is never taken down for it.</p>
         </div>
       </section>
 
@@ -97,7 +97,7 @@ export default function HowItWorksPage() {
         <h2 id="ranking" className="headline scroll-mt-20 text-2xl">3. Reach is earned by evidence, not engagement</h2>
         <div className="mt-3 space-y-3">
           <p><strong>Likes, replies, reposts, shares and views do not move a post.</strong> They are counted and shown, and that is all. A post&apos;s reach comes only from its claims.</p>
-          <p>A repost passes a post on to the people who chose to follow you: it is listed on your profile and in their Following feed, and nowhere else. It does not raise the post in Breaking, Local, Most corroborated or the clips.</p>
+          <p>A repost passes a post on to the people who chose to follow you: it is listed on your profile and in their Following feed, and nowhere else. It does not raise the post in Breaking, Most corroborated or the clips.</p>
           <p>Each claim gets a score from 0 to 1, made of two things:</p>
           <ol className="list-decimal space-y-3 pl-5">
             <li>
@@ -177,9 +177,7 @@ export default function HowItWorksPage() {
           <p>
             A low number means little stands behind a report <em>yet</em>, which is normal for a new or exclusive story. It is not a finding that the report is wrong. Two newsrooms with one owner count as one.
           </p>
-          <p>
-            Newer headlines are added above the ones already there, not put in their place: a headline stays for a week after it was published, and &ldquo;Show older headlines&rdquo; at the foot of the page brings up the earlier ones. In every screenful each outlet has its turn, so no outlet fills a column however much it publishes.
-          </p>
+          <p>A newsroom&apos;s report stays for a week after it was published, and the outlets take turns, so that no outlet fills the feed however much it publishes.</p>
           <p>
             You read the publisher&apos;s summary here and the article itself on their site. You can send a story to someone in a private message. A news article attached to a claim as evidence counts as one source like any other.
           </p>

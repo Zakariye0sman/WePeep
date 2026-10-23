@@ -55,15 +55,11 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/di
 
   return (
     <div className="max-w-3xl">
-      <p className="kicker">
-        <Link href="/discover" className="hover:text-ink hover:underline">Discover</Link>
-        {place.parent ? (
-          <>
-            {" · "}
-            <Link href={`/discover/${place.parent.slug}`} className="hover:text-ink hover:underline">{place.parent.name}</Link>
-          </>
-        ) : null}
-      </p>
+      {place.parent ? (
+        <p className="kicker">
+          <Link href={`/discover/${place.parent.slug}`} className="hover:text-ink hover:underline">{place.parent.name}</Link>
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="headline text-3xl">{place.name}</h1>
@@ -79,10 +75,10 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/di
               <button type="submit" className="button button-small">Make this my place</button>
             </form>
           ) : null}
-          <Link href="/new?type=LOCAL_ISSUE" className="button button-small button-primary" data-acts>Report from here</Link>
+          <Link href={`/new?type=LOCAL_ISSUE&place=${encodeURIComponent(place.slug)}`} className="button button-small button-primary" data-acts>Report from here</Link>
         </div>
       </div>
-      {viewer && me?.homeLocationId === place.id ? <p className="hint mt-1">This is your place: Local shows it first.</p> : null}
+      {viewer && me?.homeLocationId === place.id ? <p className="hint mt-1">This is your place: Discover opens on it.</p> : null}
 
       {place.children.length ? (
         <p className="mt-3 text-sm">
@@ -138,9 +134,6 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/di
           </Link>
         ))}
       </nav>
-      <p className="hint mt-3">
-        Recent first; among posts of the same age, the better evidenced one is higher. <Link href="/how-it-works#ranking" className="link">How ranking works</Link>
-      </p>
       <div className="mt-4">
         <PostList posts={posts.slice(0, 60)} now={now} saved={await savedAmong(viewer?.id, posts.slice(0, 60).map((post) => post.id))} empty="Nothing of this kind has been reported from here yet." />
       </div>

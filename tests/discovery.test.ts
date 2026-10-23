@@ -3,7 +3,7 @@
 // address's "#", not a number, not part of a longer tag); "now" is counted in different people over two days, never in
 // likes; people suggested are never the reader, someone they follow, muted or blocked, or someone who cannot be found;
 // someone reporting near the reader comes first. The people and places are fictional.
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { withTestDatabase } from "./helpers/test-db";
 

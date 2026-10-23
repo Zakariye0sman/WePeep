@@ -7,7 +7,7 @@ import Link from "next/link";
 import { sendFeedbackAction } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { FeedbackMessage } from "@/components/feedback-form";
-import { FEEDBACK_KIND_LABEL, FEEDBACK_KINDS, FEEDBACK_MAX, newFeedbackCount, pageOf } from "@/lib/feedback";
+import { FEEDBACK_KIND_LABEL, FEEDBACK_KINDS, FEEDBACK_MAX, pageOf } from "@/lib/feedback";
 import { getViewer } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Feedback", description: "Tell the people who run Prosophic what is broken, what is missing, and what you would change." };
@@ -20,20 +20,13 @@ export default async function FeedbackPage() {
   const host = asked.get("x-forwarded-host") ?? asked.get("host");
   const from = asked.get("referer");
   const page = host && from ? pageOf(from, `http://${host}`) ?? pageOf(from, `https://${host}`) : null;
-  const waiting = await newFeedbackCount(viewer);
 
   return (
     <div className="max-w-2xl">
       <h1 className="headline text-3xl">Feedback</h1>
       <p className="mt-2 text-ink-soft">
-        What is not working, what is missing, what you would change. It is read by the people who run Prosophic, and never published.
+        It is read by the people who run Prosophic, and never published.
       </p>
-      {viewer?.role === "ADMIN" ? (
-        <p className="mt-3 rounded-lg border border-rule-strong bg-raised p-3 text-sm">
-          <Link href="/feedback/inbox" className="link">Read the feedback people have sent</Link>
-          {waiting ? ` (${waiting} new)` : ""}.
-        </p>
-      ) : null}
 
       <ActionForm action={sendFeedbackAction} submitLabel="Send feedback" className="mt-5 space-y-5">
         <fieldset>
@@ -69,7 +62,7 @@ export default async function FeedbackPage() {
       </ActionForm>
 
       <p className="hint mt-6">
-        To report a post or a message that breaks the <Link href="/rules" className="link">rules</Link>, use Report on the post or the message itself: that goes to the moderators and onto the public record. What is kept of your feedback, and for how long, is in the <Link href="/privacy" className="link">Privacy Policy</Link>.
+        To report a post or a message that breaks the <Link href="/rules" className="link">rules</Link>, use Report on the post or the message itself: that goes to the moderators. What is kept of your feedback, and for how long, is in the <Link href="/privacy" className="link">Privacy Policy</Link>.
       </p>
     </div>
   );

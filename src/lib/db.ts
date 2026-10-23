@@ -1,4 +1,4 @@
-// The one database connection. SQLite through Prisma's driver adapter (see README, "Postgres", for production).
+// The one database connection. SQLite through Prisma's driver adapter (docs/running/database.md).
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 
 import { PrismaClient } from "@/generated/prisma/client";

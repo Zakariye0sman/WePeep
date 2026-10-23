@@ -22,7 +22,7 @@ export default async function WelcomeTopicsPage({ searchParams }: PageProps<"/we
       <form action={saveTopicsAction} className="mt-5">
         <input type="hidden" name="next" value={next} />
         <GenreChoices chosen={chosen} legend="Pick as many as you like" />
-        <p className="hint mt-3">Each is a feed of short videos of its own: swipe to the side to go from one to the next.</p>
+        <p className="hint mt-3">Each is a feed of its own in the clips: swipe to the side to go from one to the next.</p>
         <button type="submit" className="button button-primary mt-6 w-full">Continue</button>
       </form>
       <SkipLinks step="topics" next={next} />

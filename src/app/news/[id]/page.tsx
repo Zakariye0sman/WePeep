@@ -56,7 +56,7 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
         </figure>
       ) : null}
       <p className={`mt-4 font-serif text-lg ${story.summary ? "" : "text-ink-soft"}`}>{story.summary || "The publisher gave no summary of this article."}</p>
-      <p className="hint mt-2">The publisher&apos;s own summary. The article is theirs to publish, so it opens on their site.</p>
+      {story.summary ? <p className="hint mt-2">The publisher&apos;s own summary.</p> : null}
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {link ? <a href={link} target="_blank" rel="noopener noreferrer" className="button button-primary">Read it at {source}</a> : null}
         {link ? <Link href={`/new?${new URLSearchParams({ link, title: story.title })}`} className="button" data-acts>Report on it</Link> : null}
@@ -93,10 +93,8 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
           </div>
         ) : null}
         {reliability.how ? <p className="hint mt-5">{reliability.how}</p> : null}
-        <p className="hint mt-2">{reliability.note}</p>
-        <p className="mt-4 text-sm text-ink-soft">
-          A newsroom&apos;s report is scored on who else is reporting it; a claim in a post here is rated on the evidence attached to it. <Link href="/how-it-works#news" className="link">How it works</Link>
-        </p>
+        {reliability.score !== null ? <p className="hint mt-2">{reliability.note}</p> : null}
+        <p className="mt-4 text-sm"><Link href="/how-it-works#news" className="link">How it works</Link></p>
       </section>
     </article>
   );

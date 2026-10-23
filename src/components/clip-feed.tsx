@@ -78,6 +78,8 @@ const RAIL_ICON = "flex h-11 w-11 items-center justify-center rounded-full";
 
 type ClipProps = {
   clip: ClipCard;
+  /** The feed it is shown in (For you, Following, a genre): a genre's own feed does not name it on each clip. */
+  feed: string;
   active: boolean;
   /** Stopped by the watcher (a tap on it, or the space bar). Only the clip on the screen can be. */
   paused: boolean;
@@ -152,7 +154,7 @@ function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: 
             <li>
               <Link href={`/post/${clip.id}`} className={row} onClick={() => dialog.current?.close()}>
                 <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5" /></svg>
-                {clip.claims ? `${clip.claims === 1 ? "Its claim" : `Its ${clip.claims} claims`} and the evidence` : "The whole report"}
+                {clip.claims ? `${clip.claims === 1 ? "Its claim" : `Its ${clip.claims} claims`} and the evidence` : "The clip's page"}
               </Link>
             </li>
             <li>
@@ -187,7 +189,7 @@ function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: 
   );
 }
 
-function Clip({ clip, active, paused, muted, speed, commentsOpen, onPause, onSound, onSpeed, onComments, onReport, signedIn }: ClipProps) {
+function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, onPause, onSound, onSpeed, onComments, onReport, signedIn }: ClipProps) {
   const router = useRouter();
   const video = useRef<HTMLVideoElement>(null);
   // (set on the video as the default too, which it keeps when it loads its source again)
@@ -341,7 +343,7 @@ function Clip({ clip, active, paused, muted, speed, commentsOpen, onPause, onSou
 
   const name = clip.author.displayName || (clip.author.username ? `@${clip.author.username}` : "Someone");
   const happened = clip.happenedAt ? new Date(clip.happenedAt) : null;
-  const genre = genreLabel(clip.genre);
+  const genre = clip.genre === feed ? null : genreLabel(clip.genre);
   const fade = `transition-opacity duration-200 ${held ? "pointer-events-none opacity-0" : ""}`;
   return (
     <article data-clip={clip.id} aria-label={`Clip: ${clip.caption.slice(0, 80)}`} className="relative h-full w-full touch-pan-y snap-start snap-always overflow-hidden bg-black text-white">
@@ -696,6 +698,7 @@ function SectionFeed({ section, initial, signedIn, place, muted, speed, paused, 
         <div key={clip.id} data-index={index} className="h-full">
           <Clip
             clip={clip}
+            feed={section.id}
             active={index === at}
             paused={index === at && paused}
             muted={muted}

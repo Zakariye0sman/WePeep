@@ -1,8 +1,8 @@
 "use client";
 
 // The camera: the app's way of reporting. Open it; tap the button for a picture, or hold it to record (letting go
-// ends the recording; a finger that moves off while holding leaves it recording by itself, until a tap ends it: the
-// owner, 14 October 2026). A clock at the top counts while it records; how long a clip may be (CLIP_MAX_SECONDS) is
+// ends the recording; a finger that slides off the button while holding leaves it recording by itself, until a tap ends
+// it: the owner, 14 and 23 October 2026). A clock at the top counts while it records; how long a clip may be (CLIP_MAX_SECONDS) is
 // never shown: the recording simply ends there. Say in a line what it shows, and post. The clip is handed to the
 // outbox (lib/outbox), which sends it in the background, with a connection or once there is one, while the feed of
 // clips is already on the screen.
@@ -180,6 +180,12 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
   const press = useRef({ id: null as number | string | null, x: 0, y: 0, shot: null as HTMLCanvasElement | null, began: false, wait: null as ReturnType<typeof setTimeout> | null });
   /** A recording going on by itself, after the finger moved off (the same as `locked`, for the moment between drawings). */
   const lockedNow = useRef(false);
+  /**
+   * The finger (or key) that went down on the button to end a recording. It ends as it is lifted, not as it goes down:
+   * the clip to look over takes the camera's place at once, and the tap's click, which comes as the finger is lifted,
+   * would land on what is there then (Retake, Draft, Post) instead of on the button.
+   */
+  const ending = useRef<number | string | null>(null);
   /** A picture just taken, on its way to being looked over: the button waits until it is (one tap, one picture). */
   const keeping = useRef(false);
   /** Whether the camera's own light is on, and the zoom it is at (both are asked of the camera together). */
@@ -455,10 +461,13 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
 
   // The button. Down: the picture of that moment is taken (cheap, and kept only if wanted), and a short wait begins.
   // Up before the wait is over: a tap, and the picture is kept. The wait over with the finger still down: a hold, and
-  // it records until the finger is lifted. A finger that moves off while down (or a key held down) leaves the
-  // recording going by itself, until the next tap. A tap while recording ends it.
+  // it records until the finger is lifted. A finger that slides off the button while down (or a key held down) leaves
+  // the recording going by itself, until the next tap. A tap while recording ends it, as it is lifted (`ending`).
   function pressDown(id: number | string, x: number, y: number) {
-    if (recording) return stop();
+    if (recording) {
+      ending.current = id;
+      return;
+    }
     if (countdown.current) return stopCountdown();   // (a tap while the timer counts: no picture)
     if (keeping.current) return;
     const now = press.current;
@@ -479,9 +488,10 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
     lockedNow.current = true;
     setLocked(true);
   }
-  function pressMove(id: number, x: number, y: number) {
+  function pressMove(id: number, x: number, y: number, button?: DOMRect) {
     const now = press.current;
-    if (now.id !== id || lockedNow.current || !slidOff(now, { x, y })) return;
+    const middle = button ? { x: button.left + button.width / 2, y: button.top + button.height / 2, radius: button.width / 2 } : undefined;
+    if (now.id !== id || lockedNow.current || !slidOff(now, { x, y }, middle)) return;
     if (!now.began) {
       if (now.wait) clearTimeout(now.wait);
       now.wait = null;
@@ -491,6 +501,10 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
     lock();
   }
   function pressUp(id: number | string, cancelled = false) {
+    if (ending.current === id) {
+      ending.current = null;
+      return stop();
+    }
     const now = press.current;
     if (now.id !== id) return;
     now.id = null;
@@ -593,7 +607,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
     const length = await lengthOf(url);
     if (length !== null && length > CLIP_MAX_SECONDS + 1) {
       URL.revokeObjectURL(url);
-      return setProblem("That video is too long for a clip. Post it as a report instead.");
+      return setProblem(toStory ? "That video is too long for a story." : "That video is too long for a clip. Post it as a report instead.");
     }
     setHappened(file.lastModified ? asLocalField(file.lastModified) : "");
     setClip({ blob: file, url, name: file.name || "clip.mp4", kind: "VIDEO", chosenAt: file.lastModified || undefined });
@@ -919,7 +933,6 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
                 <div>
                   <label htmlFor="clip-when" className="label">When did it happen?</label>
                   <input id="clip-when" type="datetime-local" className="field" value={happened} onChange={(event) => setHappened(event.target.value)} />
-                  <p className="hint mt-1">Shown with the clip, beside when it was posted.</p>
                 </div>
               ) : null}
               {/* (what it is about: the feed of the clips it goes in, lib/genres.ts. Local is not chosen: it is its place) */}
@@ -1076,10 +1089,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
       {camera === "refused" || camera === "none" ? (
         <div className="absolute inset-x-6 top-1/3 rounded-xl bg-black/70 p-5 text-center backdrop-blur" role="status">
           <p className="font-semibold">{camera === "refused" ? "Prosophic was not allowed to use the camera." : "No camera could be used on this device."}</p>
-          <p className="mt-2 text-sm text-white/80">
-            {camera === "refused" ? "Allow the camera and the microphone for Prosophic in your phone's settings, then open this screen again. " : ""}
-            You can still upload a picture or a video you have already taken, or write a report.
-          </p>
+          {camera === "refused" ? <p className="mt-2 text-sm text-white/80">Allow the camera and the microphone for Prosophic in your phone&apos;s settings, then open this screen again.</p> : null}
         </div>
       ) : null}
 
@@ -1146,7 +1156,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
                 event.currentTarget.setPointerCapture?.(event.pointerId);
                 pressDown(event.pointerId, event.clientX, event.clientY);
               }}
-              onPointerMove={(event) => pressMove(event.pointerId, event.clientX, event.clientY)}
+              onPointerMove={(event) => pressMove(event.pointerId, event.clientX, event.clientY, event.currentTarget.getBoundingClientRect())}
               onPointerUp={(event) => pressUp(event.pointerId)}
               onPointerCancel={(event) => pressUp(event.pointerId, true)}
               onKeyDown={(event) => {
@@ -1172,6 +1182,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
               Sign in to record
             </Link>
           )}
+          {duet ? <span className="w-20" aria-hidden="true" /> : (
           <Link href={toStory ? "/stories/new" : "/new"} className="pointer-events-auto flex w-20 flex-col items-center gap-1 text-center text-xs font-semibold">
             <span className={round}>
               <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1181,6 +1192,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
             </span>
             {toStory ? "Words" : "Write a report"}
           </Link>
+          )}
         </div>
       </div>
 

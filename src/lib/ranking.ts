@@ -6,7 +6,7 @@
 // a small fixed range; they cannot lift an unsupported claim.
 //
 // Every number is a named constant so it can be read, argued with and changed in one place (and RANKING_VERSION
-// raised, so stored scores are recomputed). The README explains the formula in plain words.
+// raised, so stored scores are recomputed). docs/features/posts.md ("How posts are ranked") explains the formula in plain words.
 //
 // Pure functions: no database, no clock (the time is passed in).
 

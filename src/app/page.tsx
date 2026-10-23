@@ -69,7 +69,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       ) : null}
       {unfinished ? (
         <p className="card mb-4 flex flex-wrap items-center justify-between gap-3 p-4">
-          <span>Finish setting up your account: your place, staying safe, and what to follow. It takes a minute.</span>
+          <span>Your account is not set up yet.</span>
           <Link href={stepHref("profile", "/")} className="button button-small button-primary">Finish setting up</Link>
         </p>
       ) : null}
@@ -88,7 +88,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           <div className="card p-6">
             <p className="hidden app:block">Sign in to follow people and places.</p>
             <p className="app:hidden">In the app you can follow people and places.</p>
-            <p className="mt-3 flex flex-wrap gap-3">
+            <p className="mt-3 flex flex-wrap gap-3 app:hidden">
               <SignInOrGetApp returnTo={href(tab)} className="button button-primary" />
             </p>
           </div>
@@ -105,7 +105,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             between={between}
             empty={
               tab === "breaking" ? (
-                <>Nothing has been reported yet<span className="hidden app:inline">. <Link href="/new" className="link">Be the first to report</Link></span>.</>
+                <>No one has posted yet<span className="hidden app:inline">. <Link href="/new" className="link">Be the first to report</Link></span>.</>
               ) : tab === "corroborated" ? (
                 "No post has enough independent evidence behind its claims yet."
               ) : (

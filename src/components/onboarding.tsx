@@ -11,7 +11,7 @@ export function StepHeader({ step }: { step: OnboardingStep }) {
     <div className="mb-6">
       <Link href="/" aria-label="Prosophic, home" className="mb-6 inline-block"><Logo className="h-12 w-12" /></Link>
       <p className="kicker">
-        Step {index + 1} of {ONBOARDING_STEPS.length} · {ONBOARDING_STEPS[index].title}
+        Step {index + 1} of {ONBOARDING_STEPS.length}
       </p>
       <div className="mt-2 grid gap-1" style={{ gridTemplateColumns: `repeat(${ONBOARDING_STEPS.length}, minmax(0, 1fr))` }} aria-hidden="true">
         {ONBOARDING_STEPS.map((item, at) => (

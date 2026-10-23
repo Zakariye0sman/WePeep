@@ -168,11 +168,11 @@ function Media({ post }: { post: FullPost }) {
             {file.capturedAt ? `Taken ${dayOnly(file.capturedAt)}, according to the file. ` : ""}
             {file.faceBlurApplied ? "Faces were blurred by the reporter. " : ""}
             {file.edits ? `${file.kind === "VIDEO" ? videoEditsSentence(file.edits.split(","), file) : `${editsSentence(file.edits.split(","))} by the reporter.`} ` : ""}
-            Location and device details were removed from this file before it was published.
           </figcaption>
           <Credentials file={file} />
         </figure>
       ))}
+      <p className="text-sm text-ink-soft">Location and device details were removed from {post.media.length === 1 ? "this file before it was" : "these files before they were"} published.</p>
     </div>
   );
 }
@@ -397,11 +397,11 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
                 <input type="hidden" name="postId" value={post.id} />
                 <input type="hidden" name="returnTo" value={returnTo} />
                 <button type="submit" className="button button-small" aria-pressed={marks.liked.has(post.id)} title="Likes are shown but never change where a post appears">
-                  Like · {post._count.votes}
+                  Like{post._count.votes ? ` · ${post._count.votes}` : ""}
                 </button>
               </form>
-              <Link href={`/new?replyTo=${post.id}`} className="button button-small" data-acts>Reply</Link>
-              {/* (its author continues it: a reply to its latest part, lib/posts/threads.ts) */}
+              {/* (its author continues it instead: a reply to its latest part, lib/posts/threads.ts) */}
+              {viewer?.id === post.authorId && !post.parentId ? null : <Link href={`/new?replyTo=${post.id}`} className="button button-small" data-acts>Reply</Link>}
               {viewer?.id === post.authorId && !post.parentId ? <Link href={`/new?replyTo=${latest.id}`} className="button button-small" data-acts>Add to thread</Link> : null}
               <SaveButton look="button" postId={post.id} saved={marks.saved.has(post.id)} />
               <ShareButton path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} />
@@ -411,7 +411,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
                 <form action={aiMadeAction} data-acts>
                   <input type="hidden" name="postId" value={post.id} />
                   <input type="hidden" name="aiMade" value={post.aiMade ? "no" : "yes"} />
-                  <button type="submit" className="button button-small button-quiet" aria-pressed={post.aiMade}>{post.aiMade ? "Not made with AI" : "Mark as made with AI"}</button>
+                  <button type="submit" className="button button-small button-quiet" aria-pressed={post.aiMade}>{post.aiMade ? "Unmark as made with AI" : "Mark as made with AI"}</button>
                 </form>
               ) : null}
               {/* (its author, or a moderator: whether its pictures and videos are covered as upsetting) */}
@@ -455,12 +455,18 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
       {!post.removedAt && post.claims.length ? (
         <section aria-labelledby="claims-title" className="mt-8">
           <h2 id="claims-title" className="headline text-2xl">Claims and evidence</h2>
+          <p className="mt-2 text-sm app:hidden">To challenge a claim or add evidence, <Link href="/app" className="link">get the app</Link>.</p>
+          {viewer ? null : (
+            <p className="mt-2 hidden text-sm app:block" data-acts>
+              <Link href={`/signin?callbackUrl=${encodeURIComponent(returnTo)}`} className="link">Sign in</Link> to challenge a claim or add evidence.
+            </p>
+          )}
           <div className="mt-3"><Claims post={post} viewer={viewer} helped={marks.helpful} returnTo={returnTo} /></div>
         </section>
       ) : null}
 
       <section aria-labelledby="discussion-title" className="mt-8">
-        <h2 id="discussion-title" className="headline text-2xl">Discussion ({discussion.filter((reply) => !reply.removedAt).length})</h2>
+        <h2 id="discussion-title" className="headline text-2xl">Discussion{discussion.some((reply) => !reply.removedAt) ? ` (${discussion.filter((reply) => !reply.removedAt).length})` : ""}</h2>
         {/* (no line saying how replies are ordered or that a claim can be challenged: the order shows itself, and each
             claim has its own "Challenge this claim") */}
         {discussion.length ? tree(post.id, 0) : <p className="mt-3 text-ink-soft">No replies yet.</p>}

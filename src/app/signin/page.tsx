@@ -22,7 +22,7 @@ import { SwitchAccount } from "@/components/phone-accounts";
 import { ACCOUNTS_COOKIE, keptAccounts, tokensIn } from "@/lib/accounts";
 import { emailSignInWorks } from "@/lib/dev-mail";
 import { db } from "@/lib/db";
-import { excerpt, POST_TYPE_LABEL } from "@/lib/format";
+import { excerpt, placeWord, postKind } from "@/lib/format";
 import { addressKey, allowed } from "@/lib/limits";
 import { newsService } from "@/lib/news";
 import { safeReturnPath } from "@/lib/session";
@@ -52,7 +52,7 @@ async function realContent() {
       where: { kind: "IMAGE", status: "READY", post: { removedAt: null, parentId: null } },
       orderBy: { createdAt: "desc" },
       take: 2,
-      select: { id: true, altText: true, post: { select: { id: true, type: true, headline: true, body: true, location: { select: { name: true } } } } },
+      select: { id: true, altText: true, post: { select: { id: true, type: true, clip: true, headline: true, body: true, location: { select: { name: true } } } } },
     }),
   ]);
   return { headlines: news.headlines, photos };
@@ -153,9 +153,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
           ) : (
             // (a live site with no mail server yet: a link cannot be sent, so it is not offered)
             <p className="hint mt-4">
-              {googleIsConfigured || appleIsConfigured
-                ? `${creating ? "Create your account" : "Sign in"} with your ${googleIsConfigured && appleIsConfigured ? "Google or Apple" : googleIsConfigured ? "Google" : "Apple"} account. There is no password to choose here. Signing in by an emailed link is not available yet.`
-                : "Signing in is not available just now. Please come back soon."}
+              {googleIsConfigured || appleIsConfigured ? null : "Signing in is not available just now. Please come back soon."}
             </p>
           )}
           {googleIsConfigured ? (
@@ -201,7 +199,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
                 {/* eslint-disable-next-line @next/next/no-img-element -- a photo a member posted, served by this site */}
                 <img src={`/media/${photo.id}`} alt={photo.altText ?? ""} loading="lazy" className="h-36 w-full object-cover" />
                 <span className="block p-3">
-                  <span className="kicker block">{POST_TYPE_LABEL[photo.post!.type]}{photo.post!.location ? ` · ${photo.post!.location.name}` : ""}</span>
+                  <span className="kicker block">{postKind({ ...photo.post!, media: [{ kind: "IMAGE" }] })}{photo.post!.location ? ` ${placeWord(photo.post!.type)} ${photo.post!.location.name}` : ""}</span>
                   <span className="headline mt-1 block text-base">{photo.post!.headline || excerpt(photo.post!.body, 80)}</span>
                 </span>
               </Link>
@@ -211,7 +209,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
                 {headline.picture ? <NewsPicture id={headline.id} className="h-36 w-full" /> : null}
                 <span className="block p-3">
                 <span className="kicker block">
-                  News · {headline.source}
+                  Newsroom report · {headline.source}
                   {headline.leanLabel ? ` · ${headline.leanLabel}` : ""}
                 </span>
                 <span className="headline mt-1 block text-base">{headline.title}</span>

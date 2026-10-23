@@ -305,7 +305,7 @@ export function ClaimPanel({ claim, number, postId, viewer, helped, returnTo }: 
 
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <div>
-          <h3 className="font-semibold">Evidence for ({claim.evidence.length})</h3>
+          <h3 className="font-semibold">Evidence for{claim.evidence.length ? ` (${claim.evidence.length})` : ""}</h3>
           {claim.evidence.length ? (
             <ul className="mt-2 space-y-2">
               {claim.evidence.map((item) => (
@@ -317,7 +317,7 @@ export function ClaimPanel({ claim, number, postId, viewer, helped, returnTo }: 
           )}
         </div>
         <div>
-          <h3 className="font-semibold">Evidence against ({claim.counterEvidence.length})</h3>
+          <h3 className="font-semibold">Evidence against{claim.counterEvidence.length ? ` (${claim.counterEvidence.length})` : ""}</h3>
           {claim.counterEvidence.length ? (
             <ul className="mt-2 space-y-2">
               {claim.counterEvidence.map((item) => (
@@ -365,9 +365,6 @@ export function ClaimPanel({ claim, number, postId, viewer, helped, returnTo }: 
       <div className="mt-3 flex flex-wrap gap-2" data-acts>
         <Link href={`/new?replyTo=${postId}&challenge=${claim.id}`} className="button button-small">Challenge this claim</Link>
       </div>
-      <p className="mt-3 text-sm app:hidden">
-        To challenge this claim or add evidence, <Link href="/app" className="link">get the app</Link>.
-      </p>
       {viewer ? (
         <div className="mt-2 grid gap-2 md:grid-cols-2" data-acts>
           <details>
@@ -379,11 +376,7 @@ export function ClaimPanel({ claim, number, postId, viewer, helped, returnTo }: 
             <AttachForm claimId={claim.id} side="countering" returnTo={returnTo} />
           </details>
         </div>
-      ) : (
-        <p className="mt-2 text-sm" data-acts>
-          <Link href={`/signin?callbackUrl=${encodeURIComponent(returnTo)}`} className="link">Sign in</Link> to add evidence for or against this claim.
-        </p>
-      )}
+      ) : null}
     </section>
   );
 }

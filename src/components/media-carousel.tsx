@@ -57,7 +57,6 @@ function ClipSlide({ item, onOpen, onLike }: { item: CardMedia; onOpen: () => vo
       )}
       <span className="pointer-events-none absolute bottom-2 left-2 flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-xs font-semibold text-white">
         <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-        Clip
       </span>
       {item.edits ? <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-xs font-semibold text-white">Edited</span> : null}
     </button>

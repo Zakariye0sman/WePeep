@@ -87,10 +87,18 @@ export function isDoubleTap(first: Press, second: Press): boolean {
 export const HOLD_MS = 300;
 /** How far a holding finger moves before the recording carries on without it. */
 export const LOCK_DISTANCE = 40;
+/** How far past the button's edge a finger has to be to be off it (a thumb's touch is wide, and never quite still). */
+export const EDGE_SLIP = 8;
 
-/** Whether a finger that went down at `down` has moved far enough off to keep the recording going by itself. */
-export function slidOff(down: { x: number; y: number }, now: { x: number; y: number }): boolean {
-  return Math.hypot(now.x - down.x, now.y - down.y) >= LOCK_DISTANCE;
+/**
+ * Whether a finger that went down at `down` has slid off the button, so that the recording goes on by itself (the
+ * owner, 23 October 2026: "if i hold it and slide my finger off it should record without me needing to press on it"):
+ * moved LOCK_DISTANCE from where it went down, in any direction, or off the button itself (`button`: its middle and its
+ * radius, in the same pixels), which a finger that went down near the edge does sooner.
+ */
+export function slidOff(down: { x: number; y: number }, now: { x: number; y: number }, button?: { x: number; y: number; radius: number }): boolean {
+  if (Math.hypot(now.x - down.x, now.y - down.y) >= LOCK_DISTANCE) return true;
+  return button !== undefined && Math.hypot(now.x - button.x, now.y - button.y) > button.radius + EDGE_SLIP;
 }
 
 /** The clock at the top while recording: "0:07", "1:42". */

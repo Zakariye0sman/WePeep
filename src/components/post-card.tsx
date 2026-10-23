@@ -132,7 +132,7 @@ export function PostCard({ post, now, saved = false, pinned = false }: { post: C
           <SaveButton postId={post.id} saved={saved} />
           <ShareButton look="icon" path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} />
           {/* (and the rest, also opened by a finger held on the card: components/post-menu.tsx) */}
-          <PostMenu postId={post.id} title={post.headline || excerpt(post.body, 90)} author={post.author} />
+          <PostMenu postId={post.id} title={post.headline || excerpt(post.body, 90)} author={post.author} reply={Boolean(post.parentId)} />
         </span>
       </div>
     </article>

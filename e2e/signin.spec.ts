@@ -36,21 +36,21 @@ test("a new person goes through every step of setting up, and is not asked again
   // leaving part-way: Home reminds them, and brings them back to where the steps begin again
   await page.goto("/");
   await page.getByRole("link", { name: "Finish setting up" }).click();
-  await expect(page.getByText("Step 2 of 5 · Your profile")).toBeVisible();
+  await expect(page.getByText("Step 2 of 5")).toBeVisible();
   await expect(page.getByRole("button", { name: "Add a picture" })).toBeVisible();
   await page.getByRole("textbox", { name: /About you/ }).fill("I report on the harbour.");
   await page.getByRole("radio", { name: "Only people I follow" }).check();
   await page.getByRole("button", { name: "Continue" }).click();
 
   // the genres of short video, each with its emoji, tapped like pills
-  await expect(page.getByText("Step 3 of 5 · What you watch")).toBeVisible();
+  await expect(page.getByText("Step 3 of 5")).toBeVisible();
   await expect(page.getByRole("checkbox")).toHaveCount(10);
   await page.locator("label").filter({ hasText: "Science" }).click();
   await page.locator("label").filter({ hasText: "Sports" }).click();
   await expect(page.getByRole("checkbox", { name: "Sports" })).toBeChecked();
   await page.getByRole("button", { name: "Continue" }).click();
 
-  await expect(page.getByText("Step 4 of 5 · Your place")).toBeVisible();
+  await expect(page.getByText("Step 4 of 5")).toBeVisible();
   await page.getByRole("combobox", { name: "Your place (optional)" }).fill("Harbour Row");
   await page.getByRole("button", { name: "Continue" }).click();
 
