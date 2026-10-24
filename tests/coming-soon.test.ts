@@ -1,12 +1,14 @@
 // What prosophic.com shows while the site is not open (scripts/coming-soon.mjs), on a port of the system's choosing.
 // What must hold: the page at the site's address; every other address the same page, said to be gone (so that search
 // engines drop what was there), and never a file from this folder (the databases, the settings, the uploads); nothing
-// can be sent to it; no cookie; and an old copy of the app's service worker is let go of.
+// can be sent to it; no cookie; and an old copy of the app's service worker is let go of. Its opening (23 October 2026)
+// is silent until asked, can be skipped, is still for a device that asks for less motion, keeps nothing, fetches
+// nothing from anywhere else, and draws the same scenery every time.
 import type { AddressInfo } from "node:net";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-const { comingSoon } = await import("../scripts/coming-soon.mjs");
+const { comingSoon, PAGE } = await import("../scripts/coming-soon.mjs");
 
 const server = comingSoon();
 let base = "";
@@ -41,12 +43,29 @@ describe("the coming-soon page", () => {
     }
   });
 
-  it("serves the pictures it shows", async () => {
-    for (const at of ["/wordmark-mark.png", "/wordmark-name.png", "/favicon.ico"]) {
+  it("serves every picture and font the page asks for, and nothing from anywhere else", async () => {
+    const asked = [...PAGE.matchAll(/(?:src|href)="([^"#]+)"|url\((\/[^)]+)\)/g)].map((found) => found[1] ?? found[2]);
+    expect(asked).toEqual(expect.arrayContaining(["/wordmark.png", "/wordmark-mark.png", "/fonts/Fraunces-Variable.woff2", "/fonts/Inter-Variable.woff2", "/favicon.ico"]));
+    for (const at of asked) {
+      expect(at, at).toMatch(/^\//);
       const answer = await fetch(base + at);
       expect(answer.status, at).toBe(200);
       expect((await answer.arrayBuffer()).byteLength, at).toBeGreaterThan(100);
     }
+    // (the one address of its own: the picture a link to it shows elsewhere)
+    expect([...PAGE.matchAll(/https?:\/\/[^"' )]+/g)].map((found) => found[0])).toEqual(["https://prosophic.com/logo-512.png"]);
+  });
+
+  it("opens without a sound until asked, can be skipped, is still for less motion, and keeps nothing", async () => {
+    expect(PAGE).toContain('class="sound" aria-pressed="false"');
+    expect(PAGE).toContain(">Skip intro<");
+    expect(PAGE).toMatch(/prefers-reduced-motion: reduce\)"\)\.matches\) \{ document\.documentElement\.classList\.add\("intro"\)/);
+    expect(PAGE).not.toMatch(/localStorage|sessionStorage|indexedDB|document\.cookie/);
+    for (const mark of ["<!-- sky -->", "<!-- land -->", "<!-- fore -->", "/* scene */"]) expect(PAGE, mark).not.toContain(mark);
+    // (the scenery is drawn the same every time)
+    const scenery = await import("../scripts/coming-soon/scenery.mjs");
+    expect(scenery.landLayers()).toBe(scenery.landLayers());
+    expect(PAGE).toContain(scenery.foreLayers());
   });
 
   it("takes nothing sent to it", async () => {
