@@ -75,7 +75,7 @@ export async function signInAsNewPerson(page: Page, prefix = "reporter", options
   if (options.setUp) return { email, username };
   if (options.place) {
     await page.getByRole("button", { name: "Continue" }).click();
-    await expect(page.getByRole("heading", { name: "What news do you follow?" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "What do you want to watch?" })).toBeVisible();
     await page.getByRole("button", { name: "Continue" }).click();
     await page.getByRole("combobox", { name: "Your place (optional)" }).fill(options.place);
     await page.getByRole("button", { name: "Continue" }).click();

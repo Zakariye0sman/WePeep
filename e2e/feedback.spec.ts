@@ -10,7 +10,7 @@ test("anyone can send feedback, and only the person who runs the site reads it",
   await page.getByRole("main").getByRole("link", { name: "Give feedback" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Feedback" })).toBeVisible();
   await page.getByRole("button", { name: "Send feedback" }).click();   // nothing written: the browser asks for it
-  await expect(page.getByRole("status")).toHaveCount(0);
+  await expect(page.getByRole("main").getByRole("status")).toHaveCount(0);   // (the page's own: the app's place for brief notices is always there, empty)
   await page.getByLabel("An idea").check();
   await page.getByLabel("Your feedback").fill("Let me sort the headlines by time.");
   await page.getByLabel("Your email (optional)").fill("visitor@example.test");

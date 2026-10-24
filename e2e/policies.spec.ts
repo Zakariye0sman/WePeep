@@ -112,7 +112,7 @@ test("Settings: a person changes their name and who may message them in one plac
   await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
 
   await page.getByRole("radio", { name: "Nobody" }).check();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("region", { name: "Messages", exact: true }).getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Saved." })).toHaveCount(2);
   await expect(page.getByText("Nobody.", { exact: true })).toBeVisible();   // nobody blocked
 

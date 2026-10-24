@@ -1,9 +1,9 @@
 // Starts the app for the end-to-end tests: its own port and its own throwaway database (a Postgres of its own on this
 // computer, the same major version as Supabase's, made for the run and deleted after it), so the tests never touch the
 // development data. Run by Playwright (playwright.config.ts); not meant to be run by hand.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { generateKeyPairSync } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -13,11 +13,47 @@ import { migrate } from "./lib/postgres.mjs";
 
 const PORT = process.env.E2E_PORT ?? "3100";
 const DATABASE_PORT = Number(process.env.E2E_DATABASE_PORT ?? 55440);
+const FOLDER_PREFIX = "prosophic-e2e-pg-";
 
-const folder = mkdtempSync(path.join(tmpdir(), "prosophic-e2e-pg-"));
+// (Playwright stops this server by force after each file, so the database below may never be stopped and deleted: it
+// can be left running, holding its port, and the next run's would not start. What earlier runs left is cleared first.
+// Two runs never go at once: playwright.config.ts, one worker.)
+/** What started the process `pid` (its command line), or "" when there is none. */
+function commandLine(pid) {
+  const asked =
+    process.platform === "win32"
+      ? spawnSync("powershell", ["-NoProfile", "-Command", `(Get-CimInstance Win32_Process -Filter 'ProcessId=${pid}').CommandLine`], { encoding: "utf8" })
+      : spawnSync("ps", ["-p", String(pid), "-o", "args="], { encoding: "utf8" });
+  return asked.stdout?.trim() ?? "";
+}
+for (const name of readdirSync(tmpdir()).filter((one) => one.startsWith(FOLDER_PREFIX))) {
+  const left = path.join(tmpdir(), name);
+  try {
+    const pid = Number(readFileSync(path.join(left, "postmaster.pid"), "utf8").split(/\r?\n/)[0]);
+    // (only that database: a number an old run wrote down may belong to something else by now)
+    if (pid > 0 && commandLine(pid).includes(name)) {
+      if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore" });
+      else process.kill(pid, "SIGKILL");
+    }
+  } catch {
+    // (no database was running there)
+  }
+  try {
+    rmSync(left, { recursive: true, force: true, maxRetries: 5, retryDelay: 400 });
+  } catch {
+    // (still held for a moment: the next run clears it)
+  }
+}
+
+const folder = mkdtempSync(path.join(tmpdir(), FOLDER_PREFIX));
 const database = new EmbeddedPostgres({ databaseDir: folder, user: "postgres", password: "e2e", port: DATABASE_PORT, persistent: false, initdbFlags: ["--encoding=UTF8", "--locale=C"], onLog: () => {} });
-await database.initialise();
-await database.start();
+try {
+  await database.initialise();
+  await database.start();
+} catch (error) {
+  console.error(`The test database could not start on port ${DATABASE_PORT} (is something else using it?): ${error instanceof Error ? error.message : error}`);
+  process.exit(1);
+}
 await database.createDatabase("prosophic_e2e");
 const url = `postgresql://postgres:e2e@127.0.0.1:${DATABASE_PORT}/prosophic_e2e`;
 await migrate(url);
@@ -36,6 +72,11 @@ const env = {
   NEXT_DIST_DIR: ".next-e2e",     // its own build folder: `npm run dev` may be running beside it
   NEWS_FEEDS: "off",              // the tests never ask a newsroom's server for anything
   GNEWS_API_KEY: "",
+  // (the free map, whatever .env holds: the tests never load Mapbox's or Google's, which count against the owner's account)
+  NEXT_PUBLIC_MAPBOX_TOKEN: "",
+  NEXT_PUBLIC_MAPBOX_STYLE: "",
+  NEXT_PUBLIC_GOOGLE_MAPS_KEY: "",
+  NEXT_PUBLIC_GOOGLE_MAP_ID: "",
   // Sign in with Apple, set up with a key made here for the run (Apple knows nothing of it): enough for the sign-in
   // page to offer Apple, which is all the tests look at. They never go to Apple.
   AUTH_APPLE_ID: "com.prosophic.e2e",
