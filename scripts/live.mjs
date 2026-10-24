@@ -9,7 +9,9 @@
 // To put a change online: commit it, `npm run live:build` (the site carries on meanwhile), then `npm run live:restart`.
 //
 // Its settings are the ones in `.env`, with those in `.env.production.local` on top (that file is never committed):
-// the live database, the live uploads folder, and the address people reach it at.
+// the live database, the live uploads folder, and the address people reach it at. The live database is Postgres:
+// Supabase's (docs/running/database.md), or, while the data is kept on this computer, the local one (scripts/local-db.mjs),
+// which is then started here as the site needs it.
 //
 // While SITE_MODE there is "soon", prosophic.com shows only a coming-soon page (scripts/coming-soon.mjs) and the app is
 // served to nobody; it can still be seen on this computer (npm run app:preview).
@@ -18,6 +20,7 @@ import { existsSync, openSync, readFileSync, renameSync, rmSync, writeFileSync }
 import path from "node:path";
 
 import { liveSettings } from "./live-settings.mjs";
+import { ensureLocal } from "./local-db.mjs";
 
 export const LIVE_PORT = process.env.LIVE_PORT ?? "3200";
 const DIST = ".next-live";
@@ -34,17 +37,28 @@ if (what === "build") {
   const settings = liveSettings();
   const env = { ...process.env, ...settings, NEXT_DIST_DIR: NEXT_BUILD, NEXT_TELEMETRY_DISABLED: "1" };
   rmSync(NEXT_BUILD, { recursive: true, force: true });
+  const stopDatabase = await ensureLocal(settings.DATABASE_URL);
   // (a migration waiting: the live database is copied first, and nothing is changed if it cannot be; scripts/live-copy.mjs)
   try {
-    const { copyBeforeChange, sqliteFile } = await import("./live-copy.mjs");
-    const copied = await copyBeforeChange({ file: sqliteFile(settings.DATABASE_URL), folder: settings.BACKUPS_DIR || "backups" });
+    const { copyBeforeChange } = await import("./live-copy.mjs");
+    const copied = await copyBeforeChange({ url: settings.DATABASE_URL, folder: settings.BACKUPS_DIR || "backups" });
     if (copied) console.log(`The live database as it was before this change: ${copied}`);
   } catch (error) {
     console.error(`The live database could not be copied before changing it, so nothing was changed: ${error instanceof Error ? error.message : error}`);
+    await stopDatabase();
     process.exit(1);
   }
-  const migrated = spawnSync(npx, ["prisma", "migrate", "deploy"], { env, stdio: "inherit", shell });
-  if (migrated.status !== 0) process.exit(migrated.status ?? 1);
+  // (each migration recorded as Supabase records it, so that its GitHub integration does not apply it again)
+  try {
+    const { migrate } = await import("./lib/postgres.mjs");
+    const applied = await migrate(settings.DATABASE_URL, { log: (line) => console.log(`The live database: ${line}`) });
+    if (!applied.length) console.log("The live database is up to date.");
+  } catch (error) {
+    console.error(`The live database could not be brought up to date, so nothing was built: ${error instanceof Error ? error.message : error}`);
+    await stopDatabase();
+    process.exit(1);
+  }
+  await stopDatabase();
   // (building adds its own folder to tsconfig.json's list; that is put back, so the project's files stay as committed)
   const tsconfig = readFileSync("tsconfig.json", "utf8");
   const built = spawnSync(npx, ["next", "build"], { env, stdio: "inherit", shell });
@@ -76,13 +90,18 @@ if (what === "build") {
   // (answering only this computer itself: the tunnel reaches it here, and nothing else on the network can)
   // (--log: what it says goes to live.log, for when it is started with no window to say it in)
   const out = process.argv.includes("--log") ? openSync("live.log", "a") : "inherit";
+  // (the live database on this computer is started with the site, and stopped with it; the coming-soon page needs none)
+  const stopDatabase = soon ? async () => {} : await ensureLocal(settings.DATABASE_URL);
   const server = soon
     ? spawn(process.execPath, ["scripts/coming-soon.mjs"], { env: { ...process.env, LIVE_PORT }, stdio: ["ignore", out, out] })
     : spawn(npx, ["next", "start", "-H", "127.0.0.1", "-p", LIVE_PORT], { env, stdio: ["ignore", out, out], shell });
   const stop = () => server.kill();
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
-  server.on("exit", (code) => process.exit(code ?? 0));
+  server.on("exit", async (code) => {
+    await stopDatabase();
+    process.exit(code ?? 0);
+  });
 } else if (what === "status") {
   const settings = liveSettings();
   const soon = settings.SITE_MODE === "soon";

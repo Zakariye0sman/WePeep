@@ -1,11 +1,9 @@
 // What the portal's pages read. All of it straight from the database the live site uses, with two limits that are the
 // site's own promises (the Privacy Policy): no private message is ever shown, except one that someone in its
 // conversation reported (and then only that message), and no file is shown that belongs only to unreported messages.
-import { stat } from "node:fs/promises";
-import path from "node:path";
 
 import type { Prisma } from "@/generated/prisma/client";
-import { db } from "@/lib/db";
+import { databaseAddress, db } from "@/lib/db";
 
 const DAY = 86_400_000;
 /** The most rows a list shows at once. */
@@ -19,10 +17,21 @@ export async function actingAdmin(): Promise<Admin | null> {
   return db.user.findFirst({ where: { role: "ADMIN", ...(named ? { username: named } : {}) }, orderBy: { createdAt: "asc" }, select: { id: true, username: true, role: true } });
 }
 
-/** The database file the portal works on (from DATABASE_URL), for the foot of every page. */
-export function databaseFile(): string {
-  const url = process.env.DATABASE_URL ?? "file:./dev.db";
-  return path.resolve(url.replace(/^file:/, ""));
+/** The database the portal works on (from DATABASE_URL), for the foot of every page: where it is and its name, never
+ *  its password. */
+export function databaseName(): string {
+  const address = new URL(databaseAddress());
+  return `${address.hostname}${address.port ? `:${address.port}` : ""}${address.pathname}`;
+}
+
+/** Whether the database answers. */
+export async function databaseAnswers(): Promise<boolean> {
+  try {
+    await db.$queryRaw`SELECT 1`;
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** What is waiting: for the counts beside Flags and Feedback. */
@@ -94,11 +103,11 @@ async function answers(url: string): Promise<{ ok: boolean; ms: number }> {
 export async function system() {
   const local = process.env.ADMIN_LIVE_URL ?? "http://127.0.0.1:3200";
   const online = process.env.AUTH_URL && /^https:/.test(process.env.AUTH_URL) ? process.env.AUTH_URL.replace(/\/$/, "") : null;
-  const file = databaseFile();
+  const file = databaseName();
   const [site, world, size, failed] = await Promise.all([
     answers(`${local}/manifest.webmanifest`),
     online ? answers(`${online}/manifest.webmanifest`) : Promise.resolve(null),
-    stat(file).then((info) => info.size, () => null),
+    db.$queryRaw<{ size: bigint }[]>`SELECT pg_database_size(current_database()) AS size`.then((rows) => Number(rows[0].size), () => null),
     db.job.findMany({ where: { status: "FAILED" }, orderBy: { finishedAt: "desc" }, take: 5, select: { id: true, type: true, lastError: true, finishedAt: true, attempts: true } }),
   ]);
   return { local, online, site, world, file, size, failed };
@@ -138,7 +147,7 @@ export async function posts(show: PostShow, query: string) {
     ...(show === "replies" ? { parentId: { not: null } } : {}),
     ...(show === "clips" ? { clip: true } : {}),
     ...(show === "down" ? { removedAt: { not: null } } : {}),
-    ...(words ? { OR: [{ headline: { contains: words } }, { body: { contains: words } }, { author: { username: { contains: words.replace(/^@/, "").toLowerCase() } } }] } : {}),
+    ...(words ? { OR: [{ headline: { contains: words, mode: "insensitive" as const } }, { body: { contains: words, mode: "insensitive" as const } }, { author: { username: { contains: words.replace(/^@/, "").toLowerCase() } } }] } : {}),
   };
   return db.post.findMany({ where, orderBy: { createdAt: "desc" }, take: LIST_MAX, select: postRow });
 }
@@ -179,7 +188,7 @@ export async function post(id: string) {
 export async function people(query: string) {
   const words = query.trim().replace(/^@/, "").slice(0, 200);
   return db.user.findMany({
-    where: words ? { OR: [{ username: { contains: words.toLowerCase() } }, { displayName: { contains: words } }, { email: { contains: words.toLowerCase() } }] } : {},
+    where: words ? { OR: [{ username: { contains: words.toLowerCase() } }, { displayName: { contains: words, mode: "insensitive" as const } }, { email: { contains: words, mode: "insensitive" as const } }] } : {},
     orderBy: { createdAt: "desc" },
     take: LIST_MAX,
     select: { id: true, username: true, displayName: true, email: true, role: true, createdAt: true, lastActiveAt: true, _count: { select: { posts: true, flagsRaised: true } } },

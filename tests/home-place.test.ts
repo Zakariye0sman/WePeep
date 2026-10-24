@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { withTestDatabase } from "./helpers/test-db";
 
-withTestDatabase();
+await withTestDatabase();
 const { db } = await import("@/lib/db");
 const { closePosition, nearestPlaceName, readNominatimReverse, readNominatimSpot, roughPosition, spotName } = await import("@/lib/places/geocode");
 const { nameTheSpot, queueUnnamedSpots, SPOT_JOB } = await import("@/lib/places/spot");

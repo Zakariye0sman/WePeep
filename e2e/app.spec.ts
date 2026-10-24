@@ -2,10 +2,10 @@
 // with no connection the "You're offline" page is shown instead of the browser's error. Opened as the installed app
 // it looks like an app (tabs, a top bar with the screen's name and a back arrow, a "You" screen), and in a browser tab
 // like the website it is.
-import Database from "better-sqlite3";
+import pg from "pg";
 import sharp from "sharp";
 
-import { expect, openedAsTheApp, signInAsNewPerson, test } from "./helpers";
+import { E2E_DATABASE_URL, expect, openedAsTheApp, signInAsNewPerson, test } from "./helpers";
 
 // (the first three start in a browser tab, on the website: the others are in the app, as every test is unless it says)
 test.describe("starting on the website", () => {
@@ -265,21 +265,23 @@ test("what is posted in the app is on the website: they are the same site, with 
   // says what that lookup found, so that it does not depend on it: first nothing (and that it has been asked, so
   // that it is not asked again), then a position.
   await visitor.route("**/map/tiles/**", (route) => route.abort());   // (no test asks OpenStreetMap for its pictures)
-  const database = new Database("e2e.db", { timeout: 15_000 });
+  // (the test server's own database: scripts/e2e-server.mjs)
+  const database = new pg.Client({ connectionString: E2E_DATABASE_URL });
+  await database.connect();
   const bubble = visitor.getByRole("button", { name: /Bus shelter down on Mill Street/ });
   // with no position, the place is named along the top of the page, and its news can be opened from there
   await expect(async () => {
     // (again if the site's own lookup answered in between)
-    database.prepare("update Location set latitude = null, longitude = null, geocodedAt = ? where name = 'Mill Street'").run(new Date().toISOString().replace("Z", "+00:00"));
+    await database.query(`UPDATE "Location" SET latitude = NULL, longitude = NULL, "geocodedAt" = $1 WHERE name = 'Mill Street'`, [new Date()]);
     await visitor.goto("/discover");
     await expect(visitor.getByText("Not on the map yet:")).toBeVisible({ timeout: 15_000 });
     await expect(visitor.getByRole("link", { name: "Mill Street" })).toBeVisible({ timeout: 5_000 });
     await expect(bubble).toHaveCount(0);
   }).toPass({ timeout: 120_000 });
   // with a position, its news is a bubble on the map
-  const placed = database.prepare("update Location set latitude = 44.95, longitude = -93.09 where name = 'Mill Street'").run();
-  database.close();
-  expect(placed.changes).toBe(1);
+  const placed = await database.query(`UPDATE "Location" SET latitude = 44.95, longitude = -93.09 WHERE name = 'Mill Street'`);
+  await database.end();
+  expect(placed.rowCount).toBe(1);
   // (the page itself notes when the credit in the map's corner opens and when it folds: see below)
   await visitor.addInitScript(() => {
     const seen = { opened: 0, folded: 0 };

@@ -11,7 +11,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { withTestDatabase } from "./helpers/test-db";
 
-withTestDatabase();
+await withTestDatabase();
 process.env.STORAGE_DRIVER = "local";
 process.env.STORAGE_LOCAL_DIR = mkdtempSync(path.join(tmpdir(), "prosophic-sensitive-storage-"));
 delete process.env.C2PA_SIGN_CERT;

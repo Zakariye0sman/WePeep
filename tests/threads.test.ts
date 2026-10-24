@@ -1,18 +1,12 @@
 // Threads (lib/posts/threads.ts), against a real (temporary) database. What must hold: a thread is a post and its
 // author's replies to it and to those; anyone else's reply, and the author's answers to it, are the discussion; the
 // count kept on the post follows parts added, deleted, taken down and put back; a part is read in its thread; a card
-// counts the discussion without the thread's parts; and the migration counted the threads already there. The people
-// and posts are fictional.
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
-
-import Database from "better-sqlite3";
+// counts the discussion without the thread's parts. The people and posts are fictional.
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { withTestDatabase } from "./helpers/test-db";
 
-withTestDatabase();
+await withTestDatabase();
 const { db } = await import("@/lib/db");
 const { createPost } = await import("@/lib/posts/create");
 const { deletePost } = await import("@/lib/posts/manage");
@@ -76,40 +70,5 @@ describe("threads", () => {
     const card = await db.post.findUniqueOrThrow({ where: { id: root }, select: cardSelect });
     expect(card.threadParts).toBe(1);
     expect(card._count.thread - card.threadParts).toBe(3);   // (the question, its answer, and the line after the answer)
-  });
-});
-
-describe("the migration that brought threads", () => {
-  it("counted the threads already there", () => {
-    const folder = mkdtempSync(path.join(tmpdir(), "prosophic-threads-migration-"));
-    const database = new Database(path.join(folder, "before.db"));
-    const migrations = path.join(process.cwd(), "prisma", "migrations");
-    const names = readdirSync(migrations).filter((name) => existsSync(path.join(migrations, name, "migration.sql"))).sort();
-    const at = names.indexOf("20261018120000_threads");
-    expect(at).toBeGreaterThan(0);
-    for (const name of names.slice(0, at)) database.exec(readFileSync(path.join(migrations, name, "migration.sql"), "utf8"));
-
-    const now = new Date().toISOString();
-    const user = database.prepare("insert into User (id, email, updatedAt) values (?, ?, ?)");
-    user.run("u-reporter", "towpath@example.test", now);
-    user.run("u-neighbour", "lock@example.test", now);
-    const post = database.prepare("insert into Post (id, type, authorId, body, parentId, rootId, removedAt, createdAt, updatedAt) values (?, ?, ?, ?, ?, ?, ?, ?, ?)");
-    post.run("p-root", "REPORT", "u-reporter", "The canal is over the towpath.", null, null, null, now, now);
-    post.run("p-two", "DEBATE", "u-reporter", "", "p-root", "p-root", now, now, now);   // (a part since deleted: it still links the next)
-    post.run("p-three", "DEBATE", "u-reporter", "The water is going down.", "p-two", "p-root", null, now, now);
-    post.run("p-question", "DEBATE", "u-neighbour", "Is the footbridge open?", "p-root", "p-root", null, now, now);
-    post.run("p-answer", "DEBATE", "u-reporter", "Yes.", "p-question", "p-root", null, now, now);
-    post.run("p-after", "DEBATE", "u-reporter", "And the cafe too.", "p-answer", "p-root", null, now, now);
-    post.run("p-other", "REPORT", "u-neighbour", "Another post, with no thread.", null, null, null, now, now);
-
-    database.exec(readFileSync(path.join(migrations, names[at], "migration.sql"), "utf8"));
-    const parts = Object.fromEntries(database.prepare("select id, threadParts from Post").all().map((row) => [(row as { id: string }).id, (row as { threadParts: number }).threadParts]));
-    database.close();
-    try {
-      rmSync(folder, { recursive: true, force: true });
-    } catch {
-      /* Windows may still hold the file for a moment: the temp folder is cleaned up by the system */
-    }
-    expect(parts).toEqual({ "p-root": 1, "p-two": 0, "p-three": 0, "p-question": 0, "p-answer": 0, "p-after": 0, "p-other": 0 });
   });
 });

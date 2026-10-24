@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 
 import { withTestDatabase } from "./helpers/test-db";
 
-withTestDatabase();
+await withTestDatabase();
 const { db } = await import("@/lib/db");
 const { ACCOUNTS_MAX, endKept, keepForAnother, keptAccounts, switchTo, tokensIn } = await import("@/lib/accounts/on-this-phone");
 

@@ -52,13 +52,13 @@ export async function suggestionsToFollow(userId: string, limit = 8): Promise<{ 
     db.location.findMany({
       where: { posts: { some: live } },
       select: { id: true, name: true, region: true, _count: { select: { posts: { where: live } } } },
-      orderBy: { posts: { _count: "desc" } },
+      orderBy: [{ posts: { _count: "desc" } }, { name: "asc" }],   // (alike in how many: by name, so that the order is the same each time)
       take: limit,
     }),
     db.user.findMany({
       where: { id: { not: userId }, username: { not: null }, posts: { some: live } },
       select: { id: true, username: true, displayName: true, _count: { select: { posts: { where: live } } } },
-      orderBy: { posts: { _count: "desc" } },
+      orderBy: [{ posts: { _count: "desc" } }, { createdAt: "asc" }],   // (alike in how many: the older account first)
       take: limit,
     }),
     db.follow.findMany({ where: { followerId: userId }, select: { userId: true, locationId: true } }),

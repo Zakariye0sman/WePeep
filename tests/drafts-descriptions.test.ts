@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { withTestDatabase } from "./helpers/test-db";
 
-withTestDatabase();
+await withTestDatabase();
 const { db } = await import("@/lib/db");
 const { ALT_TEXT_MAX, describeUpload } = await import("@/lib/media/upload");
 const { countsFor, editHref, noticeFor, titleOf } = await import("@/lib/outbox/logic");

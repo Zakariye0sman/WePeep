@@ -2,6 +2,9 @@ import { expect, test as base, type BrowserContext, type Page } from "@playwrigh
 
 import { OPENING_KEY } from "../src/lib/site/app";
 
+/** The test server's own database (scripts/e2e-server.mjs), for a test that changes something behind the site's back. */
+export const E2E_DATABASE_URL = `postgresql://postgres:e2e@127.0.0.1:${process.env.E2E_DATABASE_PORT ?? 55440}/prosophic_e2e`;
+
 /**
  * From here on, pages in this browser are told they were opened from a phone's home screen. That is how an iPhone
  * says it; the page answers to it exactly as it answers to an installed window elsewhere (lib/site/app.ts: APP_BOOT), which

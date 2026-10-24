@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { withTestDatabase } from "./helpers/test-db";
 
-withTestDatabase();
+await withTestDatabase();
 const { db } = await import("@/lib/db");
 const { MessageError, acceptRequest, archivedCount, conversationsFor, sendMessage, setArchived, setPinned, thread, unreadCount } = await import("@/lib/messages");
 const { resetLimits } = await import("@/lib/moderation/limits");

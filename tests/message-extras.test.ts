@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 
 import { withTestDatabase } from "./helpers/test-db";
 
-withTestDatabase();
+await withTestDatabase();
 process.env.STORAGE_DRIVER = "local";
 process.env.STORAGE_LOCAL_DIR = mkdtempSync(path.join(tmpdir(), "prosophic-message-extras-storage-"));
 const { db } = await import("@/lib/db");

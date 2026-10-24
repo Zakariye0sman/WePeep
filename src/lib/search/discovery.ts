@@ -18,7 +18,7 @@ export async function postsTagged(raw: string, viewerId: string | null | undefin
   // (asked of the database broadly, "#flood" anywhere in the words, then each post checked for the tag itself, so that
   // "#flooding" is not "#flood")
   const candidates = await db.post.findMany({
-    where: { AND: [live, quietWhere(quiet), { OR: [{ body: { contains: `#${tag}` } }, { headline: { contains: `#${tag}` } }] }] },
+    where: { AND: [live, quietWhere(quiet), { OR: [{ body: { contains: `#${tag}`, mode: "insensitive" } }, { headline: { contains: `#${tag}`, mode: "insensitive" } }] }] },
     orderBy: { createdAt: "desc" },
     take: 300,
     select: cardSelect,

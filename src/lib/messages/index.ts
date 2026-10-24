@@ -615,7 +615,7 @@ export async function conversationsFor(userId: string, options: { box?: "inbox" 
     let found: string | null | undefined;
     if (words) {
       const inName = [name, ...others.flatMap((person) => [person.username ?? "", person.displayName ?? ""])].some((text) => text.toLowerCase().includes(words));
-      const match = inName ? null : await db.message.findFirst({ where: { ...visible, removedAt: null, body: { contains: words } }, orderBy: { createdAt: "desc" }, select: { body: true } });
+      const match = inName ? null : await db.message.findFirst({ where: { ...visible, removedAt: null, body: { contains: words, mode: "insensitive" as const } }, orderBy: { createdAt: "desc" }, select: { body: true } });
       if (!inName && !match) continue;
       found = match ? match.body.replace(/\s+/g, " ").trim().slice(0, 160) : null;
     }

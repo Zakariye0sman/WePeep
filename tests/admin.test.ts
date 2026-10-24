@@ -13,7 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { withTestDatabase } from "./helpers/test-db";
 
-withTestDatabase();
+await withTestDatabase();
 process.env.STORAGE_DRIVER = "local";
 process.env.STORAGE_LOCAL_DIR = mkdtempSync(path.join(tmpdir(), "prosophic-admin-"));
 process.env.ADMIN_LIVE_URL = "http://127.0.0.1:9";   // (nothing answers there: the overview's check of the live site fails fast)
@@ -212,6 +212,13 @@ describe("the portal itself", () => {
       expect(shown.text, address).not.toContain(`<script>alert("posted")</script>`);
       expect(shown.text, address).not.toContain("<img src=x");
     }
+  });
+
+  it("finds posts and people whatever the capitals", async () => {
+    const author = await db.user.create({ data: { email: "Night.Owl@Example.test", username: "night_owl", displayName: "Night Owl" }, select: { id: true } });
+    await postBy(author.id, "Flooding on Harbour Road", "Water is over the kerb outside the ferry terminal.");
+    for (const words of ["harbour", "FERRY"]) expect((await page(`/posts?q=${words}`)).text, words).toContain("Flooding on Harbour Road");
+    for (const words of ["night owl", "night.owl@example"]) expect((await page(`/people?q=${encodeURIComponent(words)}`)).text, words).toContain("Night.Owl@Example.test");
   });
 
   it("takes a form only from its own pages, with its token, and decides through the site's moderation", async () => {

@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { withTestDatabase } from "./helpers/test-db";
 
-withTestDatabase();
+await withTestDatabase();
 const { db } = await import("@/lib/db");
 const { createPost, PostError } = await import("@/lib/posts/create");
 const { EVENT_REMINDER_JOB, EventError, answerEvent, eventFor, icsFor, remindEvent, upcomingIn } = await import("@/lib/posts/events");

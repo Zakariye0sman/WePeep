@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 
 import { withTestDatabase } from "./helpers/test-db";
 
-withTestDatabase();
+await withTestDatabase();
 const storageDir = mkdtempSync(path.join(tmpdir(), "prosophic-account-storage-"));
 process.env.STORAGE_DRIVER = "local";
 process.env.STORAGE_LOCAL_DIR = storageDir;

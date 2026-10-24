@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { withTestDatabase } from "./helpers/test-db";
 
-withTestDatabase();
+await withTestDatabase();
 const { db } = await import("@/lib/db");
 const { mapNews, placesOffTheMap } = await import("@/lib/places/map-news");
 const { bubbleName, bubblesAt, kmBetween, onePlace, radiusAt, radiusLabel, radiusShown, RADIUS_MAX_KM, RADIUS_MIN_KM, SLIDER_STEPS, startView, stepFor, usesMiles, zoomFor } = await import("@/lib/places/news-map");

@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { withTestDatabase } from "./helpers/test-db";
 
-withTestDatabase();
+await withTestDatabase();
 const { db } = await import("@/lib/db");
 const { linkOf } = await import("@/lib/posts/link-rules");
 const { cardFrom, cardOf, previewOf } = await import("@/lib/posts/link-previews");

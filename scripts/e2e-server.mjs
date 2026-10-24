@@ -1,13 +1,30 @@
-// Starts the app for the end-to-end tests: its own port and its own throwaway database (e2e.db), so the tests never
-// touch the development data. Run by Playwright (playwright.config.ts); not meant to be run by hand.
-import { spawn, spawnSync } from "node:child_process";
+// Starts the app for the end-to-end tests: its own port and its own throwaway database (a Postgres of its own on this
+// computer, the same major version as Supabase's, made for the run and deleted after it), so the tests never touch the
+// development data. Run by Playwright (playwright.config.ts); not meant to be run by hand.
+import { spawn } from "node:child_process";
 import { generateKeyPairSync } from "node:crypto";
-import { rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+import EmbeddedPostgres from "embedded-postgres";
+
+import { migrate } from "./lib/postgres.mjs";
 
 const PORT = process.env.E2E_PORT ?? "3100";
+const DATABASE_PORT = Number(process.env.E2E_DATABASE_PORT ?? 55440);
+
+const folder = mkdtempSync(path.join(tmpdir(), "prosophic-e2e-pg-"));
+const database = new EmbeddedPostgres({ databaseDir: folder, user: "postgres", password: "e2e", port: DATABASE_PORT, persistent: false, initdbFlags: ["--encoding=UTF8", "--locale=C"], onLog: () => {} });
+await database.initialise();
+await database.start();
+await database.createDatabase("prosophic_e2e");
+const url = `postgresql://postgres:e2e@127.0.0.1:${DATABASE_PORT}/prosophic_e2e`;
+await migrate(url);
+
 const env = {
   ...process.env,
-  DATABASE_URL: "file:./e2e.db",
+  DATABASE_URL: url,
   AUTH_URL: `http://localhost:${PORT}`,
   AUTH_SECRET: process.env.AUTH_SECRET ?? "e2e-only-secret-not-used-anywhere-else",
   EMAIL_SERVER_HOST: "",          // no mail server: sign-in links go to .dev-mail/ and are shown on the page
@@ -28,13 +45,13 @@ const env = {
   AUTH_APPLE_SECRET: "",
 };
 
-for (const file of ["e2e.db", "e2e.db-journal", "e2e.db-wal", "e2e.db-shm"]) rmSync(file, { force: true });
 const npx = process.platform === "win32" ? "npx.cmd" : "npx";
-const migrated = spawnSync(npx, ["prisma", "migrate", "deploy"], { env, stdio: "inherit", shell: process.platform === "win32" });
-if (migrated.status !== 0) process.exit(migrated.status ?? 1);
-
 const server = spawn(npx, ["next", "dev", "-p", PORT], { env, stdio: "inherit", shell: process.platform === "win32" });
 const stop = () => server.kill();
 process.on("SIGINT", stop);
 process.on("SIGTERM", stop);
-server.on("exit", (code) => process.exit(code ?? 0));
+server.on("exit", async (code) => {
+  await database.stop().catch(() => {});
+  rmSync(folder, { recursive: true, force: true });
+  process.exit(code ?? 0);
+});

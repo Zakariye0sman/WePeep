@@ -9,7 +9,7 @@ Requirements: Node.js 20.9 or newer (built and tested on Node 24).
 ```bash
 npm install
 cp .env.example .env        # then set AUTH_SECRET: npx auth secret
-npm run db:migrate          # creates the SQLite database (dev.db)
+npm run db:local            # a Postgres on this computer, with the databases made (keep it running)
 npm run dev                 # http://localhost:3000
 ```
 
@@ -26,7 +26,10 @@ npm run dev                 # http://localhost:3000
 | `npm run typecheck` | TypeScript, after generating route types. |
 | `npm test` | Unit and integration tests (Vitest). Each file builds its own temporary database; nothing outside the machine is called. |
 | `npm run e2e` | Browser tests (Playwright, using the Edge already installed, headless and muted) against the app on port 3100 with its own throwaway database and build folder, so they can run while `npm run dev` is running. |
-| `npm run db:migrate` | Apply schema changes in development. |
+| `npm run db:local` | The Postgres on this computer for development (docs/running/database.md); keeps running until Ctrl+C. |
+| `npm run db:migrate [-- <address>]` | Brings a database up to date with `supabase/migrations` (the development one by default). |
+| `npm run db:new-migration -- <name>` | After a change to `prisma/schema.prisma`: writes the migration for it. |
+| `npm run db:restore -- <copy> [<address>]` | Puts a copy from `backups/` back into an empty, migrated database. |
 | `npm run db:seed`, `npm run db:unseed` | For developers and tests only: add made-up data, and take it out again. Never on a site people visit. |
 | `npm run worker` | The background worker as its own process (see "Background work"). |
 | `npm run account:delete -- <username or email>` | For whoever runs the site: delete an account that was asked for by email. Shows what would go; add `--yes` to do it. |
@@ -37,7 +40,9 @@ All in `.env` (see `.env.example`). Never commit `.env`.
 
 | Variable | Meaning |
 | --- | --- |
-| `DATABASE_URL` | `file:./dev.db` in development. See "Postgres" for production. |
+| `DATABASE_URL` | The Postgres address. Empty: the development database on this computer (`npm run db:local`). The live site's is Supabase's (docs/running/database.md). |
+| `DATABASE_SSL_CA` | Supabase's certificate file, to have its server checked as well as the connection encrypted. Optional. |
+| `DATABASE_POOL_MAX` | How many connections at most. 5 by default. |
 | `AUTH_SECRET` | Long random secret that signs sessions. `npx auth secret` makes one. |
 | `AUTH_URL` | The address people reach the site at. |
 | `EMAIL_SERVER_HOST`, `EMAIL_SERVER_PORT`, `EMAIL_SERVER_USER`, `EMAIL_SERVER_PASSWORD`, `EMAIL_FROM` | The SMTP server that sends sign-in links. Required in production: without it, sign-in fails there rather than showing links on the page. |

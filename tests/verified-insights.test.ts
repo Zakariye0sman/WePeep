@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { withTestDatabase } from "./helpers/test-db";
 
-withTestDatabase();
+await withTestDatabase();
 const { db } = await import("@/lib/db");
 const { renamed, setVerified } = await import("@/lib/accounts/verified");
 const { countSeen, insightsFor } = await import("@/lib/posts/insights");

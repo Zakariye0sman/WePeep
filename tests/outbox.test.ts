@@ -9,7 +9,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { withTestDatabase } from "./helpers/test-db";
 
-withTestDatabase();
+await withTestDatabase();
 const { db } = await import("@/lib/db");
 const { clientIdOk, countsFor, dueNow, editHref, forgettable, mine, newClientId, noticeFor, retryDelay, titleOf, OUTBOX_DB, OUTBOX_OWNER_KEY, OUTBOX_STORE, OUTBOX_VERSION, SENT_KEPT_MS } = await import("@/lib/outbox/logic");
 const { createPost, PostError } = await import("@/lib/posts/create");

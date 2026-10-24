@@ -69,3 +69,6 @@ next-env.d.ts
 
 # the admin portal's key (admin/security.ts): made on its first start, kept on this computer only
 /.admin-key
+
+# the Postgres on this computer for development and the browser tests (npm run db:local)
+/.postgres/

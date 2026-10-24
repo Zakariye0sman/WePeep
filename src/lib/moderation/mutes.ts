@@ -62,7 +62,7 @@ export async function quietFor(userId: string | null | undefined): Promise<Quiet
 export function quietWhere(quiet: Quiet): Prisma.PostWhereInput {
   return {
     ...(quiet.people.length ? { authorId: { notIn: quiet.people } } : {}),
-    ...(quiet.words.length ? { NOT: quiet.words.flatMap((word) => [{ body: { contains: word } }, { headline: { contains: word } }]) } : {}),
+    ...(quiet.words.length ? { NOT: quiet.words.flatMap((word) => [{ body: { contains: word, mode: "insensitive" as const } }, { headline: { contains: word, mode: "insensitive" as const } }]) } : {}),
   };
 }
 

@@ -10,8 +10,15 @@ export default defineConfig({
     include: ["tests/**/*.test.ts"],
     // (the counts the server keeps in memory start from nothing before each test: tests/helpers/fresh-counts.ts)
     setupFiles: ["tests/helpers/fresh-counts.ts"],
+    // One Postgres for the whole run (the same major version as Supabase's), on this computer, gone when the run ends:
+    // each file that needs a database copies a template made from the migrations (tests/helpers/postgres.ts).
+    globalSetup: ["tests/helpers/postgres.ts"],
     // Many tests write to a real (temporary) database. On a small, busy machine one can take longer than the default
     // five seconds without anything being wrong; a test that is really stuck still fails.
     testTimeout: 20_000,
+    // (copying the template for a file, and the files' own connections, take longer on a busy machine: at most three
+    // files at once, and half a minute for what runs before and after them)
+    hookTimeout: 30_000,
+    maxWorkers: 3,
   },
 });

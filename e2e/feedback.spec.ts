@@ -2,7 +2,7 @@
 // person who runs the site (made an administrator from the server, as docs/features/moderation-and-safety.md says) reads it and deals with it.
 import { spawnSync } from "node:child_process";
 
-import { expect, signInAsNewPerson, signOut, test } from "./helpers";
+import { E2E_DATABASE_URL, expect, signInAsNewPerson, signOut, test } from "./helpers";
 
 test("anyone can send feedback, and only the person who runs the site reads it", async ({ page }) => {
   // someone who has not signed in, from the app's "You" screen
@@ -35,7 +35,7 @@ test("anyone can send feedback, and only the person who runs the site reads it",
 
   // the person who runs the site makes their account an administrator, from the server
   const made = spawnSync(process.platform === "win32" ? "npx.cmd" : "npx", ["tsx", "scripts/set-role.ts", email, "ADMIN"], {
-    env: { ...process.env, DATABASE_URL: "file:./e2e.db" },
+    env: { ...process.env, DATABASE_URL: E2E_DATABASE_URL },
     shell: process.platform === "win32",
     encoding: "utf8",
   });

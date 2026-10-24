@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { withTestDatabase } from "./helpers/test-db";
 
-withTestDatabase();
+await withTestDatabase();
 const { db } = await import("@/lib/db");
 const { FOLDERS_MAX, SaveError, foldersOf, removeFolder, savedPosts, setSaveFolder, toggleSave } = await import("@/lib/posts/saves");
 const { resetLimits } = await import("@/lib/moderation/limits");

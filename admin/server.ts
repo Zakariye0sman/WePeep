@@ -4,7 +4,6 @@
 // What it does goes through the same code as the site's own moderation (src/lib/moderation/index.ts and the rest), so a
 // decision made here is recorded, made public and told to the people it concerns exactly as one made on the site.
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import path from "node:path";
@@ -91,7 +90,7 @@ export function createPortal({ port, key }: { port: number; key: string }): Serv
   const session = sessionToken(key);
   const token = formToken(key);
   const site = process.env.AUTH_URL && /^https?:\/\//.test(process.env.AUTH_URL) ? process.env.AUTH_URL.replace(/\/$/, "") : null;
-  const database = path.basename(data.databaseFile());
+  const database = data.databaseName();
   const logo = readFile(path.join(process.cwd(), "public", "logo.png")).catch(() => null);
 
   async function render(response: ServerResponse, url: URL, shown: { title: string; at: string; body: pages.Body["body"] }, status = 200): Promise<void> {
@@ -260,8 +259,8 @@ export function createPortal({ port, key }: { port: number; key: string }): Serv
 
 /** Starts the portal on this computer and says where to open it. */
 export async function startPortal(): Promise<void> {
-  if (!existsSync(data.databaseFile())) {
-    console.log(`There is no database at ${data.databaseFile()}: the portal works on the live site's (DATABASE_URL in .env.production.local).`);
+  if (!(await data.databaseAnswers())) {
+    console.log(`The database at ${data.databaseName()} does not answer: the portal works on the live site's (DATABASE_URL in .env.production.local), which must be running.`);
     process.exitCode = 1;
     return;
   }
@@ -282,7 +281,7 @@ export async function startPortal(): Promise<void> {
   const admin = await data.actingAdmin();
   console.log("");
   console.log("  Prosophic admin portal");
-  console.log(`  Working on: ${data.databaseFile()}`);
+  console.log(`  Working on: ${data.databaseName()}`);
   console.log(admin ? `  Acting as:  @${admin.username ?? "(no username yet)"}` : "  There is no administrator account yet. Make yours one:  npm run account:role -- <your username> ADMIN");
   console.log("");
   console.log(`  Open:  ${link}`);

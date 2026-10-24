@@ -21,7 +21,7 @@ vi.mock("web-push", () => ({
   },
 }));
 
-withTestDatabase();
+await withTestDatabase();
 process.env.VAPID_PUBLIC_KEY = "test-public-key";
 process.env.VAPID_PRIVATE_KEY = "test-private-key";
 process.env.VAPID_SUBJECT = "mailto:push-test@example.test";

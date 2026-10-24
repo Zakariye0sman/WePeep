@@ -24,6 +24,7 @@ import { existsSync } from "node:fs";
 import http from "node:http";
 
 import { liveSettings } from "./live-settings.mjs";
+import { ensureLocal } from "./local-db.mjs";
 
 const PORT = Number(process.env.APP_PREVIEW_PORT) || 3400;
 const settings = liveSettings();
@@ -35,6 +36,8 @@ if (SOON) {
     console.error("The app has not been built yet: npm run live:build, then npm run live:restart");
     process.exit(1);
   }
+  // (the live database, when it is the one on this computer and not already running: started with the app, stopped with it)
+  const stopDatabase = await ensureLocal(settings.DATABASE_URL);
   const app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", APP.host, "-p", String(APP.port)], {
     env: {
       ...process.env,
@@ -55,7 +58,10 @@ if (SOON) {
   const stop = () => app.kill();
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
-  app.on("exit", (code) => process.exit(code ?? 0));
+  app.on("exit", async (code) => {
+    await stopDatabase();
+    process.exit(code ?? 0);
+  });
 }
 
 /** The tab's page: blank, with the app in a phone-sized frame, at the address asked for (`at`, a path). */

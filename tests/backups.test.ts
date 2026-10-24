@@ -1,24 +1,24 @@
 // The day's copies of the database and the uploads, against a real (temporary) database and temporary folders. What
-// must hold: the database is copied whole, with what it held, and never left half-made; every finished upload is in the
-// day's folder and stays there after the site deletes it, and a video still waiting to have its faces blurred is never
-// copied; not a second time the same day, again a day later; every copy in the folder (daily, made by hand before a
-// change, or of the uploads) goes after a week, and nothing else there does; nothing is made where no folder is named,
-// or of a database that is not a file. The people and files are fictional.
+// must hold: the database is copied whole, with what it held, and never left half-made; the copy can be put back into
+// an empty database; every finished upload is in the day's folder and stays there after the site deletes it, and a
+// video still waiting to have its faces blurred is never copied; not a second time the same day, again a day later;
+// every copy in the folder (daily, made by hand before a change, or of the uploads) goes after a week, and nothing else
+// there does; nothing is made where no folder is named. The people and files are fictional.
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { gunzipSync } from "node:zlib";
 
-import Database from "better-sqlite3";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { withTestDatabase } from "./helpers/test-db";
 
-const file = withTestDatabase();
+await withTestDatabase();
 const uploads = mkdtempSync(path.join(tmpdir(), "prosophic-uploads-"));
 process.env.STORAGE_DRIVER = "local";
 process.env.STORAGE_LOCAL_DIR = uploads;
 const { db } = await import("@/lib/db");
-const { BACKUP_KEPT_DAYS, backUp, databaseFile } = await import("@/lib/site/backups");
+const { BACKUP_KEPT_DAYS, backUp } = await import("@/lib/site/backups");
 
 const folder = mkdtempSync(path.join(tmpdir(), "prosophic-backups-"));
 afterAll(() => {
@@ -31,7 +31,6 @@ afterAll(() => {
   }
 });
 const HOUR = 3_600_000;
-const base = path.basename(file, ".db");
 const inFolder = () => readdirSync(folder).sort();
 
 /** A file in the uploads, and its row. */
@@ -50,22 +49,52 @@ describe("the day's copies", () => {
     await upload("media/2026/10/waiting.mp4", "PROCESSING", "a whole video, its faces not yet blurred", keeper);
     await upload("media/2026/10/gone.jpg", "READY", null, keeper);   // (its file deleted before the copy)
     const { made, files, deleted } = await backUp(new Date(), folder);
-    expect(made).toMatch(new RegExp(`^${base}-\\d{4}-\\d{2}-\\d{2}-\\d{4}\\.db$`));
+    expect(made).toMatch(/^database-\d{4}-\d{2}-\d{2}-\d{4}\.json\.gz$/);
     expect(files).toBe(1);
     expect(deleted).toEqual([]);
-    const day = `uploads-${made!.slice(base.length + 1, -".db".length)}`;
-    expect(inFolder()).toEqual([made, day]);   // (nothing half-made left beside them)
+    const day = `uploads-${made!.slice("database-".length, -".json.gz".length)}`;
+    expect(inFolder()).toEqual([made, day].sort());   // (nothing half-made left beside them)
 
-    const copy = new Database(path.join(folder, made!), { readonly: true, fileMustExist: true });
-    expect(copy.pragma("integrity_check", { simple: true })).toBe("ok");
-    expect(copy.prepare("select username from User").all()).toEqual([{ username: "night_keeper" }]);
-    copy.close();
+    const copy = JSON.parse(gunzipSync(readFileSync(path.join(folder, made!))).toString("utf8")) as { tables: Record<string, Record<string, unknown>[]> };
+    expect(copy.tables.User.map((row) => row.username)).toEqual(["night_keeper"]);
+    expect(copy.tables.MediaAsset).toHaveLength(3);
 
     const copied = (key: string) => path.join(folder, day, key);
     expect(existsSync(copied("media/2026/10/waiting.mp4"))).toBe(false);
     expect(existsSync(copied("media/2026/10/gone.jpg"))).toBe(false);
     rmSync(path.join(uploads, "media/2026/10/finished.jpg"));   // (the site deletes it)
     expect(readFileSync(copied("media/2026/10/finished.jpg"), "utf8")).toBe("a finished picture");
+  });
+
+  it("can be put back into an empty database, with every row as it was", async () => {
+    const { dumpDatabase, loadTables, migrate } = await import("../scripts/lib/postgres.mjs");
+    const { databaseAddress } = await import("@/lib/db");
+    const here = new URL(databaseAddress());
+    const copy = await dumpDatabase(here.toString());
+    // (an empty database beside this one, made from the same template)
+    const { default: pg } = await import("pg");
+    const name = `${here.pathname.slice(1)}_restored`;
+    const onServer = new URL(here);
+    onServer.pathname = "/postgres";
+    const admin = new pg.Client({ connectionString: onServer.toString() });
+    await admin.connect();
+    try {
+      await admin.query(`CREATE DATABASE "${name}"`);
+      const other = new URL(here);
+      other.pathname = `/${name}`;
+      const there = other.toString();
+      await migrate(there);
+      // (as a copy made before a column was added would be: the column takes its default)
+      expect(copy.tables.User[0].showFollows).toBe(true);
+      const older = { ...copy.tables, User: copy.tables.User.map((row) => Object.fromEntries(Object.entries(row).filter(([column]) => column !== "showFollows"))) };
+      const counts = await loadTables(there, older);
+      expect(counts.User).toBe(1);
+      expect(counts.MediaAsset).toBe(3);
+      expect(await dumpDatabase(there)).toMatchObject({ tables: { User: copy.tables.User, MediaAsset: copy.tables.MediaAsset } });
+    } finally {
+      await admin.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`).catch(() => {});
+      await admin.end();
+    }
   });
 
   it("are made once a day", async () => {
@@ -86,22 +115,20 @@ describe("the day's copies", () => {
       return name;
     };
     const gone = [
-      aged(`${base}-2026-01-01-0300.db`, BACKUP_KEPT_DAYS + 1),
-      aged(`${base}-2026-01-02-before-a-change.db`, BACKUP_KEPT_DAYS + 0.5),
-      aged(`${base}-2026-01-03-0300.db.partial`, 2),
+      aged("database-2026-01-01-0300.json.gz", BACKUP_KEPT_DAYS + 1),
+      aged("database-2026-01-02-before-a-change.json.gz", BACKUP_KEPT_DAYS + 0.5),
+      aged("database-2026-01-03-0300.json.gz.partial", 2),
       old("uploads-2026-01-01-0300"),
       old("uploads-2026-01-02-0300.partial"),
     ];
-    const kept = [aged(`${base}-2026-01-08-0300.db`, BACKUP_KEPT_DAYS - 1), aged("other-2026-01-01-0300.db", 30), aged("notes.txt", 30), old("uploads-of-mine")];
+    const kept = [aged("database-2026-01-08-0300.json.gz", BACKUP_KEPT_DAYS - 1), aged("other-2026-01-01-0300.json.gz", 30), aged("notes.txt", 30), old("uploads-of-mine")];
     const { made, deleted } = await backUp(new Date(), folder);
     expect(made).toBeNull();   // (there is one from today)
     expect(deleted.sort()).toEqual(gone.sort());
     for (const name of kept) expect(existsSync(path.join(folder, name))).toBe(true);
   });
 
-  it("are not made where no folder is named, or of a database that is not a file", async () => {
+  it("are not made where no folder is named", async () => {
     expect(await backUp(new Date(), "")).toEqual({ made: null, files: 0, deleted: [] });
-    expect(databaseFile("postgresql://db.example.test/prosophic")).toBeNull();
-    expect(databaseFile("file:./live.db")).toBe("./live.db");
   });
 });

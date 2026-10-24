@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { withTestDatabase } from "./helpers/test-db";
 
-withTestDatabase();
+await withTestDatabase();
 const { db } = await import("@/lib/db");
 const { afterStep, finishOnboarding, followChosen, stepHref, suggestionsToFollow } = await import("@/lib/accounts/onboarding");
 const { genreTopicId, genresOf, setGenres } = await import("@/lib/accounts/interests");

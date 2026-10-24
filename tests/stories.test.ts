@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 
 import { withTestDatabase } from "./helpers/test-db";
 
-withTestDatabase();
+await withTestDatabase();
 const { db } = await import("@/lib/db");
 const { StoryError, createStory, deleteStory, expireStories, hasStories, likeStory, maySee, replyToStory, seeStory, storiesOf, storyRow, storyToAnswer } = await import("@/lib/stories");
 const { STORY_HOURS, promptFor, PROMPTS } = await import("@/lib/stories/rules");

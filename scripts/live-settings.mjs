@@ -18,8 +18,12 @@ export function liveSettings() {
       process.exit(1);
     }
   }
-  if (/dev\.db/.test(settings.DATABASE_URL)) {
-    console.error("The live site must not use the development database (dev.db).");
+  if (!/^postgres(ql)?:\/\//.test(settings.DATABASE_URL)) {
+    console.error("The live site's DATABASE_URL must be a Postgres address: Supabase's, or the one on this computer (docs/running/database.md).");
+    process.exit(1);
+  }
+  if (/\/prosophic_(dev|e2e)(\?|$)/.test(settings.DATABASE_URL)) {
+    console.error("The live site must not use the development or the test database.");
     process.exit(1);
   }
   return settings;

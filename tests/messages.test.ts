@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { withTestDatabase } from "./helpers/test-db";
 
-withTestDatabase();
+await withTestDatabase();
 const { db } = await import("@/lib/db");
 const { MESSAGE_MAX, MessageError, conversationsFor, deleteMessage, sendMessage, setBlocked, setMessagesFrom, thread, unreadCount, whyNotMessage } = await import("@/lib/messages");
 const { toggleFollow } = await import("@/lib/posts/votes");

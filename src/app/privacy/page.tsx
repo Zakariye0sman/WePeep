@@ -10,6 +10,10 @@ import { BACKUP_KEPT_DAYS } from "@/lib/site/backups";
 import { FEEDBACK_KEPT_DAYS, HANDLED_FEEDBACK_KEPT_DAYS } from "@/lib/site/feedback";
 import { UNPOSTED_UPLOAD_HOURS } from "@/lib/site/housekeeping";
 import { DATA_LOCATION, OPERATOR_COUNTRY, SESSION_DAYS, SIGNIN_LINK_MINUTES } from "@/lib/site";
+import { databaseHolder } from "@/lib/site/database-holder";
+
+/** Who holds the database: Supabase once the data is there (lib/site/database-holder.ts), or the person who runs Prosophic. */
+const holder = databaseHolder();
 import { googleMaps, mapboxMaps } from "@/lib/places/map-provider";
 import { STORY_HOURS } from "@/lib/stories/rules";
 
@@ -208,7 +212,10 @@ const sections: PolicySection[] = [
               <strong>Mapbox</strong> draws the maps (on the Discover page and on a place&apos;s page). When you open one of those pages, your browser fetches the map from Mapbox, so Mapbox receives your IP address, details of your browser, this site&apos;s address, and the part of the map you look at, and handles them under <a href="https://www.mapbox.com/legal/privacy" className="link" target="_blank" rel="noopener noreferrer">Mapbox&apos;s Privacy Policy</a>. To count how often its maps are loaded, Mapbox also keeps a random identifier in your browser, which it replaces every day, and your browser sends it to Mapbox with a note of each map it loads (see the <Link href="/cookies#maps" className="link">Cookie Policy</Link>). Nothing else is sent to it: not who you are on Prosophic, and not the news shown on the map, which Prosophic draws on it in your browser.
             </li>
           ) : null}
-          <li><strong>Cloudflare</strong> carries the traffic between you and Prosophic, so what you send and receive passes through it, with your IP address. The database and the uploaded files are not held by a hosting or storage company: they are on a server run by the person who runs Prosophic.</li>
+          {holder ? (
+            <li><strong>Supabase</strong> holds the database: everything on this page but the uploaded files, on its servers{holder.country ? ` in ${holder.country}` : ""}. It stores it for Prosophic and does nothing else with it.</li>
+          ) : null}
+          <li><strong>Cloudflare</strong> carries the traffic between you and Prosophic, so what you send and receive passes through it, with your IP address. {holder ? "The uploaded files are not held by a hosting or storage company: they are on a server run by the person who runs Prosophic." : "The database and the uploaded files are not held by a hosting or storage company: they are on a server run by the person who runs Prosophic."}</li>
         </Points>
         <p>
           When a link is attached as evidence, our server visits that address to read the page, so the site at that address sees a request from our server, not from you; and so it does when a post gives a link, to show it as a card with the page&apos;s own title, a line from it and its picture (a small copy, shown from our own site). To put a place on the map, our server sends its name (only its name: never who typed it) to OpenStreetMap&apos;s search service; to find your town when you use your location, it sends that position, rounded to about a kilometre and without anything about you; when you share an exact position for a post, it sends that position, to about ten metres and without anything about you, to name the street it is on (the post shows the position anyway){googleMaps || mapboxMaps ? "." : "; and the map pictures are fetched from OpenStreetMap by our server and shown to you from our own site."} The newsroom reports in the feed, and the pictures that come with them, are fetched from news organisations and from GNews by our server in the same way, and the pictures are shown to you as small copies from our own site. Nothing about you is sent, and the publisher does not see that you looked.
@@ -293,7 +300,9 @@ const sections: PolicySection[] = [
     title: "Where data is kept",
     body: (
       <p>
-        {DATA_LOCATION
+        {holder?.country && DATA_LOCATION && holder.country !== DATA_LOCATION
+          ? `Prosophic's database is in ${holder.country}, and its uploaded files in ${DATA_LOCATION}. If you use it from elsewhere, your data is transferred to and stored in those countries.`
+          : DATA_LOCATION
           ? `Prosophic's servers are in ${DATA_LOCATION}. If you use it from elsewhere, your data is transferred to and stored in ${DATA_LOCATION}.`
           : `Prosophic is run from the ${OPERATOR_COUNTRY}, and its data is held by the hosting provider that runs its servers. If you use Prosophic from another country, your data is transferred to and stored in the country where those servers are.`}
       </p>

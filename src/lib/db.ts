@@ -1,13 +1,37 @@
-// The one database connection. SQLite through Prisma's driver adapter (docs/running/database.md).
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+// The one database connection: Postgres, through Prisma's driver adapter for node-postgres (docs/running/database.md).
+// The live site's database is Supabase's (the owner, 23 October 2026), reached through its session pooler and only
+// encrypted; in development and in the tests it is a Postgres on this computer (npm run db:local; tests/helpers).
+// Connected the same way as the scripts connect (scripts/lib/postgres.mjs, clientConfig): keep the two alike.
+import { readFileSync } from "node:fs";
+
+import { PrismaPg } from "@prisma/adapter-pg";
 
 import { PrismaClient } from "@/generated/prisma/client";
 
 const holder = globalThis as unknown as { prosophicDb?: PrismaClient };
 
+/** Encrypted unless the database is on this computer; checked against DATABASE_SSL_CA when the owner gives it. */
+function sslFor(address: URL) {
+  if (["localhost", "127.0.0.1", "[::1]"].includes(address.hostname)) return false;
+  const ca = process.env.DATABASE_SSL_CA;
+  return ca ? { ca: readFileSync(ca, "utf8") } : { rejectUnauthorized: false };
+}
+
+/** With no address given: the development database on this computer (npm run db:local, scripts/local-db.mjs). */
+const LOCAL_DEVELOPMENT = "postgresql://postgres:postgres@127.0.0.1:54329/prosophic_dev";
+
+/** The database's address: DATABASE_URL, or the development database on this computer. */
+export function databaseAddress(): string {
+  return process.env.DATABASE_URL || LOCAL_DEVELOPMENT;
+}
+
 function connect(): PrismaClient {
-  const url = process.env.DATABASE_URL ?? "file:./dev.db";
-  return new PrismaClient({ adapter: new PrismaBetterSqlite3({ url }) });
+  const address = new URL(databaseAddress());
+  const ssl = sslFor(address);
+  address.searchParams.delete("sslmode");   // (said by `ssl` instead: an address's own would override it)
+  // (a few connections are plenty for one site; Supabase's free plan allows a few dozen in all)
+  const max = Number(process.env.DATABASE_POOL_MAX) || 5;
+  return new PrismaClient({ adapter: new PrismaPg({ connectionString: address.toString(), ssl, max }) });
 }
 
 /**

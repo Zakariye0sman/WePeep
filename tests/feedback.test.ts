@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { withTestDatabase } from "./helpers/test-db";
 
-withTestDatabase();
+await withTestDatabase();
 const { db } = await import("@/lib/db");
 const { deleteAccount } = await import("@/lib/accounts/deletion");
 const { FEEDBACK_KEPT_DAYS, FEEDBACK_MAX, FEEDBACK_PER_DAY, FeedbackError, HANDLED_FEEDBACK_KEPT_DAYS, VISITOR_FEEDBACK_PER_HOUR, feedbackInbox, forgetOldFeedback, handleFeedback, newFeedbackCount, pageOf, sendFeedback } = await import("@/lib/site/feedback");

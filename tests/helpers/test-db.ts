@@ -1,35 +1,46 @@
-// A fresh, empty database for a test file: a temporary SQLite file built from the project's own migrations. Call
-// `withTestDatabase()` at the top of the file, BEFORE importing anything that imports "@/lib/db", then import those
-// modules with `await import(...)` so they connect to it.
-import { readFileSync, readdirSync, rmSync, mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
+// A fresh, empty database for a test file: a copy of the template that the run's own Postgres made from the migrations
+// (tests/helpers/postgres.ts). Call `await withTestDatabase()` at the top of the file, BEFORE importing anything that
+// imports "@/lib/db", then import those modules with `await import(...)` so they connect to it. The copy is dropped
+// when the file's tests are done.
+import { randomBytes } from "node:crypto";
 
-import Database from "better-sqlite3";
-import { afterAll } from "vitest";
+import pg from "pg";
+import { afterAll, inject } from "vitest";
 
-export function withTestDatabase(): string {
-  const folder = mkdtempSync(path.join(tmpdir(), "prosophic-test-db-"));
-  const file = path.join(folder, "test.db");
-  const migrations = path.join(process.cwd(), "prisma", "migrations");
-  const database = new Database(file);
-  for (const name of readdirSync(migrations).sort()) {
-    const sql = path.join(migrations, name, "migration.sql");
+import { TEMPLATE } from "./postgres-names";
+
+/** Runs one statement on the run's Postgres itself (not on a test file's database). */
+async function onServer(base: string, sql: string) {
+  const client = new pg.Client({ connectionString: `${base}/postgres` });
+  await client.connect();
+  try {
+    await client.query(sql);
+  } finally {
+    await client.end();
+  }
+}
+
+export async function withTestDatabase(): Promise<string> {
+  const base = inject("postgres");
+  const name = `test_${randomBytes(6).toString("hex")}`;
+  // (two files copying the template at the same moment: Postgres may say it is busy for an instant; try again)
+  for (let attempt = 1; ; attempt += 1) {
     try {
-      database.exec(readFileSync(sql, "utf8"));
+      await onServer(base, `CREATE DATABASE "${name}" TEMPLATE "${TEMPLATE}"`);
+      break;
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT" && (error as NodeJS.ErrnoException).code !== "ENOTDIR") throw error;
+      if ((error as { code?: string }).code !== "55006" || attempt === 20) throw error;
+      await new Promise((wait) => setTimeout(wait, 100 * attempt));
     }
   }
-  database.close();
-  process.env.DATABASE_URL = `file:${file.replace(/\\/g, "/")}`;
+  const url = `${base}/${name}`;
+  process.env.DATABASE_URL = url;
+  process.env.DATABASE_POOL_MAX = "4";
   process.env.FACTCHECK_PROVIDER = "none";   // no test ever calls an outside AI service
-  afterAll(() => {
-    try {
-      rmSync(folder, { recursive: true, force: true });
-    } catch {
-      /* Windows may still hold the file for a moment: the temp folder is cleaned up by the system */
-    }
+  afterAll(async () => {
+    // (the file's own connection first: lib/db.ts keeps it on globalThis outside production)
+    await (globalThis as { prosophicDb?: { $disconnect(): Promise<void> } }).prosophicDb?.$disconnect().catch(() => {});
+    await onServer(base, `DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`).catch(() => {});
   });
-  return file;
+  return url;
 }
