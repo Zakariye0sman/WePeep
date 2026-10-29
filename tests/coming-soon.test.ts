@@ -1,6 +1,7 @@
 // What prosophic.com shows while the app is not open (scripts/coming-soon.mjs), on a port of the system's choosing.
-// What must hold: the page at the site's address, with its film, "Coming Soon to iOS and Android", the two stores'
-// badges and a footer, and no buttons of any kind (the owner's brief, 24 October 2026); a short privacy page; every
+// What must hold: the page at the site's address, still (no script beyond letting an old service worker go), with the
+// phone, "Coming soon to iOS and Android", the two stores' badges and a footer (the owner, 29 October 2026); a short
+// privacy page; every
 // other address the same page, said to be gone (so that search engines drop what was there), and never a file from this
 // folder (the databases, the settings, the uploads); nothing can be sent to it; no cookie; the page keeps nothing and
 // fetches nothing from anywhere else; and an old copy of the app's service worker is let go of.
@@ -24,12 +25,15 @@ beforeAll(
 afterAll(() => new Promise<void>((stopped) => server.close(() => stopped())));
 
 describe("the coming-soon page", () => {
-  it("is what the site's address shows: the words, the badges and the footer, with no button and no cookie", async () => {
+  it("is what the site's address shows: the phone, the words, the badges and the footer, with no button and no cookie", async () => {
     const answer = await fetch(base);
     expect(answer.status).toBe(200);
     const page = await answer.text();
     expect(page).toContain("<title>Prosophic · Coming soon</title>");
-    expect(page).toContain("<span>Coming Soon</span> to iOS and Android");
+    expect(page).toContain("<span>Coming soon</span> to iOS and Android");
+    expect(page).toContain('<img class="logo" src="/logo-512.png"');
+    expect(page).toContain('class="island"');   // (an iPhone 14 Pro: its Dynamic Island)
+    expect(page).not.toMatch(/<script[^>]+src=|type="module"|<canvas/);   // (nothing moves, nothing plays)
     expect(page).toMatch(/© 20\d\d Prosophic · <a href="\/privacy">Privacy Policy<\/a>/);
     expect(page).not.toMatch(/<button|role="button"|<input|<select/);
     expect(answer.headers.get("set-cookie")).toBeNull();
@@ -48,28 +52,23 @@ describe("the coming-soon page", () => {
       const answer = await fetch(base + at, { redirect: "manual" });
       expect(answer.status, at).toBe(410);
       expect(answer.headers.get("x-robots-tag"), at).toBe("noindex");
-      expect(await answer.text(), at).toContain("<span>Coming Soon</span>");
+      expect(await answer.text(), at).toContain("<span>Coming soon</span>");
     }
   });
 
-  it("serves its film and everything the page asks for, from this site alone", async () => {
+  it("serves everything the page asks for, from this site alone", async () => {
     const asked = [...PAGE.matchAll(/(?:src|href)="([^"#]+)"|url\((\/[^)]+)\)/g)].map((found) => found[1] ?? found[2]);
-    expect(asked).toEqual(expect.arrayContaining(["/stage.js", "/privacy", "/badges/app-store.svg", "/badges/google-play.png", "/fonts/Fraunces-Variable.woff2", "/favicon.ico"]));
+    expect(asked).toEqual(expect.arrayContaining(["/logo-512.png", "/privacy", "/badges/app-store.svg", "/badges/google-play.png", "/fonts/Fraunces-Variable.woff2", "/favicon.ico"]));
     for (const at of [...asked, "/preview.jpg", "/logo-512.png"]) {
       expect(at, at).toMatch(/^\//);
       const answer = await fetch(base + at);
       expect(answer.status, at).toBe(200);
       expect((await answer.arrayBuffer()).byteLength, at).toBeGreaterThan(100);
     }
-    const film = await fetch(`${base}/stage.js`);
-    expect(film.headers.get("content-type")).toContain("javascript");
-    const code = await film.text();
-    expect(code).toContain("Three.js Authors");   // (its licence kept with it)
-    expect(code).not.toMatch(/localStorage|sessionStorage|indexedDB|document\.cookie/);
     expect(PAGE).not.toMatch(/localStorage|sessionStorage|indexedDB|document\.cookie/);
     // (the one address of its own: the picture a link to it shows elsewhere)
     expect([...PAGE.matchAll(/https?:\/\/[^"' )]+/g)].map((found) => found[0])).toEqual(["https://prosophic.com/preview.jpg"]);
-  }, 120_000);
+  });
 
   it("has a privacy page that says plainly what it collects: nothing", async () => {
     const answer = await fetch(`${base}/privacy`);
@@ -77,7 +76,7 @@ describe("the coming-soon page", () => {
     expect(answer.headers.get("set-cookie")).toBeNull();
     const page = await answer.text();
     expect(page).toContain("<h1>Privacy Policy</h1>");
-    expect(page).toContain("<h2>What we collect</h2>\n<p>Nothing.");
+    expect(page).toMatch(/<h2>What we collect<\/h2>\s*<p>Nothing\./);
     expect(page).toContain("Cloudflare");
     expect(page).toContain("contact@prosophic.com");
   });

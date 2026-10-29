@@ -1,15 +1,14 @@
-// What prosophic.com shows while the app is not open: since 24 October 2026 a film in 3D (the owner's brief: a dark
-// stage, a spotlight, a forest at sunrise, leaves turning into newspaper, a vortex, a burst, and an iPhone 11 rising with
-// the logo on its screen, then "Coming Soon to iOS and Android" with the App Store and Google Play badges).
+// What prosophic.com shows while the app is not open: since 29 October 2026 a plain, still page (the owner: "a flat
+// normal page with a normal iPhone 14 Pro with the Prosophic logo on it", saying it is coming soon to iOS and Android,
+// with the stores' badges). Before it, from 22 October, a coming-soon animation, then a 3D film.
 // A small server on the live site's port (scripts/live.mjs starts it in place of the site when SITE_MODE is "soon"):
-// the page (coming-soon/page.html), its film (coming-soon/stage.js and sound.js, bundled here with the parts of Three.js
-// they use), a short privacy page, and the pictures and fonts they use. Every other address shows the page. Nothing is
-// stored, no cookie is set, and an old copy of the app's service worker on someone's phone is let go of.
+// the page (coming-soon/page.html), a short privacy page, and the pictures and fonts they use. Every other address
+// shows the page. Nothing is stored, no cookie is set, and an old copy of the app's service worker is let go of.
 import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 
 /**
  * The app's pages on the stores, once it is on them: the badges link there. Until then (empty) they are shown without a
@@ -46,19 +45,6 @@ export const PAGE = readFileSync(here("page.html"), "utf8")
   );
 const PRIVACY = readFileSync(here("privacy.html"), "utf8");
 
-/** The film, bundled once (minified, with Three.js's licence kept at its end), when it is first asked for. */
-let film = null;
-export function bundleFilm() {
-  film ??= import("esbuild")
-    .then(({ build }) => build({ entryPoints: [fileURLToPath(here("stage.js"))], bundle: true, minify: true, format: "esm", target: "es2020", legalComments: "eof", write: false, logLevel: "silent" }))
-    .then((done) => Buffer.from(done.outputFiles[0].contents))
-    .catch((error) => {
-      film = null;   // (tried again when next asked for)
-      throw error;
-    });
-  return film;
-}
-
 /** A service worker that only lets itself go, with what an earlier one kept (an installed copy of the app updates to it). */
 const LET_GO = `self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil((async () => {
@@ -77,7 +63,6 @@ const SAFE = {
 
 /** The server, its files read from `root` (this folder). */
 export function comingSoon(root = process.cwd()) {
-  bundleFilm().catch(() => {});   // (put together now, not when the first visitor asks: it takes a few seconds)
   return http.createServer(async (request, response) => {
     const at = new URL(request.url ?? "/", "http://localhost").pathname;
     const reading = request.method === "GET" || request.method === "HEAD";
@@ -87,13 +72,6 @@ export function comingSoon(root = process.cwd()) {
     };
     if (!reading) return send(503, "application/json; charset=utf-8", JSON.stringify({ error: "Prosophic is not open yet." }), { "Retry-After": "86400" });
     if (at === "/") return send(200, "text/html; charset=utf-8", PAGE, { "Cache-Control": "no-cache" });
-    if (at === "/stage.js") {
-      try {
-        return send(200, "text/javascript; charset=utf-8", await bundleFilm(), { "Cache-Control": "no-cache" });
-      } catch {
-        return send(500, "text/plain; charset=utf-8", "The film could not be put together.");
-      }
-    }
     if (at === "/privacy") return send(200, "text/html; charset=utf-8", PRIVACY, { "Cache-Control": "no-cache" });
     if (at === "/robots.txt") return send(200, "text/plain; charset=utf-8", "User-agent: *\nAllow: /\n", { "Cache-Control": "no-cache" });
     if (at === "/sw.js") return send(200, "application/javascript; charset=utf-8", LET_GO, { "Cache-Control": "no-cache" });
