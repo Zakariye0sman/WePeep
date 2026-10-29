@@ -4,602 +4,101 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Prosophic · Coming soon</title>
-<meta name="description" content="Prosophic: reports from where people live, where every claim carries its evidence. Coming soon.">
-<meta property="og:title" content="Prosophic · Coming soon">
-<meta property="og:description" content="Reports from where people live, where every claim carries its evidence. Coming soon.">
-<meta property="og:image" content="https://prosophic.com/logo-512.png">
+<meta name="description" content="Prosophic, the citizen journalism app: reports from where people live, where every claim carries its evidence. Coming soon to iOS and Android.">
+<meta property="og:title" content="Prosophic · Coming soon to iOS and Android">
+<meta property="og:description" content="Reports from where people live, where every claim carries its evidence. Coming soon to iOS and Android.">
+<meta property="og:image" content="https://prosophic.com/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#f3ecd8">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#000000">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/icon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-icon.png">
+<link rel="modulepreload" href="/stage.js">
 <link rel="preload" href="/fonts/Fraunces-Variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/wordmark.png" as="image">
-<script>
-// (the opening plays unless the device asks for less motion; without this, or without scripts, the page is the morning)
-try { if (!matchMedia("(prefers-reduced-motion: reduce)").matches) { document.documentElement.classList.add("intro"); document.querySelector('meta[name="theme-color"]').content = "#0b1426"; } } catch (e) {}
-</script>
 <style>
-/* The opening, about eight seconds: night over a forest; the sun comes up; a breeze brings leaves down towards the
-   viewer, and each turns into a scrap of old newspaper; the scraps flock, swirl down and melt into seeds of light on the
-   meadow; a sprout grows from them and unfolds into a phone, whose feed fills with reports, its map with pins that open
-   like flowers, and "Verified" marks; the view draws back to the morning. (The owner, 23 October 2026.)
-   Everything here is the last moment of the opening, the morning; under .intro each thing runs from how it starts to
-   that. The leaves, scraps and seeds are drawn by the script, on the same clock (.clock); the scenery is scenery.mjs. */
+/* prosophic.com while the app is coming (the owner, 24 October 2026): one film in 3D (stage.js) that ends on its last
+   scene, the phone on the left and the words on the right (on a narrow screen, the phone above them). No buttons, no
+   menus: the music comes in at the first touch. Everything here is that last scene; the film brings it in. */
 @font-face { font-family: "Fraunces"; font-weight: 300 900; font-display: swap; src: url(/fonts/Fraunces-Variable.woff2) format("woff2"); }
 @font-face { font-family: "Inter"; font-weight: 400 700; font-display: swap; src: url(/fonts/Inter-Variable.woff2) format("woff2"); }
-:root {
-  --night: #0b1426; --cream: #f7f2e7; --ink: #1b1816; --ink-soft: #57503f; --brand: #038245; --gold: #f2b84b;
-  --serif: "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  /* where things are on the screen, set by the script from the window's size (these fit a window of 1280 by 800):
-     --u is one unit of the scenery in pixels, --sx and --sy where the phone stands, --my the meadow's far edge */
-  --u: 0.8px; --sx: 50vw; --sy: 86vh; --my: 83.8vh; --pw: 262px; --ph: 538px;
-}
-html, body { height: 100%; margin: 0; }
-body { background: var(--night); overflow: hidden; font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
-.world { position: fixed; inset: 0; overflow: hidden; transform-origin: var(--sx) var(--sy); }
-.sky, .land, .fore, .gust, .layer, .motes { position: absolute; inset: 0; width: 100%; height: 100%; }
-.layer { display: block; }
-.motes { pointer-events: none; }
-.clock { position: absolute; width: 0; height: 0; }
+:root { --cream: #f6efe1; --gold: #f2b84b; --serif: "Fraunces", "Iowan Old Style", Georgia, serif; --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --badge: clamp(2.6rem, 3.6vw, 3.25rem); }
+html, body { height: 100%; margin: 0; background: #000; color: var(--cream); overflow: hidden; -webkit-font-smoothing: antialiased; }
+.stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.6) 100%); }
+/* (film grain, made by the script below; it moves a little every frame) */
+.grain { position: fixed; inset: -50%; pointer-events: none; opacity: 0.07; background-image: var(--grain); mix-blend-mode: overlay; animation: grain 0.8s steps(5) infinite; }
+@keyframes grain { 0% { transform: translate(0, 0); } 20% { transform: translate(-3%, 2%); } 40% { transform: translate(2%, -3%); } 60% { transform: translate(-2%, -1%); } 80% { transform: translate(3%, 3%); } 100% { transform: translate(0, 0); } }
+.flash { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 45%, #fff7e0, #ffd27a 40%, rgba(255,190,90,0) 78%); }
 
-/* the morning */
-.dawn, .stars, .sun-warm { opacity: 0; }
-.sun, .sun-warm, .rays, .shafts { overflow: visible; }
-.rays { opacity: 0.3; filter: blur(calc(5 * var(--u))); }
-.shafts { opacity: 0.12; filter: blur(calc(9 * var(--u))); }
-.mist { opacity: 0.55; }
-.gust { transform-origin: 50% 100%; }
-.gust.soft { transform-origin: 50% var(--my); }
-.forest { transform-origin: 50% var(--my); }
-.near, .grass { transform-origin: 50% 100%; }
-.tufts { transform-origin: var(--sx) var(--sy); }
+.final { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr 1fr; align-items: center; pointer-events: none; }
+.copy { grid-column: 2; grid-row: 1; padding: 0 7vw 0 1vw; max-width: 36rem; }
+.soon { margin: 0; font: 800 clamp(2.2rem, 4.5vw, 4.5rem) / 1.03 var(--serif); letter-spacing: -0.01em; color: var(--cream); text-shadow: 0 0 2.2rem rgba(242, 184, 75, 0.22); opacity: 0; transform: translateY(1.2rem); filter: blur(6px); transition: opacity 1.3s ease, transform 1.3s cubic-bezier(0.2, 0.7, 0.2, 1), filter 1.3s ease; }
+.soon span { display: block; color: var(--gold); }
+.show-text .soon { opacity: 1; transform: none; filter: none; }
+.badges { display: flex; flex-wrap: wrap; gap: 0.9rem; margin-top: 2rem; }
+.badge { display: block; line-height: 0; opacity: 0; transform: translateY(1.4rem); filter: drop-shadow(0 0 0.9rem rgba(242, 184, 75, 0.32)); transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); pointer-events: auto; }
+.badge + .badge { transition-delay: 0.16s; }
+.show-badges .badge { opacity: 1; transform: none; }
+.badge img { display: block; height: var(--badge); width: auto; }
+/* (Google's picture has a margin of its own round the badge: 41 of its 250 pixels, top and bottom) */
+.badge.google { overflow: hidden; }
+.badge.google img { height: calc(var(--badge) * 250 / 168); margin: calc(var(--badge) * -41 / 168); }
+a.badge:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; border-radius: 10px; }
+.foot { position: fixed; left: 0; right: 0; bottom: max(0.9rem, env(safe-area-inset-bottom)); margin: 0; text-align: center; font: 500 0.74rem / 1 var(--sans); letter-spacing: 0.02em; color: rgba(246, 239, 225, 0.5); opacity: 0; transition: opacity 1.4s ease; }
+.foot a { color: inherit; text-underline-offset: 3px; }
+.foot a:hover, .foot a:focus-visible { color: var(--cream); }
+.show-foot .foot { opacity: 1; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* the phone, standing on the meadow, and the sprout it grew from */
-.spot { position: absolute; left: var(--sx); top: var(--sy); width: var(--pw); height: var(--ph); transform: translate(-50%, -100%); }
-.shadow { position: absolute; left: -12%; right: -12%; bottom: calc(var(--pw) * -0.05); height: calc(var(--pw) * 0.13); border-radius: 50%; background: radial-gradient(closest-side, rgba(28, 52, 26, 0.42), rgba(28, 52, 26, 0)); }
-.sprout { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; opacity: 0; }
-.stem { fill: none; stroke: #4f9a3a; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1 2; }
-.leaf-l, .leaf-r { fill: #79bd49; opacity: 0; transform-box: fill-box; }
-.leaf-l { transform-origin: 100% 100%; }
-.leaf-r { transform-origin: 0% 100%; }
-.bud { opacity: 0; }
-.phone { position: absolute; inset: 0; border-radius: calc(var(--pw) * 0.15); background: linear-gradient(150deg, #39403b, #121614 38%, #0b0e0c 70%, #2a302c); box-shadow: 0 calc(var(--pw) * 0.05) calc(var(--pw) * 0.16) rgba(24, 44, 26, 0.32), inset 0 0 0 1px rgba(255, 255, 255, 0.14); transform-origin: 50% 78%; }
-.screen { position: absolute; inset: calc(var(--pw) * 0.032); border-radius: calc(var(--pw) * 0.12); overflow: hidden; background: var(--cream); font-size: calc(var(--pw) * 0.041); line-height: 1.2; display: flex; flex-direction: column; }
-.status { display: flex; align-items: center; justify-content: space-between; height: 2.3em; padding: 0 1.5em 0 1.7em; font-weight: 650; font-size: 0.86em; }
-.island { width: 5.4em; height: 1.45em; border-radius: 1em; background: #0b0e0c; }
-.battery { display: inline-block; width: 1.7em; height: 0.8em; border: 0.12em solid currentColor; border-radius: 0.25em; position: relative; }
-.battery::after { content: ""; position: absolute; inset: 0.1em 0.35em 0.1em 0.1em; background: currentColor; border-radius: 0.1em; }
-.appbar { display: flex; align-items: center; gap: 0.9em; padding: 0.35em 1.05em 0.55em; border-bottom: 1px solid #e3dccb; }
-.appbar img { height: 1.75em; width: auto; }
-.tab { font-weight: 650; color: var(--ink-soft); font-size: 0.92em; padding-bottom: 0.2em; }
-.tab.on { color: var(--ink); box-shadow: inset 0 -0.16em var(--brand); }
-.live { margin-left: auto; display: inline-flex; align-items: center; gap: 0.35em; font-size: 0.78em; font-weight: 700; color: var(--brand); letter-spacing: 0.04em; text-transform: uppercase; }
-.live i { width: 0.55em; height: 0.55em; border-radius: 50%; background: var(--brand); }
-.map { margin: 0.75em 0.8em 0.2em; border-radius: 0.9em; overflow: hidden; box-shadow: inset 0 0 0 1px #ddd5c2; flex: none; }
-.map svg { display: block; width: 100%; height: auto; }
-.bloom { transform-box: fill-box; transform-origin: center; }
-.ring { fill: none; stroke: currentColor; stroke-width: 1.1; opacity: 0; transform-box: fill-box; transform-origin: center; }
-.feed { flex: 1; overflow: hidden; padding: 0 0.8em; }
-.card { display: flex; gap: 0.8em; margin-top: 0.65em; padding: 0.8em 0.85em; border-radius: 0.8em; background: #fffcf5; box-shadow: 0 0.06em 0.3em rgba(60, 50, 30, 0.08), inset 0 0 0 1px #ebe4d3; }
-.text { flex: 1; display: grid; gap: 0.38em; align-content: start; }
-.kind { font-size: 0.68em; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #8a7f68; }
-.line { display: block; height: 0.62em; border-radius: 0.3em; background: #cfc7b4; }
-.line.h { height: 0.82em; background: #34302a; width: 94%; }
-.line.short { width: 62%; }
-.line.meta { width: 46%; height: 0.5em; background: #ddd5c3; margin-top: 0.1em; }
-.badge { justify-self: start; display: inline-flex; align-items: center; gap: 0.3em; margin-top: 0.15em; padding: 0.22em 0.6em 0.22em 0.42em; border-radius: 99em; background: #def0e3; color: #03703c; font-size: 0.78em; font-weight: 700; }
-.badge svg { width: 1em; height: 1em; }
-.thumb { flex: none; width: 4.6em; height: 4.6em; border-radius: 0.6em; }
-.t1 { background: linear-gradient(180deg, #bcd9e2 0 46%, #9bc66e 46% 70%, #78ab52 70%); }
-.t2 { background: radial-gradient(circle at 62% 38%, #fbe3a1 0 16%, transparent 17%), linear-gradient(180deg, #f2c983, #e08c58 60%, #6a5a7a); }
-.t3 { background: linear-gradient(160deg, #d8d2c2 0 30%, #a7b8c5 30% 58%, #6f8f9c 58%); }
-.tabbar { flex: none; display: flex; align-items: center; justify-content: space-around; height: 3.9em; padding: 0 0.6em 0.5em; border-top: 1px solid #e3dccb; background: #faf6ec; color: #4a443a; }
-.tabbar svg { width: 1.55em; height: 1.55em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.tabbar .camera { width: 2.9em; height: 2.9em; border-radius: 50%; background: var(--brand); display: grid; place-items: center; color: #fff; }
-.tabbar .camera svg { width: 1.45em; height: 1.45em; }
+/* a narrow screen: the phone above, the words beneath it */
+.narrow .final { grid-template-columns: 1fr; align-items: end; }
+.narrow .copy { grid-column: 1; margin: 0 auto; padding: 0 1.25rem calc(3.2rem + env(safe-area-inset-bottom)); text-align: center; }
+.narrow .soon { font-size: clamp(1.9rem, 8.4vw, 2.8rem); }
+.narrow .badges { justify-content: center; margin-top: 1.4rem; }
 
-/* the name, over the morning sky */
-.title { position: fixed; left: 0; right: 0; top: max(1.4rem, 3.2vh, env(safe-area-inset-top)); display: grid; justify-items: center; gap: 0.55rem; margin: 0; padding: 0 1rem; text-align: center; pointer-events: none; }
-.title h1 { margin: 0; line-height: 0; }
-.title img { width: min(58vw, 21rem); height: auto; filter: drop-shadow(0 0 1.1rem rgba(255, 250, 236, 0.95)); }
-.soon { margin: 0; font: 500 clamp(1.2rem, 2.8vw, 1.65rem) / 1.2 var(--serif); letter-spacing: 0.02em; color: #24432f; text-shadow: 0 0 0.9rem rgba(255, 250, 236, 0.95); }
+/* no 3D on this device: the logo in the phone's place */
+.flat .final::before { content: ""; grid-column: 1; grid-row: 1; justify-self: center; width: min(28vw, 14rem); aspect-ratio: 1; background: url(/logo-512.png) center / contain no-repeat; filter: drop-shadow(0 0 2rem rgba(40, 200, 120, 0.35)); }
+.flat.narrow .final { align-content: center; gap: 2rem; }
+.flat.narrow .final::before { width: min(40vw, 10rem); }
+.flat.narrow .copy { grid-row: 2; }
 
-/* the buttons: leaving out the opening, and the sound (off until asked for) */
-.controls button { position: fixed; bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 2; font: 600 0.82rem/1 var(--sans); color: var(--ink); background: rgba(250, 246, 236, 0.72); border: 1px solid rgba(27, 24, 22, 0.14); border-radius: 99rem; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); cursor: pointer; }
-.controls button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
-.skip { left: 1rem; padding: 0.7rem 1rem; display: none; }
-.sound { right: 1rem; width: 2.9rem; height: 2.9rem; display: grid; place-items: center; padding: 0; }
-.sound svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.sound[aria-pressed="true"] .muted, .sound[aria-pressed="false"] .playing { display: none; }
-
-/* what keeps moving after the opening */
-.intro .sway, .after .sway { animation: sway 7s ease-in-out infinite alternate; }
-.intro .near, .after .near { animation-duration: 5.6s; }
-.intro .grass, .after .grass { animation: blow 3.4s ease-in-out infinite alternate; }
-.intro .g2, .after .g2 { animation-duration: 2.7s; animation-delay: -1.1s; }
-.intro .g3, .after .g3 { animation-duration: 4.1s; animation-delay: -2.3s; }
-.intro .tufts, .after .tufts { animation: blow 3s ease-in-out -0.7s infinite alternate; }
-.intro .mist-far, .after .mist-far { animation: drift 46s ease-in-out infinite alternate; }
-.intro .mist-near, .after .mist-near { animation: drift 34s ease-in-out -12s infinite alternate-reverse; }
-.intro .ring, .after .ring { animation: pulse 3.2s ease-out infinite; }
-.p2 .ring { animation-delay: -0.6s !important; } .p3 .ring { animation-delay: -1.3s !important; } .p4 .ring { animation-delay: -1.9s !important; } .p5 .ring { animation-delay: -2.4s !important; } .p6 .ring { animation-delay: -2.9s !important; }
-.intro .live i, .after .live i { animation: beat 1.8s ease-in-out infinite; }
-@keyframes sway { from { transform: skewX(-0.5deg); } to { transform: skewX(0.5deg); } }
-@keyframes blow { from { transform: skewX(-3.5deg); } to { transform: skewX(2.5deg); } }
-@keyframes drift { to { transform: translateX(calc(70 * var(--u))); } }
-@keyframes pulse { from { transform: scale(0.7); opacity: 0.6; } to { transform: scale(2.7); opacity: 0; } }
-@keyframes beat { 50% { opacity: 0.35; } }
-
-/* the opening (all of it over by the end of the clock, 8.4 seconds) */
-.intro .clock { animation: clock 8.4s linear both; }
-@keyframes clock { from { opacity: 0; } to { opacity: 0; } }
-.intro .world { animation: camera 7.7s ease-in-out both; }
-@keyframes camera { 0%, 45% { transform: none; } 69%, 80% { transform: scale(1.18); } 100% { transform: none; } }
-.intro .dawn { animation: dawn 5.6s linear both; }
-@keyframes dawn { 0%, 9% { opacity: 0; } 34%, 60% { opacity: 1; } 100% { opacity: 0; } }
-.intro .morning { animation: morning 6s ease-in-out both; }
-@keyframes morning { 0%, 43% { opacity: 0; } 100% { opacity: 1; } }
-.intro .stars { animation: stars 2.6s ease-in both; }
-@keyframes stars { 0%, 35% { opacity: 0.95; } 100% { opacity: 0; } }
-.intro .sun { animation: rise 4.4s cubic-bezier(0.33, 0.1, 0.25, 1) 0.2s both; }
-.intro .sun-warm { animation: rise 4.4s cubic-bezier(0.33, 0.1, 0.25, 1) 0.2s both, warm 4.6s linear both; }
-.intro .rays { animation: rise 4.4s cubic-bezier(0.33, 0.1, 0.25, 1) 0.2s both, rays 6.5s linear both; }
-.intro .shafts { animation: rise 4.4s cubic-bezier(0.33, 0.1, 0.25, 1) 0.2s both, shafts 6.5s linear both; }
-@keyframes rise { from { transform: translateY(calc(210 * var(--u))); } }
-@keyframes warm { 0%, 6% { opacity: 0; } 35% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes rays { 0%, 22% { opacity: 0; } 45% { opacity: 0.6; } 100% { opacity: 0.3; } }
-@keyframes shafts { 0%, 25% { opacity: 0; } 50% { opacity: 0.4; } 100% { opacity: 0.12; } }
-.intro .land, .intro .fore { animation: daybreak 6.2s ease-in-out both; }
-@keyframes daybreak {
-  0%, 12% { filter: brightness(0.13) saturate(0.5) sepia(0) hue-rotate(30deg); }
-  48% { filter: brightness(0.56) saturate(0.85) sepia(0.38) hue-rotate(-6deg); }
-  100% { filter: brightness(1) saturate(1) sepia(0) hue-rotate(0deg); }
-}
-.intro .mist-far, .intro .mist-near { animation-name: drift, mist; animation-duration: 46s, 5s; animation-timing-function: ease-in-out, ease-out; animation-iteration-count: infinite, 1; animation-direction: alternate, normal; animation-fill-mode: none, both; }
-.intro .mist-near { animation-duration: 34s, 5s; animation-delay: -12s, 0s; animation-direction: alternate-reverse, normal; }
-@keyframes mist { from { opacity: 0.18; } }
-.intro .gust { animation: gust 2.2s ease-in-out 2.05s both; }
-.intro .gust.strong { animation-name: gust-strong; }
-@keyframes gust { 0%, 100% { transform: none; } 30% { transform: skewX(-2.4deg); } 62% { transform: skewX(0.9deg); } }
-@keyframes gust-strong { 0%, 100% { transform: none; } 30% { transform: skewX(-8deg); } 62% { transform: skewX(3deg); } }
-.intro .sprout { animation: sprout 1.4s linear 5.3s both; }
-@keyframes sprout { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
-.intro .stem { animation: stem 0.62s cubic-bezier(0.3, 0.7, 0.3, 1) 5.35s both, vanish 0.25s ease-in 6.08s both; }
-@keyframes stem { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes vanish { to { opacity: 0; } }
-.intro .leaf-l { animation: leaf-l 0.8s ease-out 5.65s both; }
-.intro .leaf-r { animation: leaf-r 0.8s ease-out 5.7s both; }
-@keyframes leaf-l { 0% { transform: scale(0); opacity: 0; } 44% { transform: none; opacity: 1; } 100% { transform: rotate(-62deg) scale(1.7); opacity: 0; } }
-@keyframes leaf-r { 0% { transform: scale(0); opacity: 0; } 44% { transform: none; opacity: 1; } 100% { transform: rotate(62deg) scale(1.7); opacity: 0; } }
-.intro .bud { animation: bud 0.8s ease-in-out 5.85s both; }
-@keyframes bud { 0% { opacity: 0; } 45% { opacity: 1; } 100% { opacity: 0; } }
-.intro .phone { animation: unfold 0.95s cubic-bezier(0.2, 0.75, 0.25, 1) 6.02s both; }
-@keyframes unfold { 0% { transform: scale(0.04); opacity: 0; border-radius: 50%; } 14% { opacity: 1; } 72% { transform: scale(1.03); } 100% { transform: none; } }
-.intro .shadow { animation: appear 0.8s ease-out 6.3s both; }
-.intro .map { animation: arrive 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) 6.35s both; }
-.intro .live { animation: appear 0.4s ease-out 6.6s both; }
-.intro .c1 { animation: arrive 0.55s cubic-bezier(0.2, 0.8, 0.25, 1) 6.5s both; }
-.intro .c2 { animation: arrive 0.55s cubic-bezier(0.2, 0.8, 0.25, 1) 6.75s both; }
-.intro .c3 { animation: arrive 0.55s cubic-bezier(0.2, 0.8, 0.25, 1) 7s both; }
-.intro .p1 .bloom { animation: bloom 0.7s cubic-bezier(0.3, 1.45, 0.5, 1) 6.6s both; }
-.intro .p2 .bloom { animation: bloom 0.7s cubic-bezier(0.3, 1.45, 0.5, 1) 6.75s both; }
-.intro .p3 .bloom { animation: bloom 0.7s cubic-bezier(0.3, 1.45, 0.5, 1) 6.9s both; }
-.intro .p4 .bloom { animation: bloom 0.7s cubic-bezier(0.3, 1.45, 0.5, 1) 7.05s both; }
-.intro .p5 .bloom { animation: bloom 0.7s cubic-bezier(0.3, 1.45, 0.5, 1) 7.2s both; }
-.intro .p6 .bloom { animation: bloom 0.7s cubic-bezier(0.3, 1.45, 0.5, 1) 7.35s both; }
-.intro .c1 .badge { animation: stamp 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 7.05s both; }
-.intro .c2 .badge { animation: stamp 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 7.3s both; }
-.intro .c3 .badge { animation: stamp 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 7.55s both; }
-@keyframes appear { from { opacity: 0; } }
-@keyframes arrive { from { opacity: 0; transform: translateY(-0.9em); } }
-@keyframes bloom { from { transform: scale(0) rotate(-140deg); } }
-@keyframes stamp { from { opacity: 0; transform: scale(0.3); } }
-.intro .title h1 { animation: emerge 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) 7.05s both; }
-.intro .soon { animation: emerge 1s cubic-bezier(0.2, 0.7, 0.2, 1) 7.35s both; }
-@keyframes emerge { from { opacity: 0; transform: translateY(0.7rem); filter: blur(8px); } }
-.intro .skip { display: block; animation: skip 7.6s linear both; }
-@keyframes skip { 0%, 6% { opacity: 0; } 10%, 90% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
-.intro .sound { animation: dusk-button 6.2s ease-in-out both; }
-.intro .skip { color: #f7f2e7; background: rgba(12, 20, 32, 0.4); border-color: rgba(247, 242, 231, 0.32); }
-@keyframes dusk-button { 0%, 30% { color: #f7f2e7; background: rgba(12, 20, 32, 0.4); border-color: rgba(247, 242, 231, 0.32); } }
-
-/* (a device that asks for less motion: the morning, at once, and still) */
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
-<div class="clock" aria-hidden="true"></div>
-<div class="world" aria-hidden="true">
-<div class="sky">
-<!-- sky -->
-</div>
-<div class="land">
-<!-- land -->
-</div>
-<canvas class="motes"></canvas>
-<div class="spot">
-<div class="shadow"></div>
-<div class="phone">
-<div class="screen">
-<div class="status"><span>7:02</span><i class="island"></i><span class="battery"></span></div>
-<div class="appbar"><img src="/wordmark-mark.png" alt="" width="208" height="243"><span class="tab on">Breaking</span><span class="tab">Following</span><span class="live"><i></i>Live</span></div>
-<div class="map">
-<svg viewBox="0 0 220 120" focusable="false">
-<defs><g id="petals"><ellipse cy="-4.3" rx="2.5" ry="3.9"/><ellipse cy="-4.3" rx="2.5" ry="3.9" transform="rotate(72)"/><ellipse cy="-4.3" rx="2.5" ry="3.9" transform="rotate(144)"/><ellipse cy="-4.3" rx="2.5" ry="3.9" transform="rotate(216)"/><ellipse cy="-4.3" rx="2.5" ry="3.9" transform="rotate(288)"/></g></defs>
-<rect width="220" height="120" fill="#ece6d4"/>
-<path fill="#d3e5c1" d="M14 10h40v24H14zM146 88h46v28h-46zM118 8h30v18h-30zM4 100h34v18H4z"/>
-<path d="M-6 86C34 70 72 102 112 85S182 52 228 62" fill="none" stroke="#bcd8e4" stroke-width="10"/>
-<g fill="none" stroke="#fffdf8" stroke-linecap="round"><path stroke-width="4" d="M0 48H220M74 0V120M164 0L136 120"/><path stroke-width="1.8" d="M0 22H220M0 106H220M30 0V120M112 0V120M198 0V120M0 72L220 38"/></g>
-<g class="pin p1" transform="translate(42 30)" style="color:#038245"><g class="bloom"><circle class="ring" r="5"/><use href="#petals" fill="currentColor"/><circle r="2.2" fill="#fbe3a1"/></g></g>
-<g class="pin p2" transform="translate(96 60)" style="color:#e0a43a"><g class="bloom"><circle class="ring" r="5"/><use href="#petals" fill="currentColor"/><circle r="2.2" fill="#fff4d4"/></g></g>
-<g class="pin p3" transform="translate(150 28)" style="color:#4da34f"><g class="bloom"><circle class="ring" r="5"/><use href="#petals" fill="currentColor"/><circle r="2.2" fill="#fbe3a1"/></g></g>
-<g class="pin p4" transform="translate(186 78)" style="color:#038245"><g class="bloom"><circle class="ring" r="5"/><use href="#petals" fill="currentColor"/><circle r="2.2" fill="#fbe3a1"/></g></g>
-<g class="pin p5" transform="translate(58 94)" style="color:#7bbf4a"><g class="bloom"><circle class="ring" r="5"/><use href="#petals" fill="currentColor"/><circle r="2.2" fill="#fff4d4"/></g></g>
-<g class="pin p6" transform="translate(128 102)" style="color:#d98c2b"><g class="bloom"><circle class="ring" r="5"/><use href="#petals" fill="currentColor"/><circle r="2.2" fill="#fff4d4"/></g></g>
-</svg>
-</div>
-<div class="feed">
-<div class="card c1"><div class="text"><span class="kind">Report</span><i class="line h"></i><i class="line h short"></i><i class="line meta"></i><span class="badge"><svg viewBox="0 0 16 16" focusable="false"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M4.6 8.3l2.2 2.2 4.6-4.8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Verified</span></div><i class="thumb t1"></i></div>
-<div class="card c2"><div class="text"><span class="kind">Report</span><i class="line h"></i><i class="line h short"></i><i class="line meta"></i><span class="badge"><svg viewBox="0 0 16 16" focusable="false"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M4.6 8.3l2.2 2.2 4.6-4.8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Verified</span></div><i class="thumb t2"></i></div>
-<div class="card c3"><div class="text"><span class="kind">Report</span><i class="line h"></i><i class="line h short"></i><i class="line meta"></i><span class="badge"><svg viewBox="0 0 16 16" focusable="false"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M4.6 8.3l2.2 2.2 4.6-4.8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Verified</span></div><i class="thumb t3"></i></div>
-</div>
-<div class="tabbar">
-<svg viewBox="0 0 24 24" focusable="false"><path d="M4 10.5L12 4l8 6.5V20h-5v-5.5H9V20H4z"/></svg>
-<svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="8"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>
-<span class="camera"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 8.5h2.8l1.7-2.5h7l1.7 2.5H20v10H4z"/><circle cx="12" cy="13" r="3.2"/></svg></span>
-<svg viewBox="0 0 24 24" focusable="false"><path d="M4 13l2.5-7h11l2.5 7v5H4z"/><path d="M4 13h4.5l1 2h5l1-2H20"/></svg>
-<svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.8 3.6-5.5 7-5.5s6.2 1.7 7 5.5"/></svg>
+<canvas class="stage" aria-hidden="true"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+<div class="flash" aria-hidden="true"></div>
+<main class="final">
+<h1 class="sr">Prosophic</h1>
+<div class="copy">
+<h2 class="soon"><span>Coming Soon</span> to iOS and Android</h2>
+<div class="badges">
+<!-- badges -->
 </div>
 </div>
-</div>
-<svg class="sprout" viewBox="0 0 100 205" preserveAspectRatio="xMidYMax meet" focusable="false">
-<defs><radialGradient id="g-bud"><stop offset="0" stop-color="#fffbe2"/><stop offset="0.4" stop-color="#ffe28e" stop-opacity="0.75"/><stop offset="1" stop-color="#ffd76e" stop-opacity="0"/></radialGradient></defs>
-<path class="stem" pathLength="1" d="M50 205C50 197 46.5 188 49 179C51 172 50.5 166 50 160"/>
-<path class="leaf-l" d="M49 163C44 154 35 151 27 153C31 161 40 165 49 163Z"/>
-<path class="leaf-r" d="M51 162C55 152 64 148 73 149C70 158 61 163 51 162Z"/>
-<circle class="bud" cx="50" cy="160" r="16" fill="url(#g-bud)"/>
-</svg>
-</div>
-<div class="fore">
-<!-- fore -->
-</div>
-</div>
-<main class="title">
-<h1><img src="/wordmark.png" alt="Prosophic" width="1200" height="243"></h1>
-<p class="soon">Coming soon</p>
 </main>
-<div class="controls">
-<button type="button" class="skip">Skip intro</button>
-<button type="button" class="sound" aria-pressed="false" aria-label="Sound" title="Sound"><svg class="muted" viewBox="0 0 24 24" focusable="false"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg><svg class="playing" viewBox="0 0 24 24" focusable="false"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18.2 6.6a7.6 7.6 0 0 1 0 10.8"/></svg></button>
-</div>
+<p class="foot">© {{year}} Prosophic · <a href="/privacy">Privacy Policy</a></p>
 <script>
-(function () {
-  "use strict";
-  // (scenery.mjs: the view box, where the sprout stands, the meadow's far edge)
-  var SCENE = /* scene */;
-  var END = 8.4;   // (seconds: the length of .clock, when the opening is over)
-  var root = document.documentElement;
-  var moving = root.classList.contains("intro");
-  var clock = document.querySelector(".clock");
-  var canvas = document.querySelector(".motes");
-  var draw = canvas.getContext ? canvas.getContext("2d") : null;
-  var W = 0, H = 0, m = 1, sx = 0, sy = 0, ratio = 1;
-
-  // ---- where things are: the scenery covers the window from its foot, so a point of it is found by arithmetic
-  function layout() {
-    W = window.innerWidth; H = window.innerHeight;
-    var scale = Math.max(W / SCENE.width, H / SCENE.height);
-    sx = W / 2 + (SCENE.sproutX - SCENE.width / 2) * scale;
-    sy = H - (SCENE.height - SCENE.sproutY) * scale;
-    m = Math.min(W, H) / 800;
-    var title = document.querySelector(".title").getBoundingClientRect();
-    var ph = Math.max(150, Math.min(620, sy - title.bottom - 18));
-    var pw = ph / 2.05;
-    if (pw > W - 40) { pw = W - 40; ph = pw * 2.05; }
-    var style = root.style;
-    style.setProperty("--u", scale + "px");
-    style.setProperty("--sx", sx + "px");
-    style.setProperty("--sy", sy + "px");
-    style.setProperty("--my", (H - (SCENE.height - SCENE.meadowY) * scale) + "px");
-    style.setProperty("--pw", pw + "px");
-    style.setProperty("--ph", ph + "px");
-    if (draw) {
-      ratio = Math.min(2, window.devicePixelRatio || 1);
-      canvas.width = Math.round(W * ratio);
-      canvas.height = Math.round(H * ratio);
-    }
-  }
-  layout();
-  var waiting = 0;
-  window.addEventListener("resize", function () { cancelAnimationFrame(waiting); waiting = requestAnimationFrame(layout); });
-
-  // ---- the clock: the CSS animation of .clock, so that the drawing keeps time with everything else
-  var ended = !moving, endedAt = performance.now(), startedAt = performance.now();
-  function finish() {
-    if (ended) return;
-    ended = true;
-    endedAt = performance.now();
-    root.classList.remove("intro");
-    root.classList.add("after");
-    try { document.querySelector('meta[name="theme-color"]').content = "#f3ecd8"; } catch (e) {}
-  }
-  function now() {
-    if (!ended) {
-      var running = clock.getAnimations ? clock.getAnimations()[0] : null;
-      var t = running ? (running.currentTime || 0) / 1000 : clock.getAnimations ? 0 : (performance.now() - startedAt) / 1000;
-      if (t < END) return t;
-      finish();
-    }
-    return END + (performance.now() - endedAt) / 1000;
-  }
-  document.querySelector(".skip").addEventListener("click", finish);
-  document.addEventListener("keydown", function (event) { if (event.key === "Escape") finish(); });
-
-  // ---- the leaves, the newspaper they turn into, the seeds of light, and afterwards the pollen and a few leaves
-  var smooth = function (x) { return x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x); };
-  var mix = function (a, b, k) { return a + (b - a) * k; };
-  var SHARP = 2.5;   // (the pictures are drawn this much larger than their size, to stay sharp when near)
-  function picture(w, h, paint) {
-    var made = document.createElement("canvas");
-    made.width = Math.ceil(w * SHARP); made.height = Math.ceil(h * SHARP);
-    var g = made.getContext("2d");
-    g.scale(SHARP, SHARP);
-    paint(g, w, h);
-    return made;
-  }
-  var LEAF_COLOURS = [["#9cc64e", "#6e9f37"], ["#b9c94f", "#86a23a"], ["#e3bd45", "#c39632"], ["#d8913a", "#b0662b"], ["#7fb446", "#56883a"], ["#ecd36a", "#cfa743"]];
-  var leaves = LEAF_COLOURS.map(function (colours) {
-    return picture(40, 40, function (g) {
-      g.translate(20, 20); g.rotate(-0.7);
-      var fill = g.createLinearGradient(0, -18, 0, 18);
-      fill.addColorStop(0, colours[0]); fill.addColorStop(1, colours[1]);
-      g.fillStyle = fill;
-      g.beginPath(); g.moveTo(0, -18); g.bezierCurveTo(13, -10, 12, 10, 0, 18); g.bezierCurveTo(-12, 10, -13, -10, 0, -18); g.fill();
-      g.strokeStyle = "rgba(255, 252, 230, 0.45)"; g.lineWidth = 1;
-      g.beginPath(); g.moveTo(0, -15); g.lineTo(0, 19); g.stroke();
-    });
-  });
-  // (old newspaper: the names of editions and pages, never a story)
-  var EDITIONS = ["Morning Edition", "Late Edition", "Extra", "Local News", "Special Report", "City Desk", "Weather", "Letters"];
-  var scraps = [];
-  function makeScraps() {
-    scraps = EDITIONS.map(function (words, i) {
-      return picture(58, 44, function (g, w, h) {
-        var edge = function (x0, y0, x1, y1, steps) { for (var s = 1; s <= steps; s++) g.lineTo(x0 + (x1 - x0) * s / steps + (Math.random() - 0.5) * 2.4, y0 + (y1 - y0) * s / steps + (Math.random() - 0.5) * 2.4); };
-        g.beginPath(); g.moveTo(2, 3);
-        edge(2, 3, w - 2, 2, 7); edge(w - 2, 2, w - 3, h - 2, 5); edge(w - 3, h - 2, 3, h - 3, 7); edge(3, h - 3, 2, 3, 5);
-        var paper = g.createLinearGradient(0, 0, w, h);
-        paper.addColorStop(0, "#f1e9d3"); paper.addColorStop(1, i % 2 ? "#e2d3ae" : "#e8dcbc");
-        g.fillStyle = paper; g.fill();
-        g.save(); g.clip();
-        g.fillStyle = "rgba(64, 54, 40, 0.58)";
-        g.font = "700 9px Fraunces, Georgia, serif";
-        g.textBaseline = "top";
-        g.fillText(words, 5, 5, w - 10);
-        g.fillStyle = "rgba(64, 54, 40, 0.35)"; g.fillRect(5, 17, w - 10, 0.8);
-        g.fillStyle = "rgba(70, 60, 46, 0.22)";
-        for (var column = 0; column < 3; column++) for (var row = 0; row < 7; row++) g.fillRect(5 + column * 17, 21 + row * 3.1, 14 - (row === 6 ? 5 : 0), 1.3);
-        g.restore();
-      });
-    });
-  }
-  var seed = picture(36, 36, function (g) {
-    var light = g.createRadialGradient(18, 18, 0, 18, 18, 18);
-    light.addColorStop(0, "rgba(255, 252, 228, 1)"); light.addColorStop(0.22, "rgba(255, 230, 150, 0.9)");
-    light.addColorStop(0.55, "rgba(255, 205, 100, 0.28)"); light.addColorStop(1, "rgba(255, 205, 100, 0)");
-    g.fillStyle = light; g.fillRect(0, 0, 36, 36);
-  });
-
-  var flight = [];
-  function makeFlight() {
-    var count = W < 640 ? 34 : 50;
-    for (var i = 0; i < count; i++) {
-      var left = Math.random() < 0.68;
-      var p = {
-        leaf: leaves[i % leaves.length], scrap: i % EDITIONS.length,
-        x0: (left ? -0.04 + Math.random() * 0.26 : 0.76 + Math.random() * 0.3) * W,
-        y0: (0.08 + Math.random() * 0.4) * H,
-        wind: left ? 0.16 + Math.random() * 0.16 : 0.03 + Math.random() * 0.06,
-        start: 2.1 + Math.random() * 0.85,
-        near: Math.random() * 0.3, closing: 0.3 + Math.random() * 0.6,
-        size: 18 + Math.random() * 10,
-        tumble: 2.4 + Math.random() * 2.4, phase: Math.random() * 6.28, spin: (Math.random() - 0.5) * 2.4, sway: 18 + Math.random() * 30,
-        angle: Math.random() * Math.PI * 2, ring: 0.5 + Math.random() * 0.65,
-        join: 3.5 + Math.random() * 0.35, melt: 4.85 + Math.random() * 0.4,
-        gx: Math.random() - 0.5, gy: Math.random() - 0.5,
-      };
-      // (it turns into newspaper when it is edge on, tumbling, so that the change is not seen happening)
-      var after = p.phase + p.tumble * (0.4 + Math.random() * 0.3);
-      p.turn = p.start + (Math.PI / 2 + Math.ceil((after - Math.PI / 2) / Math.PI) * Math.PI - p.phase) / p.tumble;
-      flight.push(p);
-    }
-  }
-  var pollen = [], drifting = [];
-  function makeAfter() {
-    pollen = []; drifting = [];
-    for (var i = 0; i < (W < 640 ? 22 : 36); i++) pollen.push({ x: Math.random(), y: 0.3 + Math.random() * 0.65, r: 0.7 + Math.random() * 1.5, speed: 0.25 + Math.random() * 0.5, phase: Math.random() * 6.28 });
-    for (var j = 0; j < (W < 640 ? 5 : 8); j++) drifting.push({ leaf: leaves[j % leaves.length], x: Math.random(), period: 10 + Math.random() * 7, offset: Math.random() * 17, size: 15 + Math.random() * 9, tumble: 1.5 + Math.random() * 1.5, phase: Math.random() * 6.28, sway: 25 + Math.random() * 25 });
-  }
-
-  function put(image, x, y, size, turn, flat, alpha) {
-    if (alpha <= 0.01 || size <= 0.5) return;
-    var c = Math.cos(turn), s = Math.sin(turn), h = size * image.height / image.width;
-    draw.globalAlpha = Math.min(1, alpha);
-    draw.setTransform(c * flat * ratio, s * flat * ratio, -s * ratio, c * ratio, x * ratio, y * ratio);
-    draw.drawImage(image, -size / 2, -h / 2, size, h);
-  }
-  function swirl(t) {
-    var down = smooth((t - 4.35) / 0.9);
-    return {
-      x: mix(W * 0.5 + Math.cos(t * 1.25) * W * 0.07, sx, down),
-      y: mix(H * 0.38 + Math.sin(t * 1.6) * H * 0.05, sy - 14 * m, down),
-      r: mix(Math.min(W, H) * 0.25, 22 * m, down),
-    };
-  }
-  function paintFlight(t) {
-    var flock = swirl(t);
-    for (var i = 0; i < flight.length; i++) {
-      var p = flight[i];
-      if (t < p.start) continue;
-      var dt = t - p.start;
-      var x = p.x0 + p.wind * W * dt + Math.sin(dt * 2.1 + p.phase) * p.sway * m;
-      var y = p.y0 + (40 * dt + 55 * dt * dt) * m;
-      var size = p.size * m * (0.55 + (p.near + dt * p.closing) * 1.1);
-      var turn = p.phase + p.spin * dt;
-      var flat = Math.cos(p.phase + p.tumble * dt);
-      var k = smooth((t - p.join) / 0.8);
-      if (k > 0) {
-        var a = p.angle + t * 2.7 * (0.85 + p.ring * 0.3);
-        x = mix(x, flock.x + Math.cos(a) * flock.r * p.ring, k);
-        y = mix(y, flock.y + Math.sin(a) * flock.r * p.ring * 0.52 + Math.sin(a * 2 + p.angle) * flock.r * 0.07, k);
-        size = mix(size, p.size * m * 0.62, k);
-        turn = mix(turn, a + Math.PI / 2, k * 0.6);
-      }
-      var melt = smooth((t - p.melt) / 0.45);
-      var settle = smooth((t - p.melt - 0.1) / 0.6);
-      if (settle > 0) {
-        x = mix(x, sx + p.gx * 46 * m, settle);
-        y = mix(y, sy - 2 * m + p.gy * 5 * m, settle);
-      }
-      if (melt < 1) put(t < p.turn ? p.leaf : scraps[p.scrap] || p.leaf, x, y, size * (1 - 0.6 * melt), turn, Math.abs(flat) < 0.05 ? 0.05 : Math.abs(flat), 1 - melt);
-      if (melt > 0) {
-        var taken = smooth((t - 5.6 - (p.gx + 0.5) * 0.15) / 0.7);
-        draw.globalCompositeOperation = "lighter";
-        put(seed, x, y, 22 * m * (1 - 0.5 * taken), 0, 1, melt * (1 - taken) * (0.8 + 0.2 * Math.sin(t * 7 + p.phase)));
-        draw.globalCompositeOperation = "source-over";
-      }
-    }
-  }
-  function paintAfter(t) {
-    var shown = smooth((t - 6.7) / 1.3);
-    if (shown <= 0) return;
-    draw.globalCompositeOperation = "lighter";
-    for (var i = 0; i < pollen.length; i++) {
-      var p = pollen[i];
-      var x = ((p.x * W + Math.sin(t * p.speed * 0.7 + p.phase) * 28 * m + t * 7 * m * p.speed) % (W + 40) + W + 40) % (W + 40) - 20;
-      var y = p.y * H + Math.cos(t * p.speed + p.phase) * 16 * m - Math.sin(t * 0.21 + p.phase) * 22 * m;
-      put(seed, x, y, p.r * 7 * m, 0, 1, shown * (0.22 + 0.32 * (0.5 + 0.5 * Math.sin(t * 1.7 * p.speed + p.phase))));
-    }
-    draw.globalCompositeOperation = "source-over";
-    for (var j = 0; j < drifting.length; j++) {
-      var d = drifting[j];
-      var along = ((t + d.offset) % d.period) / d.period;
-      put(d.leaf, d.x * W + Math.sin(t * 0.9 + d.phase) * d.sway * m + along * 60 * m, mix(-0.06, 1.06, along) * H, d.size * m, d.phase + t * 0.6, Math.max(0.08, Math.abs(Math.cos(d.phase + t * d.tumble))), shown * 0.92);
-    }
-  }
-  function frame() {
-    var t = now();
-    draw.setTransform(1, 0, 0, 1, 0, 0);
-    draw.globalAlpha = 1;
-    draw.clearRect(0, 0, canvas.width, canvas.height);
-    if (t < 6.6) paintFlight(t);
-    paintAfter(t);
-    requestAnimationFrame(frame);
-  }
-  if (draw && moving) {
-    makeFlight();
-    makeAfter();
-    makeScraps();
-    // (the newspaper's type, once the font is here: it is first needed after two and a half seconds)
-    if (document.fonts && document.fonts.load) document.fonts.load("700 9px Fraunces").then(makeScraps, function () {});
-    window.addEventListener("resize", function () { makeAfter(); });
-    requestAnimationFrame(frame);
-  }
-
-  // ---- the sound: wind and birdsong, made here rather than recorded, off until asked for
-  var sound = document.querySelector(".sound");
-  var audio = null, birds = 0;
-  function noise(context) {
-    var length = context.sampleRate * 4, buffer = context.createBuffer(1, length, context.sampleRate), data = buffer.getChannelData(0), last = 0;
-    for (var i = 0; i < length; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; data[i] = last * 3.5; }
-    // (the two ends meet without a click)
-    for (var j = 0; j < 2000; j++) { var k = j / 2000; data[length - 2000 + j] = data[length - 2000 + j] * (1 - k) + data[j] * k; }
-    return buffer;
-  }
-  function chirp(at, from, to, length, pan, loud) {
-    var c = audio.context, tone = c.createOscillator(), level = c.createGain();
-    tone.frequency.setValueAtTime(from, at);
-    tone.frequency.exponentialRampToValueAtTime(to, at + length);
-    level.gain.setValueAtTime(0.0001, at);
-    level.gain.exponentialRampToValueAtTime(loud, at + length * 0.25);
-    level.gain.exponentialRampToValueAtTime(0.0001, at + length);
-    tone.connect(level);
-    if (c.createStereoPanner) { var side = c.createStereoPanner(); side.pan.value = pan; level.connect(side); side.connect(audio.out); } else level.connect(audio.out);
-    tone.start(at); tone.stop(at + length + 0.02);
-  }
-  function song() {
-    var c = audio.context, at = c.currentTime + 0.05, pan = Math.random() * 1.6 - 0.8, kind = Math.floor(Math.random() * 3), i;
-    var loud = 0.025 + Math.random() * 0.03, pitch = 0.85 + Math.random() * 0.35;
-    if (kind === 0) for (i = 0; i < 3 + Math.floor(Math.random() * 3); i++) chirp(at + i * 0.12, 2700 * pitch, 3900 * pitch, 0.075, pan, loud);
-    else if (kind === 1) for (i = 0; i < 9 + Math.floor(Math.random() * 5); i++) chirp(at + i * 0.045, (i % 2 ? 3600 : 4300) * pitch, (i % 2 ? 3300 : 4000) * pitch, 0.035, pan, loud * 0.8);
-    else { chirp(at, 2150 * pitch, 2080 * pitch, 0.24, pan, loud); chirp(at + 0.32, 1780 * pitch, 1720 * pitch, 0.26, pan, loud * 0.8); }
-  }
-  function sing() {
-    // (fewer before the sun is up)
-    song();
-    birds = setTimeout(sing, (now() < 2 ? 2600 : 900) + Math.random() * 3200);
-  }
-  function soundOn() {
-    var Context = window.AudioContext || window.webkitAudioContext;
-    if (!Context) return false;
-    if (!audio) {
-      var c = new Context(), out = c.createGain(), source = c.createBufferSource(), band = c.createBiquadFilter(), soft = c.createBiquadFilter(), wind = c.createGain();
-      out.gain.value = 0; out.connect(c.destination);
-      source.buffer = noise(c); source.loop = true;
-      band.type = "bandpass"; band.frequency.value = 520; band.Q.value = 0.55;
-      soft.type = "lowpass"; soft.frequency.value = 1400;
-      wind.gain.value = 0.3;
-      source.connect(band); band.connect(soft); soft.connect(wind); wind.connect(out);
-      // (gusts: the wind's loudness and pitch wander, slowly)
-      var gusts = c.createOscillator(), gustDepth = c.createGain(), wander = c.createOscillator(), wanderDepth = c.createGain();
-      gusts.frequency.value = 0.07; gustDepth.gain.value = 0.13; gusts.connect(gustDepth); gustDepth.connect(wind.gain);
-      wander.frequency.value = 0.045; wanderDepth.gain.value = 170; wander.connect(wanderDepth); wanderDepth.connect(band.frequency);
-      source.start(); gusts.start(); wander.start();
-      audio = { context: c, out: out, wind: wind };
-    }
-    var context = audio.context, at = context.currentTime;
-    context.resume();
-    audio.out.gain.cancelScheduledValues(at);
-    audio.out.gain.setValueAtTime(audio.out.gain.value, at);
-    audio.out.gain.linearRampToValueAtTime(0.55, at + 1.2);
-    // (the breeze, if it is still to come)
-    var t = now();
-    if (t < 2.1) {
-      audio.wind.gain.setTargetAtTime(0.75, at + 2.1 - t, 0.3);
-      audio.wind.gain.setTargetAtTime(0.3, at + 3.6 - t, 0.6);
-    }
-    clearTimeout(birds);
-    birds = setTimeout(sing, 400);
-    return true;
-  }
-  function soundOff() {
-    clearTimeout(birds);
-    if (!audio) return;
-    var context = audio.context, at = context.currentTime;
-    audio.out.gain.cancelScheduledValues(at);
-    audio.out.gain.setValueAtTime(audio.out.gain.value, at);
-    audio.out.gain.linearRampToValueAtTime(0, at + 0.4);
-    setTimeout(function () { if (sound.getAttribute("aria-pressed") === "false") context.suspend(); }, 450);
-  }
-  sound.addEventListener("click", function () {
-    var on = sound.getAttribute("aria-pressed") !== "true";
-    if (on && !soundOn()) return;
-    if (!on) soundOff();
-    sound.setAttribute("aria-pressed", on ? "true" : "false");
-  });
-  document.addEventListener("visibilitychange", function () {
-    if (!audio || sound.getAttribute("aria-pressed") !== "true") return;
-    if (document.hidden) { clearTimeout(birds); audio.context.suspend(); } else { audio.context.resume(); birds = setTimeout(sing, 600); }
-  });
-
-  // (an old address, from a link or a search: the address bar shows the site's own)
-  try { if (location.pathname !== "/") history.replaceState(null, "", "/"); } catch (e) {}
-  // (a copy of the app's service worker left on this device is let go of, with what it kept)
-  try { navigator.serviceWorker && navigator.serviceWorker.getRegistrations().then(function (all) { all.forEach(function (one) { one.unregister(); }); }); } catch (e) {}
-  try { window.caches && caches.keys().then(function (keys) { keys.forEach(function (key) { caches.delete(key); }); }); } catch (e) {}
-})();
+// (film grain: a square of noise, made once)
+try {
+  var grain = document.createElement("canvas");
+  grain.width = grain.height = 128;
+  var g = grain.getContext("2d"), pixels = g.createImageData(128, 128);
+  for (var i = 0; i < pixels.data.length; i += 4) { var v = Math.random() * 255; pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = v; pixels.data[i + 3] = 255; }
+  g.putImageData(pixels, 0, 0);
+  document.documentElement.style.setProperty("--grain", "url(" + grain.toDataURL() + ")");
+} catch (e) {}
+// (an old address, from a link or a search: the address bar shows the site's own)
+try { if (location.pathname !== "/") history.replaceState(null, "", "/"); } catch (e) {}
+// (a copy of the app's service worker left on this device is let go of, with what it kept)
+try { navigator.serviceWorker && navigator.serviceWorker.getRegistrations().then(function (all) { all.forEach(function (one) { one.unregister(); }); }); } catch (e) {}
+try { window.caches && caches.keys().then(function (keys) { keys.forEach(function (key) { caches.delete(key); }); }); } catch (e) {}
 </script>
+<script type="module" src="/stage.js"></script>
 </body>
 </html>
