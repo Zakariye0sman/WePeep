@@ -13,6 +13,9 @@ function siteName(): string {
 const nextConfig: NextConfig = {
   // The browser tests build into a folder of their own (scripts/e2e-server.mjs), so they can run beside `npm run dev`.
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  // (the live build checks the types first, in a process of its own, and only then builds: on this computer, with
+  // little memory to spare, the build's own check beside everything it holds ran out of it; scripts/live.mjs)
+  typescript: { ignoreBuildErrors: process.env.PROSOPHIC_TYPES_CHECKED === "1" },
   // No development badge in the corner of the page: it sits on top of the notice about cookies (bottom left) and takes
   // the press meant for its button. Errors are still shown.
   devIndicators: false,

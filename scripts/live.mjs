@@ -59,9 +59,16 @@ if (what === "build") {
     process.exit(1);
   }
   await stopDatabase();
+  // (the types are checked first, by themselves: the build's own check, beside everything the build holds, ran out of
+  // memory on this computer. Nothing is built if they do not check out.)
+  const checked = spawnSync(npx, ["tsc", "--noEmit", "-p", "."], { stdio: "inherit", shell });
+  if (checked.status !== 0) {
+    console.error("The types did not check out, so nothing was built.");
+    process.exit(checked.status ?? 1);
+  }
   // (building adds its own folder to tsconfig.json's list; that is put back, so the project's files stay as committed)
   const tsconfig = readFileSync("tsconfig.json", "utf8");
-  const built = spawnSync(npx, ["next", "build"], { env, stdio: "inherit", shell });
+  const built = spawnSync(npx, ["next", "build"], { env: { ...env, PROSOPHIC_TYPES_CHECKED: "1" }, stdio: "inherit", shell });
   writeFileSync("tsconfig.json", tsconfig);
   if (built.status === 0) console.log("Built. It goes online when the site is next started: npm run live:restart");
   else rmSync(NEXT_BUILD, { recursive: true, force: true });   // (a build that failed is never put online)
