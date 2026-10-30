@@ -122,7 +122,7 @@ export const postInput = z
       if (post.type === REPLY_TYPE) problem("type", "Choose what you are posting: a report, footage or a local issue.");
       if ((post.type === "REPORT" || post.type === "LOCAL_ISSUE") && !post.headline) problem("headline", "Give it a headline.");
       if (post.type === "LOCAL_ISSUE" && !post.place) problem("place", "Say which town, city or neighbourhood this is about.");
-      if (post.type === "FOOTAGE" && post.mediaIds.length === 0) problem("mediaIds", "Add the photo or video.");
+      if (post.type === "FOOTAGE" && post.mediaIds.length === 0) problem("mediaIds", "Add the photo, the video or the sound recording.");
     } else if (post.type !== REPLY_TYPE) {
       problem("type", "A reply is part of the discussion.");
     }
@@ -133,7 +133,7 @@ export const postInput = z
     }
     if (post.challenge && !post.parentId) problem("challenge", "A challenge is a reply to the post whose claim it challenges.");
     if (post.poll && (post.parentId || post.clip)) problem("poll", "A poll is asked in a post of your own.");
-    // (a clip may quote: that is a clip made to answer a post, "Answer with a clip")
+    // (a clip may quote: that is a clip made to answer a post, "Respond with footage")
     if (post.quoteOfId && post.parentId) problem("quoteOfId", "A quote is a post of your own.");
     if (post.event && (post.parentId || post.clip)) problem("event", "An event is announced in a post of your own.");
     if (post.eventAt && post.eventAt.getTime() > Date.now() + 5 * 60 * 1000) problem("eventAt", "That time is in the future.");

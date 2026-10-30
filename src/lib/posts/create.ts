@@ -4,6 +4,7 @@
 // post gets its visibility, and a fact-check is queued for every claim whose evidence changed.
 import { Prisma } from "@/generated/prisma/client";
 import { claimChanged } from "@/lib/claims/changed";
+import { placeHeld } from "@/lib/posts/anonymous";
 import { CLIP_MAX_SECONDS } from "@/lib/clips/rules";
 import { GENRES, genreSlug } from "@/lib/clips/genres";
 import { EVENT_REMINDER_JOB, REMIND_BEFORE_MS } from "@/lib/posts/events";
@@ -108,6 +109,8 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
     let parentAuthorId: string | null = null;
     let challenged: { authorId: string; text: string } | null = null;
     let rootAuthorId: string | null = null;
+    // ("Respond with footage": a post with footage quoting another joins that one's event, as one more angle)
+    let respondsInEvent: string | null = null;
     // (a reporter's own additions to their anonymous thread are anonymous too: lib/posts/anonymous.ts)
     let anonymous = input.parentId ? false : input.anonymous ?? Boolean(author?.anonymousByDefault);
     if (input.parentId) {
@@ -131,17 +134,27 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
 
     let quotedAuthorId: string | null = null;
     if (input.quoteOfId) {
-      const quoted = await tx.post.findUnique({ where: { id: input.quoteOfId }, select: { authorId: true, removedAt: true, parentId: true } });
+      const quoted = await tx.post.findUnique({ where: { id: input.quoteOfId }, select: { authorId: true, removedAt: true, parentId: true, anonymous: true, incidentId: true, placeShownAt: true, author: { select: { username: true, footageFrom: true } } } });
       if (!quoted || quoted.removedAt || quoted.parentId) throw new PostError("The post you are quoting is no longer there.", "quoteOfId");
       const blocked = await tx.block.count({ where: { OR: [{ blockerId: authorId, blockedId: quoted.authorId }, { blockerId: quoted.authorId, blockedId: authorId }] } });
       if (blocked) throw new PostError("That post cannot be quoted.", "quoteOfId");
       quotedAuthorId = quoted.authorId;
+      // (footage in response: as its reporter allows, Settings, Privacy; an anonymous one's reporter is not named)
+      if (input.mediaIds.length && quoted.authorId !== authorId) {
+        const who = quoted.anonymous || !quoted.author.username ? "The person who posted it" : `@${quoted.author.username}`;
+        if (quoted.author.footageFrom === "NOBODY") throw new PostError(`${who} does not take footage in response.`, "quoteOfId");
+        if (quoted.author.footageFrom === "FOLLOWING" && !(await tx.follow.count({ where: { followerId: quoted.authorId, userId: authorId } }))) throw new PostError(`${who} takes footage in response only from people they follow.`, "quoteOfId");
+        if (quoted.incidentId && !placeHeld(quoted)) respondsInEvent = quoted.incidentId;
+      }
     }
 
     if (input.mediaIds.length) {
       const owned = await tx.mediaAsset.count({ where: { id: { in: input.mediaIds }, uploaderId: authorId, status: "READY", postId: null } });
       if (owned !== new Set(input.mediaIds).size) throw new PostError("An attached file is not available. Upload it again.", "mediaIds");
-      if (await tx.mediaAsset.count({ where: { id: { in: input.mediaIds }, kind: "AUDIO" } })) throw new PostError("A voice recording is sent in a message, not posted.", "mediaIds");
+      // (a sound recording is a report of its own, for when filming is not safe: one, in a post of its own; never in a
+      // reply or a clip, where a voice recording belongs in a message)
+      const sounds = await tx.mediaAsset.count({ where: { id: { in: input.mediaIds }, kind: "AUDIO" } });
+      if (sounds && (input.parentId || input.clip || sounds > 1)) throw new PostError("A sound recording is posted on its own, one to a post: not in a reply or a clip.", "mediaIds");
     }
     if (input.clip) {
       // a clip is a picture, or a short video: checked against the file as the site stored it, not what the device says
@@ -230,13 +243,13 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
         });
       }
     }
-    return { id: post.id, rootId: rootId ?? post.id, claimIds, challengedClaimId, parentAuthorId, challenged, quotedAuthorId, rootAuthorId, anonymous };
+    return { id: post.id, rootId: rootId ?? post.id, claimIds, challengedClaimId, parentAuthorId, challenged, quotedAuthorId, rootAuthorId, anonymous, respondsInEvent };
     })
     .catch(async (error: unknown) => {
       // the same post sent twice at the same moment: the second finds the first's identifier taken
       if (clientId && error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
         const first = await alreadyPublished();
-        if (first) return { ...first, claimIds: [] as string[], challengedClaimId: null, parentAuthorId: null, challenged: null, quotedAuthorId: null, rootAuthorId: null, anonymous: false, again: true };
+        if (first) return { ...first, claimIds: [] as string[], challengedClaimId: null, parentAuthorId: null, challenged: null, quotedAuthorId: null, rootAuthorId: null, anonymous: false, respondsInEvent: null, again: true };
       }
       throw error;
     });
@@ -293,9 +306,10 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
   if (input.mediaIds.length) await creditOriginals(created.id);
 
   // A report of an event joins its page (lib/events); an event that is gone, or merged away, leaves it on its own.
-  if (input.incidentId && !input.parentId) {
+  const eventId = input.parentId ? null : input.incidentId ?? created.respondsInEvent;
+  if (eventId) {
     const { addToEvent, EventError } = await import("@/lib/events");
-    await addToEvent(authorId, created.id, input.incidentId).catch((error: unknown) => {
+    await addToEvent(authorId, created.id, eventId).catch((error: unknown) => {
       if (!(error instanceof EventError)) throw error;
     });
   }

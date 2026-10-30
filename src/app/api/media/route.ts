@@ -8,7 +8,8 @@ import { MediaError, MAX_BYTES } from "@/lib/media/process";
 import { saveUpload, uploadByKey } from "@/lib/media/upload";
 import { clientIdOk } from "@/lib/outbox/logic";
 import { readEdits } from "@/lib/media/picture-edits";
-import { readVideoEdits } from "@/lib/media/video-edits";
+import { TAKES_MAX, readVideoEdits } from "@/lib/media/video-edits";
+import { readWords } from "@/lib/media/video-words";
 import { getViewer } from "@/lib/accounts/session";
 
 const LARGEST = Math.max(...Object.values(MAX_BYTES));
@@ -44,6 +45,10 @@ export async function POST(request: Request) {
   // (so too the part of a video to keep, and whether its sound goes: never a video whole, or with its sound, by mistake)
   const videoEdits = readVideoEdits(form.get("videoEdits"));
   if (videoEdits === null) return Response.json({ error: "The trim did not arrive properly. Please try again." }, { status: 400 });
+  // (the takes after the first, to be joined to it into one video: lib/media/join-takes.ts)
+  const takes = form.getAll("take").filter((one): one is File => one instanceof File && one.size > 0);
+  if (takes.length > TAKES_MAX - 1) return Response.json({ error: `Up to ${TAKES_MAX} takes can be joined.` }, { status: 400 });
+  if (takes.some((take) => take.size > LARGEST)) return Response.json({ error: "A take is too large." }, { status: 413 });
   const key = form.get("clientKey");
   try {
     const saved = await saveUpload(viewer.id, Buffer.from(await file.arrayBuffer()), {
@@ -53,6 +58,8 @@ export async function POST(request: Request) {
       clientKey: clientIdOk(key) ? key : undefined,
       edits: readEdits(form.get("edits")),
       videoEdits,
+      words: readWords(form.get("words")),
+      takes: await Promise.all(takes.map(async (take) => Buffer.from(await take.arrayBuffer()))),
     });
     return Response.json({ ...saved, url: `/media/${saved.id}` }, { status: 201 });
   } catch (error) {

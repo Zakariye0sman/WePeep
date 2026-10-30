@@ -44,6 +44,12 @@ export type OutboxFile = {
   /** A video to trim or take the sound off: what the site is to do before it is shown (lib/media/video-edits.ts). The
    *  video is kept whole on the device, so the trim can be changed until it is sent. */
   videoEdits?: { trim: { start: number; end: number } | null; mute: boolean };
+  /** Words on a video: captions and labels, from a moment for a while (lib/media/video-words.ts). */
+  words?: { at: number; until: number; text: string; top: boolean }[];
+  /** The camera's later takes, joined to this one into one video on the server (lib/media/join-takes.ts), and how
+   *  long each take is (this one first), in seconds. */
+  takes?: Blob[];
+  takeSeconds?: number[];
   /** Recorded with the app's camera (not chosen from the phone), and how far from the post's place, in metres, as the
    *  phone worked it out (null: not asked, or not known). The position itself is never kept (lib/posts/capture.ts). */
   capture?: { inApp: boolean; distance: number | null; at?: string };

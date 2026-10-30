@@ -14,7 +14,6 @@ import { blockAction, deleteAccountAction, emergencyContactAction, endSignInActi
 import { AppLockSetup } from "@/components/safety/app-lock";
 import { PanicButton, PanicWipeChoice } from "@/components/safety/panic-button";
 import { WellbeingSettings } from "@/components/safety/wellbeing";
-import { CalmToggle } from "@/components/settings/calm";
 import { SettingsSearch } from "@/components/settings/settings-search";
 import { QuietZone } from "@/components/settings/quiet-zone";
 import { SESSION_COOKIE } from "@/lib/accounts/on-this-phone";
@@ -314,9 +313,7 @@ export default async function SettingsPage() {
             </select>
           </label>
         </ActionForm>
-        <div className="mt-4">
-          <CalmToggle />
-        </div>
+        <p className="hint mt-3">Calm mode (summaries, no autoplay, upsetting pictures covered) is under <a href="#settings-look" className="link">Appearance</a>.</p>
       </Part>
 
       <Part id="settings-genres" title="What you watch">
@@ -338,6 +335,8 @@ export default async function SettingsPage() {
             <Choice name="repliesFrom" legend="Who may reply to your posts" value={me.repliesFrom} options={AUDIENCES} />
             <p className="hint">A claim you make can always be challenged with evidence, whoever may reply.</p>
             <Choice name="mentionsFrom" legend="Who may mention you" value={me.mentionsFrom} options={AUDIENCES} />
+            <Choice name="footageFrom" legend="Who may respond to your posts with footage" value={me.footageFrom} options={AUDIENCES} />
+            <p className="hint">Footage in response is another angle on what you reported: it quotes your post, and joins its event.</p>
           </fieldset>
           <fieldset>
             <legend className="label">Your messages</legend>

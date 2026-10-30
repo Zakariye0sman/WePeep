@@ -10,13 +10,15 @@ import sharp from "sharp";
 
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
+import { wordsWithin, type VideoWord } from "@/lib/media/video-words";
+import { joinTakes } from "@/lib/media/join-takes";
 import { enqueue } from "@/lib/jobs/queue";
 import { BLUR_JOB, BLUR_MAX_SECONDS, editVideo, readBlurBoxes, type BlurBox, type VideoPlan } from "@/lib/media/blur-video";
 import { MediaError, processUpload, sniff, type Processed } from "@/lib/media/process";
 import { readProvenance, signPublished, type Provenance } from "@/lib/media/provenance";
 import { LIMITS } from "@/lib/posts/input";
 import type { EditKind } from "@/lib/media/picture-edits";
-import { TRIM_SHORTEST, VIDEO_EDIT_MAX_SECONDS, readTrim, videoEditKinds, type Trim, type VideoEdits } from "@/lib/media/video-edits";
+import { TAKES_MAX, TRIM_SHORTEST, VIDEO_EDIT_MAX_SECONDS, readTrim, videoEditKinds, type Trim, type VideoEdits } from "@/lib/media/video-edits";
 import { getStorage } from "@/lib/storage";
 
 /** Uploads one person may make in an hour. */
@@ -68,7 +70,7 @@ const storageKeyFor = (extension: string, now = new Date()) =>
  * already here, and nothing is stored a second time. `videoEdits`: the part of a video to keep, and whether its sound
  * is taken off; it is PROCESSING too until that copy is made.
  */
-export async function saveUpload(uploaderId: string, input: Buffer, options: { altText?: string; faceBlurApplied?: boolean; blurBoxes?: BlurBox[]; clientKey?: string; edits?: readonly EditKind[] | null; videoEdits?: VideoEdits | null } = {}): Promise<SavedUpload> {
+export async function saveUpload(uploaderId: string, input: Buffer, options: { altText?: string; faceBlurApplied?: boolean; blurBoxes?: BlurBox[]; clientKey?: string; edits?: readonly EditKind[] | null; videoEdits?: VideoEdits | null; words?: VideoWord[] | null; takes?: Buffer[] } = {}): Promise<SavedUpload> {
   const already = options.clientKey ? await uploadByKey(uploaderId, options.clientKey) : null;
   if (already) return already;
   const recent = await db.mediaAsset.count({ where: { uploaderId, createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } } });
@@ -82,16 +84,26 @@ export async function saveUpload(uploaderId: string, input: Buffer, options: { a
   const provenance = arrived ? await readProvenance(input, arrived.mimeType) : null;
   const processed = await processUpload(input);
   if (options.videoEdits && processed.kind !== "VIDEO") throw new MediaError("Only a video can be trimmed, or have its sound taken off.");
-  const trim = processed.kind === "VIDEO" ? trimWithin(options.videoEdits?.trim ?? null, processed.durationSeconds) : null;
+  // (the takes after the first, each checked and stripped as any upload, to be joined to it: lib/media/join-takes.ts)
+  const extra = options.takes ?? [];
+  if (extra.length && processed.kind !== "VIDEO") throw new MediaError("Only videos can be joined.");
+  if (extra.length + 1 > TAKES_MAX) throw new MediaError(`Up to ${TAKES_MAX} takes can be joined.`);
+  const takes: Processed[] = [];
+  for (const take of extra) takes.push(await processUpload(take));
+  if (takes.some((take) => take.kind !== "VIDEO")) throw new MediaError("Only videos can be joined.");
+  const total = takes.reduce((sum, take) => sum + (take.durationSeconds ?? 0), processed.durationSeconds ?? 0);
+  const length = takes.length ? total : processed.durationSeconds;
+  const trim = processed.kind === "VIDEO" ? trimWithin(options.videoEdits?.trim ?? null, length) : null;
   const mute = processed.kind === "VIDEO" && options.videoEdits?.mute === true;
   // (a picture is edited on a device, lib/media/picture-edits.ts; a video says what the site is asked to do to it)
-  const edits = processed.kind === "IMAGE" ? (options.edits?.length ? options.edits : null) : trim || mute ? videoEditKinds({ trim, mute }) : null;
-  const kept = trim ? trim.end - trim.start : (processed.durationSeconds ?? 0);
+  const edits = processed.kind === "IMAGE" ? (options.edits?.length ? options.edits : null) : trim || mute || takes.length ? videoEditKinds({ trim, mute }, takes.length > 0) : null;
+  const kept = trim ? trim.end - trim.start : (length ?? 0);
+  if (takes.length && kept > VIDEO_EDIT_MAX_SECONDS + 1) throw new MediaError(`Joined, the takes can be up to ${VIDEO_EDIT_MAX_SECONDS / 60} minutes long.`);
   if (blurring && kept > BLUR_MAX_SECONDS + 1) {
     throw new MediaError(`Faces can be blurred in videos up to ${BLUR_MAX_SECONDS / 60} minutes long. Trim it to ${BLUR_MAX_SECONDS / 60} minutes or less, or upload it without blurring.`);
   }
   if (trim && kept > VIDEO_EDIT_MAX_SECONDS + 1) throw new MediaError(`A trimmed video can be up to ${VIDEO_EDIT_MAX_SECONDS / 60} minutes long: keep a shorter part.`);
-  const making = blurring || Boolean(trim) || mute;
+  const making = blurring || Boolean(trim) || mute || takes.length > 0;
   // A video waiting to be made again is not what will be published: the new copy is signed when it is made.
   const published = making
     ? { data: processed.data, signed: false }
@@ -103,6 +115,13 @@ export async function saveUpload(uploaderId: string, input: Buffer, options: { a
       });
   const storageKey = storageKeyFor(processed.extension);
   await getStorage().put(storageKey, published.data, processed.mimeType);
+  // (the other takes, kept until they are joined to it)
+  const takeKeys: string[] = [];
+  for (const take of takes) {
+    const key = storageKeyFor(take.extension);
+    await getStorage().put(key, take.data, take.mimeType);
+    takeKeys.push(key);
+  }
   try {
     const row = await db.mediaAsset.create({
       data: {
@@ -125,14 +144,16 @@ export async function saveUpload(uploaderId: string, input: Buffer, options: { a
         faceBlurRequested: blurring || Boolean(options.faceBlurApplied),
         faceBlurApplied: !blurring && Boolean(options.faceBlurApplied),
         edits: edits ? edits.join(",") : null,
-        trimmedFrom: trim ? processed.durationSeconds : null,
+        trimmedFrom: trim ? length : null,
+        // (words on a video, moved to the part kept: lib/media/video-words.ts)
+        words: processed.kind === "VIDEO" ? (wordsWithin(options.words ?? null, trim, length) ?? undefined) : undefined,
         clientKey: options.clientKey ?? null,
       },
       select: { id: true, kind: true, mimeType: true, width: true, height: true },
     });
     if (making) {
       try {
-        await enqueue(BLUR_JOB, { mediaId: row.id, ...(blurring ? { boxes: options.blurBoxes } : {}), ...(trim ? { trim } : {}), ...(mute ? { mute: true } : {}) }, { dedupeKey: row.id });
+        await enqueue(BLUR_JOB, { mediaId: row.id, ...(blurring ? { boxes: options.blurBoxes } : {}), ...(trim ? { trim } : {}), ...(mute ? { mute: true } : {}), ...(takeKeys.length ? { takes: takeKeys } : {}) }, { dedupeKey: row.id });
       } catch (error) {
         await db.mediaAsset.delete({ where: { id: row.id } });
         throw error;
@@ -140,7 +161,8 @@ export async function saveUpload(uploaderId: string, input: Buffer, options: { a
     }
     return { ...row, status: making ? "PROCESSING" : "READY" };
   } catch (error) {
-    await getStorage().delete(storageKey);   // (no row, so no file left behind)
+    // (no row, so no file left behind)
+    for (const key of [storageKey, ...takeKeys]) await getStorage().delete(key);
     throw error;
   }
 }
@@ -164,32 +186,37 @@ function trimWithin(trim: Trim | null, duration: number | null): Trim | null {
  * was asked cannot be read, the video is deleted and marked FAILED (the reporter is told and can try again): it is
  * never shown unblurred, whole or with its sound instead.
  */
-export async function editQueuedVideo(mediaId: string, payload: Record<string, unknown>, make: (input: Buffer, plan: VideoPlan) => Promise<Processed> = editVideo): Promise<void> {
+export async function editQueuedVideo(mediaId: string, payload: Record<string, unknown>, make: (input: Buffer, plan: VideoPlan) => Promise<Processed> = editVideo, join: (inputs: Buffer[]) => Promise<Processed> = joinTakes): Promise<void> {
   const asset = await db.mediaAsset.findUnique({ where: { id: mediaId }, select: { status: true, storageKey: true, provenance: true } });
   if (!asset || asset.status !== "PROCESSING") return;   // deleted meanwhile, or done already
   const storage = getStorage();
+  // (the takes to join to it, if there are: lib/media/join-takes.ts)
+  const takeKeys = Array.isArray(payload.takes) ? payload.takes.filter((key): key is string => typeof key === "string") : [];
   const fail = async () => {
-    await storage.delete(asset.storageKey);
+    for (const key of [asset.storageKey, ...takeKeys]) await storage.delete(key);
     await db.mediaAsset.updateMany({ where: { id: mediaId, status: "PROCESSING" }, data: { status: "FAILED" } });
   };
   // (each thing asked must have arrived whole)
   const boxes = payload.boxes === undefined ? null : readBlurBoxes(payload.boxes);
   const trim = payload.trim === undefined ? null : readTrim(payload.trim);
   const mute = payload.mute === true;
-  if ((payload.boxes !== undefined && !boxes) || (payload.trim !== undefined && !trim) || (!boxes && !trim && !mute)) return fail();
+  if ((payload.boxes !== undefined && !boxes) || (payload.trim !== undefined && !trim) || (!boxes && !trim && !mute && !takeKeys.length)) return fail();
   const original = await storage.get(asset.storageKey);
-  if (!original) return fail();
+  const takes = await Promise.all(takeKeys.map((key) => storage.get(key)));
+  if (!original || takes.some((take) => !take)) return fail();
   let made: Processed;
   try {
-    made = await make(original, { boxes, trim, mute });
+    // (the takes joined first, in the order taken; then blurred, trimmed or silenced as asked)
+    const joined = takeKeys.length ? await join([original, ...(takes as Buffer[])]) : null;
+    made = boxes || trim || mute ? await make(joined?.data ?? original, { boxes, trim, mute }) : joined!;
   } catch (error) {
     console.error("[media] a video could not be made again", error instanceof Error ? error.message : error);
     return fail();
   }
   const published = await signPublished(made.data, made.mimeType, {
-    rewritten: boxes || trim ? "re-encoded" : "repackaged",
+    rewritten: boxes || trim || takeKeys.length ? "re-encoded" : "repackaged",
     facesBlurred: Boolean(boxes),
-    edits: videoEditKinds({ trim, mute }),
+    edits: videoEditKinds({ trim, mute }, takeKeys.length > 0),
     original: (asset.provenance as Provenance | null) ?? null,
   });
   const storageKey = storageKeyFor(made.extension);
@@ -218,7 +245,8 @@ export async function editQueuedVideo(mediaId: string, payload: Record<string, u
     await storage.delete(storageKey);
     throw error;
   }
-  await storage.delete(asset.storageKey);   // the copy that arrived: unblurred, whole, or with its sound
+  // the copies that arrived: unblurred, whole, with its sound, or the takes apart
+  for (const key of [asset.storageKey, ...takeKeys]) await storage.delete(key);
 }
 
 /** A video with faces to blur (the job before it could trim): editQueuedVideo with these areas alone. */

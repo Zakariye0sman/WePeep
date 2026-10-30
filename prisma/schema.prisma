@@ -74,6 +74,8 @@ model User {
   searchable         Boolean      @default(true)
   repliesFrom        Audience     @default(EVERYONE)
   mentionsFrom       Audience     @default(EVERYONE)
+  /// Who may respond to their posts with footage of their own ("Respond with footage": a clip or footage quoting it).
+  footageFrom        Audience     @default(EVERYONE)
   readReceipts       Boolean      @default(true)
   showActive         Boolean      @default(true)
   showFollows        Boolean      @default(true)
@@ -178,6 +180,7 @@ model User {
   restricting          Restrict[]           @relation("Restricter")
   restrictedBy         Restrict[]           @relation("Restricted")
   complaintsDecided    Complaint[]          @relation("ComplaintDecider")
+  coAuthored           PostCollaborator[]
 }
 
 /// What kind of reporter someone says they are (lib/accounts/record.ts).
@@ -452,6 +455,9 @@ model Post {
   incidentId      String?
   incident        Incident? @relation(fields: [incidentId], references: [id], onDelete: SetNull)
   complaints      Complaint[]
+  /// Its co-authors ("Collaborative posts that appear on multiple creators' profiles"): asked by its author, there
+  /// once they accept (lib/posts/collaborators.ts).
+  collaborators   PostCollaborator[]
   /// Firsthand, analysis or opinion, as its author said (lib/posts/labels.ts). Null: a reply, or a post from before it
   /// was asked, which says none (it is not guessed).
   stance      Stance?
@@ -657,6 +663,10 @@ model MediaAsset {
   /// A picture edited before it was posted (lib/picture-edits.ts), what was done: "text", "drawing", "filter", joined
   /// by commas; a video, "trim" and "mute" (lib/video-edits.ts). The post says it was edited. Null: as it was taken.
   edits             String?
+  /// Words on a video, each for a stretch of it: captions along its foot and labels at its top, written by the reporter
+  /// ([{ at, until, text, top }], seconds into the video as published: lib/media/video-words.ts). Shown over it as it
+  /// plays, and the captions as a track a screen reader and the phone's caption setting use.
+  words             Json?
   /// A trimmed video: how long the recording was, in seconds, so that its post can say how much of it is shown.
   trimmedFrom       Float?
   /// Made up by the uploader's device for a file sent from its outbox. A file whose upload was cut short (the app was
@@ -1345,6 +1355,9 @@ enum NotificationKind {
   COMMENT_WAITING
   /// Someone shown in their post asked to be blurred, and a moderator agreed (lib/safety/complaints.ts).
   BLUR_ASKED
+  /// Someone asked them to be a co-author of a post, or accepted being one of theirs (lib/posts/collaborators.ts).
+  COLLAB_INVITE
+  COLLAB_ACCEPTED
 }
 
 /// Something a person is told about. Private to them.
@@ -1773,4 +1786,19 @@ model Complaint {
 
   @@index([status, createdAt])
   @@index([postId])
+}
+
+/// A co-author of a post: asked by its author, shown with it and on their own profile once they accept. At most
+/// COLLABORATORS_MAX to a post; never on an anonymous one (lib/posts/collaborators.ts).
+model PostCollaborator {
+  postId     String
+  userId     String
+  invitedAt  DateTime  @default(now())
+  acceptedAt DateTime?
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([postId, userId])
+  @@index([userId, acceptedAt])
 }

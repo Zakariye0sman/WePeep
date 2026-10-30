@@ -25,7 +25,7 @@ export class UploadError extends Error {
  * `key`: an identifier this device made for the file (the outbox's). Sent again under the same key, the site gives
  * back the upload it already has.
  */
-export async function uploadFile(file: Blob, options: { altText?: string; faceBlurApplied?: boolean; blurAreas?: BlurArea[]; name?: string; key?: string; edits?: readonly string[]; videoEdits?: VideoEdits | null } = {}): Promise<Uploaded> {
+export async function uploadFile(file: Blob, options: { altText?: string; faceBlurApplied?: boolean; blurAreas?: BlurArea[]; name?: string; key?: string; edits?: readonly string[]; videoEdits?: VideoEdits | null; words?: readonly { at: number; until: number; text: string; top: boolean }[]; takes?: readonly Blob[] } = {}): Promise<Uploaded> {
   const form = new FormData();
   form.set("file", file, options.name ?? "upload");
   if (options.key) form.set("clientKey", options.key);
@@ -34,6 +34,8 @@ export async function uploadFile(file: Blob, options: { altText?: string; faceBl
   if (options.blurAreas?.length) form.set("blurBoxes", JSON.stringify(options.blurAreas));
   if (options.edits?.length) form.set("edits", options.edits.join(","));   // (an edited picture says so: lib/media/picture-edits.ts)
   if (options.videoEdits) form.set("videoEdits", JSON.stringify(options.videoEdits));   // (and a trimmed video: lib/media/video-edits.ts)
+  if (options.words?.length) form.set("words", JSON.stringify(options.words));   // (words on a video: lib/media/video-words.ts)
+  options.takes?.forEach((take, at) => form.append("take", take, `take-${at + 2}`));   // (more takes, joined to it: lib/media/join-takes.ts)
   let response: Response;
   try {
     response = await fetch("/api/media", { method: "POST", body: form });

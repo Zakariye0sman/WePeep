@@ -35,6 +35,8 @@ export async function exportData(userId: string, site: string) {
       // (safety and source protection: lib/safety)
       anonymousByDefault: true, placeDelayMinutes: true, panicHide: true, panicTell: true, panicSignOut: true, limitsUntil: true, approveComments: true, hiddenCommentWords: true, hideUnverified: true, defaultFeed: true, quietFrom: true, quietTo: true, quietZone: true,
       emergencyContacts: { orderBy: { createdAt: "asc" }, select: { createdAt: true, contact: { select: { username: true } } } },
+      footageFrom: true,
+      coAuthored: { orderBy: { invitedAt: "asc" }, select: { postId: true, invitedAt: true, acceptedAt: true } },
       restricting: { orderBy: { createdAt: "asc" }, select: { createdAt: true, restricted: { select: { username: true } } } },
     },
   });
@@ -136,6 +138,7 @@ export async function exportData(userId: string, site: string) {
       toldOfReportsFromYourPlace: user.nearbyAlerts,
       howFarAroundYourPlaceKm: user.nearbyRadiusKm,
       askedToCoverEventsNearYou: user.coverageAlerts,
+      whoMayRespondToYourPostsWithFootage: user.footageFrom,
       postAnonymouslyUnlessYouChooseOtherwise: user.anonymousByDefault,
       minutesBeforeYourPostsPlaceIsShown: user.placeDelayMinutes,
       panicButton: { hidesYourRecentPosts: user.panicHide, tellsYourEmergencyContacts: user.panicTell, signsYouOutEverywhere: user.panicSignOut },
@@ -148,6 +151,7 @@ export async function exportData(userId: string, site: string) {
     },
     emergencyContacts: user.emergencyContacts.map((one) => ({ person: handle(one.contact), since: iso(one.createdAt) })),
     peopleYouRestricted: user.restricting.map((one) => ({ person: handle(one.restricted), since: iso(one.createdAt) })),
+    postsYouWereAskedToCoAuthor: user.coAuthored.map((one) => ({ post: page(one.postId), asked: iso(one.invitedAt), accepted: iso(one.acceptedAt) })),
     posts: posts.map((post) => ({
       address: page(post.id),
       kind: post.parentId ? "REPLY" : post.clip ? "CLIP" : post.type,

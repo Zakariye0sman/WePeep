@@ -179,7 +179,7 @@ describe("what is refused, with a reason", () => {
   it("refuses posts that are missing what their kind needs", async () => {
     await refused({ type: "REPORT", body: BODY }, /headline/i);
     await refused({ type: "LOCAL_ISSUE", headline: "Potholes on Fen Lane", body: "Three months and counting." }, /town, city or neighbourhood/);
-    await refused({ type: "FOOTAGE", body: "What I filmed." }, /photo or video/);
+    await refused({ type: "FOOTAGE", body: "What I filmed." }, /photo, the video or the sound recording/);
     await refused({ type: "REPORT", headline: "Nothing to say", body: "   " }, /Write something/);
     // the Debate section is closed: a post of its own is a report, footage or a local issue (a reply is still a reply)
     await refused({ type: "DEBATE", body: "An argument, with nothing it answers." }, /a report, footage or a local issue/);

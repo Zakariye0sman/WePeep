@@ -68,7 +68,7 @@ async function sendItem(item: OutboxItem): Promise<"done" | "stop"> {
           file.tried = true;
           await putItem(item);   // (kept before the file goes: whatever happens next, this try is known to have begun)
         }
-        saved = await uploadFile(file.blob, { name: file.name, faceBlurApplied: file.blurred && !file.blurAreas?.length, blurAreas: file.blurAreas, key: file.key, edits: file.edits, videoEdits: file.videoEdits, altText: file.altText });
+        saved = await uploadFile(file.blob, { name: file.name, faceBlurApplied: file.blurred && !file.blurAreas?.length, blurAreas: file.blurAreas, key: file.key, edits: file.edits, videoEdits: file.videoEdits, altText: file.altText, words: file.words, takes: file.takes });
       }
       file.uploadedId = saved.id;
       file.ready = saved.status === "READY";

@@ -1,4 +1,5 @@
-// Editing your own post: its headline and its words. Every earlier wording stays readable on the post, and a claim
+// Editing your own post: its headline and its words, and what its pictures and videos show, for people who cannot see
+// them (lib/posts/manage.ts, describeFiles). Every earlier wording stays readable on the post, and a claim
 // other people have answered cannot be edited away (lib/posts/manage.ts). An edit that corrects a mistake can say so:
 // the post then says "Corrected", with what, and the people who saw or shared it are told (lib/posts/corrections.ts).
 import type { Metadata } from "next";
@@ -29,6 +30,7 @@ export default async function EditPostPage({ params }: PageProps<"/post/[id]/edi
       body: true,
       removedAt: true,
       claims: { orderBy: { position: "asc" }, select: { id: true, text: true, _count: { select: { challenges: true } }, evidence: { select: { submittedById: true } }, counterEvidence: { select: { submittedById: true } } } },
+      media: { where: { status: "READY", kind: { in: ["IMAGE", "VIDEO"] } }, orderBy: { createdAt: "asc" }, select: { id: true, kind: true, altText: true } },
     },
   });
   if (!post || post.removedAt || post.authorId !== viewer.id) notFound();
@@ -63,6 +65,22 @@ export default async function EditPostPage({ params }: PageProps<"/post/[id]/edi
           <label htmlFor="note" className="label mt-3">What did you correct? (needed for a correction)</label>
           <input id="note" name="note" maxLength={CORRECTION_NOTE_MAX} className="field" placeholder="It was Mill Street, not Mill Lane." />
         </div>
+        {post.media.length ? (
+          <fieldset className="rounded-lg border border-rule p-3">
+            <legend className="px-1 font-semibold">For people who cannot see them</legend>
+            {post.media.map((file, at) => (
+              <div key={file.id} className="mt-2 flex items-start gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element -- the small picture the site makes of an upload */}
+                <img src={`/media/${file.id}/small`} alt="" className="h-14 w-14 shrink-0 rounded object-cover" />
+                <div className="min-w-0 flex-1">
+                  <label htmlFor={`alt-${file.id}`} className="text-sm">What {file.kind === "VIDEO" ? "video" : "picture"} {post.media.length > 1 ? at + 1 : ""} shows</label>
+                  <input id={`alt-${file.id}`} name={`alt-${file.id}`} maxLength={LIMITS.altText} defaultValue={file.altText ?? ""} className="field mt-1" />
+                </div>
+              </div>
+            ))}
+            <p className="hint mt-2">Read aloud by screen readers. Changing it does not mark the post as edited.</p>
+          </fieldset>
+        ) : null}
         {post.claims.length ? (
           <div className="rounded-lg border border-rule p-3 text-sm">
             <p className="font-semibold">Your marked claims</p>

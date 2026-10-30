@@ -195,3 +195,24 @@ export async function setAiMade(userId: string, postId: string, aiMade: boolean)
 export async function revisionsOf(postId: string) {
   return db.postRevision.findMany({ where: { postId }, orderBy: { replacedAt: "desc" }, select: { id: true, headline: true, body: true, replacedAt: true } });
 }
+
+/**
+ * What its pictures and videos show, said for people who cannot see them (the owner's spec, 29 October 2026: "Alt text
+ * for photos"): its author can write or change it at any time after posting. A description is not the post's words,
+ * so changing one is not an edit of the post (it keeps no earlier wording, and the post does not say "Edited").
+ * `texts`: by file; an empty one takes the description away. Returns how many changed.
+ */
+export async function describeFiles(userId: string, postId: string, texts: Record<string, string>): Promise<number> {
+  const post = await db.post.findUnique({ where: { id: postId }, select: { authorId: true, removedAt: true, media: { select: { id: true, kind: true, altText: true } } } });
+  if (!post || post.removedAt) throw new PostError("That post is no longer there.");
+  if (post.authorId !== userId) throw new PostError("Only the person who posted it can describe its pictures.");
+  let changed = 0;
+  for (const file of post.media) {
+    if (!(file.id in texts) || (file.kind !== "IMAGE" && file.kind !== "VIDEO")) continue;
+    const said = texts[file.id].replace(/\s+/g, " ").trim().slice(0, LIMITS.altText) || null;
+    if (said === file.altText) continue;
+    await db.mediaAsset.update({ where: { id: file.id }, data: { altText: said } });
+    changed += 1;
+  }
+  return changed;
+}

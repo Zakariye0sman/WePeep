@@ -43,6 +43,22 @@ export function Byline({ author, picture = false }: { author: { username: string
   );
 }
 
+/** A post's co-authors, after its author's name: " with @ben and Cat" (lib/posts/collaborators.ts). */
+export function CoAuthors({ people }: { people?: { user: { username: string | null; displayName: string | null } }[] }) {
+  if (!people?.length) return null;
+  return (
+    <span data-co-authors>
+      {" with "}
+      {people.map(({ user }, at) => (
+        <Fragment key={user.username ?? at}>
+          {at ? (at === people.length - 1 ? " and " : ", ") : null}
+          <Byline author={user} />
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
 export function Times({ createdAt, eventAt, now }: { createdAt: Date; eventAt: Date | null; now: Date }) {
   return (
     <>
@@ -118,6 +134,13 @@ export function PostCard({ post, now, saved = false, pinned = false }: { post: C
           full screen; two taps like the post. */}
       <SensitiveCover sensitive={post.sensitive && post.media.length > 0} className="mt-3">
         <MediaCarousel postId={post.id} items={post.media} clip={post.clip} />
+        {/* (a report in sound alone, for when filming was not safe: components/camera/sound-report.tsx) */}
+        {post.media.filter((file) => file.kind === "AUDIO").map((file) => (
+          <div key={file.id} className="mt-2 rounded-lg border border-rule bg-surface p-3" data-sound-report>
+            <p className="mb-2 text-sm font-semibold">Sound only</p>
+            <audio src={`/media/${file.id}`} controls preload="none" className="w-full" aria-label={file.altText ?? "A sound recording"} />
+          </div>
+        ))}
       </SensitiveCover>
       {post.event ? <EventBlock event={post.event} /> : null}
       {post.poll ? <PollBlock poll={post.poll} authorId={post.author.id} /> : null}
@@ -129,7 +152,8 @@ export function PostCard({ post, now, saved = false, pinned = false }: { post: C
         </div>
       ) : null}
       <p className="mt-3 text-sm text-ink-soft">
-        <Byline author={post.author} picture /> · <Times createdAt={post.createdAt} eventAt={post.eventAt} now={now} />
+        <Byline author={post.author} picture />
+        <CoAuthors people={post.collaborators} /> · <Times createdAt={post.createdAt} eventAt={post.eventAt} now={now} />
       </p>
       {/* (shown as theirs only to them: everyone else's copy says "Anonymous source" and has no author id) */}
       {post.anonymous && post.author.id ? <p className="mt-1 text-xs text-ink-soft" data-anonymous-own>Posted as &ldquo;Anonymous source&rdquo;: only you see that it is yours.</p> : null}

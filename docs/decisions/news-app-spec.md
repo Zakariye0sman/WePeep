@@ -83,22 +83,22 @@ itself says not to build it).
 | Item | Status |
 | --- | --- |
 | Full-screen camera, big record button with its ring, flip, timer, zoom, flash | built |
-| Raw mode (no filters or beauty tools) | built (there are none); B6 says so |
+| Raw mode (no filters or beauty tools) | built; since B6 the camera says so |
 | Time, place and authenticity attached to each recording | built: time, credentials, and (since B1) how far from the place |
-| Prompts while recording, audio-only reports | B6 |
+| Prompts while recording, audio-only reports | built in B6 (tips one at a time, dismissible; "Sound only") |
 | Narrated reports transcribed, automatic captions | owner (speech to text is a paid AI service) |
 | Offline recording uploaded later | built |
 | Cloud backup while recording | later |
 | Widget, lock-screen shortcut, Action Button | store |
 | Upload from the camera roll, labelled "Uploaded, not recorded in app" | built (the label since B1) |
 | Video, photo, several at once, text-only | built |
-| Trim, combine, text, captions | built in part (trim); B6 |
+| Trim, combine, text, captions | built (trim before; in B6 takes joined into one video, and captions and labels as a caption track) |
 | Location precision per post | built (city by default, exact only when chosen) |
 | Face blurring | built |
-| Alt text, tags, mentions | built in part; B6 alt text |
-| Collaborative posts, "Respond with footage" | B6 (duets exist in stories) |
+| Alt text, tags, mentions | built (alt text in the camera and after posting since B6) |
+| Collaborative posts, "Respond with footage" | built in B6 (co-authors on both profiles; footage in response joins the event, as its reporter allows) |
 | Scheduled posts, drafts, edit after posting with history | built |
-| Hide or archive without deleting | B6 |
+| Hide or archive without deleting | built in B5 (Hide, and the profile's Hidden tab) |
 
 ## Safety and source protection
 

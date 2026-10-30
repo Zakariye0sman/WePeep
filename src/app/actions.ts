@@ -21,13 +21,14 @@ import { NOTIFICATION_CHOICES, setMutedNotifications } from "@/lib/notifications
 import { nearestPlaceName } from "@/lib/places/geocode";
 import { setHomePlace } from "@/lib/places/home";
 import { PostError } from "@/lib/posts/create";
-import { deletePost, editPost, setAiMade, setSensitive } from "@/lib/posts/manage";
+import { deletePost, describeFiles, editPost, setAiMade, setSensitive } from "@/lib/posts/manage";
 import { VerificationError, appeal, decide, decideAppeal, withdraw } from "@/lib/posts/verification";
 import { STATUS_WORDS, type Verdict } from "@/lib/posts/status";
 import { CommentError, pinComment } from "@/lib/posts/comments";
 import { hidePost, showPost } from "@/lib/posts/hidden";
 import { approveComment, declineComment, removeComment, setLimits, toggleRestrict } from "@/lib/safety/comments";
 import { endSignIn } from "@/lib/safety/sessions";
+import { CollabError, answerInvitation, inviteCollaborator, removeCollaborator } from "@/lib/posts/collaborators";
 import { SafetyError, addContact, panic, removeContact } from "@/lib/safety/panic";
 import { ComplaintError, decideComplaint, fileComplaint } from "@/lib/safety/complaints";
 import { EventError, addNote, addToEvent, answerQuestion, approveNote, askQuestion, claimCoverage, closeRequest, mergeEvents, removeNote, requestCoverage, setSerious, startEvent, takeOutOfEvent, toggleFollowEvent, toggleSafe } from "@/lib/events";
@@ -311,6 +312,7 @@ export async function privacyAction(_previous: ActionResult, form: FormData): Pr
       showActive: form.has("showActive"),
       showFollows: form.has("showFollows"),
       coverSensitive: form.has("coverSensitive"),
+      ...(form.has("footageFrom") ? { footageFrom: text(form, "footageFrom") } : {}),
     });
   } catch (error) {
     if (error instanceof ProfileError || error instanceof LimitError) return { error: error.message };
@@ -791,6 +793,9 @@ export async function editPostAction(_previous: ActionResult, form: FormData): P
   let edited: { id: string; rootId: string };
   try {
     edited = await editPost(viewer.id, postId, { headline: form.has("headline") ? text(form, "headline") : undefined, body: text(form, "body"), correction: form.get("correction") === "on", note: text(form, "note") || undefined });
+    // (and what its pictures and videos show, for people who cannot see them)
+    const described = Object.fromEntries([...form.keys()].filter((key) => key.startsWith("alt-")).map((key) => [key.slice(4), text(form, key)]));
+    if (Object.keys(described).length) await describeFiles(viewer.id, postId, described);
   } catch (error) {
     if (error instanceof PostError) return { error: error.message, field: error.field };
     console.error("editing a post failed", error);
@@ -1178,5 +1183,42 @@ export async function decideComplaintAction(_previous: ActionResult, form: FormD
 export async function endSignInAction(form: FormData): Promise<void> {
   const viewer = await viewerOrSignIn("/settings#settings-safety");
   await endSignIn(viewer.id, text(form, "mark"));
+  refresh();
+}
+
+// ---------------------------------------------------------------- co-authors (lib/posts/collaborators.ts)
+
+/** Its author asks someone, by username, to be a co-author of their post. */
+export async function inviteCollaboratorAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const postId = text(form, "postId");
+  const viewer = await viewerOrSignIn(`/post/${postId}`);
+  try {
+    take("settings", viewer.id);
+    await inviteCollaborator(viewer.id, postId, text(form, "username"));
+  } catch (error) {
+    if (error instanceof CollabError || error instanceof LimitError) return { error: error.message };
+    throw error;
+  }
+  refresh();
+  return { ok: "Asked. It says they are a co-author once they accept." };
+}
+
+/** The person asked accepts being a co-author (`accept`: "yes"), or declines. */
+export async function answerInvitationAction(form: FormData): Promise<void> {
+  const postId = text(form, "postId");
+  const viewer = await viewerOrSignIn(`/post/${postId}`);
+  await answerInvitation(viewer.id, postId, text(form, "accept") === "yes").catch((error: unknown) => {
+    if (!(error instanceof CollabError)) throw error;
+  });
+  refresh();
+}
+
+/** A co-author leaves a post, or its author takes one off (`userId`). */
+export async function removeCollaboratorAction(form: FormData): Promise<void> {
+  const postId = text(form, "postId");
+  const viewer = await viewerOrSignIn(`/post/${postId}`);
+  await removeCollaborator(viewer.id, postId, text(form, "userId") || viewer.id).catch((error: unknown) => {
+    if (!(error instanceof CollabError)) throw error;
+  });
   refresh();
 }

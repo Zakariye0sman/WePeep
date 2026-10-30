@@ -14,10 +14,11 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 import { HeartBursts, inTheApp, likeOnce, signInFor, useBursts } from "@/components/clips/heart-burst";
+import { useCaptions } from "@/components/media/captions";
 import { PhotoViewer, type Picture } from "@/components/media/photo-viewer";
 import { useTaps, type Spot } from "@/components/media/taps";
 
-export type CardMedia = { id: string; kind: string; altText: string | null; width: number | null; height: number | null; edits?: string | null };
+export type CardMedia = { id: string; kind: string; altText: string | null; width: number | null; height: number | null; edits?: string | null; words?: unknown };
 
 /** The shape all of a card's pictures are shown in: the first one's own, kept between tall (4:5) and wide (1.91:1). */
 function shapeOf(first: CardMedia): number {
@@ -69,6 +70,7 @@ export function MediaCarousel({ postId, items, clip = false }: { postId: string;
   const [at, setAt] = useState(0);
   const [viewing, setViewing] = useState<number | null>(null);
   const { bursts, burst, gone } = useBursts();
+  const captions = useCaptions();
   const shown = items.filter((item) => item.kind === "IMAGE" || item.kind === "VIDEO");
   if (shown.length === 0) return null;
   const pictures: Picture[] = shown.filter((item) => item.kind === "IMAGE").map(({ id, altText }) => ({ id, altText }));
@@ -112,7 +114,10 @@ export function MediaCarousel({ postId, items, clip = false }: { postId: string;
                   preload="metadata"
                   className="h-full w-full object-contain"
                   aria-label={`${item.altText ?? "Video"}${item.edits ? " (edited)" : ""}`}
-                />
+                >
+                  {/* (captions and labels its reporter put on it, shown unless switched off: components/media/captions.ts) */}
+                  {item.words ? <track key={String(captions)} kind="captions" src={`/media/${item.id}/words`} srcLang="en" label="Words by the reporter" default={captions} /> : null}
+                </video>
               )}
               {item.kind === "VIDEO" && item.edits && !clip ? <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-xs font-semibold text-white">Edited</span> : null}
             </div>

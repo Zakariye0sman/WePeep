@@ -16,7 +16,9 @@ export type Trim = { start: number; end: number };
 export type VideoEdits = { trim: Trim | null; mute: boolean };
 
 /** What a changed video says was done to it, in this order (MediaAsset.edits, as for pictures). */
-export const VIDEO_EDIT_KINDS = ["trim", "mute"] as const;
+export const VIDEO_EDIT_KINDS = ["join", "trim", "mute"] as const;
+/** How many takes can be joined into one video (the camera's "Add a take": lib/media/join-takes.ts). */
+export const TAKES_MAX = 10;
 export type VideoEditKind = (typeof VIDEO_EDIT_KINDS)[number];
 
 const hundredths = (seconds: number) => Math.round(seconds * 100) / 100;
@@ -55,8 +57,8 @@ export function readVideoEdits(raw: unknown): VideoEdits | null | undefined {
 }
 
 /** The kinds a video's edits are recorded as. */
-export function videoEditKinds(edits: VideoEdits | null | undefined): VideoEditKind[] {
-  return edits ? VIDEO_EDIT_KINDS.filter((kind) => (kind === "trim" ? Boolean(edits.trim) : edits.mute)) : [];
+export function videoEditKinds(edits: VideoEdits | null | undefined, joined = false): VideoEditKind[] {
+  return VIDEO_EDIT_KINDS.filter((kind) => (kind === "join" ? joined : kind === "trim" ? Boolean(edits?.trim) : Boolean(edits?.mute)));
 }
 
 /** Seconds as a clock: "0:07", "1:52", "1:02:03". */
@@ -72,6 +74,7 @@ export function videoEditsSentence(kinds: readonly string[], lengths: { trimmedF
   const trimmed = kinds.includes("trim");
   const muted = kinds.includes("mute");
   const of = lengths.trimmedFrom && lengths.durationSeconds ? ` to ${clock(lengths.durationSeconds)} of a ${clock(lengths.trimmedFrom)} recording` : "";
+  if (kinds.includes("join")) return `Joined from several takes${trimmed ? ", and trimmed," : ""} by the reporter${muted ? ", and its sound taken off" : ""}.`;
   if (trimmed && muted) return `Trimmed by the reporter${of}, and its sound taken off.`;
   if (trimmed) return `Trimmed by the reporter${of}.`;
   if (muted) return "Its sound was taken off by the reporter.";

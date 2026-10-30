@@ -29,6 +29,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 
 import { Avatar } from "@/components/people/avatar";
+import { setCaptions, useCaptions } from "@/components/media/captions";
 import { ClipComments, ClipCommentsBeside, ClipReport, SHEET_PART } from "@/components/clips/clip-panels";
 import { SourceLabels } from "@/components/posts/credibility";
 import { watchFeedKeys } from "@/components/clips/feed-keys";
@@ -118,6 +119,7 @@ function Answering({ answering }: { answering: NonNullable<ClipCard["answering"]
 
 /** The "…" beside a clip: what is not on its side, in a window from the foot of the screen. */
 function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: { clip: ClipCard; reposted: boolean; speed: number; signedIn: boolean; onRepost: () => void; onSpeed: () => void; onReport: (misleading: boolean) => void }) {
+  const captions = useCaptions();
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
   const router = useRouter();
@@ -159,9 +161,17 @@ function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: 
               <li data-acts>
                 <Link href={`/capture?answer=${clip.id}`} className={row} onClick={() => dialog.current?.close()}>
                   <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2" /></svg>
-                  Answer with a clip
+                  Respond with footage
                 </Link>
               </li>
+              {clip.media.words ? (
+                <li>
+                  <button type="button" className={row} onClick={() => setCaptions(!captions)} aria-pressed={captions}>
+                    <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M10 10.5a2 2 0 1 0 0 3M17 10.5a2 2 0 1 0 0 3" /></svg>
+                    Captions <span className="ml-auto font-semibold">{captions ? "On" : "Off"}</span>
+                  </button>
+                </li>
+              ) : null}
               {clip.media.kind === "VIDEO" ? (
                 <li>
                   <button type="button" className={row} onClick={onSpeed} aria-label={`Speed: ${speedWord(speed)}. Change it`}>
@@ -212,6 +222,8 @@ function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: 
 function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked = false, onPause, onSound, onSpeed, onComments, onReport, signedIn }: ClipProps) {
   const router = useRouter();
   const video = useRef<HTMLVideoElement>(null);
+  // (words its reporter put on it: shown unless switched off, components/media/captions.ts)
+  const captions = useCaptions();
   // (set on the video as the default too, which it keeps when it loads its source again)
   useEffect(() => {
     if (!video.current) return;
@@ -406,7 +418,10 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked =
             preload={active ? "auto" : "metadata"}
             onTimeUpdate={(event) => setClock({ now: event.currentTarget.currentTime, total: event.currentTarget.duration || 0 })}
             aria-label={clip.caption}
-          />
+          >
+            {/* (captions and labels its reporter put on it, shown unless switched off: components/media/captions.ts) */}
+            {clip.media.words ? <track key={String(captions)} kind="captions" src={`/media/${clip.media.id}/words`} srcLang="en" label="Words by the reporter" default={captions} /> : null}
+          </video>
         )}
       </div>
       {kind === "IMAGE" ? (

@@ -8,7 +8,8 @@ import { notFound, redirect } from "next/navigation";
 import { addToEventAction, startEventAction, takeOutOfEventAction } from "@/app/actions";
 import { eventsFor } from "@/lib/events";
 import { repliesOn } from "@/lib/safety/complaints";
-import { approveCommentAction, declineCommentAction, hidePostAction, removeCommentAction, showPostAction } from "@/app/actions";
+import { answerInvitationAction, approveCommentAction, declineCommentAction, hidePostAction, inviteCollaboratorAction, removeCollaboratorAction, removeCommentAction, showPostAction } from "@/app/actions";
+import { COLLABORATORS_MAX, collaboratorsOf } from "@/lib/posts/collaborators";
 import { hideWhoAndWhere, shownAuthor } from "@/lib/posts/anonymous";
 import { aiMadeAction, appealAction, pinCommentAction, decideAppealAction, deletePostAction, likeAction, pinAction, sensitiveAction, verifyAction, withdrawVerdictAction } from "@/app/actions";
 import { ActionForm } from "@/components/shell/action-form";
@@ -28,7 +29,7 @@ import { FirstPosted, SourceLabels } from "@/components/posts/credibility";
 import { LinkCard } from "@/components/posts/link-card";
 import { TranslatePost } from "@/components/posts/translate-post";
 import { PollBlock } from "@/components/posts/poll";
-import { Byline, Times } from "@/components/posts/post-card";
+import { Byline, CoAuthors, Times } from "@/components/posts/post-card";
 import { EventBlock } from "@/components/posts/event-block";
 import { QuotedPost } from "@/components/posts/quoted-post";
 import { ReportForm } from "@/components/posts/report-form";
@@ -116,7 +117,7 @@ function Edited({ post, revisions, now }: { post: FullPost; revisions: Revision[
 }
 
 /** For the person who wrote it: change it, see how it was received (Insights), pin it, or delete it. */
-function OwnerTools({ post, pinned = false }: { post: FullPost; pinned?: boolean }) {
+function OwnerTools({ post, pinned = false, asked = [] }: { post: FullPost; pinned?: boolean; asked?: Awaited<ReturnType<typeof collaboratorsOf>> }) {
   return (
     <>
       <Link href={`/post/${post.id}/edit`} className="button button-small">Edit</Link>
@@ -129,6 +130,35 @@ function OwnerTools({ post, pinned = false }: { post: FullPost; pinned?: boolean
         </form>
       )}
       {post.parentId ? null : <a href={`/post/${post.id}/evidence`} className="button button-small" download title="Everything Prosophic holds about it, with its files' fingerprints">Evidence file</a>}
+      {/* (co-authors: on their profiles too, once they accept; never on an anonymous post: lib/posts/collaborators.ts) */}
+      {post.parentId || post.anonymous ? null : (
+        <details className="relative" data-co-author-tools>
+          <summary className="button button-small list-none">Co-authors{asked.length ? ` · ${asked.length}` : ""}</summary>
+          <div className="mt-2 w-full max-w-sm rounded-lg border border-rule bg-raised p-3 text-sm sm:absolute sm:left-0 sm:z-10 sm:w-80 sm:shadow-lg">
+            {asked.length ? (
+              <ul className="mb-2 divide-y divide-rule">
+                {asked.map((one) => (
+                  <li key={one.userId} className="flex items-center justify-between gap-2 py-1.5">
+                    <span className="min-w-0 truncate">@{one.user.username}{one.acceptedAt ? "" : " (asked)"}</span>
+                    <form action={removeCollaboratorAction}>
+                      <input type="hidden" name="postId" value={post.id} />
+                      <input type="hidden" name="userId" value={one.userId} />
+                      <button type="submit" className="link">{one.acceptedAt ? "Take off" : "Take back"}</button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {asked.length < COLLABORATORS_MAX ? (
+              <ActionForm action={inviteCollaboratorAction} submitLabel="Ask" submitClassName="button button-small" className="space-y-1">
+                <input type="hidden" name="postId" value={post.id} />
+                <label htmlFor={`co-author-${post.id}`} className="block">Ask someone to be a co-author: the post is on their profile too once they accept.</label>
+                <input id={`co-author-${post.id}`} name="username" required maxLength={40} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="@username" className="field" />
+              </ActionForm>
+            ) : null}
+          </div>
+        </details>
+      )}
       {/* (one post of one's own, shown first on one's profile) */}
       {post.parentId ? null : (
         <form action={pinAction}>
@@ -221,7 +251,16 @@ function Media({ post }: { post: FullPost }) {
           {file.kind === "IMAGE" ? (
             <ViewablePicture postId={post.id} pictures={pictures} index={pictures.findIndex((picture) => picture.id === file.id)} width={file.width} height={file.height} />
           ) : file.kind === "VIDEO" ? (
-            <video src={`/media/${file.id}`} controls preload="metadata" className="max-h-[70vh] w-full rounded-lg border border-rule bg-black" aria-label={file.altText ?? "Video"} />
+            <video src={`/media/${file.id}`} controls preload="metadata" className="max-h-[70vh] w-full rounded-lg border border-rule bg-black" aria-label={file.altText ?? "Video"}>
+              {/* (captions and labels its reporter put on it: lib/media/video-words.ts) */}
+              {file.words ? <track kind="captions" src={`/media/${file.id}/words`} srcLang="en" label="Words by the reporter" default /> : null}
+            </video>
+          ) : file.kind === "AUDIO" ? (
+            // (a report in sound alone, for when filming was not safe)
+            <div className="rounded-lg border border-rule bg-surface p-3" data-sound-report>
+              <p className="mb-2 text-sm font-semibold">Sound only</p>
+              <audio src={`/media/${file.id}`} controls preload="metadata" className="w-full" aria-label={file.altText ?? "A sound recording"} />
+            </div>
           ) : (
             <a href={`/media/${file.id}`} className="button">Open the document (PDF)</a>
           )}
@@ -655,6 +694,21 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
   const discussion = replies.filter((reply) => !partIds.has(reply.id));
   // what is known about it (a post of its own that is still up): components below, "Context"
   const known = post.removedAt || post.parentId ? null : await contextOf(post, viewer);
+  // its co-authors and the people asked (for its author), or the viewer's own invitation to be one
+  const coAuthors = viewer?.id === post.authorId && !post.parentId ? await collaboratorsOf(post.id) : [];
+  const invitation = viewer && viewer.id !== post.authorId && !post.parentId ? await db.postCollaborator.findUnique({ where: { postId_userId: { postId: post.id, userId: viewer.id } }, select: { acceptedAt: true } }) : null;
+  // footage posted in response to it, the earliest first (each its own post, quoting it)
+  const responses = post.removedAt || post.parentId
+    ? []
+    : hideWhoAndWhere(
+        await db.post.findMany({
+          where: { quoteOfId: post.id, removedAt: null, parentId: null, media: { some: { status: "READY", kind: { in: ["IMAGE", "VIDEO", "AUDIO"] } } } },
+          orderBy: { createdAt: "asc" },
+          take: 12,
+          select: { id: true, body: true, anonymous: true, author: { select: { id: true, username: true, displayName: true } }, media: { where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true } } },
+        }),
+        viewer?.id,
+      );
 
   // the discussion as a tree: each reply under the reply it answers
   const childrenOf = new Map<string, FullPost[]>();
@@ -702,6 +756,26 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
         </p>
       ) : null}
 
+      {/* (asked to be a co-author of it, or one already: lib/posts/collaborators.ts) */}
+      {invitation ? (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border-2 border-ink p-3" data-co-author-invitation={invitation.acceptedAt ? "accepted" : "asked"}>
+          <p className="text-sm">{invitation.acceptedAt ? "You are a co-author of this post: it is on your profile too." : "You were asked to be a co-author of this post. Accepted, it says so and is on your profile too."}</p>
+          <div className="flex gap-2">
+            {invitation.acceptedAt ? null : (
+              <form action={answerInvitationAction}>
+                <input type="hidden" name="postId" value={post.id} />
+                <input type="hidden" name="accept" value="yes" />
+                <button type="submit" className="button button-small button-primary">Accept</button>
+              </form>
+            )}
+            <form action={invitation.acceptedAt ? removeCollaboratorAction : answerInvitationAction}>
+              <input type="hidden" name="postId" value={post.id} />
+              <input type="hidden" name="accept" value="no" />
+              <button type="submit" className="button button-small button-quiet">{invitation.acceptedAt ? "Leave" : "Decline"}</button>
+            </form>
+          </div>
+        </div>
+      ) : null}
       {hiddenByMe ? (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border-2 border-ink p-3" data-hidden-banner>
           <p className="text-sm"><strong className="font-semibold">Hidden.</strong> Only you can see this post, until you show it again.</p>
@@ -735,7 +809,8 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
             ) : null}
             {post.headline ? <h1 className="headline mt-2 text-3xl sm:text-4xl">{post.headline}</h1> : <h1 className="sr-only">{excerpt(post.body, 80)}</h1>}
             <p className="mt-3 text-sm text-ink-soft">
-              <Byline author={post.author} picture /> · <Times createdAt={post.createdAt} eventAt={post.eventAt} now={now} />
+              <Byline author={post.author} picture />
+              <CoAuthors people={post.collaborators} /> · <Times createdAt={post.createdAt} eventAt={post.eventAt} now={now} />
               {post.clip && post.views ? <> · {viewsWord(post.views)}</> : null}
             </p>
             <FirstPosted media={post.media} className="mt-1" />
@@ -773,6 +848,27 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
             {post.event ? <EventBlock event={post.event} /> : null}
             {post.poll ? <PollBlock poll={post.poll} authorId={post.authorId} /> : null}
             <QuotedPost post={post.quoteOf} quoted={post.quoted} />
+            {/* ("Respond with footage": other witnesses' angles on it, each a post of its own that quotes it) */}
+            {responses.length ? (
+              <section className="mt-4" aria-labelledby="angles-title" data-responses>
+                <h2 id="angles-title" className="kicker">Footage in response: other angles</h2>
+                <ul className="mt-2 flex gap-2 overflow-x-auto pb-1">
+                  {responses.map((answer) => (
+                    <li key={answer.id} className="w-28 shrink-0">
+                      <Link href={`/post/${answer.id}`} className="block" title={answer.body}>
+                        {answer.media[0]?.kind === "AUDIO" ? (
+                          <span className="flex aspect-[3/4] items-center justify-center rounded-md border border-rule bg-surface text-sm font-semibold">Sound only</span>
+                        ) : answer.media[0] ? (
+                          // eslint-disable-next-line @next/next/no-img-element -- the small picture the site makes of an upload
+                          <img src={`/media/${answer.media[0].id}/small`} alt="" className="aspect-[3/4] w-full rounded-md object-cover" loading="lazy" />
+                        ) : null}
+                        <span className="mt-1 block truncate text-xs text-ink-soft">{answer.author.displayName || (answer.author.username ? `@${answer.author.username}` : "A reporter")}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
             {post.claims.length ? <p className="hint mt-2">Underlined sentences are claims. Tap one to see its evidence and why it is rated the way it is.</p> : null}
 
             {post.links.length ? (
@@ -804,6 +900,8 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
               <SaveButton look="button" postId={post.id} saved={marks.saved.has(post.id)} />
               <ShareButton path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} status={post.status} stance={post.stance} repost={post.parentId ? undefined : { postId: post.id, authorId: post.authorId }} />
               {post.parentId ? null : <Link href={`/new?quote=${post.id}`} className="button button-small" data-acts>Quote</Link>}
+              {/* (another angle on it, from the camera: it quotes this post and joins its event) */}
+              {post.parentId || viewer?.id === post.authorId ? null : <Link href={`/capture?answer=${post.id}`} className="button button-small" data-acts>Respond with footage</Link>}
               {/* (its author, or a moderator: whether its pictures or videos were made with AI) */}
               {post.media.length && viewer && (viewer.id === post.authorId || viewer.role === "MODERATOR" || viewer.role === "ADMIN") ? (
                 <form action={aiMadeAction} data-acts>
@@ -822,7 +920,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
               ) : null}
               {/* (its author has their own tools in its place: nobody reports their own post) */}
               {viewer?.id === post.authorId ? (
-                <span className="contents" data-acts><OwnerTools post={post} pinned={pinnedId === post.id} /></span>
+                <span className="contents" data-acts><OwnerTools post={post} pinned={pinnedId === post.id} asked={coAuthors} /></span>
               ) : (
                 <details id="report" className="relative scroll-mt-24" open={reporting} data-acts>
                   <summary className="button button-small button-quiet list-none">Report this post</summary>

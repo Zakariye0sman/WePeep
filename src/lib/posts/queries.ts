@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { breakdown as breakdownSchema, type Breakdown } from "@/lib/factcheck/schema";
 import { quietFor, quietWhere, type Quiet } from "@/lib/moderation/mutes";
 import { hideWhoAndWhere, placeShown } from "@/lib/posts/anonymous";
+import { coAuthorsSelect } from "@/lib/posts/collaborators";
 import { metresBetween } from "@/lib/posts/capture";
 import { localScore, NEARBY_KM, nearbyScore, WIDE_FEED_THRESHOLD, type LabelRecord } from "@/lib/posts/ranking";
 
@@ -37,6 +38,8 @@ export const cardSelect = {
   // (posted as "Anonymous source", and when its place may be shown: lib/posts/anonymous.ts, hideWhoAndWhere)
   anonymous: true,
   placeShownAt: true,
+  // (its co-authors, who accepted: lib/posts/collaborators.ts)
+  collaborators: coAuthorsSelect,
   locationId: true,
   location: { select: { slug: true, name: true } },
   claims: { select: { status: true } },
@@ -50,7 +53,7 @@ export const cardSelect = {
   // (and, for each file, whether the app's camera recorded it and how near the place, and who posted it first if it
   // was someone else: lib/posts/capture.ts, lib/media/originals.ts)
   media: {
-    select: { id: true, kind: true, altText: true, width: true, height: true, edits: true, provenance: true, capturedInApp: true, capturedDistance: true, original: { select: { post: { select: originalSelect } } } },
+    select: { id: true, kind: true, altText: true, width: true, height: true, edits: true, words: true, provenance: true, capturedInApp: true, capturedDistance: true, original: { select: { post: { select: originalSelect } } } },
     where: { status: "READY" },
     orderBy: { createdAt: "asc" },
     take: 10,
@@ -290,11 +293,12 @@ const claimInclude = {
 
 const postInclude = {
   author: { select: { id: true, username: true, displayName: true, avatarId: true, verifiedAs: true, officialAs: true } },
+  collaborators: coAuthorsSelect,
   location: { select: { id: true, slug: true, name: true, latitude: true, longitude: true } },
   media: {
     where: { status: "READY" },
     orderBy: { createdAt: "asc" },
-    select: { id: true, kind: true, mimeType: true, altText: true, width: true, height: true, durationSeconds: true, trimmedFrom: true, capturedAt: true, faceBlurApplied: true, edits: true, provenance: true, signedBySite: true, capturedInApp: true, capturedDistance: true, original: { select: { post: { select: originalSelect } } } },
+    select: { id: true, kind: true, mimeType: true, altText: true, width: true, height: true, durationSeconds: true, trimmedFrom: true, capturedAt: true, faceBlurApplied: true, edits: true, words: true, provenance: true, signedBySite: true, capturedInApp: true, capturedDistance: true, original: { select: { post: { select: originalSelect } } } },
   },
   links: { select: { id: true, url: true, title: true, source: { select: { name: true } } } },
   claims: { orderBy: { position: "asc" }, include: claimInclude },
@@ -389,15 +393,18 @@ export const CLIP_GRID = 24;
  * more. Their anonymous posts only when it is them looking (`mine`), marked so on the card.
  */
 export async function profilePosts(userId: string, page = 0, mine = false): Promise<PostCard[]> {
-  return db.post.findMany({ where: { ...live, authorId: userId, clip: false, ...(mine ? {} : { anonymous: false }) }, orderBy: { createdAt: "desc" }, skip: Math.max(0, page) * PAGE_SIZE, take: PAGE_SIZE + 1, select: cardSelect });
+  return db.post.findMany({ where: { ...live, clip: false, OR: [{ authorId: userId, ...(mine ? {} : { anonymous: false }) }, coAuthoredBy(userId)] }, orderBy: { createdAt: "desc" }, skip: Math.max(0, page) * PAGE_SIZE, take: PAGE_SIZE + 1, select: cardSelect });
 }
+
+/** Posts someone is a co-author of (they accepted): on their profile as their own are. */
+const coAuthoredBy = (userId: string): Prisma.PostWhereInput => ({ collaborators: { some: { userId, acceptedAt: { not: null } } } });
 
 export type ProfileClip = { id: string; caption: string; views: number; media: { id: string; kind: string } | null };
 
 /** A person's clips, newest first, as the Clips tab's grid shows them: what each shows first, and how often it was watched. */
 export async function profileClips(userId: string, page = 0, mine = false): Promise<ProfileClip[]> {
   const rows = await db.post.findMany({
-    where: { ...live, authorId: userId, clip: true, ...(mine ? {} : { anonymous: false }) },
+    where: { ...live, clip: true, OR: [{ authorId: userId, ...(mine ? {} : { anonymous: false }) }, coAuthoredBy(userId)] },
     orderBy: { createdAt: "desc" },
     skip: Math.max(0, page) * CLIP_GRID,
     take: CLIP_GRID + 1,

@@ -1,7 +1,8 @@
 // Voice messages and videos in messages (the owner's list, 15 October 2026: "Voice notes, video"), against a real
 // (temporary) database and ffmpeg. The rules that must hold: a recording with sound and no picture is kept as sound,
 // rewritten with nothing else of it (no title, no metadata), whether WebM, MP4 or Ogg; a message carries a photo, a video
-// or a voice message of two minutes at most, never a document; a post never carries a voice message; in a request the
+// or a voice message of two minutes at most, never a document; a post carries a sound recording only as a report of
+// its own (one, never in a reply or a clip: components/camera/sound-report.tsx); in a request the
 // recording is held back like a photo. Recordings are made by the test (a tone), nothing is a real voice.
 import { spawnSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
@@ -90,9 +91,13 @@ describe("a message", () => {
     expect([held.voice, held.held]).toEqual([null, "a voice message"]);
   }, 90_000);
 
-  it("is never what a post carries", async () => {
+  it("is posted only as a report of its own: one to a post, never in a reply or a clip", async () => {
     const dan = await person("dan");
-    const voice = await saveUpload(dan, await recording(1, "webm"));
-    await expect(createPost(dan, { type: "FOOTAGE", body: "A recording.", mediaIds: [voice.id], links: [], claims: [] })).rejects.toBeInstanceOf(PostError);
-  }, 60_000);
+    const [one, two, three, four] = await Promise.all([1, 2, 3, 4].map(async () => saveUpload(dan, await recording(1, "webm"))));
+    await expect(createPost(dan, { type: "FOOTAGE", body: "Two recordings.", mediaIds: [one.id, two.id], links: [], claims: [] })).rejects.toBeInstanceOf(PostError);
+    await expect(createPost(dan, { type: "FOOTAGE", body: "A clip of sound.", clip: true, mediaIds: [one.id], links: [], claims: [] })).rejects.toBeInstanceOf(PostError);
+    const report = await createPost(dan, { type: "FOOTAGE", body: "Sirens on the ring road, recorded from the bridge.", mediaIds: [three.id], links: [], claims: [] });
+    expect((await db.mediaAsset.findUniqueOrThrow({ where: { id: three.id } })).postId).toBe(report.id);
+    await expect(createPost(dan, { type: "DEBATE", body: "And another.", parentId: report.id, mediaIds: [four.id], links: [], claims: [] })).rejects.toBeInstanceOf(PostError);
+  }, 90_000);
 });

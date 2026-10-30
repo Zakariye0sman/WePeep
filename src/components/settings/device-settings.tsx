@@ -6,8 +6,9 @@
 import { useEffect, useState } from "react";
 
 import { autoplayChosen, savingData } from "@/components/feed/autoplay";
+import { setCaptions, useCaptions } from "@/components/media/captions";
 import { CalmToggle } from "@/components/settings/calm";
-import { AUTOPLAY_KEY, TEXT_SIZE_KEY, TEXT_SIZES, type TextSize } from "@/lib/site";
+import { AUTOPLAY_KEY, CAMERA_TIPS_KEY, TEXT_SIZE_KEY, TEXT_SIZES, type TextSize } from "@/lib/site";
 
 const SIZE_LABEL: Record<TextSize, string> = { small: "Small", usual: "Usual", large: "Large", larger: "Larger" };
 
@@ -21,9 +22,11 @@ function keep(key: string, value: string | null) {
 }
 
 export function DeviceSettings() {
+  const captions = useCaptions();
   const [size, setSize] = useState<TextSize>("usual");
   const [autoplay, setAutoplay] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [tips, setTips] = useState(true);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the choices live outside React (in the browser's storage): read once after mounting
     setAutoplay(autoplayChosen());
@@ -31,6 +34,7 @@ export function DeviceSettings() {
     try {
       const kept = localStorage.getItem(TEXT_SIZE_KEY) as TextSize | null;
       if (kept && kept in TEXT_SIZES) setSize(kept);
+      setTips(localStorage.getItem(CAMERA_TIPS_KEY) !== "off");
     } catch {
       /* nothing kept */
     }
@@ -67,6 +71,22 @@ export function DeviceSettings() {
           onChange={(event) => {
             setAutoplay(event.target.checked);
             keep(AUTOPLAY_KEY, event.target.checked ? null : "off");
+          }}
+        />
+      </label>
+      <label className="mt-3 flex items-center justify-between gap-3">
+        <span>Show the captions and labels reporters put on their videos</span>
+        <input type="checkbox" className="h-5 w-5 shrink-0 accent-[var(--brand)]" checked={captions} onChange={(event) => setCaptions(event.target.checked)} />
+      </label>
+      <label className="mt-3 flex items-center justify-between gap-3">
+        <span>Tips while recording (&ldquo;Say where and when you are&rdquo;)</span>
+        <input
+          type="checkbox"
+          className="h-5 w-5 shrink-0 accent-[var(--brand)]"
+          checked={tips}
+          onChange={(event) => {
+            setTips(event.target.checked);
+            keep(CAMERA_TIPS_KEY, event.target.checked ? null : "off");
           }}
         />
       </label>

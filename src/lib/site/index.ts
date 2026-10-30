@@ -53,6 +53,10 @@ export const WATCHED_KEYS = ["prosophic.watched", "prosophic.watched.checked", "
 export const LOCK_KEY = "prosophic.lock";
 export const UNLOCKED_KEY = "prosophic.unlocked";
 export const LOCK_AFTER_MS = 60_000;
+/** Whether words on videos (captions and labels) are shown on this device: "off" when not (components/media/captions.ts). */
+export const CAPTIONS_KEY = "prosophic.captions";
+/** Tips while recording, in the camera (components/camera/capture.tsx): "off" when switched off (Settings, Appearance). */
+export const CAMERA_TIPS_KEY = "prosophic.camera-tips";
 /** What the panic button does on this phone besides (components/safety/panic-button.tsx): "wipe" clears what it keeps. */
 export const PANIC_WIPE_KEY = "prosophic.panic-wipe";
 /** Wellbeing on this device (components/safety/wellbeing.tsx): the person's choices, and today's time in the app. */

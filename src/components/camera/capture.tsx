@@ -30,6 +30,15 @@
 // under "On this device" until it is opened again: /capture?draft=<id>). A picture can be edited first: words, a
 // drawing, a filter (components/media/picture-editor.tsx); the post then says it was edited.
 //
+// Raw (the owner's spec, 29 October 2026: "a raw mode with no filters, effects, or beauty tools"): what the camera sees
+// is what is recorded, and the screen says so. A picture can be edited afterwards, and then always says it was.
+// After a recording, "Add a take" records another, to be joined to it into one video when it is posted (the server
+// joins them: lib/media/join-takes.ts); the takes together are no longer than a clip may be, and the clock counts on
+// from where the takes before stopped. Trimming, words and face blurring are for a single take.
+// While it records, small tips, one at a time ("Say where and when you are", "Hold steady for 5 seconds"), each
+// dismissed with a tap, or switched off in Settings, Appearance (CAMERA_TIPS_KEY). For when filming is not safe, "Sound
+// only" (components/camera/sound-report.tsx).
+//
 // It opens looking at the person holding it; two taps on the picture (or the button in the corner) turn it round.
 // The whole of what the camera sees is on the screen, nothing cut off, so what is seen is what is recorded. Two
 // fingers, or the two buttons, zoom: with the camera's own zoom where the phone gives the page one, and otherwise by
@@ -45,7 +54,9 @@ import { buzz } from "@/components/shell/haptics";
 import { PictureEditor, editKinds, renderEdited, untouched, type Edits } from "@/components/media/picture-editor";
 import { StoryFace } from "@/components/stories/story-face";
 import { TrimmedVideo, VideoTrimmer } from "@/components/media/video-trimmer";
-import type { VideoEdits } from "@/lib/media/video-edits";
+import { VideoWordsEditor } from "@/components/media/video-words";
+import { TAKES_MAX, clock as lengthWords, type VideoEdits } from "@/lib/media/video-edits";
+import type { VideoWord } from "@/lib/media/video-words";
 import { PLACE_DELAYS, PLACE_DELAY_WORDS, type PlaceDelay } from "@/lib/posts/anonymous";
 import { toast } from "@/components/shell/toasts";
 import { HOLD_MS, PICTURE_ZOOM, cameraAsk, clampZoom, clockOf, isDoubleTap, isTap, middleOf, pinched, slidOff, stepZoom, zoomLabel, zoomRangeOf, type Facing, type Press, type ZoomRange } from "@/lib/media/camera";
@@ -55,6 +66,7 @@ import { STORY_TEXT_MAX, type DuetOf } from "@/lib/stories/rules";
 import { mine, newClientId, type OutboxFile } from "@/lib/outbox/logic";
 import { askToKeep, getItem, kickOutbox, putItem } from "@/lib/outbox/store";
 import { LIMITS } from "@/lib/posts/input";
+import { CAMERA_TIPS_KEY } from "@/lib/site";
 import { metresFrom, placePoint, positionAllowed } from "@/components/camera/near";
 
 /** What a phone's recorder can write, best first: MP4 plays everywhere; WebM is what some browsers offer instead. */
@@ -73,7 +85,9 @@ const CHOOSABLE = "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/web
 /** `chosenAt`: when the phone says a file chosen from it ("Upload") was made: it may be long before it is posted. */
 /** What was taken. `inApp`: recorded with this camera (not chosen from the phone), at `recordedAt` (only just now: a
  *  draft opened again does not say when). */
-type Clip = { blob: Blob; url: string; name: string; kind: "IMAGE" | "VIDEO"; blurred?: boolean; base?: Blob; edits?: Edits; video?: VideoEdits; chosenAt?: number; inApp?: boolean; recordedAt?: number };
+type Clip = { blob: Blob; url: string; name: string; kind: "IMAGE" | "VIDEO"; blurred?: boolean; base?: Blob; edits?: Edits; video?: VideoEdits; words?: VideoWord[]; chosenAt?: number; inApp?: boolean; recordedAt?: number; seconds?: number };
+/** A take recorded before the one being looked over, to be joined to it (`seconds`: how long, as the camera timed it). */
+type Take = { blob: Blob; name: string; seconds: number; recordedAt?: number };
 /** How long after recording something the phone is still taken to be where it was recorded, to say how near the place. */
 const STILL_THERE_MS = 30 * 60_000;
 
@@ -85,6 +99,9 @@ function asLocalField(at: number): string {
 }
 /** The timer's settings, in seconds (0: off). */
 const TIMERS = [0, 3, 10] as const;
+/** The tips while recording, one at a time, a new one every TIP_MS. */
+export const RECORDING_TIPS = ["Say where and when you are.", "Hold steady for 5 seconds.", "Show something that places it: a street sign, a landmark.", "Film wide first, then closer.", "Keep bystanders' faces out of it where you can."] as const;
+const TIP_MS = 6000;
 /** (the camera's zoom and light are not yet in TypeScript's description of a camera) */
 type CameraAsk = MediaTrackConstraints & { advanced: (MediaTrackConstraintSet & { zoom?: number; torch?: boolean })[] };
 type Point = { x: number; y: number };
@@ -226,6 +243,8 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
   const [screenLight, setScreenLight] = useState(false);
   const [clip, setClip] = useState<Clip | null>(null);
   const [caption, setCaption] = useState("");
+  /** What it shows, for people who cannot see it (the owner's spec: "Alt text for photos"). */
+  const [altText, setAltText] = useState("");
   const [answer, setAnswer] = useState<ClipAnswer | null>(answering);
   /** What it is about (lib/clips/genres.ts): the feed of the clips it goes in. None: For you only. */
   const [genre, setGenre] = useState<string | null>(null);
@@ -236,6 +255,11 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
   const [posting, setPosting] = useState(false);
   const [editing, setEditing] = useState(false);
   const [trimming, setTrimming] = useState(false);
+  /** Putting words on the video: captions and labels (components/media/video-words.tsx). */
+  const [wording, setWording] = useState(false);
+  /** The takes before this one, joined to it when it is posted, and how long they are together. */
+  const [takes, setTakes] = useState<Take[]>([]);
+  const takenSeconds = takes.reduce((sum, take) => sum + take.seconds, 0);
   /** It shows injury, violence or death: covered until each person chooses to see it. */
   const [sensitive, setSensitive] = useState(false);
   /** Made or changed with AI (lib/posts/credibility.ts): the clip says so. */
@@ -258,6 +282,24 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
   const [timer, setTimer] = useState<(typeof TIMERS)[number]>(0);
   /** The seconds left before the timer's picture, while it counts. */
   const [counting, setCounting] = useState<number | null>(null);
+  /** The tips while recording: whether they are shown (switched off on this phone, or dismissed), and which. */
+  const [tips, setTips] = useState(true);
+  const [tip, setTip] = useState(0);
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the choice is kept on this phone: read once after mounting
+      if (localStorage.getItem(CAMERA_TIPS_KEY) === "off") setTips(false);
+    } catch {
+      /* not kept */
+    }
+  }, []);
+  useEffect(() => {
+    if (!recording || !tips) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- each recording starts from the first tip
+    setTip(0);
+    const next = setInterval(() => setTip((at) => (at + 1) % RECORDING_TIPS.length), TIP_MS);
+    return () => clearInterval(next);
+  }, [recording, tips]);
   const countdown = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // A clip kept as a draft on this phone, opened again (/capture?draft=<id>): looked over, as it was left. (Before the
@@ -278,7 +320,14 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
         setAnswer(item.draft.answering ?? null);
         setGenre(item.draft.genre ?? null);
         setAreas(file.blurAreas?.length ? file.blurAreas : null);
-        setClip({ blob: file.blob, url: URL.createObjectURL(file.blob), name: file.name, kind, blurred: file.blurred, base: layers ? file.editBase : undefined, edits: layers, video: kind === "VIDEO" ? file.videoEdits : undefined, inApp: file.capture?.inApp });
+        if (kind === "VIDEO" && file.takes?.length) {
+          const all = [file.blob, ...file.takes];
+          const seconds = (at: number) => file.takeSeconds?.[at] ?? 0;
+          setTakes(all.slice(0, -1).map((blob, at) => ({ blob, name: at ? `take-${at + 1}` : file.name, seconds: seconds(at) })));
+          const last = all[all.length - 1];
+          return setClip({ blob: last, url: URL.createObjectURL(last), name: `take-${all.length}`, kind, inApp: true, seconds: seconds(all.length - 1) });
+        }
+        setClip({ blob: file.blob, url: URL.createObjectURL(file.blob), name: file.name, kind, blurred: file.blurred, base: layers ? file.editBase : undefined, edits: layers, video: kind === "VIDEO" ? file.videoEdits : undefined, words: kind === "VIDEO" ? file.words : undefined, inApp: file.capture?.inApp });
       })
       .catch(() => undefined)
       .finally(() => live && setDraftLooked(true));
@@ -463,7 +512,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
         return keep(shot, lit);
       }
       void light(false);
-      setClip({ blob, url: URL.createObjectURL(blob), name: `clip.${type === "video/mp4" ? "mp4" : "webm"}`, kind: "VIDEO", inApp: true, recordedAt: Date.now() });
+      setClip({ blob, url: URL.createObjectURL(blob), name: `clip.${type === "video/mp4" ? "mp4" : "webm"}`, kind: "VIDEO", inApp: true, recordedAt: Date.now(), seconds: (performance.now() - began) / 1000 });
     };
     recorder.current = made;
     // (with the flash on, the camera that looks away records by its own light, from the start to the end)
@@ -582,17 +631,17 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
     if (recording && facing === "environment" && torchable) void light(next);
   }
 
-  // while recording: the clock, and the end of the longest clip there may be
+  // while recording: the clock (on from the takes before, if any), and the end of the longest clip there may be
   useEffect(() => {
     if (!recording) return;
     const began = performance.now();
     const clock = setInterval(() => {
-      const passed = (performance.now() - began) / 1000;
+      const passed = takenSeconds + (performance.now() - began) / 1000;
       setSeconds(Math.min(passed, CLIP_MAX_SECONDS));
       if (passed >= CLIP_MAX_SECONDS) stop();
     }, 100);
     return () => clearInterval(clock);
-  }, [recording, stop]);
+  }, [recording, stop, takenSeconds]);
 
   // (leaving the screen while recording throws the recording away, and lets go of the clip's memory)
   useEffect(() => () => {
@@ -684,12 +733,19 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
   /** What is taken, as the outbox keeps it (`withEdits`: for a draft, what is needed to edit it again). `distance`: how
    *  far from the post's place it was recorded, as the phone worked it out. */
   function fileOf(taken: Clip, withEdits: boolean, distance: number | null = null): OutboxFile {
+    if (takes.length && taken.kind === "VIDEO") {
+      // (the first take, with the others after it: joined into one video on the server)
+      const [first, ...rest] = takes;
+      const at = first.recordedAt ? { at: new Date(first.recordedAt).toISOString() } : {};
+      return { key: newClientId(), blob: first.blob, name: first.name, blurred: false, takes: [...rest.map((take) => take.blob), taken.blob], takeSeconds: [...takes.map((take) => take.seconds), taken.seconds ?? 0], capture: { inApp: true, distance, ...at }, ...(altText.trim() ? { altText: altText.trim() } : {}) };
+    }
     const kinds = taken.edits ? editKinds(taken.edits) : [];
     // (and when it was recorded, by this phone's clock: the angles of an event are put on one clock by it)
     const capture = taken.inApp ? { capture: { inApp: true, distance, ...(taken.recordedAt ? { at: new Date(taken.recordedAt).toISOString() } : {}) } } : {};
+    const described = altText.trim() ? { altText: altText.trim() } : {};
     return taken.kind === "IMAGE"
-      ? { key: newClientId(), blob: taken.blob, name: taken.name, blurred: Boolean(taken.blurred), edits: kinds.length ? kinds : undefined, ...(withEdits && taken.edits ? { editBase: taken.base, editLayers: taken.edits } : {}), ...capture }
-      : { key: newClientId(), blob: taken.blob, name: taken.name, blurred: Boolean(areas?.length), blurAreas: areas?.length ? areas : undefined, ...(taken.video ? { videoEdits: taken.video } : {}), ...capture };
+      ? { key: newClientId(), blob: taken.blob, name: taken.name, blurred: Boolean(taken.blurred), edits: kinds.length ? kinds : undefined, ...(withEdits && taken.edits ? { editBase: taken.base, editLayers: taken.edits } : {}), ...capture, ...described }
+      : { key: newClientId(), blob: taken.blob, name: taken.name, blurred: Boolean(areas?.length), blurAreas: areas?.length ? areas : undefined, ...(taken.video ? { videoEdits: taken.video } : {}), ...(taken.words?.length ? { words: taken.words } : {}), ...capture, ...described };
   }
 
   /** How far from the place it was recorded, when the post may say so: only just recorded here, with a place given. */
@@ -721,6 +777,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
       });
       toast({ text: "Kept as a draft on this phone, under On this device" });
       setCaption("");
+      setTakes([]);
       retake();
     } catch {
       setProblem("The draft could not be kept on this phone (it may have no room left).");
@@ -866,9 +923,20 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
                 <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg>
               </button>
             ) : (
-              <button type="button" className={round} aria-label="Trim" title="Trim" onClick={() => setTrimming(true)} disabled={posting || blurring}>
-                <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12" /></svg>
-              </button>
+              <>
+                {takes.length ? null : (
+                  <button type="button" className={round} aria-label="Trim" title="Trim" onClick={() => setTrimming(true)} disabled={posting || blurring}>
+                    <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12" /></svg>
+                  </button>
+                )}
+                {/* (captions and labels over it, for a post: a story has none; a single take) */}
+                {toStory || takes.length ? null : (
+                  <button type="button" className={`${round} relative`} aria-label={clip.words?.length ? `Words on it: ${clip.words.length}` : "Add words: captions and labels"} title="Words" onClick={() => setWording(true)} disabled={posting || blurring}>
+                    <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 6h14M12 6v13M9 19h6" /></svg>
+                    {clip.words?.length ? <span className="absolute -bottom-0.5 -right-0.5 min-w-5 rounded-full bg-white px-1 text-[0.6875rem] font-bold leading-5 text-black">{clip.words.length}</span> : null}
+                  </button>
+                )}
+              </>
             )}
             {/* (a trimmed video is trimmed by the site: what is saved here is the whole recording) */}
             <button type="button" className={round} aria-label={clip.video?.trim ? "Save the whole recording to phone" : "Save to phone"} title={clip.video?.trim ? "Save the whole recording to phone" : "Save to phone"} onClick={() => void saveToPhone()}>
@@ -877,6 +945,17 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
           </div>
         </div>
         {editing && clip.kind === "IMAGE" ? <PictureEditor picture={clip.base ?? clip.blob} start={clip.edits ?? null} onDone={edited} onCancel={() => setEditing(false)} /> : null}
+        {wording && clip.kind === "VIDEO" ? (
+          <VideoWordsEditor
+            video={clip.blob}
+            start={clip.words ?? []}
+            onDone={(words) => {
+              setClip({ ...clip, words: words.length ? words : undefined });
+              setWording(false);
+            }}
+            onCancel={() => setWording(false)}
+          />
+        ) : null}
         {trimming && clip.kind === "VIDEO" ? (
           <VideoTrimmer
             video={clip.blob}
@@ -943,6 +1022,10 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
                 <textarea id="clip-caption" className="field font-serif text-lg" rows={3} maxLength={LIMITS.clipCaption} value={caption} onChange={(event) => setCaption(event.target.value)} />
               </div>
               <div>
+                <label htmlFor="clip-alt" className="label">Describe it for people who cannot see it (optional)</label>
+                <input id="clip-alt" className="field" maxLength={LIMITS.altText} value={altText} onChange={(event) => setAltText(event.target.value)} placeholder={clip.kind === "IMAGE" ? "A crowd outside the station, under a red banner" : "Water running down the high street past the bakery"} />
+              </div>
+              <div>
                 <label htmlFor="clip-place" className="label">Where? (town, city or neighbourhood, optional)</label>
                 <input id="clip-place" className="field" list="clip-places" maxLength={80} value={place} onChange={(event) => setPlace(event.target.value)} autoComplete="address-level2" />
                 <datalist id="clip-places">
@@ -971,12 +1054,38 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
                   ))}
                 </div>
               </fieldset>
+              {/* (more takes, joined into one video when it is posted: lib/media/join-takes.ts) */}
+              {clip.kind === "VIDEO" && clip.inApp && !toStory ? (
+                <div className="rounded-lg border border-rule p-3 text-sm" data-takes={takes.length + 1}>
+                  {takes.length ? (
+                    <p>
+                      Take {takes.length + 1}: joined with the {takes.length === 1 ? "one" : `${takes.length}`} before it into one video when it is posted ({lengthWords(takenSeconds + (clip.seconds ?? 0))} in all).{" "}
+                      <button type="button" className="link" onClick={() => setTakes([])} disabled={posting}>Keep only this take</button>
+                    </p>
+                  ) : null}
+                  {takes.length + 1 < TAKES_MAX && takenSeconds + (clip.seconds ?? 0) < CLIP_MAX_SECONDS - 1 && !clip.video && !clip.words?.length && !areas?.length ? (
+                    <button
+                      type="button"
+                      className="button button-small mt-1"
+                      disabled={posting}
+                      onClick={() => {
+                        setTakes([...takes, { blob: clip.blob, name: clip.name, seconds: clip.seconds ?? 0, recordedAt: clip.recordedAt }]);
+                        retake();
+                      }}
+                    >
+                      Add a take
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
               <p className="text-sm">
                 {clip.kind === "IMAGE" ? (
                   <>
                     {clip.blurred ? "Faces are blurred in this picture. " : null}
                     <button type="button" className="link" onClick={() => setBlurring(true)}>{clip.blurred ? "Blur more" : "Blur faces first"}</button>
                   </>
+                ) : takes.length ? (
+                  <span className="text-ink-soft">Faces can be blurred in a single take: keep only this take to blur them.</span>
                 ) : (
                   <>
                     {areas?.length ? `Faces will be blurred in ${areas.length === 1 ? "1 area" : `${areas.length} areas`} before it is shown. ` : null}
@@ -1016,7 +1125,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
                   <span>Say if I recorded it on scene <span className="block text-sm text-ink-soft">Your phone works out how far you are from the place above. Only the distance is sent, never where you are.</span></span>
                 </label>
               ) : null}
-              {(clip.edits && editKinds(clip.edits).length > 0) || clip.video ? <p className="text-sm text-ink-soft">The post will say it was edited.</p> : null}
+              {(clip.edits && editKinds(clip.edits).length > 0) || clip.video || takes.length ? <p className="text-sm text-ink-soft">The post will say it was edited{takes.length ? " (joined from takes)" : ""}.</p> : null}
               <div className="flex gap-3">
                 <button type="button" className="button min-h-12 flex-1" onClick={retake} disabled={posting}>Retake</button>
                 <button type="button" className="button min-h-12 flex-1" onClick={() => void keepDraft()} disabled={posting}>Draft</button>
@@ -1092,7 +1201,17 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
         ) : toStory ? (
           <p className="rounded-full bg-black/45 px-3 py-1 text-sm font-semibold backdrop-blur">{duet ? `Duet with ${duet.by}` : "Your story"}</p>
         ) : (
-          <span />
+          // (raw: nothing is added to what the camera sees; and, for when filming is not safe, sound alone)
+          <div className="flex flex-col items-center gap-1.5">
+            <p className="rounded-full bg-black/45 px-3 py-1 text-xs font-semibold backdrop-blur" title="No filters, effects or beauty tools: what the camera sees is what is recorded" data-raw>Raw: no filters or effects</p>
+            <Link href="/capture/sound" className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-black/45 px-3 py-1 text-xs font-semibold backdrop-blur">
+              <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="9" y="3" width="6" height="11" rx="3" />
+                <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+              </svg>
+              Sound only
+            </Link>
+          </div>
         )}
         <div className="flex gap-2 justify-self-end">
           <button
@@ -1127,6 +1246,20 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
           </button>
         </div>
       </div>
+
+      {/* a tip while recording, one at a time; dismissed with a tap */}
+      {recording && tips ? (
+        <div className="pointer-events-none absolute inset-x-0 top-20 flex justify-center px-6 pt-[env(safe-area-inset-top)]">
+          <p className="pointer-events-auto flex items-center gap-2 rounded-full bg-black/55 py-1 pl-4 pr-1 text-sm backdrop-blur" role="status" data-tip>
+            <span key={tip} className="pop-in">{RECORDING_TIPS[tip]}</span>
+            <button type="button" aria-label="Hide the tips" title="Hide the tips" className="flex h-8 w-8 items-center justify-center rounded-full" onClick={() => setTips(false)}>
+              <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </p>
+        </div>
+      ) : null}
 
       {/* the flash for the camera facing the person: the whole screen lit white for the moment of the picture */}
       {screenLight ? <span className="pointer-events-none absolute inset-0 z-10 bg-white" data-screen-light aria-hidden="true" /> : null}
