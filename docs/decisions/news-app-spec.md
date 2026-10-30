@@ -136,10 +136,10 @@ itself says not to build it).
 | Recommendations on accuracy, relevance, recency, place, track record | built in part; B2 |
 | Search across people, reports, events, tags, places; history; suggestions | built in part; B8 |
 | Watch history, "Not interested", reset, topics, keyword filters, hide unverified | built in part (muted words, topics); B8 |
-| Profile header with reporter type, stats (reports, followers, accuracy, corroborations), trust card, badges, levels | B4 |
-| Profile tabs (reports, articles, live, events, corroborated, highlights, saved), grid with status | B4 |
+| Profile header with reporter type, stats (reports, followers, accuracy, corroborations), trust card, badges, levels | built in B4 (accuracy is of checked reports; badges for verified reports, witnesses and corrections; levels wait for something to unlock: live is the owner's decision (a), licensing is left out) |
+| Profile tabs (reports, articles, live, events, corroborated, highlights, saved), grid with status | built in B4: Posts, Clips, Articles, Events, Reposts, and Corroborated for its owner alone (who witnessed what is not put on show); saved is its own page; live and highlights wait |
 | Pinned posts, saved folders | built |
-| Analytics dashboard, team accounts for outlets | B4 (Insights per post is built); team accounts later |
+| Analytics dashboard, team accounts for outlets | dashboard built in B4 (`/you/dashboard`: accuracy, corroborations, corrections); team accounts later |
 | Settings as sections with a search, Safety near the top, two taps to the key safety options | B4 |
 
 ## Ads, moderation, onboarding, technical
@@ -149,7 +149,7 @@ itself says not to build it).
 | Ads with all of the spec's rules | owner (an ad network account; the rules are written down for when there is one) |
 | AI and human review, report flows, bot brakes | built |
 | Coordinated campaigns, account age before Breaking, transparency reports, media literacy tips | B8 |
-| Onboarding: sign-up (Apple, Google, email), place, topics | built; B4 adds the safety walkthrough, age check and "How verification works" |
+| Onboarding: sign-up (Apple, Google, email), place, topics | built; B4 added "Staying safe" and "How labels work"; the age check waits for the owner (17+ or teens) |
 | Phone number sign-in or checks | owner (text messages cost money) |
 | Preloading, adaptive streaming, resumable uploads, low-bandwidth mode | B8 in part |
 | Translation of posts | built; comments B8 |

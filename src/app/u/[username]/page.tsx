@@ -5,6 +5,14 @@
 // their own, how many follow them and how many people and places they follow (each a list, unless they keep the lists
 // to themselves), and three tabs: their posts (the one they pinned first), their clips (a grid, with how often each was
 // watched), and what they reposted.
+//
+// Since 29 October 2026 (the owner's spec: "make trust information as visible as follower counts"): the kind of
+// reporter they say they are, beside whether Prosophic confirmed who they are; a row of Reports, Followers, Accuracy
+// and Corroborations; a trust card (member since, reports verified, corrections, posts a moderator took down, the
+// topics they cover, the evidence record); badges for what was done well, never for streaks (lib/accounts/record.ts);
+// and the tabs Articles (longer written reports) and Events (the event pages they reported on). "Corroborated", the
+// reports they said they saw, is shown to them alone: who witnessed what is not put on show (a witness can be at risk).
+// Their own profile has their dashboard and their drafts.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -21,14 +29,15 @@ import { StoryRing } from "@/components/stories/story-ring";
 import { VerifiedMark } from "@/components/people/verified-mark";
 import type { ClaimStatus } from "@/lib/claims/status";
 import { db } from "@/lib/db";
-import { dayOnly, plural, viewsWord } from "@/lib/site/format";
-import { CLIP_GRID, PAGE_SIZE, cardOf, profileClips, profilePosts, profileReposts, trackRecord, type PostCard } from "@/lib/posts/queries";
+import { dayOnly, plural, timeAgo, viewsWord } from "@/lib/site/format";
+import { CLIP_GRID, PAGE_SIZE, cardOf, cardSelect, profileClips, profilePosts, profileReposts, trackRecord, type PostCard } from "@/lib/posts/queries";
 import { followCounts } from "@/lib/accounts/profile";
 import { savedAmong } from "@/lib/posts/saves";
 import { getViewer } from "@/lib/accounts/session";
 import { hasStories } from "@/lib/stories";
 import { shareMeta, siteBase } from "@/lib/site/share";
 import { hostOf } from "@/lib/site/text";
+import { REPORTER_TYPE_WORDS, articleIds, eventsReportedOn, reporterRecord } from "@/lib/accounts/record";
 
 export const dynamic = "force-dynamic";
 
@@ -36,8 +45,13 @@ const ORDER: ClaimStatus[] = ["CORROBORATED", "SUPPORTED", "DISPUTED", "CONTRADI
 const TABS = [
   { key: "posts", label: "Posts" },
   { key: "clips", label: "Clips" },
+  { key: "articles", label: "Articles" },
+  { key: "events", label: "Events" },
   { key: "reposts", label: "Reposts" },
+  { key: "corroborated", label: "Corroborated", own: true },
 ] as const;
+/** A report this long (in characters) is an article. */
+const ARTICLE_FROM = 600;
 type Tab = (typeof TABS)[number]["key"];
 
 export async function generateMetadata({ params }: PageProps<"/u/[username]">): Promise<Metadata> {
@@ -61,17 +75,20 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   const query = await searchParams;
   const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
   const page = Math.max(0, Number(one(query.page)) || 0);
-  const tab: Tab = TABS.some((option) => option.key === one(query.tab)) ? (one(query.tab) as Tab) : "posts";
+  const asked = TABS.find((option) => option.key === one(query.tab));
   const person = await db.user.findUnique({
     where: { username: decodeURIComponent(username).toLowerCase() },
-    select: { id: true, username: true, displayName: true, bio: true, role: true, createdAt: true, avatarId: true, coverId: true, website: true, pinnedPostId: true, showPlace: true, showFollows: true, verifiedAs: true, homeLocation: { select: { slug: true, name: true } } },
+    select: { id: true, username: true, displayName: true, bio: true, role: true, createdAt: true, avatarId: true, coverId: true, website: true, pinnedPostId: true, showPlace: true, showFollows: true, verifiedAs: true, officialAs: true, reporterType: true, homeLocation: { select: { slug: true, name: true } } },
   });
   if (!person || !person.username) notFound();
   const viewer = await getViewer();
   const now = new Date();
   const own = viewer?.id === person.id;
-  const [record, counts, follow, block, mute, stories] = await Promise.all([
+  // ("Corroborated" is theirs alone to see)
+  const tab: Tab = asked && (!("own" in asked) || own) ? asked.key : "posts";
+  const [record, reporter, counts, follow, block, mute, stories] = await Promise.all([
     trackRecord(person.id),
+    reporterRecord(person.id),
     followCounts(person.id),
     viewer && !own ? db.follow.findFirst({ where: { followerId: viewer.id, userId: person.id }, select: { id: true } }) : null,
     viewer && !own ? db.block.findUnique({ where: { blockerId_blockedId: { blockerId: viewer.id, blockedId: person.id } }, select: { blockerId: true } }) : null,
@@ -83,8 +100,26 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   let cards: PostCard[] = [];
   let pinned: PostCard | null = null;
   let clips: Awaited<ReturnType<typeof profileClips>> = [];
+  let events: Awaited<ReturnType<typeof eventsReportedOn>> = [];
   let more = false;
-  if (tab === "clips") {
+  if (tab === "events") {
+    events = await eventsReportedOn(person.id);
+  } else if (tab === "articles") {
+    const ids = await articleIds(person.id, ARTICLE_FROM, PAGE_SIZE + 1, page * PAGE_SIZE);
+    more = ids.length > PAGE_SIZE;
+    const found = await db.post.findMany({ where: { id: { in: ids.slice(0, PAGE_SIZE) } }, select: cardSelect });
+    cards = ids.slice(0, PAGE_SIZE).map((id) => found.find((card) => card.id === id)).filter((card): card is PostCard => Boolean(card));
+  } else if (tab === "corroborated") {
+    const said = await db.vote.findMany({
+      where: { userId: person.id, kind: "CORROBORATE", post: { removedAt: null } },
+      orderBy: { createdAt: "desc" },
+      skip: page * PAGE_SIZE,
+      take: PAGE_SIZE + 1,
+      select: { post: { select: cardSelect } },
+    });
+    more = said.length > PAGE_SIZE;
+    cards = said.slice(0, PAGE_SIZE).flatMap((one) => (one.post ? [one.post] : []));
+  } else if (tab === "clips") {
     const found = await profileClips(person.id, page);
     clips = found.slice(0, CLIP_GRID);
     more = found.length > CLIP_GRID;
@@ -130,12 +165,22 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             </h1>
             {/* (what Prosophic confirmed the account to be: lib/accounts/verified.ts) */}
             {person.verifiedAs ? <p className="text-sm font-semibold text-brand-ink" data-verified-as>Verified: {person.verifiedAs}</p> : null}
+            {person.officialAs ? <p className="text-sm font-semibold text-brand-ink" data-official>Official: {person.officialAs}</p> : null}
+            {/* (the kind of reporter they say they are: beside, never instead of, whether Prosophic confirmed who they are) */}
+            {person.reporterType ? (
+              <p className="text-sm" data-reporter-type title={person.verifiedAs ? undefined : "As they describe themselves: Prosophic has not confirmed it."}>
+                {REPORTER_TYPE_WORDS[person.reporterType]}
+                {person.verifiedAs ? null : <span className="text-ink-soft"> (as they say)</span>}
+              </p>
+            ) : null}
             <p className="text-ink-soft">
               @{person.username}
               {person.role !== "USER" ? ` · ${person.role === "ADMIN" ? "Administrator" : "Moderator"}` : ""} · joined {dayOnly(person.createdAt)}
             </p>
             {/* (how many is always shown; who, unless they keep the lists to themselves) */}
             <p className="text-sm">
+              <strong>{reporter.reports}</strong> {reporter.reports === 1 ? "report" : "reports"}
+              {" · "}
               {listsShown ? <Link href={`${here}/followers`} className="hover:underline"><strong>{counts.followers}</strong> {counts.followers === 1 ? "follower" : "followers"}</Link> : <span><strong>{counts.followers}</strong> {counts.followers === 1 ? "follower" : "followers"}</span>}
               {" · "}
               {listsShown ? <Link href={`${here}/following`} className="hover:underline"><strong>{counts.following}</strong> following</Link> : <span><strong>{counts.following}</strong> following</span>}
@@ -148,9 +193,12 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
           </div>
         </div>
         {own ? (
-          // (your own profile: changing your name, a line about you, your place, and the rest is on the Settings screen)
+          // (your own profile: changing your name, a line about you, your place, and the rest is on the Settings screen;
+          // how your reports are doing, and what is kept on this phone to finish)
           <div className="flex flex-wrap gap-2">
             <Link href="/settings" className="button button-small" data-acts>Settings</Link>
+            <Link href="/you/dashboard" className="button button-small" data-acts>Dashboard</Link>
+            <Link href="/outbox" className="button button-small" data-acts>Drafts</Link>
             <ShareButton path={here} title={person.displayName || `@${person.username}`} />
             {code ? (
               <details className="relative" data-acts>
@@ -191,7 +239,42 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
         </p>
       ) : null}
 
-      <section aria-labelledby="record-title" className="card mt-5 p-4">
+      {/* Accuracy and corroborations, as plain as the follower count (lib/accounts/record.ts) */}
+      <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" data-stats>
+        {[
+          ["Reports", String(reporter.reports)],
+          ["Followers", String(counts.followers)],
+          ["Accuracy", reporter.accuracy === null ? "Not checked yet" : `${reporter.accuracy}%`],
+          ["Corroborations", String(reporter.corroborations)],
+        ].map(([name, value]) => (
+          <div key={name} className="rounded-lg border border-rule bg-surface px-3 py-2">
+            <dt className="text-xs text-ink-soft">{name}</dt>
+            <dd className="text-lg font-semibold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {reporter.accuracy !== null ? <p className="hint mt-1">Accuracy: of the {reporter.checked === 1 ? "report" : `${reporter.checked} reports`} checked, the share verified. Reports not yet checked count neither way.</p> : null}
+      {reporter.badges.length ? (
+        <ul className="mt-3 flex flex-wrap gap-2" aria-label="Badges" data-badges>
+          {reporter.badges.map((badge) => (
+            <li key={badge.key} className="badge label-verified" title={badge.why}>
+              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true"><path d="M8 1l2 4.3 4.7.6-3.4 3.2.9 4.6L8 11.5 3.8 13.7l.9-4.6L1.3 5.9 6 5.3z" fill="currentColor" /></svg>
+              {badge.words}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      <details className="card mt-4 p-4" data-trust>
+        <summary className="cursor-pointer font-semibold">Trust</summary>
+        <ul className="mt-3 space-y-1 text-sm">
+          <li>Member since {dayOnly(person.createdAt)}</li>
+          <li>{plural(reporter.verified, "report")} verified{reporter.disputed || reporter.falseReports ? `, ${reporter.disputed} disputed, ${reporter.falseReports} found false` : ""}</li>
+          <li>{plural(reporter.corrections, "correction")} made to their own reports</li>
+          <li>{reporter.removed ? `${plural(reporter.removed, "post")} taken down by a moderator` : "No post taken down by a moderator"} (<Link href="/rules" className="link">the four rules</Link>)</li>
+          {reporter.topics.length ? <li>Covers most: {reporter.topics.join(", ")}</li> : null}
+        </ul>
+      <section aria-labelledby="record-title" className="mt-4 border-t border-rule pt-3">
         <h2 id="record-title" className="kicker">Evidence record</h2>
         {record.claims === 0 ? (
           <p className="mt-2 text-ink-soft">No claims made yet.</p>
@@ -216,16 +299,31 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
         ) : null}
         {record.claims ? <p className="hint mt-2">A count of what happened to this person&apos;s claims, not a rating of the person. Badges change as evidence is added.</p> : null}
       </section>
+      </details>
 
       <nav aria-label="What they posted" className="-mx-4 mt-8 flex overflow-x-auto border-b border-rule px-4">
-        {TABS.map((option) => (
+        {TABS.filter((option) => !("own" in option) || own).map((option) => (
           <Link key={option.key} href={tabHref(option.key)} className="tab" aria-current={option.key === tab ? "page" : undefined}>
             {option.label}
           </Link>
         ))}
       </nav>
       <div className="mt-4">
-        {tab === "clips" ? (
+        {tab === "events" ? (
+          events.length === 0 ? (
+            <div className="card p-6 text-ink-soft">No event pages yet.</div>
+          ) : (
+            <ul className="space-y-3">
+              {events.map((event) => (
+                <li key={event.id} className="card p-4">
+                  <p className="kicker">Event{event.location ? ` · ${event.location.name}` : ""}</p>
+                  <h3 className="headline mt-1 text-lg"><Link href={`/events/${event.id}`} className="hover:underline">{event.title}</Link></h3>
+                  <p className="mt-1 text-sm text-ink-soft">{plural(event._count.posts, "report")} · last added {timeAgo(event.updatedAt, now)}</p>
+                </li>
+              ))}
+            </ul>
+          )
+        ) : tab === "clips" ? (
           clips.length === 0 ? (
             <div className="card p-6 text-ink-soft">No clips yet.</div>
           ) : (
@@ -252,7 +350,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             now={now}
             saved={saved}
             pinnedId={pinned?.id ?? null}
-            empty={tab === "reposts" ? "Nothing reposted yet." : "Nothing posted yet."}
+            empty={tab === "reposts" ? "Nothing reposted yet." : tab === "articles" ? "No longer written reports yet." : tab === "corroborated" ? "You have not said you saw any report yet. Only you see this list." : "Nothing posted yet."}
           />
         )}
       </div>

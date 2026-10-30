@@ -1,4 +1,4 @@
-// Setting up after joining: five short steps, the first required (a username, and agreeing to the Terms), the rest
+// Setting up after joining: seven short steps (staying safe and how labels work since 29 October 2026), the first required (a username, and agreeing to the Terms), the rest
 // skippable: the profile (a picture, a line about yourself, who may message you), the genres of short video to watch
 // (until 22 October 2026, the news topics to see first), your
 // place, and whom to follow (the owner asked for the picture and the topics on 14 October 2026). Someone who leaves part-way through picks up where the steps begin again next time they sign in; whoever
@@ -12,6 +12,10 @@ import { notify } from "@/lib/notifications";
 export const ONBOARDING_STEPS = [
   { key: "name", path: "/welcome", title: "Your name" },
   { key: "profile", path: "/welcome/profile", title: "Your profile" },
+  // (the owner's spec, 29 October 2026: "guide new users through [Safety and source protection] during onboarding", and
+  // "How verification works")
+  { key: "safety", path: "/welcome/safety", title: "Staying safe" },
+  { key: "labels", path: "/welcome/labels", title: "How labels work" },
   { key: "topics", path: "/welcome/topics", title: "What you watch" },
   { key: "place", path: "/welcome/place", title: "Your place" },
   { key: "follow", path: "/welcome/follow", title: "Follow" },

@@ -28,13 +28,12 @@ describe("the site on the open internet", () => {
   const headersNow = async () => Object.fromEntries(((await config.headers!())[0]?.headers ?? []).map((header) => [header.key, header.value]));
 
   it("lives at its bare name: www is sent there, with the page that was asked for", async () => {
-    // (everywhere, an old link to the Debate section, closed on 8 October 2026, goes Home; one to a step of setting up
-    // that was taken out on 14 October 2026 goes to the profile step; and one to Local, renamed Discover the same day,
-    // goes to the same page under its new address)
+    // (everywhere, an old link to the Debate section, closed on 8 October 2026, goes Home; one to the step of setting up
+    // that was taken out on 14 October 2026 goes to the profile step ("Staying safe" is a step again since 29 October
+    // 2026); and one to Local, renamed Discover the same day, goes to the same page under its new address)
     const closed = [
       { source: "/debate", destination: "/", permanent: false },
       { source: "/welcome/how", destination: "/welcome/profile", permanent: false },
-      { source: "/welcome/safety", destination: "/welcome/profile", permanent: false },
       { source: "/local", destination: "/discover", permanent: true },
       { source: "/local/:place", destination: "/discover/:place", permanent: true },
     ];

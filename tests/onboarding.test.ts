@@ -14,10 +14,12 @@ let made = 0;
 const person = async (name: string) => (await db.user.create({ data: { email: `${name}-${(made += 1)}@example.test`, username: `${name}_${made}` }, select: { id: true } })).id;
 
 describe("the steps", () => {
-  it("go name, profile, topics, place, follow, then the closing page, carrying where the person was going", () => {
+  it("go name, profile, staying safe, how labels work, topics, place, follow, then the closing page, carrying where the person was going", () => {
     expect(afterStep("name", "/")).toBe("/welcome/profile");
     expect(stepHref("profile", "/news")).toBe("/welcome/profile?next=%2Fnews");
-    expect(afterStep("profile", "/news")).toBe("/welcome/topics?next=%2Fnews");
+    expect(afterStep("profile", "/news")).toBe("/welcome/safety?next=%2Fnews");
+    expect(afterStep("safety", "/news")).toBe("/welcome/labels?next=%2Fnews");
+    expect(afterStep("labels", "/news")).toBe("/welcome/topics?next=%2Fnews");
     expect(afterStep("topics", "/")).toBe("/welcome/place");
     expect(afterStep("place", "/")).toBe("/welcome/follow");
     expect(afterStep("follow", "/news")).toBe("/welcome/done?next=%2Fnews");

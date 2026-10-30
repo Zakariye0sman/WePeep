@@ -31,6 +31,19 @@ export async function saveProfileAction(form: FormData): Promise<void> {
   redirect(afterStep("profile", next));
 }
 
+/** Staying safe: whether upsetting pictures are covered, and whether their place shows on their profile. */
+export async function saveSafetyAction(form: FormData): Promise<void> {
+  const { userId, next } = await signedIn(form);
+  await db.user.update({ where: { id: userId }, data: { coverSensitive: form.has("coverSensitive"), showPlace: form.has("showPlace") } });
+  redirect(afterStep("safety", next));
+}
+
+/** How labels work: read, and on. */
+export async function readLabelsAction(form: FormData): Promise<void> {
+  const { next } = await signedIn(form);
+  redirect(afterStep("labels", next));
+}
+
 /** Step 3: the genres of short video they want to watch (lib/clips/genres.ts). */
 export async function saveTopicsAction(form: FormData): Promise<void> {
   const { userId, next } = await signedIn(form);

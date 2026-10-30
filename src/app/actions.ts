@@ -205,7 +205,10 @@ export async function updateProfileAction(_previous: ActionResult, form: FormDat
   const displayName = text(form, "displayName").slice(0, 60) || null;
   // (a new name takes a check mark away until it is confirmed again: lib/accounts/verified.ts)
   const unverified = await renamed(viewer.id, displayName);
-  await db.user.update({ where: { id: viewer.id }, data: { displayName, bio: text(form, "bio").slice(0, 500) || null, website } });
+  // (the kind of reporter they say they are: shown beside, never instead of, whether Prosophic confirmed who they are)
+  const kind = text(form, "reporterType");
+  const reporterType = kind === "CITIZEN" || kind === "JOURNALIST" || kind === "OUTLET" ? kind : null;
+  await db.user.update({ where: { id: viewer.id }, data: { displayName, bio: text(form, "bio").slice(0, 500) || null, website, ...(form.has("reporterType") ? { reporterType } : {}) } });
   if (form.has("place")) await setHomePlace(viewer.id, text(form, "place"));
   refresh();
   return { ok: unverified ? "Saved. Your check mark went with your old name, until your account is confirmed again." : "Saved." };

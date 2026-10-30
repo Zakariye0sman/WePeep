@@ -75,6 +75,11 @@ export async function signInAsNewPerson(page: Page, prefix = "reporter", options
   if (options.setUp) return { email, username };
   if (options.place) {
     await page.getByRole("button", { name: "Continue" }).click();
+    // (staying safe, and how labels work: lib/accounts/onboarding.ts)
+    await expect(page.getByRole("heading", { name: "Staying safe" })).toBeVisible();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByRole("heading", { name: "Every report has a label" })).toBeVisible();
+    await page.getByRole("button", { name: "Continue" }).click();
     await expect(page.getByRole("heading", { name: "What do you want to watch?" })).toBeVisible();
     await page.getByRole("button", { name: "Continue" }).click();
     await page.getByRole("combobox", { name: "Your place (optional)" }).fill(options.place);

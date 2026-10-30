@@ -47,10 +47,9 @@ const nextConfig: NextConfig = {
     // (the Debate section was closed on 8 October 2026: an old link to it goes Home)
     const closed = [
       { source: "/debate", destination: "/", permanent: false },
-      // (setting up lost its "How Prosophic works" and "Staying safe" steps on 14 October 2026: what they said is on
-      // How it works, and the choice the second offered is on the profile step)
+      // (setting up lost its "How Prosophic works" step on 14 October 2026: what it said is on How it works. "Staying
+      // safe" went the same day and came back, with choices of its own, on 29 October 2026: the owner's spec)
       { source: "/welcome/how", destination: "/welcome/profile", permanent: false },
-      { source: "/welcome/safety", destination: "/welcome/profile", permanent: false },
       // (Local was renamed Discover on 14 October 2026, its address with it: a link to the old one still arrives)
       { source: "/local", destination: "/discover", permanent: true },
       { source: "/local/:place", destination: "/discover/:place", permanent: true },

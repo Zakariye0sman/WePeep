@@ -124,6 +124,9 @@ model User {
   /// An official account (police, fire service, council: "Ashby Vale Fire Service"), given from the server
   /// (scripts/set-official.ts): its posts on an event are its "Official responses", above the reports.
   officialAs           String?
+  /// What kind of reporter they say they are (Settings: the owner's spec, 29 October 2026, "a separate label for the
+  /// reporter's type"): shown on their profile beside, never instead of, whether Prosophic confirmed who they are.
+  reporterType         ReporterType?
   messageReactions     MessageReaction[]
   chatPollVotes        ChatPollVote[]
   muting               Mute[]               @relation("Muter")
@@ -145,6 +148,13 @@ model User {
   safeChecks           SafeCheck[]
   coverageRequests     CoverageRequest[]
   coverageClaims       CoverageClaim[]
+}
+
+/// What kind of reporter someone says they are (lib/accounts/record.ts).
+enum ReporterType {
+  CITIZEN
+  JOURNALIST
+  OUTLET
 }
 
 /// Who may START a conversation with someone. (Once two people are talking, either can write.)

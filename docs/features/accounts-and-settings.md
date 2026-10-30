@@ -23,15 +23,17 @@ Laid out the way people know from other sites: on a wide screen the logo, a line
 
 ## Setting up a new account
 
-Five short steps after the first sign-in (`src/lib/accounts/onboarding.ts`, `src/app/welcome/`), the first required and the rest skippable; whoever leaves part-way picks up again from Home ("Finish setting up").
+Seven short steps after the first sign-in (`src/lib/accounts/onboarding.ts`, `src/app/welcome/`), the first required and the rest skippable; whoever leaves part-way picks up again from Home ("Finish setting up").
 
 1. **Your name**: the username (a pseudonym is fine), an optional display name, and agreeing to the Terms.
 2. **Your profile**: a picture (saved as it is chosen, stripped of its hidden details like any upload), a line about yourself, and who can send you private messages.
-3. **Your topics**: the news topics to see first, tapped like Reddit's or X's, each with its emoji (`src/components/topic-choices.tsx`; the topics and their emojis are in `src/lib/news/topics.ts`). The News page then shows them right after Top stories. They can be changed in Settings ("News topics"). They are kept as follows of topics (`src/lib/accounts/interests.ts`, in the Topic and Follow tables the closed Debate section used to fill), so they are in "Download your data" and go with the account.
-4. **Your place**: Discover opens on it.
-5. **Follow**: places and reporters that really have posts.
+3. **Staying safe** (back since 29 October 2026, the owner's spec: "guide new users through [Safety and source protection] during onboarding"): what Prosophic always does (hidden details taken out of every file, only the town or neighbourhood shown, faces blurred if asked, nobody shown who looked), and three choices: cover pictures of injury, violence or death; show one's place on one's profile (off unless chosen); Calm mode. It used to repeat How it works, and was taken out on 22 October 2026; it is back with choices of its own.
+4. **How labels work** (the spec's "How verification works"): the four labels and what they mean, that likes never change one, "I saw this too", and the question before sharing something unconfirmed.
+5. **What you watch**: the genres of short video to watch (`src/lib/clips/genres.ts`), each a feed of its own in the clips.
+6. **Your place**: Discover opens on it.
+7. **Follow**: places and reporters that really have posts.
 
-"How Prosophic works" and "Staying safe" used to be steps of their own; they said what How it works already says, and the one choice in them (who can message you) is now on the profile step. An old link to either goes to the profile step.
+"How Prosophic works" used to be a step of its own; an old link to it goes to the profile step.
 
 ## Several accounts on one phone
 

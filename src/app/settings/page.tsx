@@ -8,6 +8,7 @@ import Link from "next/link";
 import { blockAction, deleteAccountAction, genresAction, messagesFromAction, muteAction, mutedWordAction, notificationChoicesAction, privacyAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
 import { ActionForm } from "@/components/shell/action-form";
 import { NEARBY_RADII } from "@/lib/notifications/nearby";
+import { REPORTER_TYPE_WORDS } from "@/lib/accounts/record";
 import { AvatarPicker } from "@/components/settings/avatar-picker";
 import { CoverPicker } from "@/components/settings/cover-picker";
 import { DeviceSettings } from "@/components/settings/device-settings";
@@ -66,7 +67,7 @@ export default async function SettingsPage() {
   const [me, places, blocked, topics, mutedPeople, mutedWords] = await Promise.all([
     db.user.findUnique({
       where: { id: viewer.id },
-      select: { email: true, username: true, displayName: true, bio: true, avatarId: true, coverId: true, website: true, verifiedAs: true, messagesFrom: true, mutedNotifications: true, nearbyAlerts: true, nearbyRadiusKm: true, coverageAlerts: true, homeLocation: { select: { name: true } }, ...privacySelect },
+      select: { email: true, username: true, displayName: true, bio: true, avatarId: true, coverId: true, website: true, verifiedAs: true, messagesFrom: true, mutedNotifications: true, nearbyAlerts: true, nearbyRadiusKm: true, coverageAlerts: true, reporterType: true, homeLocation: { select: { name: true } }, ...privacySelect },
     }),
     knownPlaceNames(),
     db.block.findMany({ where: { blockerId: viewer.id }, orderBy: { createdAt: "desc" }, select: { blocked: { select: { id: true, username: true, displayName: true } } } }),
@@ -103,6 +104,14 @@ export default async function SettingsPage() {
           <div>
             <label htmlFor="bio" className="label">About you (optional)</label>
             <textarea id="bio" name="bio" rows={3} maxLength={500} defaultValue={me.bio ?? ""} className="field" />
+          </div>
+          <div>
+            <label htmlFor="reporter-type" className="label">What kind of reporter are you? (optional)</label>
+            <select id="reporter-type" name="reporterType" defaultValue={me.reporterType ?? ""} className="field">
+              <option value="">Not said</option>
+              {(Object.keys(REPORTER_TYPE_WORDS) as (keyof typeof REPORTER_TYPE_WORDS)[]).map((kind) => <option key={kind} value={kind}>{REPORTER_TYPE_WORDS[kind]}</option>)}
+            </select>
+            <p className="hint mt-1">Shown on your profile, as you say it. A check mark is separate: Prosophic gives it once it has confirmed who runs an account.</p>
           </div>
           <div>
             <label htmlFor="website" className="label">Link (optional)</label>
