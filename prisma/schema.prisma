@@ -58,6 +58,10 @@ model User {
   /// the name. Given and taken only by an administrator; changing one's display name takes it away. Null: not verified.
   verifiedAs         String?
   verifiedAt         DateTime?
+  /// That this person checks posts, and as what (a reviewer, a trusted member of the community, a partner newsroom):
+  /// they can label posts Verified, Disputed or False and decide appeals (lib/posts/verification.ts). Given and taken
+  /// only by an administrator. Null: not a verifier.
+  verifierAs         VerifierKind?
   /// One of their own posts, shown first on their profile.
   pinnedPostId       String?      @unique
   pinnedPost         Post?        @relation("Pinned", fields: [pinnedPostId], references: [id], onDelete: SetNull)
@@ -120,6 +124,9 @@ model User {
   stories              Story[]
   storyLikes           StoryLike[]
   storiesSeen          StorySeen[]
+  verifications        Verification[]       @relation("Verifier")
+  appeals              Appeal[]             @relation("Appellant")
+  appealsDecided       Appeal[]             @relation("AppealDecider")
 }
 
 /// Who may START a conversation with someone. (Once two people are talking, either can write.)
@@ -251,6 +258,44 @@ enum PostType {
 
 /// The only reasons a post is ever taken down: the published baseline on /rules. There is no reason here for a
 /// viewpoint, and none can be given.
+/// What a post is (the owner's spec, 29 October 2026): reporting of what its author saw or found out, analysis, or
+/// opinion. Said on every post written since it was asked; an opinion is not rated as a report is (lib/posts/labels.ts).
+enum Stance {
+  FIRSTHAND
+  ANALYSIS
+  OPINION
+}
+
+/// The one label every post carries (lib/posts/status.ts): worked out from its claims' badges and from verifiers,
+/// never from likes, views or reposts.
+enum PostStatus {
+  VERIFIED
+  UNVERIFIED
+  DISPUTED
+  FALSE
+}
+
+/// What a verifier decided about a post (lib/posts/verification.ts).
+enum Verdict {
+  VERIFIED
+  DISPUTED
+  FALSE
+}
+
+/// Who checks posts (the owner's spec): reviewers trained for it, trusted members of the community, partner
+/// newsrooms. Given and taken by an administrator (scripts/set-verifier.ts).
+enum VerifierKind {
+  REVIEWER
+  COMMUNITY
+  NEWSROOM
+}
+
+enum AppealStatus {
+  OPEN
+  UPHELD
+  REJECTED
+}
+
 enum RemovalReason {
   ILLEGAL_CONTENT
   DOXXING
@@ -329,6 +374,13 @@ model Post {
   /// Its pictures or videos were made or changed with AI, as its author said (or a moderator): it says so wherever it is
   /// shown, as it does when a file's own Content Credentials say it (lib/credibility.ts).
   aiMade      Boolean   @default(false)
+  /// Firsthand, analysis or opinion, as its author said (lib/posts/labels.ts). Null: a reply, or a post from before it
+  /// was asked, which says none (it is not guessed).
+  stance      Stance?
+  /// Its label (lib/posts/status.ts), kept here so that a feed can choose by it in one query: worked out again whenever
+  /// its claims' badges, a verifier's decision or a moderator's context change. `statusAt`: when it last changed.
+  status      PostStatus @default(UNVERIFIED)
+  statusAt    DateTime?
   /// Context a moderator added after it was reported as false or misleading (a MISLEADING flag upheld): shown with
   /// it. A post is never removed for being wrong; it is checked again, and may carry this.
   contextNote String?
@@ -360,11 +412,14 @@ model Post {
   citedAsEvidence    Evidence[]        @relation("EvidencePost")
   citedAsCounterEvid CounterEvidence[] @relation("CounterEvidencePost")
   saves              Save[]
+  verifications      Verification[]
+  appeals            Appeal[]
   /// The person who pinned it to the top of their profile (its author).
   pinnedBy           User?             @relation("Pinned")
 
   @@unique([authorId, clientId])
   @@index([type, createdAt])
+  @@index([status, createdAt])
   @@index([clip, createdAt])
   @@index([visibilityScore])
   @@index([locationId, createdAt])
@@ -492,11 +547,24 @@ model MediaAsset {
   originalName      String?
   mimeType          String
   bytes             Int
+  /// The fingerprint of the file as stored (as published).
   sha256            String
+  /// The fingerprint of the file as it arrived, before it was rewritten: so that the same file posted again, or a copy
+  /// of one downloaded from here, is known for what it is (lib/media/originals.ts). Null: stored before this was kept.
+  sourceSha256      String?
   width             Int?
   height            Int?
   durationSeconds   Float?
   capturedAt        DateTime?
+  /// Recorded with the app's own camera (true), or chosen from the phone's pictures (false): its post says which ("Uploaded, not
+  /// recorded in app"). Null: posted before this was kept (29 October 2026).
+  capturedInApp     Boolean?
+  /// How far from its post's place it was recorded, in metres, worked out on the phone from where it was when it was
+  /// recorded and where the post says it is (the position itself is never sent): "On scene", "Recorded 450 m away".
+  capturedDistance  Int?
+  /// The same file, posted earlier by someone else: this is a copy of it, and its post credits the original
+  /// (lib/media/originals.ts).
+  originalAssetId   String?
   altText           String?
   metadataStripped  Boolean     @default(false)
   faceBlurRequested Boolean     @default(false)
@@ -529,9 +597,12 @@ model MediaAsset {
   scheduledIn     ScheduledMedia?
   /// The story it is the picture or video of: kept while the story is up.
   story           Story?
+  original        MediaAsset?       @relation("Original", fields: [originalAssetId], references: [id], onDelete: SetNull)
+  copies          MediaAsset[]      @relation("Original")
 
   @@index([postId])
   @@index([sha256])
+  @@index([sourceSha256])
   @@index([uploaderId, clientKey])
 }
 
@@ -798,6 +869,9 @@ enum VoteKind {
   /// A repost: "show this to the people who follow me". The post is listed on the reposter's profile and, in
   /// Following, for the people who follow them. Like a like, it never moves a post in any other feed.
   REPOST
+  /// "I saw this too": the person was there, or saw it happen (lib/posts/corroboration.ts). Counted in the post's
+  /// confidence, with how far from the place they said they were; never in its label: a witness is not a source.
+  CORROBORATE
 }
 
 model Vote {
@@ -807,6 +881,9 @@ model Vote {
   postId            String?
   evidenceId        String?
   counterEvidenceId String?
+  /// "I saw this too": how far from the post's place the person said they were, in metres, worked out on their phone
+  /// from where it was when they said it (their position itself is never sent). Null: they did not say.
+  distance          Int?
   createdAt         DateTime @default(now())
 
   user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1047,6 +1124,10 @@ model PostRevision {
   body       String
   /// When this wording was replaced.
   replacedAt DateTime @default(now())
+  /// The change that replaced it was a correction (the author said so), with what was corrected: the people who saw or
+  /// shared the post are told (lib/posts/corrections.ts), and the post says "Corrected".
+  correction Boolean  @default(false)
+  note       String?
 
   post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
 
@@ -1159,6 +1240,14 @@ enum NotificationKind {
   STORY_LIKE
   /// A moderator added context to your post, after it was reported as false or misleading.
   CONTEXT_ADDED
+  /// Someone said they saw what your post reports ("I saw this too").
+  CORROBORATED
+  /// A verifier labelled your post (Verified, Disputed or False), or withdrew a label.
+  VERDICT
+  /// A post you saw or shared was corrected by its author, disputed, or rated false (lib/posts/corrections.ts).
+  CORRECTION
+  /// Your appeal against the label on your post was decided.
+  APPEAL_DECIDED
 }
 
 /// Something a person is told about. Private to them.
@@ -1322,4 +1411,45 @@ model StorySeen {
 
   @@id([storyId, userId])
   @@index([userId])
+}
+
+/// A verifier's decision about a post (lib/posts/verification.ts): the latest one standing decides its label. Kept
+/// when withdrawn (an appeal upheld, or the verifier changed their mind), so that the post's history shows it.
+model Verification {
+  id          String       @id @default(cuid())
+  postId      String
+  verifierId  String
+  kind        VerifierKind
+  verdict     Verdict
+  /// Why, in plain words, shown on the post: what was checked, and what it showed.
+  note        String
+  /// The sources checked: links, shown with the note.
+  sources     String[]
+  createdAt   DateTime     @default(now())
+  withdrawnAt DateTime?
+
+  post     Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  verifier User @relation("Verifier", fields: [verifierId], references: [id], onDelete: Cascade)
+
+  @@index([postId, createdAt])
+}
+
+/// An author asking for the label on their post to be looked at again (lib/posts/verification.ts).
+model Appeal {
+  id           String       @id @default(cuid())
+  postId       String
+  authorId     String
+  reason       String
+  status       AppealStatus @default(OPEN)
+  decidedById  String?
+  decidedAt    DateTime?
+  decisionNote String?
+  createdAt    DateTime     @default(now())
+
+  post      Post  @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author    User  @relation("Appellant", fields: [authorId], references: [id], onDelete: Cascade)
+  decidedBy User? @relation("AppealDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([postId])
 }

@@ -51,17 +51,28 @@
   --focus: #038245;
   --danger: #9b1c1c;
 
-  /* the five badges: text on its own tint, each at least 4.5:1 */
-  --unsupported-ink: #453f33;
-  --unsupported-bg: #e7e0d0;
+  /* a post's label (lib/posts/status.ts), the same colours wherever a status is shown (the owner's spec, 29 October
+     2026: "green verified, amber unverified, gray disputed, red breaking"; false a deeper red): text on its own tint,
+     each at least 4.5:1 */
+  --verified-ink: #0b5a3d;
+  --verified-bg: #d3ecdc;
+  --unverified-ink: #6b4200;
+  --unverified-bg: #f8e5b8;
+  --disputed-ink: #45433f;
+  --disputed-bg: #e5e2dc;
+  --false-ink: #8a1621;
+  --false-bg: #f6d9dc;
+  --breaking: #c81e1e;
+  /* the five badges on claims, in the same colours: nothing behind it, as unverified; independently confirmed, as
+     verified; contradicted, as false */
+  --unsupported-ink: #6b4200;
+  --unsupported-bg: #f8e5b8;
   --supported-ink: #1a4a8a;
   --supported-bg: #dde8f7;
   --corroborated-ink: #0b5a3d;
   --corroborated-bg: #d3ecdc;
-  --disputed-ink: #744700;
-  --disputed-bg: #f6e5bd;
-  --contradicted-ink: #931b1b;
-  --contradicted-bg: #f7dad5;
+  --contradicted-ink: #8a1621;
+  --contradicted-bg: #f6d9dc;
 
   color-scheme: light;
 }
@@ -81,16 +92,23 @@
   --on-brand: #ffffff;
   --focus: #5cd69b;
   --danger: #ff9d94;
-  --unsupported-ink: #d9d0bd;
-  --unsupported-bg: #37322a;
+  --verified-ink: #8fdcb3;
+  --verified-bg: #153727;
+  --unverified-ink: #f2cf7e;
+  --unverified-bg: #40300f;
+  --disputed-ink: #d6d3cc;
+  --disputed-bg: #34322e;
+  --false-ink: #ffadb4;
+  --false-bg: #4a1a20;
+  --breaking: #ff5a52;
+  --unsupported-ink: #f2cf7e;
+  --unsupported-bg: #40300f;
   --supported-ink: #a9c9f5;
   --supported-bg: #1c2b44;
   --corroborated-ink: #8fdcb3;
   --corroborated-bg: #153727;
-  --disputed-ink: #f2cf7e;
-  --disputed-bg: #40300f;
-  --contradicted-ink: #ffada5;
-  --contradicted-bg: #471c19;
+  --contradicted-ink: #ffadb4;
+  --contradicted-bg: #4a1a20;
   color-scheme: dark;
 }
 
@@ -500,6 +518,22 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
   .badge-corroborated { --badge-bg: var(--corroborated-bg); --badge-ink: var(--corroborated-ink); }
   .badge-disputed { --badge-bg: var(--disputed-bg); --badge-ink: var(--disputed-ink); }
   .badge-contradicted { --badge-bg: var(--contradicted-bg); --badge-ink: var(--contradicted-ink); }
+  /* a post's label (components/posts/status-label.tsx) */
+  .label-verified { --badge-bg: var(--verified-bg); --badge-ink: var(--verified-ink); }
+  .label-unverified { --badge-bg: var(--unverified-bg); --badge-ink: var(--unverified-ink); }
+  .label-disputed { --badge-bg: var(--disputed-bg); --badge-ink: var(--disputed-ink); }
+  .label-false { --badge-bg: var(--false-bg); --badge-ink: var(--false-ink); }
+  .label-opinion { --badge-bg: var(--supported-bg); --badge-ink: var(--supported-ink); }
+  /* the same over a picture or a video (the clips): solid, with white words, in either theme */
+  .label-solid.label-verified { --badge-bg: #0b6b47; --badge-ink: #fff; }
+  .label-solid.label-unverified { --badge-bg: #8a5a00; --badge-ink: #fff; }
+  .label-solid.label-disputed { --badge-bg: #55524c; --badge-ink: #fff; }
+  .label-solid.label-false { --badge-bg: #a3182a; --badge-ink: #fff; }
+  .label-solid.label-opinion { --badge-bg: #24508f; --badge-ink: #fff; }
+  /* how well supported a post is, as a bar (components/posts/confidence-meter.tsx; .meter is the analysis's own) */
+  .support-bar { height: 0.4rem; border-radius: 999px; background: var(--rule); overflow: hidden; }
+  .support-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--verified-ink); }
+  .support-bar.support-low > span { background: var(--unverified-ink); }
 
   /* A sentence marked as a claim, in the text itself: underlined in its badge's ink, and a link to its Breakdown. */
   .claim {

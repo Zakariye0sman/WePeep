@@ -1,16 +1,22 @@
-// One post: what was reported, each claim with its badge on the sentence itself, the evidence for and against every
-// claim, the Breakdown, and the discussion.
+// One post: its label (Verified, Unverified, Disputed or False) and how well supported it is, what was reported, each
+// claim with its badge on the sentence itself, what is known about it ("Context": what verifiers found, its witnesses,
+// where it came from), the evidence for and against every claim, the Breakdown, and the discussion.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-import { aiMadeAction, deletePostAction, likeAction, pinAction, sensitiveAction } from "@/app/actions";
+import { aiMadeAction, appealAction, decideAppealAction, deletePostAction, likeAction, pinAction, sensitiveAction, verifyAction, withdrawVerdictAction } from "@/app/actions";
+import { ActionForm } from "@/components/shell/action-form";
+import { ClaimSummary } from "@/components/claims/badge";
+import { ConfidenceMeter } from "@/components/posts/confidence-meter";
+import { CorroborateButton } from "@/components/posts/corroborate-button";
+import { StatusLabel } from "@/components/posts/status-label";
 import { SignInOrGetApp } from "@/components/shell/app-only";
 import { BreakdownOpener } from "@/components/claims/breakdown-opener";
 import { ClaimPanel } from "@/components/claims/claim-panel";
 import { ClaimText } from "@/components/claims/claim-text";
 import { CountView } from "@/components/posts/count-view";
-import { SourceLabels } from "@/components/posts/credibility";
+import { FirstPosted, SourceLabels } from "@/components/posts/credibility";
 import { LinkCard } from "@/components/posts/link-card";
 import { TranslatePost } from "@/components/posts/translate-post";
 import { PollBlock } from "@/components/posts/poll";
@@ -24,6 +30,11 @@ import { ShareButton } from "@/components/posts/share-button";
 import { ViewablePicture } from "@/components/media/viewable-picture";
 import { db } from "@/lib/db";
 import { madeWithAi } from "@/lib/posts/credibility";
+import { captureLabel } from "@/lib/posts/capture";
+import { confidenceOf } from "@/lib/posts/confidence";
+import { witnessesOf } from "@/lib/posts/corroboration";
+import { labelWords, STANCE_MEANING, STATUS_MEANING, STATUS_WORDS } from "@/lib/posts/labels";
+import { NOTE_MAX, NOTE_MIN, REASON_MAX, SOURCES_MAX, decisionsOn, verifierPhrase, viewerVerifies } from "@/lib/posts/verification";
 import { dayOnly, excerpt, fullDate, placeWord, plural, postKind, timeAgo, viewsWord } from "@/lib/site/format";
 import { asProvenance, describeProvenance } from "@/lib/media/credentials";
 import { REMOVAL_LABEL, type RemovalReason } from "@/lib/moderation/removal-reasons";
@@ -33,7 +44,7 @@ import { videoEditsSentence } from "@/lib/media/video-edits";
 import { hasMutedWord, quietFor } from "@/lib/moderation/mutes";
 import { getPost, viewerMarks, type FullPost } from "@/lib/posts/queries";
 import { partsOf, placeInThread } from "@/lib/posts/threads";
-import { getViewer } from "@/lib/accounts/session";
+import { getViewer, type Viewer } from "@/lib/accounts/session";
 import { shareMeta, siteBase } from "@/lib/site/share";
 import { hostOf } from "@/lib/site/text";
 
@@ -43,32 +54,53 @@ export async function generateMetadata({ params }: PageProps<"/post/[id]">): Pro
   const { id } = await params;
   const found = await getPost(id);
   if (!found || found.post.removedAt) return { title: "Post" };
+  // (a verified post: its card, with its label and sources, ./card/route.tsx)
+  if (found.post.status === "VERIFIED" && found.post.stance !== "OPINION") {
+    return shareMeta({ title: found.post.headline || excerpt(found.post.body, 70), description: excerpt(found.post.body, 160), picture: `/post/${found.post.id}/card`, large: true });
+  }
   // (its first picture, or what its video shows first, as the small picture the site makes of it)
   // (none for one that may be upsetting: another app would show it uncovered)
   const shown = found.post.sensitive ? null : found.post.media.find((file) => file.kind === "IMAGE" || file.kind === "VIDEO");
   return shareMeta({ title: found.post.headline || excerpt(found.post.body, 70), description: excerpt(found.post.body, 160), picture: shown ? `/media/${shown.id}/small` : null });
 }
 
-type Revision = { id: string; headline: string | null; body: string; replacedAt: Date };
+/** An earlier wording, until `replacedAt`; `correction`: the edit that replaced it corrected a mistake (`note`: what). */
+type Revision = { id: string; headline: string | null; body: string; replacedAt: Date; correction: boolean; note: string | null };
 
-/** "Edited" and, for anyone who wants to see, every earlier wording. */
+/**
+ * "Edited" and, for anyone who wants to see, every earlier wording; a correction, marked as one, in plain view (the
+ * owner's spec: "public log of changes to a post, with corrections clearly marked").
+ */
 function Edited({ post, revisions, now }: { post: FullPost; revisions: Revision[]; now: Date }) {
   if (!post.editedAt) return null;
+  const corrected = revisions.find((revision) => revision.correction);
   return (
-    <details className="mt-1 text-sm text-ink-soft">
-      <summary className="cursor-pointer">
-        Edited <time dateTime={post.editedAt.toISOString()} title={fullDate(post.editedAt)}>{timeAgo(post.editedAt, now)}</time> · see what it said before
-      </summary>
-      <ol className="mt-2 space-y-3">
-        {revisions.map((revision) => (
-          <li key={revision.id} className="rounded-lg border border-rule p-3 text-ink">
-            <p className="text-xs text-ink-soft">Until {fullDate(revision.replacedAt)}</p>
-            {revision.headline ? <p className="headline mt-1">{revision.headline}</p> : null}
-            <p className="mt-1 whitespace-pre-wrap">{revision.body}</p>
-          </li>
-        ))}
-      </ol>
-    </details>
+    <>
+      {corrected ? (
+        <p className="mt-2 rounded-lg border-l-4 border-[color:var(--unverified-ink)] bg-surface px-3 py-2 text-sm" data-correction>
+          <strong className="font-semibold">Corrected</strong>{" "}
+          <time dateTime={corrected.replacedAt.toISOString()} title={fullDate(corrected.replacedAt)}>{timeAgo(corrected.replacedAt, now)}</time>
+          {corrected.note ? `: ${corrected.note}` : null}
+        </p>
+      ) : null}
+      <details className="mt-1 text-sm text-ink-soft">
+        <summary className="cursor-pointer">
+          Edited <time dateTime={post.editedAt.toISOString()} title={fullDate(post.editedAt)}>{timeAgo(post.editedAt, now)}</time> · see what it said before
+        </summary>
+        <ol className="mt-2 space-y-3">
+          {revisions.map((revision) => (
+            <li key={revision.id} className="rounded-lg border border-rule p-3 text-ink">
+              <p className="text-xs text-ink-soft">
+                Until {fullDate(revision.replacedAt)}
+                {revision.correction ? <> · <strong className="font-semibold text-ink">then corrected</strong>{revision.note ? `: ${revision.note}` : ""}</> : null}
+              </p>
+              {revision.headline ? <p className="headline mt-1">{revision.headline}</p> : null}
+              <p className="mt-1 whitespace-pre-wrap">{revision.body}</p>
+            </li>
+          ))}
+        </ol>
+      </details>
+    </>
   );
 }
 
@@ -246,6 +278,213 @@ function Reply({ post, children, now, viewer, helped, returnTo, revisions, muted
   );
 }
 
+/** What the Context section shows (`contextOf`). */
+type Known = Awaited<ReturnType<typeof contextOf>>;
+
+/** What is known about a post, for its Context section. */
+async function contextOf(post: FullPost, viewer: Viewer | null) {
+  const [confidence, decisions, witnesses, said, openAppeal, lastAppeal, verifies] = await Promise.all([
+    confidenceOf(post.id),
+    decisionsOn(post.id),
+    witnessesOf(post.id),
+    viewer ? db.vote.count({ where: { userId: viewer.id, postId: post.id, kind: "CORROBORATE" } }) : 0,
+    db.appeal.findFirst({ where: { postId: post.id, status: "OPEN" }, select: { id: true, reason: true, createdAt: true, authorId: true } }),
+    db.appeal.findFirst({ where: { postId: post.id, status: { not: "OPEN" } }, orderBy: { decidedAt: "desc" }, select: { status: true, decisionNote: true, decidedAt: true } }),
+    viewer?.id === post.authorId ? null : viewerVerifies(viewer),
+  ]);
+  // (where a witness's phone works out how near it is: the exact spot, where the reporter shared it, or else the place)
+  const point = post.preciseLocationOptIn && post.preciseLatitude !== null && post.preciseLongitude !== null
+    ? { latitude: post.preciseLatitude, longitude: post.preciseLongitude }
+    : post.location?.latitude != null && post.location.longitude != null
+      ? { latitude: post.location.latitude, longitude: post.location.longitude }
+      : null;
+  return { confidence, decisions, witnesses, said: said > 0, openAppeal, lastAppeal, verifies, point };
+}
+
+/**
+ * "Context", above the discussion (the owner's spec: "summary of what's known, sources, and verifier notes before
+ * people read the replies"): its label and what it means, what verifiers found (with their sources), its claims, its
+ * witnesses ("I saw this too"), and where it came from. Its reporter can appeal a Disputed or False label here; a
+ * verifier labels it here, and decides an appeal.
+ */
+function Context({ post, known, viewer }: { post: FullPost; known: Known; viewer: Viewer | null }) {
+  const mine = viewer?.id === post.authorId;
+  const opinion = labelWords(post.status, post.stance) === "Opinion";
+  const standing = known.decisions.find((decision) => !decision.withdrawnAt);
+  return (
+    <section id="context" aria-labelledby="context-title" className="mt-8 scroll-mt-20">
+      <h2 id="context-title" className="headline text-2xl">Context</h2>
+      <div className="card mt-3 space-y-5 p-4">
+        <div>
+          <p className="flex flex-wrap items-center gap-2">
+            <StatusLabel status={post.status} stance={post.stance} />
+            <span className="text-sm">{opinion ? STANCE_MEANING.OPINION : STATUS_MEANING[post.status]}</span>
+          </p>
+          {opinion ? <p className="hint mt-1">An opinion is not checked as a report is. It can still be found disputed or false.</p> : null}
+          <p className="hint mt-1">Likes, views and shares never change a label. <Link href="/how-it-works#labels" className="link">How labels work</Link></p>
+        </div>
+
+        <div>
+          <h3 className="kicker">What verifiers found</h3>
+          {known.decisions.length ? (
+            <ol className="mt-2 space-y-3">
+              {known.decisions.map((decision) => (
+                <li key={decision.id} className={`border-l-2 pl-3 ${decision.withdrawnAt ? "border-rule text-ink-soft" : "border-ink"}`} data-decision={decision.verdict.toLowerCase()}>
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                    <StatusLabel status={decision.verdict} />
+                    <span>
+                      {decision.verifier.displayName || (decision.verifier.username ? `@${decision.verifier.username}` : "A verifier")}, {verifierPhrase(decision.kind)} ·{" "}
+                      <time dateTime={decision.createdAt.toISOString()}>{fullDate(decision.createdAt)}</time>
+                      {decision.withdrawnAt ? " · withdrawn" : ""}
+                    </span>
+                  </p>
+                  <p className="mt-1 whitespace-pre-wrap">{decision.note}</p>
+                  {decision.sources.length ? (
+                    <ul className="mt-1 list-disc pl-5 text-sm">
+                      {decision.sources.map((source) => (
+                        <li key={source}>
+                          <a href={source} target="_blank" rel="noopener noreferrer nofollow" className="link">{hostOf(source) || source}</a>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mt-1 text-sm text-ink-soft">
+              No verifier has looked at it yet.{post.claims.length ? " Its label comes from the evidence on its claims." : ""}
+            </p>
+          )}
+        </div>
+
+        {post.claims.length ? (
+          <div>
+            <h3 className="kicker">Its claims</h3>
+            <div className="mt-2"><ClaimSummary claims={post.claims} /></div>
+            <a href="#claims-title" className="link mt-1 inline-block text-sm">The evidence for and against each</a>
+          </div>
+        ) : null}
+
+        {opinion ? null : (
+          <div>
+            <h3 className="kicker">Witnesses</h3>
+            <div className="mt-1">
+              <CorroborateButton postId={post.id} said={known.said} witnesses={known.witnesses.witnesses} onScene={known.witnesses.onScene} point={known.point} signedIn={Boolean(viewer)} mine={mine} />
+            </div>
+          </div>
+        )}
+
+        <div>
+          <h3 className="kicker">Where it came from</h3>
+          <FirstPosted media={post.media} className="mt-1" />
+          <Link href={`/post/${post.id}/source`} className="link mt-1 inline-block text-sm">How it spread</Link>
+          {/* (confirmed: a picture of it with its label and sources, to share, ./card/route.tsx) */}
+          {post.status === "VERIFIED" && !opinion ? (
+            <p className="mt-1 text-sm">
+              <a href={`/post/${post.id}/card`} className="link" target="_blank" rel="noopener">The verified card, to share as a picture</a>
+            </p>
+          ) : null}
+        </div>
+
+        {mine && (post.status === "DISPUTED" || post.status === "FALSE") ? (
+          <div data-appeal>
+            <h3 className="kicker">Think the label is wrong?</h3>
+            {known.openAppeal ? (
+              <p className="mt-1 text-sm">You appealed {fullDate(known.openAppeal.createdAt)}. A verifier who did not make the decision will look at it, and you will be told what they decide.</p>
+            ) : (
+              <>
+                {known.lastAppeal ? (
+                  <p className="mt-1 text-sm text-ink-soft">
+                    Your last appeal was {known.lastAppeal.status === "UPHELD" ? "upheld" : "not upheld"}{known.lastAppeal.decisionNote ? `: ${known.lastAppeal.decisionNote}` : "."}
+                  </p>
+                ) : null}
+                <details className="mt-2">
+                  <summary className="button button-small list-none">Appeal this label</summary>
+                  <ActionForm action={appealAction} submitLabel="Send the appeal" className="mt-3 space-y-3">
+                    <input type="hidden" name="postId" value={post.id} />
+                    <div>
+                      <label htmlFor="appeal-reason" className="label">Why is it wrong, and what shows it?</label>
+                      <textarea id="appeal-reason" name="reason" required minLength={NOTE_MIN} maxLength={REASON_MAX} rows={4} className="field" />
+                    </div>
+                  </ActionForm>
+                </details>
+              </>
+            )}
+          </div>
+        ) : null}
+
+        {known.verifies ? (
+          <details className="rounded-lg border border-rule p-3" data-verifier-tools>
+            <summary className="cursor-pointer font-semibold">Label it: you verify as {/^[aeiou]/i.test(verifierPhrase(known.verifies)) ? "an" : "a"} {verifierPhrase(known.verifies)}</summary>
+            <ActionForm action={verifyAction} submitLabel="Save the decision" className="mt-3 space-y-3">
+              <input type="hidden" name="postId" value={post.id} />
+              <fieldset>
+                <legend className="label">Its label</legend>
+                <div className="flex flex-wrap gap-4">
+                  {(["VERIFIED", "DISPUTED", "FALSE"] as const).map((verdict) => (
+                    <label key={verdict} className="inline-flex items-center gap-2">
+                      <input type="radio" name="verdict" value={verdict} required className="h-4 w-4 accent-[var(--brand)]" />
+                      {STATUS_WORDS[verdict]}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <div>
+                <label htmlFor="verify-note" className="label">What did you check, and what did it show?</label>
+                <textarea id="verify-note" name="note" required minLength={NOTE_MIN} maxLength={NOTE_MAX} rows={3} className="field" />
+              </div>
+              <div>
+                <label htmlFor="verify-sources" className="label">Sources: links, one a line (up to {SOURCES_MAX}, optional)</label>
+                <textarea id="verify-sources" name="sources" rows={3} className="field font-mono text-sm" />
+              </div>
+              <p className="hint">Shown on the post with your name. Its reporter is told; if it gets worse, so is everyone who saw or shared it.</p>
+            </ActionForm>
+            {standing ? (
+              <form action={withdrawVerdictAction} className="mt-3">
+                <input type="hidden" name="postId" value={post.id} />
+                <button type="submit" className="button button-small button-quiet">Withdraw the decision standing (its claims&apos; evidence decides again)</button>
+              </form>
+            ) : null}
+            {known.openAppeal && standing?.verifierId !== viewer?.id ? (
+              <div className="mt-4 border-t border-rule pt-3" data-appeal-open>
+                <p className="font-semibold">Its reporter appealed, {fullDate(known.openAppeal.createdAt)}</p>
+                <p className="mt-1 whitespace-pre-wrap text-sm">{known.openAppeal.reason}</p>
+                <ActionForm action={decideAppealAction} submitLabel="Decide the appeal" className="mt-3 space-y-3">
+                  <input type="hidden" name="appealId" value={known.openAppeal.id} />
+                  <fieldset>
+                    <legend className="label">Is the appeal upheld?</legend>
+                    <div className="flex flex-wrap gap-4">
+                      <label className="inline-flex items-center gap-2"><input type="radio" name="upheld" value="yes" required className="h-4 w-4 accent-[var(--brand)]" /> Upheld</label>
+                      <label className="inline-flex items-center gap-2"><input type="radio" name="upheld" value="no" className="h-4 w-4 accent-[var(--brand)]" /> Not upheld</label>
+                    </div>
+                  </fieldset>
+                  <fieldset>
+                    <legend className="label">If upheld, its label is then</legend>
+                    <div className="flex flex-wrap gap-4">
+                      <label className="inline-flex items-center gap-2"><input type="radio" name="verdict" value="" defaultChecked className="h-4 w-4 accent-[var(--brand)]" /> What its evidence says</label>
+                      {(["VERIFIED", "DISPUTED"] as const).map((verdict) => (
+                        <label key={verdict} className="inline-flex items-center gap-2">
+                          <input type="radio" name="verdict" value={verdict} className="h-4 w-4 accent-[var(--brand)]" />
+                          {STATUS_WORDS[verdict]}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <div>
+                    <label htmlFor="appeal-note" className="label">Why? (its reporter reads this)</label>
+                    <textarea id="appeal-note" name="note" required minLength={NOTE_MIN} maxLength={NOTE_MAX} rows={3} className="field" />
+                  </div>
+                </ActionForm>
+              </div>
+            ) : null}
+          </details>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
 export default async function PostPage({ params, searchParams }: PageProps<"/post/[id]">) {
   const { id } = await params;
   const found = await getPost(id);
@@ -269,7 +508,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
   const pinnedId = viewer?.id === post.authorId ? ((await db.user.findUnique({ where: { id: viewer.id }, select: { pinnedPostId: true } }))?.pinnedPostId ?? null) : null;
   // every earlier wording of anything in the thread that was edited
   const edited = [post, ...replies].filter((item) => item.editedAt).map((item) => item.id);
-  const revisionRows = edited.length ? await db.postRevision.findMany({ where: { postId: { in: edited } }, orderBy: { replacedAt: "desc" }, select: { id: true, postId: true, headline: true, body: true, replacedAt: true } }) : [];
+  const revisionRows = edited.length ? await db.postRevision.findMany({ where: { postId: { in: edited } }, orderBy: { replacedAt: "desc" }, select: { id: true, postId: true, headline: true, body: true, replacedAt: true, correction: true, note: true } }) : [];
   const revisionsOf = (id: string) => revisionRows.filter((row) => row.postId === id);
 
   // The thread: what its author added to it, in order (lib/posts/threads.ts), numbered while they are up. The rest is
@@ -283,6 +522,8 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
   };
   const latest = standing.at(-1) ?? post;
   const discussion = replies.filter((reply) => !partIds.has(reply.id));
+  // what is known about it (a post of its own that is still up): components below, "Context"
+  const known = post.removedAt || post.parentId ? null : await contextOf(post, viewer);
 
   // the discussion as a tree: each reply under the reply it answers
   const childrenOf = new Map<string, FullPost[]>();
@@ -326,16 +567,19 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
       ) : null}
 
       <article>
-        <p className="kicker">
-          {postKind(post)}
-          {post.location ? (
-            <>
-              {" "}
-              {placeWord(post.type)}{" "}
-              <Link href={`/discover/${post.location.slug}`} className="hover:text-ink hover:underline">{post.location.name}</Link>
-            </>
-          ) : null}
-        </p>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          {post.removedAt ? null : <StatusLabel status={post.status} stance={post.stance} href={known ? "#context" : undefined} />}
+          <p className="kicker">
+            {postKind(post)}
+            {post.location ? (
+              <>
+                {" "}
+                {placeWord(post.type)}{" "}
+                <Link href={`/discover/${post.location.slug}`} className="hover:text-ink hover:underline">{post.location.name}</Link>
+              </>
+            ) : null}
+          </p>
+        </div>
         {post.removedAt ? (
           <div className="mt-3"><Removed post={post} /></div>
         ) : (
@@ -345,8 +589,11 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
               <Byline author={post.author} picture /> · <Times createdAt={post.createdAt} eventAt={post.eventAt} now={now} />
               {post.clip && post.views ? <> · {viewsWord(post.views)}</> : null}
             </p>
-            {/* (who reported it, whether its pictures were made with AI: lib/posts/credibility.ts) */}
-            <SourceLabels className="mt-2" verifiedAs={post.author.verifiedAs} ai={madeWithAi(post)} />
+            <FirstPosted media={post.media} className="mt-1" />
+            {/* (who reported it, firsthand or not, where its footage was made, whether with AI: lib/posts/credibility.ts) */}
+            <SourceLabels className="mt-2" verifiedAs={post.author.verifiedAs} ai={madeWithAi(post)} status={post.status} stance={post.stance} capture={captureLabel(post.media)} />
+            {/* (how well supported it is: beside its label, never in place of it. An opinion is not weighed as a report is.) */}
+            {known?.confidence && post.stance !== "OPINION" ? <ConfidenceMeter confidence={known.confidence} className="mt-3 max-w-md" /> : null}
             {/* (context a moderator added, after it was reported as false or misleading and the report was upheld) */}
             {post.contextNote ? (
               <aside className="mt-3 rounded-lg border-2 border-ink p-3" aria-label="Context" data-context>
@@ -404,7 +651,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
               {viewer?.id === post.authorId && !post.parentId ? null : <Link href={`/new?replyTo=${post.id}`} className="button button-small" data-acts>Reply</Link>}
               {viewer?.id === post.authorId && !post.parentId ? <Link href={`/new?replyTo=${latest.id}`} className="button button-small" data-acts>Add to thread</Link> : null}
               <SaveButton look="button" postId={post.id} saved={marks.saved.has(post.id)} />
-              <ShareButton path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} />
+              <ShareButton path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} status={post.status} stance={post.stance} />
               {post.parentId ? null : <Link href={`/new?quote=${post.id}`} className="button button-small" data-acts>Quote</Link>}
               {/* (its author, or a moderator: whether its pictures or videos were made with AI) */}
               {post.media.length && viewer && (viewer.id === post.authorId || viewer.role === "MODERATOR" || viewer.role === "ADMIN") ? (
@@ -452,8 +699,10 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
         </ol>
       ) : null}
 
+      {known ? <Context post={post} known={known} viewer={viewer} /> : null}
+
       {!post.removedAt && post.claims.length ? (
-        <section aria-labelledby="claims-title" className="mt-8">
+        <section aria-labelledby="claims-title" className="mt-8 scroll-mt-20">
           <h2 id="claims-title" className="headline text-2xl">Claims and evidence</h2>
           <p className="mt-2 text-sm app:hidden">To challenge a claim or add evidence, <Link href="/app" className="link">get the app</Link>.</p>
           {viewer ? null : (

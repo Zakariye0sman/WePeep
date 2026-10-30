@@ -4,6 +4,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { StatusBadge } from "@/components/claims/badge";
+import { StatusLabel } from "@/components/posts/status-label";
+import { ON_SCENE_METRES } from "@/lib/posts/capture";
+import { STATUS_MEANING } from "@/lib/posts/labels";
 import { BADGE_MEANINGS } from "@/lib/claims/meaning";
 import type { EvidenceType } from "@/lib/claims/status";
 import { EVIDENCE_TYPE_LABEL } from "@/lib/site/format";
@@ -90,6 +93,20 @@ export default function HowItWorksPage() {
           <h3 className="pt-2 font-semibold">What counts as an independent source</h3>
           <p>Ten links are not ten sources if they lead back to one place. Evidence counts as <em>one</em> source when it comes from the same outlet or the same person, from outlets with the same owner, or from reports that all repeat one original (a wire story, a single press release). An opinion piece shows that someone holds a view; it never counts as a source for or against a claim of fact.</p>
           <p>If you disagree with a claim, challenge it with counter-evidence: the claim becomes Disputed, and everyone can see both sides. A post that is false or misleading can be reported as such; it is never taken down for it.</p>
+          <h3 id="labels" className="scroll-mt-20 pt-2 font-semibold">Every post&apos;s label</h3>
+          <p>Every post carries one label, worked out from its claims&apos; badges and from verifiers, and from nothing else:</p>
+          <ul className="space-y-2">
+            {(["VERIFIED", "UNVERIFIED", "DISPUTED", "FALSE"] as const).map((status) => (
+              <li key={status} className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
+                <span className="sm:w-56 sm:shrink-0"><StatusLabel status={status} /></span>
+                <span>{STATUS_MEANING[status]}</span>
+              </li>
+            ))}
+          </ul>
+          <p>Verifiers are trained reviewers, trusted members of the community and partner newsrooms. A verifier&apos;s decision shows their name, says what was checked and links the sources. Nobody labels their own post. A reporter can appeal a Disputed or False label, and a verifier who did not make the decision looks at it again.</p>
+          <p><strong>Popularity never changes a label.</strong> A post with a million likes and nothing behind it still says Unverified. People who say &ldquo;I saw this too&rdquo; add to how well supported a post is (the bar beside its label, with its sources and other angles), never to the label itself.</p>
+          <p>A post also says whether it is firsthand, analysis or opinion. An opinion says Opinion instead of Unverified, and can still be found disputed or false. A picture or video recorded with Prosophic&apos;s camera within {ON_SCENE_METRES} m of the place it is about says On scene: the reporter&apos;s phone works out the distance, and where they stood is never kept. One chosen from a phone says Uploaded, not recorded in app.</p>
+          <p>When a post&apos;s label gets worse, or its reporter corrects it, the people who saw or shared it are told.</p>
         </div>
       </section>
 

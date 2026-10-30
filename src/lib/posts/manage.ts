@@ -13,16 +13,26 @@ import { z } from "zod";
 import { claimChanged } from "@/lib/claims/changed";
 import { refreshPostScore } from "@/lib/claims/refresh";
 import { db } from "@/lib/db";
+import { tellWhoShared } from "@/lib/posts/corrections";
 import { PostError } from "@/lib/posts/create";
 import { LIMITS } from "@/lib/posts/input";
 import { recountThread } from "@/lib/posts/threads";
 import { getStorage } from "@/lib/storage";
 import { queueLanguage } from "@/lib/posts/translation";
 
-const editInput = z.object({
-  headline: z.string().trim().max(LIMITS.headline).optional().transform((value) => value || null),
-  body: z.string().trim().min(1, "Write something first.").max(LIMITS.body),
-});
+/** The most a correction's note says. */
+export const CORRECTION_NOTE_MAX = 200;
+
+const editInput = z
+  .object({
+    headline: z.string().trim().max(LIMITS.headline).optional().transform((value) => value || null),
+    body: z.string().trim().min(1, "Write something first.").max(LIMITS.body),
+    /** The change is a correction (the owner's spec): the post says "Corrected", and the people who saw it are told. */
+    correction: z.boolean().optional(),
+    /** What was corrected, in a line (needed with a correction). */
+    note: z.string().trim().max(CORRECTION_NOTE_MAX).optional(),
+  })
+  .refine((edit) => !edit.correction || (edit.note ?? "").length >= 5, { message: "Say what you corrected, in a line.", path: ["note"] });
 
 /** Where `text` sits in `body`: the occurrence nearest to where it used to be, or -1. */
 function relocate(body: string, text: string, near: number): number {
@@ -36,7 +46,7 @@ function relocate(body: string, text: string, near: number): number {
 export async function editPost(userId: string, postId: string, raw: unknown): Promise<{ id: string; rootId: string; droppedClaims: number }> {
   const parsed = editInput.safeParse(raw);
   if (!parsed.success) throw new PostError(parsed.error.issues[0]?.message ?? "That edit could not be saved.", String(parsed.error.issues[0]?.path[0] ?? ""));
-  const { headline, body } = parsed.data;
+  const { headline, body, correction = false, note } = parsed.data;
 
   const post = await db.post.findUnique({
     where: { id: postId },
@@ -89,7 +99,7 @@ export async function editPost(userId: string, postId: string, raw: unknown): Pr
   }
 
   await db.$transaction(async (tx) => {
-    await tx.postRevision.create({ data: { postId, headline: post.headline, body: post.body } });
+    await tx.postRevision.create({ data: { postId, headline: post.headline, body: post.body, correction, note: correction ? note ?? null : null } });
     if (dropped.length) await tx.claim.deleteMany({ where: { id: { in: dropped } } });
     // (positions are moved out of the way first: each claim's position is unique within its post)
     for (const [index, claim] of kept.entries()) await tx.claim.update({ where: { id: claim.id }, data: { position: 10_000 + index } });
@@ -100,6 +110,9 @@ export async function editPost(userId: string, postId: string, raw: unknown): Pr
   });
   await refreshPostScore(postId);
   await queueLanguage(postId);
+  // (a correction: everyone who shared it is told what was corrected, and the phones that watched it tell their people:
+  // lib/posts/corrections.ts)
+  if (correction) await tellWhoShared(postId, `corrected: ${note}`);
   return { id: post.id, rootId: post.rootId ?? post.id, droppedClaims: dropped.length };
 }
 

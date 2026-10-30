@@ -6,6 +6,7 @@
 import { createHash } from "node:crypto";
 
 import { db } from "@/lib/db";
+import { refreshPostStatus } from "@/lib/posts/status";
 import { deriveStatus, type AttachedEvidence, type EvidenceType, type FactCheckRating } from "@/lib/claims/status";
 import { RANKING_VERSION, postScore, type RankedClaim } from "@/lib/posts/ranking";
 
@@ -108,6 +109,8 @@ export async function refreshPostScore(postId: string): Promise<number | null> {
   }));
   const score = postScore(claims);
   await db.post.update({ where: { id: postId }, data: { visibilityScore: score, rankingVersion: RANKING_VERSION, rankedAt: new Date() } });
+  // (and its label, which follows its claims' badges: lib/posts/status.ts)
+  await refreshPostStatus(postId);
   return score;
 }
 

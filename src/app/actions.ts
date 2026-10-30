@@ -22,6 +22,8 @@ import { nearestPlaceName } from "@/lib/places/geocode";
 import { setHomePlace } from "@/lib/places/home";
 import { PostError } from "@/lib/posts/create";
 import { deletePost, editPost, setAiMade, setSensitive } from "@/lib/posts/manage";
+import { VerificationError, appeal, decide, decideAppeal, withdraw } from "@/lib/posts/verification";
+import { STATUS_WORDS, type Verdict } from "@/lib/posts/status";
 import { ProfileError, pinPost, removeAvatar, removeCover, setAvatar, setCover, setPrivacy, websiteFrom } from "@/lib/accounts/profile";
 import { getViewer, safeReturnPath, type Viewer } from "@/lib/accounts/session";
 import { ownPostId } from "@/lib/site/text";
@@ -778,7 +780,7 @@ export async function editPostAction(_previous: ActionResult, form: FormData): P
   const viewer = await viewerOrSignIn(`/post/${postId}/edit`);
   let edited: { id: string; rootId: string };
   try {
-    edited = await editPost(viewer.id, postId, { headline: form.has("headline") ? text(form, "headline") : undefined, body: text(form, "body") });
+    edited = await editPost(viewer.id, postId, { headline: form.has("headline") ? text(form, "headline") : undefined, body: text(form, "body"), correction: form.get("correction") === "on", note: text(form, "note") || undefined });
   } catch (error) {
     if (error instanceof PostError) return { error: error.message, field: error.field };
     console.error("editing a post failed", error);
@@ -800,4 +802,65 @@ export async function deletePostAction(form: FormData): Promise<void> {
   if (rootId) redirect(`/post/${rootId}`);
   const left = await db.post.findUnique({ where: { id: postId }, select: { id: true } });
   redirect(left ? `/post/${postId}` : `/u/${viewer.username}?deleted=1`);
+}
+
+const VERDICTS: readonly Verdict[] = ["VERIFIED", "DISPUTED", "FALSE"];
+const verdictIn = (form: FormData, name: string): Verdict | null => VERDICTS.find((verdict) => verdict === text(form, name)) ?? null;
+
+/** A verifier labels a post Verified, Disputed or False, saying what was checked, with the sources (lib/posts/verification.ts). */
+export async function verifyAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const postId = text(form, "postId");
+  const viewer = await viewerOrSignIn(`/post/${postId}`);
+  const verdict = verdictIn(form, "verdict");
+  if (!verdict) return { error: "Choose Verified, Disputed or False.", field: "verdict" };
+  try {
+    const label = await decide(viewer.id, postId, verdict, text(form, "note"), text(form, "sources").split(/\s+/).filter(Boolean));
+    refresh();
+    return { ok: `Saved. Its label is now ${STATUS_WORDS[label]}, and its reporter has been told.` };
+  } catch (error) {
+    if (error instanceof VerificationError) return { error: error.message };
+    console.error("a verifier's decision could not be saved", error);
+    return { error: "That decision could not be saved. Please try again." };
+  }
+}
+
+/** A verifier takes back the decision standing on a post: its claims' evidence decides its label again. */
+export async function withdrawVerdictAction(form: FormData): Promise<void> {
+  const postId = text(form, "postId");
+  const viewer = await viewerOrSignIn(`/post/${postId}`);
+  await withdraw(viewer.id, postId).catch((error: unknown) => {
+    if (!(error instanceof VerificationError)) throw error;
+  });
+  refresh();
+}
+
+/** The author asks for a Disputed or False label to be looked at again. */
+export async function appealAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const postId = text(form, "postId");
+  const viewer = await viewerOrSignIn(`/post/${postId}`);
+  try {
+    await appeal(viewer.id, postId, text(form, "reason"));
+  } catch (error) {
+    if (error instanceof VerificationError) return { error: error.message, field: "reason" };
+    console.error("an appeal could not be saved", error);
+    return { error: "That appeal could not be sent. Please try again." };
+  }
+  refresh();
+  return { ok: "Sent. A verifier who did not make the decision will look at it, and you will be told what they decide." };
+}
+
+/** A verifier decides an appeal: upheld (with the label it should have, or none: the evidence decides), or not. */
+export async function decideAppealAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/verify");
+  const upheld = text(form, "upheld");
+  if (upheld !== "yes" && upheld !== "no") return { error: "Choose whether the appeal is upheld.", field: "upheld" };
+  try {
+    await decideAppeal(viewer.id, text(form, "appealId"), upheld === "yes", text(form, "note"), upheld === "yes" ? verdictIn(form, "verdict") : null);
+  } catch (error) {
+    if (error instanceof VerificationError) return { error: error.message };
+    console.error("an appeal could not be decided", error);
+    return { error: "That could not be saved. Please try again." };
+  }
+  refresh();
+  return { ok: "Decided. The reporter has been told." };
 }

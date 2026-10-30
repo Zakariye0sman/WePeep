@@ -98,6 +98,15 @@ export const postInput = z
     sensitive: z.boolean().optional(),
     /** Its pictures or videos were made or changed with AI, as its author says (lib/posts/credibility.ts). */
     aiMade: z.boolean().optional(),
+    /** Reporting, analysis or opinion, as its author says (lib/posts/status.ts). Firsthand when not said. */
+    stance: z.enum(["FIRSTHAND", "ANALYSIS", "OPINION"]).optional(),
+    /**
+     * How each of its files was made, by file: recorded with the app's camera or chosen from the phone, and how far
+     * from the post's place it was recorded, in metres, worked out on the phone (the position itself is never sent).
+     */
+    capture: z
+      .record(z.string().min(1).max(64), z.object({ inApp: z.boolean(), distance: z.number().int().min(0).max(200_000).nullable().optional() }))
+      .optional(),
     /** An event it announces: when, until when, where (lib/posts/events.ts). */
     event: eventInput.optional(),
   })

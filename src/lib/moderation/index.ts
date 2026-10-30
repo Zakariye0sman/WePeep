@@ -19,6 +19,7 @@ import { FACTCHECK_JOB } from "@/lib/claims/changed";
 import { db } from "@/lib/db";
 import { enqueue } from "@/lib/jobs/queue";
 import { notify } from "@/lib/notifications";
+import { refreshPostStatus } from "@/lib/posts/status";
 import { recountThreadOf } from "@/lib/posts/threads";
 import { MISLEADING, REMOVAL_LABEL, REMOVAL_REASONS, type RemovalReason } from "@/lib/moderation/removal-reasons";
 import { getStorage } from "@/lib/storage";
@@ -122,6 +123,8 @@ export async function resolveFlag(moderator: { id: string; role: string }, raw: 
   });
   const misleading = flag.kind === MISLEADING;
   if (upheld && flag.postId && !misleading) await recountThreadOf(flag.postId);   // (a part of a thread: lib/posts/threads.ts)
+  // (context added: the post is Disputed now, and the people who saw or shared it are told: lib/posts/status.ts)
+  if (upheld && flag.postId && misleading) await refreshPostStatus(flag.postId);
 
   if (upheld && flag.message?.media) {
     await db.mediaAsset.delete({ where: { id: flag.message.media.id } }).catch(() => undefined);

@@ -18,12 +18,13 @@ export function siteBase(): URL {
 }
 
 /** A page's title, line and picture, for a link to it. `picture`: an address on this site, or none. */
-export function shareMeta({ title, description, picture }: { title: string; description?: string; picture?: string | null }): Metadata {
+export function shareMeta({ title, description, picture, large = false }: { title: string; description?: string; picture?: string | null; large?: boolean }): Metadata {
   const images = [picture || SHARE_PICTURE];
   return {
     title,
     description,
     openGraph: { title, description, images, siteName: APP_NAME, type: "website" },
-    twitter: { card: "summary", title, description, images },
+    // (`large`: a wide picture made to be seen whole, as a verified post's card is)
+    twitter: { card: large ? "summary_large_image" : "summary", title, description, images },
   };
 }

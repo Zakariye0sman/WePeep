@@ -16,6 +16,7 @@ import { databaseHolder } from "@/lib/site/database-holder";
 const holder = databaseHolder();
 import { googleMaps, mapboxMaps } from "@/lib/places/map-provider";
 import { STORY_HOURS } from "@/lib/stories/rules";
+import { WATCHED_DAYS } from "@/lib/posts/changes";
 
 export const metadata: Metadata = { title: "Privacy Policy", description: "What Prosophic collects, why, who else sees it, how long it is kept, and what you can do about it." };
 
@@ -64,16 +65,22 @@ const sections: PolicySection[] = [
           <li>Your posts, clips, comments and replies, the sentences you mark as claims, the evidence you attach to your own claims and to other people&apos;s, and your challenges.</li>
           <li>The place a post is tagged to, the time you posted it, and the time you say it happened.</li>
           <li>An exact position, <strong>only</strong> if you choose to share one for that post. By default a post carries the name of a town or neighbourhood and nothing more precise.</li>
+          <li>Whether a post is firsthand, analysis or opinion, as you say when you write it. Its label (Verified, Unverified, Disputed or False) is worked out from its claims&apos; evidence and from verifiers, and shown with it.</li>
+          <li>Whether each picture or video was recorded with Prosophic&apos;s camera or chosen from your phone, and, only if you let your phone work it out, how far from the post&apos;s place it was recorded, in metres. Your phone works out the distance; your position is not sent. The post shows it as &ldquo;On scene&rdquo; or, rounded, how far.</li>
+          <li>If a file you post is the same file someone else posted here before, that it is: your post then credits them as the first to post it.</li>
+          <li>If you say &ldquo;I saw this too&rdquo; on a post: that you did, and, only if you let your phone work it out, how far you were from the post&apos;s place, in metres (again, your position is not sent). The post&apos;s reporter is told who said it; everyone else sees how many people did.</li>
+          <li>If you appeal your post&apos;s label: what you wrote, and the decision on it. If you are a verifier, your decisions on posts are shown on them with your name, what you checked and your sources.</li>
           <li>Your likes, what you repost, the evidence you marked as helpful, the people and places you follow, and the flags you raise.</li>
           <li>The posts you save, to find again, and the names of the folders you keep them in. Only you see them: nobody is told, and nothing anyone sees depends on them.</li>
           <li>The people, words and phrases you mute. Only you see them; nobody is told they were muted.</li>
           <li>How many times each post was opened, or each clip watched (two seconds on the screen), and how many times its card was seen in a feed (a second): numbers only, which its author sees under &ldquo;Insights&rdquo; (a clip&apos;s views are shown to everyone). Who looked is never kept, and an author&apos;s own looking is not counted.</li>
           <li>Whether your account is verified, and what Prosophic confirmed it to be (&ldquo;Reporter at &hellip;&rdquo;): shown to everyone beside your name. Only an administrator gives it, once they have confirmed who runs the account; changing your display name takes it away.</li>
-          <li>If you edit a post, its earlier wording is kept and stays public beside it, so that an edit never quietly changes what people answered.</li>
+          <li>If you edit a post, its earlier wording is kept and stays public beside it, so that an edit never quietly changes what people answered. An edit you mark as a correction says so on the post, with your note.</li>
         </Points>
         <h3 className="pt-2 font-semibold">Notifications</h3>
         <Points>
-          <li>What you are told about (a reply, a like, a repost or a quote of your post, a mention of you, a challenge, evidence on your claim, a new analysis, a new follower, a moderator&apos;s decision), who it was from, and whether you have seen it. Only you can see your notifications.</li>
+          <li>What you are told about (a reply, a like, a repost or a quote of your post, a mention of you, a challenge, evidence on your claim, a new analysis, a new follower, a moderator&apos;s or a verifier&apos;s decision), who it was from, and whether you have seen it. Only you can see your notifications.</li>
+          <li>If a post you liked, reposted, saved, sent in a message or said you saw is later corrected, or found disputed or false, you are told.</li>
           <li>Whether a post of yours shows injury, violence or death (you say so as you post, or later; a moderator may say so too): its pictures and videos are then covered until each person chooses to see them, and no picture of it goes with its link into other apps. Whether you have such pictures covered for you is your choice (Settings).</li>
           <li>Whether you asked to be told of new reports from the place you set as yours (Settings), and so how many you were told of today (three at most). It uses only that place, never where you are.</li>
           <li>A post you schedule, as you wrote it, until its time: only you can see it before then, and nothing about it is told to anyone. Cancelled, it is deleted. It is in &ldquo;Download your data&rdquo;.</li>
@@ -127,6 +134,11 @@ const sections: PolicySection[] = [
           <li>Until then its files are on your device as you chose them. A photo whose faces you blurred is kept blurred; other files still carry their hidden details (location, device), which are removed when they reach us, as with every upload. Anyone who can open your browser on that device could open them.</li>
           <li>A clip you take in the app is kept on your device in the same way, from the moment you press Post until it has been sent. With a connection that takes moments. One you keep as a draft stays on your device until you post it or delete it (with the picture as it was before your edits, if you edited it, so that you can change them).</li>
           <li>You can see and delete what is kept on the <Link href="/outbox" className="link">On this device</Link> page. Clearing this site&apos;s data in your browser removes it too, for good.</li>
+        </Points>
+        <h3 className="pt-2 font-semibold">Kept on your phone only</h3>
+        <Points>
+          <li>The posts you open or watch, for {WATCHED_DAYS} days, so that your phone can tell you if one is later corrected, or found disputed or false. This list never leaves your phone: it asks us for every post corrected or found disputed or false lately, which is the same list for everyone, and compares the two itself. We never know what you watched.</li>
+          <li>Clearing this site&apos;s data in your browser removes it, for good.</li>
         </Points>
         <h3 className="pt-2 font-semibold">Feedback you send us</h3>
         <Points>

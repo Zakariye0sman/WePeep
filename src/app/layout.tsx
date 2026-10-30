@@ -20,6 +20,7 @@ import { PullToRefresh } from "@/components/shell/pull-to-refresh";
 import { SiteHeader } from "@/components/shell/site-header";
 import { SwipeBack } from "@/components/shell/swipe-back";
 import { Toasts } from "@/components/shell/toasts";
+import { WatchedChanges } from "@/components/posts/watched";
 import { ViewerProvider } from "@/components/shell/signed-in";
 import { APP_BACKGROUND, APP_BOOT, APP_NAME } from "@/lib/site/app";
 import { db } from "@/lib/db";
@@ -128,6 +129,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <CookieNotice />
         {/* (a line after something is done, with Undo where it can be taken back: components/shell/toasts.tsx) */}
         <Toasts />
+        {/* (posts watched on this phone that were corrected, disputed or rated false since: components/posts/watched.tsx) */}
+        <WatchedChanges />
         <RegisterApp />
         </ViewerProvider>
       </body>

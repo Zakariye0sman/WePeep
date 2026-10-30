@@ -16,6 +16,9 @@ export const PAGE_SIZE = 20;
 /** How many recent posts a time-ordered feed looks at before ordering them. */
 const WINDOW = 300;
 
+/** The post a copied file first appeared in, to credit its reporter ("First posted by"). */
+const originalSelect = { id: true, removedAt: true, author: { select: { username: true, displayName: true } } } satisfies Prisma.PostSelect;
+
 export const cardSelect = {
   id: true,
   type: true,
@@ -31,7 +34,17 @@ export const cardSelect = {
   author: { select: { id: true, username: true, displayName: true, avatarId: true, verifiedAs: true } },
   location: { select: { slug: true, name: true } },
   claims: { select: { status: true } },
-  media: { select: { id: true, kind: true, altText: true, width: true, height: true, edits: true, provenance: true }, where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 10 },
+  // (its label, and whether it is firsthand, analysis or opinion: lib/posts/labels.ts)
+  status: true,
+  stance: true,
+  // (and, for each file, whether the app's camera recorded it and how near the place, and who posted it first if it
+  // was someone else: lib/posts/capture.ts, lib/media/originals.ts)
+  media: {
+    select: { id: true, kind: true, altText: true, width: true, height: true, edits: true, provenance: true, capturedInApp: true, capturedDistance: true, original: { select: { post: { select: originalSelect } } } },
+    where: { status: "READY" },
+    orderBy: { createdAt: "asc" },
+    take: 10,
+  },
   // (made with AI, and context a moderator added: components/posts/credibility.tsx)
   aiMade: true,
   contextNote: true,
@@ -194,8 +207,12 @@ const claimInclude = {
 
 const postInclude = {
   author: { select: { id: true, username: true, displayName: true, avatarId: true, verifiedAs: true } },
-  location: { select: { id: true, slug: true, name: true } },
-  media: { where: { status: "READY" }, orderBy: { createdAt: "asc" }, select: { id: true, kind: true, mimeType: true, altText: true, width: true, height: true, durationSeconds: true, trimmedFrom: true, capturedAt: true, faceBlurApplied: true, edits: true, provenance: true, signedBySite: true } },
+  location: { select: { id: true, slug: true, name: true, latitude: true, longitude: true } },
+  media: {
+    where: { status: "READY" },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, kind: true, mimeType: true, altText: true, width: true, height: true, durationSeconds: true, trimmedFrom: true, capturedAt: true, faceBlurApplied: true, edits: true, provenance: true, signedBySite: true, capturedInApp: true, capturedDistance: true, original: { select: { post: { select: originalSelect } } } },
+  },
   links: { select: { id: true, url: true, title: true, source: { select: { name: true } } } },
   claims: { orderBy: { position: "asc" }, include: claimInclude },
   challengesClaim: { select: { id: true, text: true, postId: true } },

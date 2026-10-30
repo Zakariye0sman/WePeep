@@ -1,5 +1,6 @@
 // Editing your own post: its headline and its words. Every earlier wording stays readable on the post, and a claim
-// other people have answered cannot be edited away (lib/posts/manage.ts).
+// other people have answered cannot be edited away (lib/posts/manage.ts). An edit that corrects a mistake can say so:
+// the post then says "Corrected", with what, and the people who saw or shared it are told (lib/posts/corrections.ts).
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -7,6 +8,7 @@ import { editPostAction } from "@/app/actions";
 import { ActionForm } from "@/components/shell/action-form";
 import { db } from "@/lib/db";
 import { LIMITS } from "@/lib/posts/input";
+import { CORRECTION_NOTE_MAX } from "@/lib/posts/manage";
 import { requireViewer } from "@/lib/accounts/session";
 
 export const metadata: Metadata = { title: "Edit post" };
@@ -49,6 +51,17 @@ export default async function EditPostPage({ params }: PageProps<"/post/[id]/edi
         <div>
           <label htmlFor="body" className="label">Text</label>
           <textarea id="body" name="body" required rows={10} maxLength={LIMITS.body} defaultValue={post.body} className="field font-serif text-lg" />
+        </div>
+        <div className="rounded-lg border border-rule p-3">
+          <label className="flex items-start gap-3">
+            <input type="checkbox" name="correction" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" />
+            <span>
+              This corrects a mistake
+              <span className="block text-sm text-ink-soft">The {post.parentId ? "reply" : "post"} will say “Corrected”, with your note, and the people who saw or shared it are told.</span>
+            </span>
+          </label>
+          <label htmlFor="note" className="label mt-3">What did you correct? (needed for a correction)</label>
+          <input id="note" name="note" maxLength={CORRECTION_NOTE_MAX} className="field" placeholder="It was Mill Street, not Mill Lane." />
         </div>
         {post.claims.length ? (
           <div className="rounded-lg border border-rule p-3 text-sm">

@@ -14,6 +14,8 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { CLIPS_PER_PAGE } from "@/lib/clips/rules";
 import { madeWithAi } from "@/lib/posts/credibility";
+import { captureLabel, type Capture } from "@/lib/posts/capture";
+import type { PostStatus, Stance } from "@/lib/posts/labels";
 import { db } from "@/lib/db";
 import { FOLLOWING, FOR_YOU, GENRE_PREFIX, LOCAL, genreSlug, isGenre } from "@/lib/clips/genres";
 import { take as brake } from "@/lib/moderation/limits";
@@ -42,6 +44,11 @@ export type ClipCard = {
   aiMade: boolean;
   /** A moderator added context to it (after it was reported as false or misleading): on its page. */
   context: boolean;
+  /** Its label, and whether it is firsthand, analysis or opinion (lib/posts/labels.ts). */
+  status: PostStatus;
+  stance: Stance | null;
+  /** Where it was made: on scene, or uploaded and not recorded in the app (lib/posts/capture.ts). */
+  capture: Capture | null;
   likes: number;
   /** Everything said under it that is still there: comments, and the answers to them (lib/posts/comments.ts). */
   comments: number;
@@ -141,11 +148,13 @@ const CLIP_SELECT = {
   sensitive: true,
   aiMade: true,
   contextNote: true,
+  status: true,
+  stance: true,
   quoted: true,
   quoteOf: { select: { id: true, clip: true, removedAt: true, author: { select: { id: true, username: true, displayName: true } } } },
   author: { select: { username: true, displayName: true, avatarId: true, verifiedAs: true } },
   location: { select: { slug: true, name: true } },
-  media: { where: { kind: { in: CLIP_KINDS }, status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, mimeType: true, width: true, height: true, durationSeconds: true, altText: true, faceBlurApplied: true, edits: true, provenance: true } },
+  media: { where: { kind: { in: CLIP_KINDS }, status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, mimeType: true, width: true, height: true, durationSeconds: true, altText: true, faceBlurApplied: true, edits: true, provenance: true, capturedInApp: true, capturedDistance: true } },
   _count: { select: { votes: { where: { kind: "LIKE" } }, thread: { where: { removedAt: null } }, claims: true } },
 } satisfies Prisma.PostSelect;
 
@@ -173,6 +182,9 @@ async function cardsOf(shown: ClipRow[], viewerId: string | null | undefined): P
       sensitive: row.sensitive,
       aiMade: madeWithAi({ aiMade: row.aiMade, media: row.media }),
       context: Boolean(row.contextNote),
+      status: row.status,
+      stance: row.stance,
+      capture: captureLabel(row.media),
       author: row.author,
       place: row.location,
       media: {

@@ -54,6 +54,7 @@ import { STORY_TEXT_MAX, type DuetOf } from "@/lib/stories/rules";
 import { mine, newClientId, type OutboxFile } from "@/lib/outbox/logic";
 import { askToKeep, getItem, kickOutbox, putItem } from "@/lib/outbox/store";
 import { LIMITS } from "@/lib/posts/input";
+import { metresFrom, placePoint, positionAllowed } from "@/components/camera/near";
 
 /** What a phone's recorder can write, best first: MP4 plays everywhere; WebM is what some browsers offer instead. */
 const KINDS = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
@@ -69,7 +70,11 @@ const CHOOSABLE = "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/web
  *  they were), `edits` what was done (to edit it again, or to take the edits off). A video: `video`, the part kept and
  *  whether its sound goes (the site makes that copy; the whole recording stays here until then). */
 /** `chosenAt`: when the phone says a file chosen from it ("Upload") was made: it may be long before it is posted. */
-type Clip = { blob: Blob; url: string; name: string; kind: "IMAGE" | "VIDEO"; blurred?: boolean; base?: Blob; edits?: Edits; video?: VideoEdits; chosenAt?: number };
+/** What was taken. `inApp`: recorded with this camera (not chosen from the phone), at `recordedAt` (only just now: a
+ *  draft opened again does not say when). */
+type Clip = { blob: Blob; url: string; name: string; kind: "IMAGE" | "VIDEO"; blurred?: boolean; base?: Blob; edits?: Edits; video?: VideoEdits; chosenAt?: number; inApp?: boolean; recordedAt?: number };
+/** How long after recording something the phone is still taken to be where it was recorded, to say how near the place. */
+const STILL_THERE_MS = 30 * 60_000;
 
 /** A moment as a date-and-time field shows it (the phone's own time zone). */
 function asLocalField(at: number): string {
@@ -234,6 +239,12 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
   const [sensitive, setSensitive] = useState(false);
   /** Made or changed with AI (lib/posts/credibility.ts): the clip says so. */
   const [aiMade, setAiMade] = useState(false);
+  /** Whether the post may say how near the place it was recorded ("On scene"), the phone working it out
+   *  (components/camera/near.ts): on at first when the phone already lets the site know where it is. */
+  const [sayNear, setSayNear] = useState(false);
+  useEffect(() => {
+    void positionAllowed().then((allowed) => allowed && setSayNear(true));
+  }, []);
   /** When what was chosen from the phone happened (a date-and-time field's value): said on the clip. Empty: not said. */
   const [happened, setHappened] = useState("");
   /** The draft on this phone this clip was opened from: posting it, or keeping it again, replaces it. */
@@ -263,7 +274,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
         setAnswer(item.draft.answering ?? null);
         setGenre(item.draft.genre ?? null);
         setAreas(file.blurAreas?.length ? file.blurAreas : null);
-        setClip({ blob: file.blob, url: URL.createObjectURL(file.blob), name: file.name, kind, blurred: file.blurred, base: layers ? file.editBase : undefined, edits: layers, video: kind === "VIDEO" ? file.videoEdits : undefined });
+        setClip({ blob: file.blob, url: URL.createObjectURL(file.blob), name: file.name, kind, blurred: file.blurred, base: layers ? file.editBase : undefined, edits: layers, video: kind === "VIDEO" ? file.videoEdits : undefined, inApp: file.capture?.inApp });
       })
       .catch(() => undefined)
       .finally(() => live && setDraftLooked(true));
@@ -407,7 +418,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
       // (shown once the flash has been seen)
       setTimeout(() => {
         keeping.current = false;
-        setClip({ blob, url: URL.createObjectURL(blob), name: "picture.jpg", kind: "IMAGE" });
+        setClip({ blob, url: URL.createObjectURL(blob), name: "picture.jpg", kind: "IMAGE", inApp: true, recordedAt: Date.now() });
       }, 180);
     }, "image/jpeg", 0.92);
   }, []);
@@ -448,7 +459,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
         return keep(shot, lit);
       }
       void light(false);
-      setClip({ blob, url: URL.createObjectURL(blob), name: `clip.${type === "video/mp4" ? "mp4" : "webm"}`, kind: "VIDEO" });
+      setClip({ blob, url: URL.createObjectURL(blob), name: `clip.${type === "video/mp4" ? "mp4" : "webm"}`, kind: "VIDEO", inApp: true, recordedAt: Date.now() });
     };
     recorder.current = made;
     // (with the flash on, the camera that looks away records by its own light, from the start to the end)
@@ -666,12 +677,20 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
     toast({ text: "Saved to this phone's downloads" });
   }
 
-  /** What is taken, as the outbox keeps it (`withEdits`: for a draft, what is needed to edit it again). */
-  function fileOf(taken: Clip, withEdits: boolean): OutboxFile {
+  /** What is taken, as the outbox keeps it (`withEdits`: for a draft, what is needed to edit it again). `distance`: how
+   *  far from the post's place it was recorded, as the phone worked it out. */
+  function fileOf(taken: Clip, withEdits: boolean, distance: number | null = null): OutboxFile {
     const kinds = taken.edits ? editKinds(taken.edits) : [];
+    const capture = taken.inApp ? { capture: { inApp: true, distance } } : {};
     return taken.kind === "IMAGE"
-      ? { key: newClientId(), blob: taken.blob, name: taken.name, blurred: Boolean(taken.blurred), edits: kinds.length ? kinds : undefined, ...(withEdits && taken.edits ? { editBase: taken.base, editLayers: taken.edits } : {}) }
-      : { key: newClientId(), blob: taken.blob, name: taken.name, blurred: Boolean(areas?.length), blurAreas: areas?.length ? areas : undefined, ...(taken.video ? { videoEdits: taken.video } : {}) };
+      ? { key: newClientId(), blob: taken.blob, name: taken.name, blurred: Boolean(taken.blurred), edits: kinds.length ? kinds : undefined, ...(withEdits && taken.edits ? { editBase: taken.base, editLayers: taken.edits } : {}), ...capture }
+      : { key: newClientId(), blob: taken.blob, name: taken.name, blurred: Boolean(areas?.length), blurAreas: areas?.length ? areas : undefined, ...(taken.video ? { videoEdits: taken.video } : {}), ...capture };
+  }
+
+  /** How far from the place it was recorded, when the post may say so: only just recorded here, with a place given. */
+  async function distanceOf(taken: Clip): Promise<number | null> {
+    if (!sayNear || !taken.inApp || !taken.recordedAt || Date.now() - taken.recordedAt > STILL_THERE_MS || !place.trim()) return null;
+    return metresFrom(await placePoint(place));
   }
 
   /** Keeps it on this phone as a draft, to finish later (under "On this device"), and opens the camera again. */
@@ -721,7 +740,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
         createdAt: Date.now(),
         post: { type: "FOOTAGE", body: words, place: place.trim() || undefined, clip: true, mediaIds: [], links: [], claims: [], ...(sensitive ? { sensitive: true } : {}), ...(aiMade ? { aiMade: true } : {}), ...(answer ? { quoteOfId: answer.id } : {}), ...(genre ? { genre } : {}), ...(clip.chosenAt && happened && !Number.isNaN(new Date(happened).getTime()) ? { eventAt: new Date(happened).toISOString() } : {}) },
         draft: null,
-        files: [fileOf(clip, false)],
+        files: [fileOf(clip, false, await distanceOf(clip))],
         state: "waiting",
         problem: null,
         attempts: 0,
@@ -969,6 +988,13 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
                 <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={aiMade} onChange={(event) => setAiMade(event.target.checked)} />
                 <span>Made or changed with AI <span className="block text-sm text-ink-soft">The clip says so wherever it is shown.</span></span>
               </label>
+              {/* ("On scene": how near the place it was recorded, worked out on this phone; only the distance is sent) */}
+              {clip.inApp && clip.recordedAt ? (
+                <label className="flex items-start gap-3">
+                  <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={sayNear} onChange={(event) => setSayNear(event.target.checked)} />
+                  <span>Say if I recorded it on scene <span className="block text-sm text-ink-soft">Your phone works out how far you are from the place above. Only the distance is sent, never where you are.</span></span>
+                </label>
+              ) : null}
               {(clip.edits && editKinds(clip.edits).length > 0) || clip.video ? <p className="text-sm text-ink-soft">The post will say it was edited.</p> : null}
               <div className="flex gap-3">
                 <button type="button" className="button min-h-12 flex-1" onClick={retake} disabled={posting}>Retake</button>

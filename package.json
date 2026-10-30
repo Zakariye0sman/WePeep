@@ -18,6 +18,7 @@
     "db:unseed": "tsx prisma/seed.ts --remove",
     "account:delete": "tsx scripts/delete-account.ts",
     "account:role": "tsx scripts/set-role.ts",
+    "account:verifier": "tsx scripts/set-verifier.ts",
     "c2pa:cert": "tsx scripts/make-c2pa-cert.ts",
     "live:build": "node scripts/live.mjs build",
     "live:start": "node scripts/live.mjs start",

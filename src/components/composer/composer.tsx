@@ -32,6 +32,7 @@ import { POLL_DAYS, POLL_OPTION_MAX, POLL_OPTIONS_MAX, POLL_OPTIONS_MIN } from "
 import { submitPost } from "@/lib/outbox/send";
 import { askToKeep, getItem, kickOutbox, putItem, removeItem } from "@/lib/outbox/store";
 import { LIMITS, POST_TYPES, REPLY_TYPE, type PostType } from "@/lib/posts/input";
+import { STANCE_MEANING, STANCE_WORDS, type Stance } from "@/lib/posts/labels";
 import { splitSentences } from "@/lib/site/text";
 import { clock, type VideoEdits } from "@/lib/media/video-edits";
 import { spotNameAction } from "@/app/actions";
@@ -51,6 +52,8 @@ const trimWords = (edits: VideoEdits) => (edits.trim ? `Keeps ${clock(edits.trim
 type StoredEvidence = { type: EvidenceType; url?: string; mediaId?: string; linkedPostId?: string; title?: string; note?: string };
 type StoredPost = {
   type: PostType | typeof REPLY_TYPE;
+  /** Firsthand, analysis or opinion (lib/posts/labels.ts): said on the post. A reply is not asked. */
+  stance?: Stance;
   headline?: string;
   body: string;
   eventAt?: string;
@@ -152,6 +155,8 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   const [sensitive, setSensitive] = useState(false);
   /** Its pictures or videos were made or changed with AI (lib/posts/credibility.ts): the post says so. */
   const [aiMade, setAiMade] = useState(false);
+  /** Whether it is what the reporter saw themselves, an analysis of what others reported, or their opinion. */
+  const [stance, setStance] = useState<Stance>("FIRSTHAND");
   /** An event it announces (lib/posts/events.ts): when (the device's own time), until when, where. */
   const [event, setEvent] = useState<{ startsAt: string; endsAt: string; place: string } | null>(null);
   const [result, setResult] = useState<{ error?: string; field?: string }>({});
@@ -202,6 +207,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
         const post = item.post as unknown as StoredPost | null;
         if (!post) return;
         setType(post.type);
+        if (post.stance) setStance(post.stance);
         setHeadline(post.headline ?? "");
         setBody(post.body);
         setPlace(post.place ?? "");
@@ -348,6 +354,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
     const happened = eventAt ? new Date(eventAt) : null;
     const payload: StoredPost = {
       type,
+      stance: isReply ? undefined : stance,
       headline: headline.trim() || undefined,
       body: text,
       eventAt: happened && !Number.isNaN(happened.getTime()) ? happened.toISOString() : undefined,
@@ -465,7 +472,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   useEffect(() => {
     const timer = setTimeout(() => keepDraft(), 1000);
     return () => clearTimeout(timer);
-  }, [headline, body, place, type, marked, media, held, poll, event, sensitive, aiMade, quote, eventAt, exact, about]);
+  }, [headline, body, place, type, stance, marked, media, held, poll, event, sensitive, aiMade, quote, eventAt, exact, about]);
   // Opened afresh: the newest draft the editor kept, offered to be finished.
   const items = useOutbox();
   const afresh = keeps && !draftId && !aboutStory && !quoting && !headline && !body && media.length === 0 && held.length === 0;
@@ -528,6 +535,21 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
               </div>
               {/* (a post kept on this device from when there was a fourth kind has none chosen, until one is) */}
               {type !== REPLY_TYPE ? <p className="hint mt-2">{TYPE_HELP[type]}</p> : null}
+            </fieldset>
+          ) : null}
+
+          {/* (said on the post, beside its label: so readers know raw footage from commentary and a personal view) */}
+          {!isReply ? (
+            <fieldset>
+              <legend className="label">Firsthand, analysis or opinion?</legend>
+              <div className="grid grid-cols-3 gap-2">
+                {(["FIRSTHAND", "ANALYSIS", "OPINION"] as const).map((kind) => (
+                  <button key={kind} type="button" className="button" aria-pressed={stance === kind} onClick={() => setStance(kind)}>
+                    {STANCE_WORDS[kind]}
+                  </button>
+                ))}
+              </div>
+              <p className="hint mt-2">{STANCE_MEANING[stance]}</p>
             </fieldset>
           ) : null}
 

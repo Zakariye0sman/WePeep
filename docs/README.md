@@ -8,6 +8,7 @@ Each document holds one subject, under a title of its own. The words in them are
 | --- | --- |
 | [Posts](features/posts.md) | A post's card and labels, ranking, editing and finding, Content Credentials, reporter safety, check marks and Insights. |
 | [Claims and the fact-check](features/claims-and-fact-check.md) | How a claim gets its badge, and how the AI's fact-check shows its work. |
+| [Labels and verification](features/verification.md) | Every post's label, verifiers and appeals, "I saw this too", how well supported a post is, on-scene footage, corrections. |
 | [Clips and the camera](features/clips-and-camera.md) | The camera (a tap, a hold, a slide), the clips' screen and its sections, reports written with no connection. |
 | [Stories](features/stories.md) | Stories in the Inbox's row, duets, who sees them. |
 | [The map (Discover)](features/map.md) | Bubbles, the radius, the heatmap, the time, markers; the free map, Mapbox and Google's. |
@@ -34,6 +35,7 @@ Each document holds one subject, under a title of its own. The words in them are
 | Document | Subject |
 | --- | --- |
 | [The build plan](decisions/build-plan.md) | What was decided, what is built, what is not done. |
+| [The news app spec](decisions/news-app-spec.md) | The owner's spec of 29 October 2026, item by item: built, in which batch, or left out. |
 | [The app plan](decisions/app-plan.md) | Getting Prosophic onto phones, and what is built. |
 | [The reviewed plan](decisions/reviewed-plan.md) | The plan before the build, kept as it was written. |
 | [Features that were closed](decisions/closed-features.md) | What the owner had taken out, and what was kept of it. |

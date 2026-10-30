@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Avatar } from "@/components/people/avatar";
+import { WatchedList } from "@/components/posts/watched";
 import { fullDate, timeAgo } from "@/lib/site/format";
 import { markAllRead, notificationsFor, type NotificationsShown, type ShownNotification } from "@/lib/notifications";
 import { requireViewer } from "@/lib/accounts/session";
@@ -58,6 +59,8 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/no
           </Link>
         ))}
       </nav>
+      {/* (posts watched on this phone that changed since: kept on the phone, components/posts/watched.tsx) */}
+      <WatchedList />
       {notifications.length ? (
         <ol className="divide-y divide-rule border-b border-rule">
           {notifications.map((note) => (

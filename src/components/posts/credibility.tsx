@@ -1,22 +1,61 @@
 // The labels that say where a post comes from (lib/posts/credibility.ts): who reported it (a verified reporter, or an
-// unverified eyewitness), whether its pictures or videos were made with AI, and whether a moderator added context.
-// On cards, a post's page, and the clips (`tone` "dark", over a picture).
-import { reporterLabel } from "@/lib/posts/credibility";
+// unverified eyewitness), whether it is firsthand, analysis or opinion (lib/posts/labels.ts), where its pictures and
+// videos were made (on scene, or uploaded: lib/posts/capture.ts), whether they were made with AI, and whether a
+// moderator added context. On cards, a post's page, and the clips (`tone` "dark", over a picture). Its label (Verified,
+// Unverified...) is apart from these, first: components/posts/status-label.tsx.
+import Link from "next/link";
 
-export function SourceLabels({ verifiedAs, ai, context = false, tone = "light", className = "" }: { verifiedAs: string | null | undefined; ai: boolean; context?: boolean; tone?: "light" | "dark"; className?: string }) {
+import { reporterLabel } from "@/lib/posts/credibility";
+import { labelWords, STANCE_MEANING, STANCE_WORDS, type PostStatus, type Stance } from "@/lib/posts/labels";
+import type { Capture } from "@/lib/posts/capture";
+
+export function SourceLabels({ verifiedAs, ai, context = false, status, stance = null, capture = null, tone = "light", className = "" }: {
+  verifiedAs: string | null | undefined;
+  ai: boolean;
+  context?: boolean;
+  /** Its label: an opinion whose label already says "Opinion" is not said so twice. */
+  status?: PostStatus;
+  stance?: Stance | null;
+  capture?: Capture | null;
+  tone?: "light" | "dark";
+  className?: string;
+}) {
   const reporter = reporterLabel(verifiedAs);
   const chip = tone === "dark" ? "rounded-full px-2 py-0.5" : "rounded-full border px-2 py-0.5";
+  const plain = tone === "dark" ? "bg-white/20 text-white" : "border-rule-strong text-ink-soft";
+  const strong = tone === "dark" ? "bg-brand text-white" : "border-brand text-brand-ink";
+  const showStance = stance !== null && !(status && labelWords(status, stance) === "Opinion");
   return (
     <p className={`flex flex-wrap items-center gap-1.5 text-xs font-semibold ${className}`} data-source-labels>
-      <span
-        className={`${chip} ${reporter.verified ? (tone === "dark" ? "bg-brand text-white" : "border-brand text-brand-ink") : tone === "dark" ? "bg-white/20 text-white" : "border-rule-strong text-ink-soft"}`}
-        title={reporter.why}
-      >
+      <span className={`${chip} ${reporter.verified ? strong : plain}`} title={reporter.why}>
         {reporter.verified ? "✓ " : ""}
         {reporter.words}
       </span>
-      {ai ? <span className={`${chip} ${tone === "dark" ? "bg-amber-300 text-black" : "border-[color:var(--disputed-ink)] text-[color:var(--disputed-ink)]"}`} title="Its pictures or videos were made or changed with AI.">Made with AI</span> : null}
+      {showStance ? <span className={`${chip} ${plain}`} title={STANCE_MEANING[stance]} data-stance={stance.toLowerCase()}>{STANCE_WORDS[stance]}</span> : null}
+      {capture ? <span className={`${chip} ${capture.kind === "on-scene" ? strong : plain}`} title={capture.why} data-capture={capture.kind}>{capture.words}</span> : null}
+      {ai ? <span className={`${chip} ${tone === "dark" ? "bg-amber-300 text-black" : "border-[color:var(--unverified-ink)] text-[color:var(--unverified-ink)]"}`} title="Its pictures or videos were made or changed with AI.">Made with AI</span> : null}
       {context ? <span className={`${chip} ${tone === "dark" ? "bg-white text-black" : "border-ink text-ink"}`} title="A moderator added context to it, after it was reported as false or misleading.">Context added</span> : null}
+    </p>
+  );
+}
+
+type Copied = { original?: { post: { id: string; removedAt: Date | null; author: { username: string | null; displayName: string | null } } | null } | null };
+
+/**
+ * Footage someone else posted first (lib/media/originals.ts: the same file, posted earlier by another reporter): who,
+ * with a link to their post. The owner's spec: "flag re-uploads of someone else's video and credit the original
+ * reporter". Nothing when its files are its author's own, or the first post is gone.
+ */
+export function FirstPosted({ media, className = "" }: { media: readonly Copied[]; className?: string }) {
+  const first = media.map((file) => file.original?.post).find((post) => post && !post.removedAt);
+  if (!first) return null;
+  const who = first.author.displayName || (first.author.username ? `@${first.author.username}` : "another reporter");
+  return (
+    <p className={`text-sm text-ink-soft ${className}`} data-first-posted={first.id}>
+      Footage first posted by{" "}
+      <Link href={`/post/${first.id}`} className="font-semibold text-ink hover:underline">
+        {who}
+      </Link>
     </p>
   );
 }

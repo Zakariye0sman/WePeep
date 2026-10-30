@@ -109,7 +109,9 @@ async function sendItem(item: OutboxItem): Promise<"done" | "stop"> {
   }
 
   const post = item.post!;
-  const outcome = await submitPost(item.id, { ...post, mediaIds: [...post.mediaIds, ...item.files.map((file) => file.uploadedId as string)] });
+  // (which of its files the app's camera recorded, by their ids on the site: every other file was chosen from the phone)
+  const capture = Object.fromEntries(item.files.filter((file) => file.capture?.inApp).map((file) => [file.uploadedId as string, file.capture!]));
+  const outcome = await submitPost(item.id, { ...post, mediaIds: [...post.mediaIds, ...item.files.map((file) => file.uploadedId as string)], ...(Object.keys(capture).length ? { capture } : {}) });
   if (outcome.kind === "published") {
     // What stays is one line saying it was published. The files and the words are no longer kept on the device.
     await putItem({ ...item, state: "sent", files: [], post: null, draft: null, title: titleOf(item), postUrl: outcome.url, sentAt: Date.now(), problem: null });

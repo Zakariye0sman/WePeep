@@ -274,6 +274,7 @@ export async function seedDemoData(log: (line: string) => void = console.log): P
   const busBody = "Free buses would pay for themselves in Ashby Vale. Bus use in Ashby Vale rose 31% during the free-fare trial. The trial cost the council nothing. More passengers means more people in the town centre, and that is worth paying for.";
   const buses = await createPost(lin, {
     type: "REPORT",
+    stance: "OPINION",
     headline: "Free buses would pay for themselves",
     body: busBody,
     place: "Ashby Vale",
@@ -313,6 +314,7 @@ export async function seedDemoData(log: (line: string) => void = console.log): P
   const newsBody = "Residents filmed the barriers before any official notice was published. That is the argument for citizen reporting in one morning.";
   const citizen = await createPost(watch, {
     type: "REPORT",
+    stance: "ANALYSIS",
     headline: "The bridge closure shows why citizen footage matters",
     body: newsBody,
     claims: claims(newsBody, [["Residents filmed the barriers before any official notice was published.", [{ type: "FOOTAGE", linkedPostId: footage.id, title: "Footage: barriers on the bridge at 6.40am" }]]]),

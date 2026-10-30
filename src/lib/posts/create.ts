@@ -9,6 +9,7 @@ import { GENRES, genreSlug } from "@/lib/clips/genres";
 import { EVENT_REMINDER_JOB, REMIND_BEFORE_MS } from "@/lib/posts/events";
 import { NEARBY_JOB } from "@/lib/notifications/nearby";
 import { refreshPostScore } from "@/lib/claims/refresh";
+import { creditOriginals } from "@/lib/media/originals";
 import { db } from "@/lib/db";
 import { RULES, allowed, limitFor } from "@/lib/moderation/limits";
 import { closesAfter } from "@/lib/posts/poll-rules";
@@ -166,6 +167,7 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
         quoted: Boolean(input.quoteOfId),
         sensitive: Boolean(input.sensitive),
         aiMade: Boolean(input.aiMade),
+        stance: input.parentId ? null : input.stance ?? "FIRSTHAND",
         // (a clip's genre: the feed of the clips it is in, lib/clips/genres.ts; its Topic row is made the first time)
         topicId: input.clip && input.genre ? await genreTopic(tx, input.genre) : null,
       },
@@ -180,7 +182,13 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
       });
     }
 
-    if (input.mediaIds.length) await tx.mediaAsset.updateMany({ where: { id: { in: input.mediaIds }, uploaderId: authorId }, data: { postId: post.id } });
+    // (how each file was made: recorded with the app's camera, which says so, or else chosen from the phone; and how far
+    // from the place it was recorded, as the phone worked out: lib/posts/capture.ts)
+    if (input.mediaIds.length) await tx.mediaAsset.updateMany({ where: { id: { in: input.mediaIds }, uploaderId: authorId }, data: { postId: post.id, capturedInApp: false } });
+    for (const [mediaId, made] of Object.entries(input.capture ?? {})) {
+      if (!made.inApp || !input.mediaIds.includes(mediaId)) continue;
+      await tx.mediaAsset.updateMany({ where: { id: mediaId, uploaderId: authorId }, data: { capturedInApp: true, capturedDistance: made.distance ?? null } });
+    }
     for (const link of input.links) {
       await tx.postLink.create({ data: { postId: post.id, url: link.url, title: link.title ?? null, sourceId: await sourceForUrl(tx, link.url, "NEWS_ARTICLE") } });
     }
@@ -251,6 +259,9 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
     const listening = placed?.locationId ? await db.user.count({ where: { homeLocationId: placed.locationId, nearbyAlerts: true, id: { not: authorId } } }) : 0;
     if (listening > 0) await enqueue(NEARBY_JOB, { postId: created.id }, { dedupeKey: created.id }).catch((error: unknown) => console.error("a report's place could not be told", error));
   }
+
+  // Footage someone else posted first is credited to them (lib/media/originals.ts).
+  if (input.mediaIds.length) await creditOriginals(created.id);
 
   // Badges and visibility, then the analysis in the background.
   for (const claimId of [...created.claimIds, ...(created.challengedClaimId ? [created.challengedClaimId] : [])]) await claimChanged(claimId);

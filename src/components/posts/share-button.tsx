@@ -7,8 +7,26 @@
 //
 // The link is always this site's own page for the thing, so that it opens here, and its title and picture come with
 // it into the other app (lib/site/share.ts).
+//
+// A post that is not confirmed asks first (the owner's spec, 29 October 2026: "'This hasn't been confirmed yet. Share
+// anyway?' prompt before sharing unverified clips"), and so does one disputed or rated false. It never stops anyone.
 import Link from "next/link";
 import { useId, useRef, useState, useSyncExternalStore } from "react";
+
+import { labelWords, type PostStatus, type Stance } from "@/lib/posts/labels";
+
+/**
+ * What is asked before a post with this label is shared (or reposted: `verb`), or null (confirmed, or an opinion nobody
+ * disputes).
+ */
+export function shareWarning(status: PostStatus | null | undefined, stance: Stance | null = null, verb = "Share"): string | null {
+  if (!status) return null;
+  const words = labelWords(status, stance);
+  if (words === "Unverified") return `This hasn't been confirmed yet. ${verb} anyway?`;
+  if (words === "Disputed") return `This has been disputed. ${verb} anyway?`;
+  if (words === "False") return `This has been rated false. ${verb} anyway?`;
+  return null;
+}
 
 const never = () => () => {};
 /** Whether this device has a share sheet a page may open (phones mostly; some computers). */
@@ -41,7 +59,7 @@ async function copyLink(path: string, within?: HTMLElement | null): Promise<bool
 
 type Look = "button" | "icon" | "clip";
 
-export function ShareButton({ path, title, text, message, look = "button", className = "", label = "Share" }: {
+export function ShareButton({ path, title, text, message, look = "button", className = "", label = "Share", status, stance = null }: {
   /** The page on this site to share: "/post/abc", "/u/someone". */
   path: string;
   title: string;
@@ -53,15 +71,22 @@ export function ShareButton({ path, title, text, message, look = "button", class
   className?: string;
   /** What the button says, where "Share" would not (the You screen's "Invite friends"). */
   label?: string;
+  /** A post's label, and whether it is an opinion: one not confirmed asks first (`shareWarning`). */
+  status?: PostStatus | null;
+  stance?: Stance | null;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
+  const warning = shareWarning(status, stance);
+  /** The warning was answered "Share anyway" (asked again each time the window opens). */
+  const [anyway, setAnyway] = useState(false);
   const native = useSyncExternalStore(never, canShare, () => false);
   const url = () => new URL(path, window.location.origin).toString();
 
   function open() {
     setCopied(null);
+    setAnyway(false);
     dialog.current?.showModal();
   }
   function close() {
@@ -111,27 +136,43 @@ export function ShareButton({ path, title, text, message, look = "button", class
         {/* (the padding is inside: a tap on the dialog itself is a tap beside it, which closes it) */}
         <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <h2 id={heading} className="truncate font-semibold">{title}</h2>
-          <div className="mt-3 grid gap-2">
-            <button type="button" className="button w-full" onClick={() => void copy()} aria-live="polite">
-              {copied === "yes" ? "Link copied" : "Copy link"}
-            </button>
-            {copied === "no" ? (
-              <input readOnly value={url()} aria-label="The link" className="field" onFocus={(event) => event.currentTarget.select()} autoFocus />
-            ) : null}
-            {message ? (
-              <Link href={message} className="button w-full" data-acts onClick={close}>
-                Send in a message
-              </Link>
-            ) : null}
-            {native ? (
-              <button type="button" className="button w-full" onClick={() => void shareElsewhere()}>
-                Share to another app
+          {warning && !anyway ? (
+            <div className="mt-3 grid gap-2" data-share-warning>
+              <p className="font-semibold">{warning}</p>
+              <p className="text-sm text-ink-soft">Sharing it passes it on to people who may not see its label.</p>
+              <button type="button" className="button w-full" onClick={() => setAnyway(true)} autoFocus>
+                Share anyway
               </button>
-            ) : null}
-            <button type="button" className="button button-quiet w-full" onClick={close}>
-              Cancel
-            </button>
-          </div>
+              <Link href={`${path}#context`} className="button button-quiet w-full" onClick={close}>
+                See what is known
+              </Link>
+              <button type="button" className="button button-quiet w-full" onClick={close}>
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <div className="mt-3 grid gap-2">
+              <button type="button" className="button w-full" onClick={() => void copy()} aria-live="polite">
+                {copied === "yes" ? "Link copied" : "Copy link"}
+              </button>
+              {copied === "no" ? (
+                <input readOnly value={url()} aria-label="The link" className="field" onFocus={(event) => event.currentTarget.select()} autoFocus />
+              ) : null}
+              {message ? (
+                <Link href={message} className="button w-full" data-acts onClick={close}>
+                  Send in a message
+                </Link>
+              ) : null}
+              {native ? (
+                <button type="button" className="button w-full" onClick={() => void shareElsewhere()}>
+                  Share to another app
+                </button>
+              ) : null}
+              <button type="button" className="button button-quiet w-full" onClick={close}>
+                Cancel
+              </button>
+            </div>
+          )}
         </div>
       </dialog>
     </>

@@ -19,7 +19,7 @@ export const DATA_LOCATION: string | null = "the United States";
  * The Terms of Service and Privacy Policy in force, by the date they took effect. A person's account records which
  * version they agreed to. Change this date whenever either document changes in a way that matters.
  */
-export const TERMS_VERSION = "2026-10-09";
+export const TERMS_VERSION = "2026-10-29";
 
 /** How long someone stays signed in (src/auth.ts uses the same number). */
 export const SESSION_DAYS = 30;

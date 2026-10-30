@@ -37,7 +37,9 @@ import { useOutbox } from "@/components/composer/outbox";
 import { PhotoViewer } from "@/components/media/photo-viewer";
 import { REFRESH } from "@/components/shell/pull-to-refresh";
 import { SaveButton } from "@/components/posts/save-button";
-import { ShareButton } from "@/components/posts/share-button";
+import { ShareButton, shareWarning } from "@/components/posts/share-button";
+import { StatusLabel } from "@/components/posts/status-label";
+import { noteWatched } from "@/components/posts/watched";
 import { useTaps, type Spot } from "@/components/media/taps";
 import { toast } from "@/components/shell/toasts";
 import { TranslatePost } from "@/components/posts/translate-post";
@@ -118,6 +120,9 @@ function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: 
     dialog.current?.close();
     act();
   };
+  // (a clip that is not confirmed asks before it is reposted, as before it is shared: components/posts/share-button.tsx)
+  const warning = shareWarning(clip.status, clip.stance, "Repost");
+  const [asking, setAsking] = useState(false);
   return (
     <>
       <button type="button" className={RAIL} style={shadow} onClick={() => dialog.current?.showModal()} aria-label="More" aria-haspopup="dialog" title="More">
@@ -125,64 +130,73 @@ function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: 
           <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
         </span>
       </button>
-      <dialog ref={dialog} aria-labelledby={heading} onClick={(event) => event.target === dialog.current && dialog.current?.close()} className="m-auto mb-0 w-full max-w-md rounded-t-2xl border border-rule bg-raised p-0 text-ink backdrop:bg-black/50 sm:mb-auto sm:rounded-2xl">
+      <dialog ref={dialog} aria-labelledby={heading} onClick={(event) => event.target === dialog.current && dialog.current?.close()} onClose={() => setAsking(false)} className="m-auto mb-0 w-full max-w-md rounded-t-2xl border border-rule bg-raised p-0 text-ink backdrop:bg-black/50 sm:mb-auto sm:rounded-2xl">
         <div className="p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <h2 id={heading} className="truncate px-3 pb-1 pt-2 text-sm font-semibold text-ink-soft">{clip.caption}</h2>
-          <ul>
-            {clip.mine ? null : (
+          {asking && warning ? (
+            <div className="grid gap-2 p-2" data-share-warning>
+              <p className="font-semibold">{warning}</p>
+              <button type="button" className="button w-full" onClick={then(onRepost)} autoFocus>Repost anyway</button>
+              <Link href={`/post/${clip.id}#context`} className="button button-quiet w-full" onClick={() => dialog.current?.close()}>See what is known</Link>
+              <button type="button" className="button button-quiet w-full" onClick={() => setAsking(false)}>Back</button>
+            </div>
+          ) : (
+            <ul>
+              {clip.mine ? null : (
+                <li data-acts>
+                  <button type="button" className={row} onClick={!reposted && warning ? () => setAsking(true) : then(onRepost)} aria-pressed={reposted}>
+                    <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><path d="M4 12V9a2 2 0 0 1 2-2h12M15 4l3 3-3 3M20 12v3a2 2 0 0 1-2 2H6M9 20l-3-3 3-3" /></svg>
+                    {reposted ? "Take back your repost" : "Repost"}
+                  </button>
+                </li>
+              )}
               <li data-acts>
-                <button type="button" className={row} onClick={then(onRepost)} aria-pressed={reposted}>
-                  <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><path d="M4 12V9a2 2 0 0 1 2-2h12M15 4l3 3-3 3M20 12v3a2 2 0 0 1-2 2H6M9 20l-3-3 3-3" /></svg>
-                  {reposted ? "Take back your repost" : "Repost"}
-                </button>
+                <Link href={`/capture?answer=${clip.id}`} className={row} onClick={() => dialog.current?.close()}>
+                  <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2" /></svg>
+                  Answer with a clip
+                </Link>
               </li>
-            )}
-            <li data-acts>
-              <Link href={`/capture?answer=${clip.id}`} className={row} onClick={() => dialog.current?.close()}>
-                <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2" /></svg>
-                Answer with a clip
-              </Link>
-            </li>
-            {clip.media.kind === "VIDEO" ? (
+              {clip.media.kind === "VIDEO" ? (
+                <li>
+                  <button type="button" className={row} onClick={onSpeed} aria-label={`Speed: ${speedWord(speed)}. Change it`}>
+                    <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><path d="M12 4a9 9 0 1 0 9 9M12 13l5-5" /></svg>
+                    Speed <span className="ml-auto font-mono font-semibold">{speedWord(speed)}</span>
+                  </button>
+                </li>
+              ) : null}
               <li>
-                <button type="button" className={row} onClick={onSpeed} aria-label={`Speed: ${speedWord(speed)}. Change it`}>
-                  <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><path d="M12 4a9 9 0 1 0 9 9M12 13l5-5" /></svg>
-                  Speed <span className="ml-auto font-mono font-semibold">{speedWord(speed)}</span>
-                </button>
+                <Link href={`/post/${clip.id}`} className={row} onClick={() => dialog.current?.close()}>
+                  <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5" /></svg>
+                  {clip.claims ? `${clip.claims === 1 ? "Its claim" : `Its ${clip.claims} claims`} and the evidence` : "The clip's page"}
+                </Link>
               </li>
-            ) : null}
-            <li>
-              <Link href={`/post/${clip.id}`} className={row} onClick={() => dialog.current?.close()}>
-                <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5" /></svg>
-                {clip.claims ? `${clip.claims === 1 ? "Its claim" : `Its ${clip.claims} claims`} and the evidence` : "The clip's page"}
-              </Link>
-            </li>
-            <li>
-              <Link href="/feedback" className={row} onClick={() => dialog.current?.close()}>
-                <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12zM9 10h6M9 13.5h4" /></svg>
-                Give feedback
-              </Link>
-            </li>
-            {clip.mine ? null : (
-              <li data-acts>
-                <button type="button" className={row} onClick={then(() => (signedIn ? onReport(true) : router.push(SIGN_IN)))}>
-                  <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5M12 16v.5" /></svg>
-                  False or misleading?
-                </button>
+              <li>
+                <Link href="/feedback" className={row} onClick={() => dialog.current?.close()}>
+                  <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12zM9 10h6M9 13.5h4" /></svg>
+                  Give feedback
+                </Link>
               </li>
-            )}
-            {clip.mine ? null : (
-              <li data-acts>
-                <button type="button" className={`${row} text-danger`} onClick={then(() => (signedIn ? onReport(false) : router.push(SIGN_IN)))}>
-                  <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" {...stroke}><path d="M6 21V4M6 4h11l-2 4 2 4H6" /></svg>
-                  Report this clip
-                </button>
+              {clip.mine ? null : (
+                <li data-acts>
+                  <button type="button" className={row} onClick={then(() => (signedIn ? onReport(true) : router.push(SIGN_IN)))}>
+                    <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5M12 16v.5" /></svg>
+                    False or misleading?
+                  </button>
+                </li>
+              )}
+              {clip.mine ? null : (
+                <li data-acts>
+                  <button type="button" className={`${row} text-danger`} onClick={then(() => (signedIn ? onReport(false) : router.push(SIGN_IN)))}>
+                    <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" {...stroke}><path d="M6 21V4M6 4h11l-2 4 2 4H6" /></svg>
+                    Report this clip
+                  </button>
+                </li>
+              )}
+              <li className="mt-1 border-t border-rule pt-1">
+                <button type="button" className={`${row} justify-center font-semibold`} onClick={() => dialog.current?.close()}>Cancel</button>
               </li>
-            )}
-            <li className="mt-1 border-t border-rule pt-1">
-              <button type="button" className={`${row} justify-center font-semibold`} onClick={() => dialog.current?.close()}>Cancel</button>
-            </li>
-          </ul>
+            </ul>
+          )}
         </div>
       </dialog>
     </>
@@ -247,6 +261,7 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, onPause,
     const timer = setTimeout(() => {
       if (watched.has(clip.id) || (kind === "VIDEO" && (video.current?.paused ?? true))) return;
       watched.add(clip.id);
+      noteWatched(clip.id);   // (for this phone alone: components/posts/watched.tsx)
       void fetch(`/api/posts/${encodeURIComponent(clip.id)}/view`, { method: "POST" })
         .then((answer) => (answer.ok ? (answer.json() as Promise<{ views: number }>) : null))
         .then((now) => {
@@ -395,8 +410,11 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, onPause,
             {clip.author.username ? <Link href={`/u/${clip.author.username}`} className="hover:underline">{name}</Link> : name}
             {clip.author.verifiedAs ? <VerifiedMark as={clip.author.verifiedAs} className="h-4 w-4 text-white" /> : null}
           </p>
-          {/* (who reported it, whether it was made with AI, context a moderator added: lib/posts/credibility.ts) */}
-          <SourceLabels tone="dark" className="mt-1" verifiedAs={clip.author.verifiedAs} ai={clip.aiMade} context={clip.context} />
+          {/* (its label, right under the name: the owner's spec, "status label right under the username") */}
+          <StatusLabel tone="dark" status={clip.status} stance={clip.stance} href={`/post/${clip.id}#context`} className="mt-1" />
+          {/* (who reported it, firsthand or not, where it was recorded, whether it was made with AI, context a moderator
+              added: lib/posts/credibility.ts) */}
+          <SourceLabels tone="dark" className="mt-1" verifiedAs={clip.author.verifiedAs} ai={clip.aiMade} context={clip.context} status={clip.status} stance={clip.stance} capture={clip.capture} />
           <p className={`mt-1 whitespace-pre-wrap break-words font-serif text-lg leading-snug ${open ? "" : "line-clamp-2"}`} onClick={() => setOpen((now) => !now)}>
             {clip.caption}
           </p>
@@ -444,7 +462,7 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, onPause,
           </span>
           {clip.comments || null}
         </button>
-        <ShareButton look="clip" path={`/post/${clip.id}`} title={clip.caption.slice(0, 100)} message={`/messages/new?post=${clip.id}`} />
+        <ShareButton look="clip" path={`/post/${clip.id}`} title={clip.caption.slice(0, 100)} message={`/messages/new?post=${clip.id}`} status={clip.status} stance={clip.stance} />
         <SaveButton look="clip" postId={clip.id} saved={clip.saved} />
         <More clip={clip} reposted={reposted} speed={speed} signedIn={signedIn} onRepost={() => void repost()} onSpeed={onSpeed} onReport={onReport} />
       </div>

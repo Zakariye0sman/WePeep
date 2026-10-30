@@ -23,6 +23,7 @@ export async function exportData(userId: string, site: string) {
       coverId: true,
       website: true,
       verifiedAs: true,
+      verifierAs: true,
       pinnedPostId: true,
       showFollows: true,
       accounts: { select: { provider: true, createdAt: true } },
@@ -42,23 +43,23 @@ export async function exportData(userId: string, site: string) {
     db.story.findMany({ where: { authorId: userId }, orderBy: { createdAt: "asc" }, select: { text: true, mediaId: true, duet: true, views: true, createdAt: true, expiresAt: true, _count: { select: { likes: true } } } }),
     db.storyLike.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { createdAt: true, story: { select: { author: { select: { username: true } } } } } }),
   ]);
-  const [posts, evidence, counterEvidence, media, messages, follows, followers, blocks, votes, flags, feedback, notifications] = await Promise.all([
+  const [posts, evidence, counterEvidence, media, messages, follows, followers, blocks, votes, flags, feedback, notifications, appeals, decisions] = await Promise.all([
     db.post.findMany({
       where: { authorId: userId },
       orderBy: { createdAt: "asc" },
       select: {
-        id: true, type: true, clip: true, headline: true, body: true, createdAt: true, eventAt: true, editedAt: true, removedAt: true, removalReason: true, parentId: true,
+        id: true, type: true, clip: true, headline: true, body: true, createdAt: true, eventAt: true, editedAt: true, removedAt: true, removalReason: true, parentId: true, stance: true, status: true,
         preciseLocationOptIn: true, preciseLatitude: true, preciseLongitude: true, preciseLabel: true,
         location: { select: { name: true } },
         claims: { orderBy: { position: "asc" }, select: { text: true, status: true } },
         links: { select: { url: true, title: true } },
         media: { select: { id: true } },
-        revisions: { orderBy: { replacedAt: "asc" }, select: { headline: true, body: true, replacedAt: true } },
+        revisions: { orderBy: { replacedAt: "asc" }, select: { headline: true, body: true, replacedAt: true, correction: true, note: true } },
       },
     }),
     db.evidence.findMany({ where: { submittedById: userId }, orderBy: { createdAt: "asc" }, select: { type: true, url: true, title: true, note: true, createdAt: true, mediaId: true, linkedPostId: true, claim: { select: { text: true, postId: true } } } }),
     db.counterEvidence.findMany({ where: { submittedById: userId }, orderBy: { createdAt: "asc" }, select: { type: true, url: true, title: true, explanation: true, createdAt: true, mediaId: true, linkedPostId: true, claim: { select: { text: true, postId: true } } } }),
-    db.mediaAsset.findMany({ where: { uploaderId: userId }, orderBy: { createdAt: "asc" }, select: { id: true, kind: true, mimeType: true, bytes: true, altText: true, createdAt: true, capturedAt: true, postId: true, faceBlurApplied: true } }),
+    db.mediaAsset.findMany({ where: { uploaderId: userId }, orderBy: { createdAt: "asc" }, select: { id: true, kind: true, mimeType: true, bytes: true, altText: true, createdAt: true, capturedAt: true, postId: true, faceBlurApplied: true, capturedInApp: true, capturedDistance: true } }),
     db.message.findMany({
       where: { senderId: userId },
       orderBy: { createdAt: "asc" },
@@ -67,10 +68,12 @@ export async function exportData(userId: string, site: string) {
     db.follow.findMany({ where: { followerId: userId }, orderBy: { createdAt: "asc" }, select: { createdAt: true, user: { select: { username: true } }, location: { select: { name: true } }, topic: { select: { name: true } } } }),
     db.follow.count({ where: { userId } }),
     db.block.findMany({ where: { blockerId: userId }, orderBy: { createdAt: "asc" }, select: { createdAt: true, blocked: { select: { username: true } } } }),
-    db.vote.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { kind: true, postId: true, evidenceId: true, counterEvidenceId: true, createdAt: true } }),
+    db.vote.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { kind: true, postId: true, evidenceId: true, counterEvidenceId: true, distance: true, createdAt: true } }),
     db.flag.findMany({ where: { raisedById: userId }, orderBy: { createdAt: "asc" }, select: { kind: true, reason: true, status: true, resolution: true, createdAt: true, postId: true } }),
     db.feedback.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { kind: true, message: true, page: true, createdAt: true } }),
     db.notification.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { kind: true, detail: true, createdAt: true, readAt: true, postId: true, actor: { select: { username: true } } } }),
+    db.appeal.findMany({ where: { authorId: userId }, orderBy: { createdAt: "asc" }, select: { postId: true, reason: true, status: true, decisionNote: true, createdAt: true, decidedAt: true } }),
+    db.verification.findMany({ where: { verifierId: userId }, orderBy: { createdAt: "asc" }, select: { postId: true, kind: true, verdict: true, note: true, sources: true, createdAt: true, withdrawnAt: true } }),
   ]);
   const file = (id: string | null) => (id ? `${site}/media/${id}` : null);
   const page = (id: string | null) => (id ? `${site}/post/${id}` : null);
@@ -92,6 +95,7 @@ export async function exportData(userId: string, site: string) {
       cover: file(user.coverId),
       link: user.website,
       verifiedAs: user.verifiedAs,
+      verifiesAs: user.verifierAs,
       pinnedPost: page(user.pinnedPostId),
       role: user.role,
       joined: iso(user.createdAt),
@@ -119,7 +123,9 @@ export async function exportData(userId: string, site: string) {
       posted: iso(post.createdAt),
       happened: iso(post.eventAt),
       edited: iso(post.editedAt),
-      earlierWordings: post.revisions.map((revision) => ({ headline: revision.headline, text: revision.body, until: iso(revision.replacedAt) })),
+      firsthandAnalysisOrOpinion: post.stance,
+      label: post.status,
+      earlierWordings: post.revisions.map((revision) => ({ headline: revision.headline, text: revision.body, until: iso(revision.replacedAt), thenCorrected: revision.correction ? revision.note ?? true : false })),
       place: post.location?.name ?? null,
       exactPosition: post.preciseLocationOptIn && post.preciseLatitude !== null && post.preciseLongitude !== null ? { latitude: post.preciseLatitude, longitude: post.preciseLongitude, inWords: post.preciseLabel || null } : null,
       claims: post.claims.map((claim) => ({ text: claim.text, standing: claim.status })),
@@ -131,7 +137,7 @@ export async function exportData(userId: string, site: string) {
       ...evidence.map((item) => ({ side: "for", claim: item.claim.text, onPost: page(item.claim.postId), type: item.type, address: item.url, title: item.title, note: item.note, file: file(item.mediaId), citedPost: page(item.linkedPostId), at: iso(item.createdAt) })),
       ...counterEvidence.map((item) => ({ side: "against", claim: item.claim.text, onPost: page(item.claim.postId), type: item.type, address: item.url, title: item.title, note: item.explanation, file: file(item.mediaId), citedPost: page(item.linkedPostId), at: iso(item.createdAt) })),
     ],
-    files: media.map((item) => ({ address: file(item.id), kind: item.kind, type: item.mimeType, bytes: item.bytes, description: item.altText, uploaded: iso(item.createdAt), taken: iso(item.capturedAt), facesBlurred: item.faceBlurApplied, usedInPost: page(item.postId) })),
+    files: media.map((item) => ({ address: file(item.id), kind: item.kind, type: item.mimeType, bytes: item.bytes, description: item.altText, uploaded: iso(item.createdAt), taken: iso(item.capturedAt), facesBlurred: item.faceBlurApplied, recordedWithTheAppsCamera: item.capturedInApp, metresFromThePostsPlace: item.capturedDistance, usedInPost: page(item.postId) })),
     messagesYouSent: messages.map((message) => ({
       to: message.conversation.isGroup ? { group: message.conversation.title, people: message.conversation.members.map((member) => handle(member.user)) } : handle(message.conversation.members[0]?.user) ?? "someone who has left Prosophic",
       text: message.removedAt ? null : message.body,
@@ -156,7 +162,9 @@ export async function exportData(userId: string, site: string) {
     storiesUpNow: stories.map((story) => ({ words: story.text, file: story.mediaId, aDuet: story.duet, seenBy: story.views, likes: story._count.likes, added: iso(story.createdAt), goes: iso(story.expiresAt) })),
     likesOnStories: storyLikes.map((like) => ({ person: handle(like.story.author), at: iso(like.createdAt) })),
     reactionsToMessages: reactions.map((reaction) => ({ conversation: reaction.message.conversationId, message: reaction.message.id, reaction: reaction.emoji, at: iso(reaction.createdAt) })),
-    likesRepostsAndMarks: votes.map((vote) => ({ what: vote.kind, post: page(vote.postId), evidence: vote.evidenceId ?? vote.counterEvidenceId, at: iso(vote.createdAt) })),
+    likesRepostsAndMarks: votes.map((vote) => ({ what: vote.kind, post: page(vote.postId), evidence: vote.evidenceId ?? vote.counterEvidenceId, ...(vote.kind === "CORROBORATE" ? { metresFromThePostsPlace: vote.distance } : {}), at: iso(vote.createdAt) })),
+    appealsYouMade: appeals.map((appeal) => ({ post: page(appeal.postId), why: appeal.reason, state: appeal.status, decision: appeal.decisionNote, at: iso(appeal.createdAt), decided: iso(appeal.decidedAt) })),
+    labelsYouGaveAsAVerifier: decisions.map((decision) => ({ post: page(decision.postId), as: decision.kind, label: decision.verdict, note: decision.note, sources: decision.sources, at: iso(decision.createdAt), withdrawn: iso(decision.withdrawnAt) })),
     flagsYouRaised: flags.map((flag) => ({ about: flag.kind, post: page(flag.postId), reason: flag.reason, state: flag.status, decision: flag.resolution, at: iso(flag.createdAt) })),
     feedbackYouSent: feedback.map((item) => ({ kind: item.kind, message: item.message, page: item.page, at: iso(item.createdAt) })),
     notifications: notifications.map((note) => ({ kind: note.kind, from: handle(note.actor), about: note.detail, post: page(note.postId), at: iso(note.createdAt), seen: iso(note.readAt) })),

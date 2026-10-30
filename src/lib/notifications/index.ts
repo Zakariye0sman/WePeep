@@ -26,13 +26,15 @@ export const NOTIFICATION_CHOICES = [
   { key: "EVIDENCE", label: "Evidence and challenges on your claims", kinds: ["CHALLENGE", "EVIDENCE_FOR", "EVIDENCE_AGAINST"] },
   { key: "ANALYSIS", label: "Analyses of your claims", kinds: ["ANALYSIS"] },
   { key: "EVENTS", label: "Reminders of events you are going to", kinds: ["EVENT_SOON"] },
+  { key: "CORROBORATED", label: "People who saw what you reported", kinds: ["CORROBORATED"] },
+  { key: "CORRECTION", label: "Corrections to posts you saw or shared", kinds: ["CORRECTION"] },
 ] as const satisfies readonly { key: string; label: string; kinds: readonly NotificationKind[] }[];
 
 export type NotificationChoice = (typeof NOTIFICATION_CHOICES)[number]["key"];
 const CHOICE_KEYS = NOTIFICATION_CHOICES.map((choice) => choice.key) as readonly string[];
 
 /** Always told, whatever the person has switched off. */
-export const ALWAYS_TOLD: readonly NotificationKind[] = ["SIGN_IN", "ACCOUNT", "POST_REMOVED", "POST_RESTORED", "FLAG_DECIDED", "SCHEDULED_PUBLISHED", "SCHEDULED_FAILED"];
+export const ALWAYS_TOLD: readonly NotificationKind[] = ["SIGN_IN", "ACCOUNT", "POST_REMOVED", "POST_RESTORED", "FLAG_DECIDED", "SCHEDULED_PUBLISHED", "SCHEDULED_FAILED", "VERDICT", "APPEAL_DECIDED"];
 
 /** The choices a person has switched off, from how they are stored (names separated by commas). */
 export function mutedChoices(stored: string | null | undefined): NotificationChoice[] {
@@ -218,6 +220,14 @@ export function notificationSentence(kind: NotificationKind, who: string, detail
       return `${who} liked your story`;
     case "CONTEXT_ADDED":
       return "A moderator added context to your post";
+    case "CORROBORATED":
+      return detail === "on scene" ? `${who} saw this too, on scene` : `${who} saw what you reported too`;
+    case "VERDICT":
+      return detail === "withdrawn" ? "A verifier withdrew the label on your post" : `A verifier labelled your post ${detail ?? ""}`.trim();
+    case "CORRECTION":
+      return `A post you saw or shared was ${detail ?? "corrected"}`;
+    case "APPEAL_DECIDED":
+      return `Your appeal against the label on your post was ${detail ?? "decided"}`;
   }
 }
 

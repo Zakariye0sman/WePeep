@@ -1,17 +1,20 @@
-// A post as it appears in a feed. The badges on its claims come first; likes and replies are shown small, last, and
-// play no part in where the card sits.
+// A post as it appears in a feed. Its label comes first (Verified, Unverified, Disputed or False:
+// components/posts/status-label.tsx), then the badges on its claims; likes and replies are shown small, last, and play
+// no part in where the card sits.
 import Link from "next/link";
 import { Fragment } from "react";
 
 import { InlineAvatar } from "@/components/people/avatar";
 import { ClaimSummary } from "@/components/claims/badge";
-import { SourceLabels } from "@/components/posts/credibility";
+import { FirstPosted, SourceLabels } from "@/components/posts/credibility";
+import { StatusLabel } from "@/components/posts/status-label";
 import { FeedVideos } from "@/components/feed/feed-videos";
 import { LinkCard } from "@/components/posts/link-card";
 import { TranslatePost } from "@/components/posts/translate-post";
 import { SeenInFeed } from "@/components/feed/seen-in-feed";
 import { VerifiedMark } from "@/components/people/verified-mark";
 import { madeWithAi } from "@/lib/posts/credibility";
+import { captureLabel } from "@/lib/posts/capture";
 import { MediaCarousel } from "@/components/media/media-carousel";
 import { PollBlock } from "@/components/posts/poll";
 import { PostMenu } from "@/components/posts/post-menu";
@@ -76,19 +79,23 @@ export function PostCard({ post, now, saved = false, pinned = false }: { post: C
           Reposted by <Byline author={post.repostedBy} />
         </p>
       ) : null}
-      {/* What it is and where it is from, as people say it: "Footage from Mill Street", "Picture from the harbour". */}
-      <p className="kicker">
-        {postKind(post)}
-        {post.location ? (
-          <>
-            {" "}
-            {placeWord(post.type)}{" "}
-            <Link href={`/discover/${post.location.slug}`} className="hover:text-ink hover:underline">
-              {post.location.name}
-            </Link>
-          </>
-        ) : null}
-      </p>
+      {/* Its label, then what it is and where it is from, as people say it: "Footage from Mill Street". (A tap on the
+          label: what is known about it, on its page.) */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <StatusLabel status={post.status} stance={post.stance} href={`/post/${post.id}#context`} />
+        <p className="kicker">
+          {postKind(post)}
+          {post.location ? (
+            <>
+              {" "}
+              {placeWord(post.type)}{" "}
+              <Link href={`/discover/${post.location.slug}`} className="hover:text-ink hover:underline">
+                {post.location.name}
+              </Link>
+            </>
+          ) : null}
+        </p>
+      </div>
       <div className="mt-2 min-w-0">
         <h2 className="headline text-xl">
           <Link href={`/post/${post.id}`} className="hover:underline">
@@ -110,14 +117,19 @@ export function PostCard({ post, now, saved = false, pinned = false }: { post: C
       {post.event ? <EventBlock event={post.event} /> : null}
       {post.poll ? <PollBlock poll={post.poll} authorId={post.author.id} /> : null}
       <QuotedPost post={post.quoteOf} quoted={post.quoted} />
-      <div className="mt-3">
-        <ClaimSummary claims={post.claims} />
-      </div>
+      {/* (the claims' badges, when it has claims marked: its label already says whether it is confirmed) */}
+      {post.claims.length ? (
+        <div className="mt-3">
+          <ClaimSummary claims={post.claims} />
+        </div>
+      ) : null}
       <p className="mt-3 text-sm text-ink-soft">
         <Byline author={post.author} picture /> · <Times createdAt={post.createdAt} eventAt={post.eventAt} now={now} />
       </p>
-      {/* (who reported it, whether its pictures were made with AI, and context a moderator added: lib/posts/credibility.ts) */}
-      <SourceLabels className="mt-2" verifiedAs={post.author.verifiedAs} ai={madeWithAi(post)} context={Boolean(post.contextNote)} />
+      <FirstPosted media={post.media} className="mt-1" />
+      {/* (who reported it, firsthand or not, where its footage was made, whether with AI, and context a moderator added:
+          lib/posts/credibility.ts) */}
+      <SourceLabels className="mt-2" verifiedAs={post.author.verifiedAs} ai={madeWithAi(post)} context={Boolean(post.contextNote)} status={post.status} stance={post.stance} capture={captureLabel(post.media)} />
       <div className="mt-1 flex items-center justify-between gap-2">
         {/* (only what there is: no "0 replies · 0 likes" under every new post) */}
         <p className="text-xs text-ink-soft">
@@ -130,7 +142,7 @@ export function PostCard({ post, now, saved = false, pinned = false }: { post: C
         </p>
         <span className="-my-2 -mr-2 flex items-center">
           <SaveButton postId={post.id} saved={saved} />
-          <ShareButton look="icon" path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} />
+          <ShareButton look="icon" path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} status={post.status} stance={post.stance} />
           {/* (and the rest, also opened by a finger held on the card: components/posts/post-menu.tsx) */}
           <PostMenu postId={post.id} title={post.headline || excerpt(post.body, 90)} author={post.author} reply={Boolean(post.parentId)} />
         </span>

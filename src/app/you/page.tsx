@@ -15,6 +15,7 @@ import { ACCOUNTS_COOKIE, ACCOUNTS_MAX, keptAccounts, tokensIn } from "@/lib/acc
 import { db } from "@/lib/db";
 import { newFeedbackCount } from "@/lib/site/feedback";
 import { getViewer } from "@/lib/accounts/session";
+import { viewerVerifies } from "@/lib/posts/verification";
 import { CONTACT_EMAIL } from "@/lib/site";
 
 export const metadata: Metadata = { title: "You" };
@@ -58,6 +59,8 @@ export default async function YouPage() {
   const feedback = viewer ? await newFeedbackCount(viewer) : 0;
   // (shown once there is one: scheduling is offered where a post is published)
   const scheduled = viewer ? await db.scheduledPost.count({ where: { authorId: viewer.id } }) : 0;
+  // (a verifier's queue of posts to label and appeals to decide: lib/posts/verification.ts)
+  const verifies = await viewerVerifies(viewer);
   // (the other accounts signed in on this phone: lib/accounts/on-this-phone.ts)
   const others = await keptAccounts(tokensIn((await cookies()).get(ACCOUNTS_COOKIE)?.value), viewer?.id ?? null);
 
@@ -119,6 +122,7 @@ export default async function YouPage() {
             <ShareButton path="/app" title="Prosophic" text="Join me on Prosophic, where every claim carries its evidence." label="Invite" />
           </li>
           {viewer.role === "MODERATOR" || viewer.role === "ADMIN" ? <Row href="/moderation">Moderation</Row> : null}
+          {verifies ? <Row href="/verify">Verification queue</Row> : null}
           {viewer.role === "ADMIN" ? <Row href="/feedback/inbox" count={feedback}>Feedback inbox</Row> : null}
         </Group>
       ) : null}

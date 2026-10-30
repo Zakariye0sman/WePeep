@@ -78,6 +78,15 @@ describe("the manifest", () => {
       expect(contrast(look["on-brand"], look.brand), `${name}: a button's words`).toBeGreaterThanOrEqual(4.5);
       for (const surface of ["paper", "surface", "raised"]) expect(contrast(look["brand-ink"], look[surface]), `${name}: green text on ${surface}`).toBeGreaterThanOrEqual(4.5);
     }
+    // a post's label (components/posts/status-label.tsx): its words on its own tint in both looks, red Breaking on the
+    // page, and the solid labels over a picture or a video
+    for (const [name, look] of [["cream", cream], ["dark", dark]] as const) {
+      for (const label of ["verified", "unverified", "disputed", "false"]) expect(contrast(look[`${label}-ink`], look[`${label}-bg`]), `${name}: ${label}`).toBeGreaterThanOrEqual(4.5);
+      for (const surface of ["paper", "surface", "raised"]) expect(contrast(look.breaking, look[surface]), `${name}: Breaking on ${surface}`).toBeGreaterThanOrEqual(4.5);
+    }
+    const solid = [...css.matchAll(/\.label-solid\.label-([a-z]+) \{ --badge-bg: (#[0-9a-f]{6}); --badge-ink: #fff; \}/g)];
+    expect(solid.map((found) => found[1])).toEqual(["verified", "unverified", "disputed", "false", "opinion"]);
+    for (const [, label, background] of solid) expect(contrast("#ffffff", background), `over a picture: ${label}`).toBeGreaterThanOrEqual(4.5);
   });
 
   it("has the logo inside a rounded square as its icon: white in a browser, the app's own cream for the app", async () => {

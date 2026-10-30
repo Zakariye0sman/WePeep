@@ -3,16 +3,23 @@
 // A short line at the foot of the screen after something is done, with "Undo" where it can be taken back (removed from
 // Saved posts, stopped following someone, muted someone): what people know from other apps, so that a slip of the
 // finger costs nothing. One at a time; it goes by itself after a few seconds, or with Undo. Said to screen readers too.
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 /** Show a line, from anywhere (`toast(...)`). */
 const TOAST = "prosophic:toast";
 const SHOWN_MS = 5000;
+/** A line with somewhere to go (`link`) that is worth the time to read: shown for longer. */
+const LONG_MS = 12_000;
 
 export type ToastNote = {
   text: string;
   /** Takes it back. Its line says so once done, or that it could not be. */
   undo?: () => Promise<unknown> | unknown;
+  /** Where to go to see more ("See it"). */
+  link?: { href: string; label: string };
+  /** Shown for longer (a correction to a post watched: components/posts/watched.tsx). */
+  long?: boolean;
 };
 
 export function toast(note: ToastNote): void {
@@ -42,7 +49,7 @@ export function Toasts() {
   // each line goes by itself after a while (a new one starts the wait again)
   useEffect(() => {
     clearTimeout(timer.current);
-    if (shown) timer.current = setTimeout(() => setShown(null), SHOWN_MS);
+    if (shown) timer.current = setTimeout(() => setShown(null), shown.long ? LONG_MS : SHOWN_MS);
     return () => clearTimeout(timer.current);
   }, [shown]);
 
@@ -70,6 +77,11 @@ export function Toasts() {
             <button type="button" className="-my-2 -mr-2 shrink-0 rounded-lg px-2 py-2 font-semibold text-paper underline underline-offset-2 disabled:opacity-60" onClick={() => void undo()} disabled={undoing}>
               Undo
             </button>
+          ) : null}
+          {shown.link ? (
+            <Link href={shown.link.href} className="-my-2 -mr-2 shrink-0 rounded-lg px-2 py-2 font-semibold text-paper underline underline-offset-2" onClick={() => setShown(null)}>
+              {shown.link.label}
+            </Link>
           ) : null}
         </div>
       ) : null}
