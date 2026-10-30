@@ -24,6 +24,7 @@ import { PostError } from "@/lib/posts/create";
 import { deletePost, editPost, setAiMade, setSensitive } from "@/lib/posts/manage";
 import { VerificationError, appeal, decide, decideAppeal, withdraw } from "@/lib/posts/verification";
 import { STATUS_WORDS, type Verdict } from "@/lib/posts/status";
+import { CommentError, pinComment } from "@/lib/posts/comments";
 import { ProfileError, pinPost, removeAvatar, removeCover, setAvatar, setCover, setPrivacy, websiteFrom } from "@/lib/accounts/profile";
 import { getViewer, safeReturnPath, type Viewer } from "@/lib/accounts/session";
 import { ownPostId } from "@/lib/site/text";
@@ -863,4 +864,14 @@ export async function decideAppealAction(_previous: ActionResult, form: FormData
   }
   refresh();
   return { ok: "Decided. The reporter has been told." };
+}
+
+/** Its author pins a comment above the others on their post, or unpins it (lib/posts/comments.ts). */
+export async function pinCommentAction(form: FormData): Promise<void> {
+  const postId = text(form, "postId");
+  const viewer = await viewerOrSignIn(`/post/${postId}`);
+  await pinComment(viewer.id, postId, text(form, "commentId") || null).catch((error: unknown) => {
+    if (!(error instanceof CommentError)) throw error;
+  });
+  refresh();
 }

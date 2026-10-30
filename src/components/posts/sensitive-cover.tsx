@@ -7,12 +7,15 @@
 // (components/feed/feed-videos.tsx looks for [data-covered]).
 import { useState } from "react";
 
+import { useCalm } from "@/components/settings/calm";
 import { useViewer } from "@/components/shell/signed-in";
 
 export function SensitiveCover({ sensitive, children, className = "" }: { sensitive: boolean; children: React.ReactNode; className?: string }) {
   const viewer = useViewer();
+  // (in Calm mode they stay covered, whatever Settings say: components/settings/calm.tsx)
+  const calm = useCalm();
   const [shown, setShown] = useState(false);
-  if (!sensitive || shown || viewer?.coverSensitive === false) return <>{children}</>;
+  if (!sensitive || shown || (viewer?.coverSensitive === false && !calm)) return <>{children}</>;
   return (
     <div className={`relative overflow-hidden rounded-lg ${className}`} data-covered>
       <div className="pointer-events-none select-none blur-2xl" aria-hidden="true">

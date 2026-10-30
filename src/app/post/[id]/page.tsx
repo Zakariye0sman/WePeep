@@ -5,12 +5,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-import { aiMadeAction, appealAction, decideAppealAction, deletePostAction, likeAction, pinAction, sensitiveAction, verifyAction, withdrawVerdictAction } from "@/app/actions";
+import { aiMadeAction, appealAction, pinCommentAction, decideAppealAction, deletePostAction, likeAction, pinAction, sensitiveAction, verifyAction, withdrawVerdictAction } from "@/app/actions";
 import { ActionForm } from "@/components/shell/action-form";
 import { ClaimSummary } from "@/components/claims/badge";
 import { ConfidenceMeter } from "@/components/posts/confidence-meter";
 import { CorroborateButton } from "@/components/posts/corroborate-button";
 import { StatusLabel } from "@/components/posts/status-label";
+import { ReadingMode } from "@/components/posts/reading-mode";
+import { DevelopingMark } from "@/components/posts/developing-mark";
+import { isDeveloping, latestPart } from "@/lib/posts/developing";
 import { SignInOrGetApp } from "@/components/shell/app-only";
 import { BreakdownOpener } from "@/components/claims/breakdown-opener";
 import { ClaimPanel } from "@/components/claims/claim-panel";
@@ -65,6 +68,9 @@ export async function generateMetadata({ params }: PageProps<"/post/[id]">): Pro
 }
 
 /** An earlier wording, until `replacedAt`; `correction`: the edit that replaced it corrected a mistake (`note`: what). */
+/** A post this long (in characters) is long-form: it offers reading mode. */
+const READING_MODE_FROM = 600;
+
 type Revision = { id: string; headline: string | null; body: string; replacedAt: Date; correction: boolean; note: string | null };
 
 /**
@@ -223,9 +229,10 @@ function Claims({ post, viewer, helped, returnTo }: { post: FullPost; viewer: { 
  * One reply, or one part of the thread (`label`: "2/4"). `muted`: by someone the reader muted, or with a word they
  * muted: folded until asked for. `answers`: the part of the thread an answer at the top of the discussion answers.
  */
-function Reply({ post, children, now, viewer, helped, returnTo, revisions, muted = false, label, answers }: { post: FullPost; children: React.ReactNode; now: Date; viewer: { id: string } | null; helped: ReadonlySet<string>; returnTo: string; revisions: Revision[]; muted?: boolean; label?: string; answers?: { id: string; label: string } | null }) {
+function Reply({ post, children, now, viewer, helped, returnTo, revisions, muted = false, label, answers, pin }: { post: FullPost; children: React.ReactNode; now: Date; viewer: { id: string } | null; helped: ReadonlySet<string>; returnTo: string; revisions: Revision[]; muted?: boolean; label?: string; answers?: { id: string; label: string } | null; pin?: { postId: string; pinned: boolean; mine: boolean } }) {
   const reply = (
       <article className="rounded-lg border border-rule bg-surface p-4">
+        {pin?.pinned ? <p className="mb-1 text-xs font-semibold text-ink-soft" data-pinned>Pinned by the reporter</p> : null}
         <p className="text-sm text-ink-soft">
           {label ? <><strong className="font-semibold text-ink">{label}</strong> · </> : null}
           <Byline author={post.author} picture /> · <Times createdAt={post.createdAt} eventAt={null} now={now} />
@@ -258,6 +265,14 @@ function Reply({ post, children, now, viewer, helped, returnTo, revisions, muted
             <div className="mt-3 flex flex-wrap gap-2" data-acts>
               <Link href={`/new?replyTo=${post.id}`} className="button button-small">Reply</Link>
               {viewer?.id === post.authorId ? <OwnerTools post={post} /> : null}
+              {/* (the post's reporter: this comment above the others, or not) */}
+              {pin?.mine ? (
+                <form action={pinCommentAction}>
+                  <input type="hidden" name="postId" value={pin.postId} />
+                  <input type="hidden" name="commentId" value={pin.pinned ? "" : post.id} />
+                  <button type="submit" className="button button-small button-quiet" aria-pressed={pin.pinned}>{pin.pinned ? "Unpin" : "Pin above the others"}</button>
+                </form>
+              ) : null}
             </div>
           </>
         )}
@@ -312,7 +327,7 @@ function Context({ post, known, viewer }: { post: FullPost; known: Known; viewer
   const opinion = labelWords(post.status, post.stance) === "Opinion";
   const standing = known.decisions.find((decision) => !decision.withdrawnAt);
   return (
-    <section id="context" aria-labelledby="context-title" className="mt-8 scroll-mt-20">
+    <section id="context" aria-labelledby="context-title" className="mt-8 scroll-mt-20" data-reading-hide>
       <h2 id="context-title" className="headline text-2xl">Context</h2>
       <div className="card mt-3 space-y-5 p-4">
         <div>
@@ -531,9 +546,12 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
     const under = reply.parentId && !partIds.has(reply.parentId) ? reply.parentId : post.id;
     childrenOf.set(under, [...(childrenOf.get(under) ?? []), reply]);
   }
+  // (the comment the reporter pinned, first among those written on the post)
+  const pinnedComment = post.pinnedCommentId;
   const tree = (parentId: string, depth: number): React.ReactNode => {
-    const children = childrenOf.get(parentId);
-    if (!children?.length) return null;
+    const found = childrenOf.get(parentId);
+    if (!found?.length) return null;
+    const children = depth === 0 ? [...found].sort((one, other) => Number(other.id === pinnedComment) - Number(one.id === pinnedComment)) : found;
     return (
       <ol className={`mt-3 space-y-3 ${depth > 0 && depth < 4 ? "border-l-2 border-rule pl-3 sm:pl-5" : ""}`}>
         {children.map((reply) => (
@@ -547,6 +565,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
             revisions={revisionsOf(reply.id)}
             muted={isMuted(reply)}
             answers={reply.parentId && partIds.has(reply.parentId) ? { id: reply.parentId, label: partLabel(reply.parentId) ?? "a deleted part of the thread" } : null}
+            pin={depth === 0 && reply.parentId === post.id && !reply.removedAt ? { postId: post.id, pinned: reply.id === pinnedComment, mine: viewer?.id === post.authorId } : undefined}
           >
             {tree(reply.id, depth + 1)}
           </Reply>
@@ -569,6 +588,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
       <article>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {post.removedAt ? null : <StatusLabel status={post.status} stance={post.stance} href={known ? "#context" : undefined} />}
+          {!post.removedAt && !post.parentId && isDeveloping({ ...post, latestPartAt: latestPart(post.authorId, [...replies].reverse().map((reply) => ({ ...reply, parent: { authorId: [post, ...replies].find((one) => one.id === reply.parentId)?.authorId ?? "" } }))) }, now) ? <DevelopingMark /> : null}
           <p className="kicker">
             {postKind(post)}
             {post.location ? (
@@ -616,7 +636,9 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
             <SensitiveCover sensitive={post.sensitive && post.media.length > 0} className="mt-4">
               <Media post={post} />
             </SensitiveCover>
-            <div className="mt-4"><ClaimText body={post.body} claims={post.claims} /></div>
+            {/* (a long post can be read on its own, its words larger: components/posts/reading-mode.tsx) */}
+            {post.body.length >= READING_MODE_FROM ? <div className="mt-4" data-reading-hide><ReadingMode /></div> : null}
+            <div className="mt-4" data-reading-body><ClaimText body={post.body} claims={post.claims} /></div>
             <TranslatePost postId={post.id} language={post.language} />
             {post.media.length === 0 && !post.poll && !post.event && !post.quoteOf && linkOf(post, siteBase().host) ? <LinkCard postId={post.id} /> : null}
             {post.event ? <EventBlock event={post.event} /> : null}
@@ -638,20 +660,20 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
             ) : null}
 
             {/* (what a person does with a post: in the app only. The website shows the post, how many liked it, and Share.) */}
-            {post._count.votes ? <p className="mt-5 text-sm text-ink-soft app:hidden">{plural(post._count.votes, "like")}</p> : null}
-            <div className="mt-5 flex flex-wrap items-center gap-2 border-y border-rule py-3">
+            {post._count.votes ? <p className="mt-5 text-sm text-ink-soft app:hidden" data-counts>{plural(post._count.votes, "like")}</p> : null}
+            <div className="mt-5 flex flex-wrap items-center gap-2 border-y border-rule py-3" data-reading-hide>
               <form action={likeAction} data-acts>
                 <input type="hidden" name="postId" value={post.id} />
                 <input type="hidden" name="returnTo" value={returnTo} />
                 <button type="submit" className="button button-small" aria-pressed={marks.liked.has(post.id)} title="Likes are shown but never change where a post appears">
-                  Like{post._count.votes ? ` · ${post._count.votes}` : ""}
+                  Like{post._count.votes ? <span data-counts>{` · ${post._count.votes}`}</span> : null}
                 </button>
               </form>
               {/* (its author continues it instead: a reply to its latest part, lib/posts/threads.ts) */}
               {viewer?.id === post.authorId && !post.parentId ? null : <Link href={`/new?replyTo=${post.id}`} className="button button-small" data-acts>Reply</Link>}
               {viewer?.id === post.authorId && !post.parentId ? <Link href={`/new?replyTo=${latest.id}`} className="button button-small" data-acts>Add to thread</Link> : null}
               <SaveButton look="button" postId={post.id} saved={marks.saved.has(post.id)} />
-              <ShareButton path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} status={post.status} stance={post.stance} />
+              <ShareButton path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} status={post.status} stance={post.stance} repost={post.parentId ? undefined : { postId: post.id, authorId: post.authorId }} />
               {post.parentId ? null : <Link href={`/new?quote=${post.id}`} className="button button-small" data-acts>Quote</Link>}
               {/* (its author, or a moderator: whether its pictures or videos were made with AI) */}
               {post.media.length && viewer && (viewer.id === post.authorId || viewer.role === "MODERATOR" || viewer.role === "ADMIN") ? (
@@ -702,7 +724,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
       {known ? <Context post={post} known={known} viewer={viewer} /> : null}
 
       {!post.removedAt && post.claims.length ? (
-        <section aria-labelledby="claims-title" className="mt-8 scroll-mt-20">
+        <section aria-labelledby="claims-title" className="mt-8 scroll-mt-20" data-reading-hide>
           <h2 id="claims-title" className="headline text-2xl">Claims and evidence</h2>
           <p className="mt-2 text-sm app:hidden">To challenge a claim or add evidence, <Link href="/app" className="link">get the app</Link>.</p>
           {viewer ? null : (
@@ -714,7 +736,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
         </section>
       ) : null}
 
-      <section aria-labelledby="discussion-title" className="mt-8">
+      <section aria-labelledby="discussion-title" className="mt-8" data-reading-hide>
         <h2 id="discussion-title" className="headline text-2xl">Discussion{discussion.some((reply) => !reply.removedAt) ? ` (${discussion.filter((reply) => !reply.removedAt).length})` : ""}</h2>
         {/* (no line saying how replies are ordered or that a claim can be challenged: the order shows itself, and each
             claim has its own "Challenge this claim") */}

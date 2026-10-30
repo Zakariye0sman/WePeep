@@ -39,6 +39,7 @@ export function NewPosts({ tab, since }: { tab: string; since: string }) {
   if (!count) return null;
   return (
     <button
+      data-new-posts
       type="button"
       className="pop-in fixed left-1/2 top-[calc(env(safe-area-inset-top)+4.25rem)] z-30 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-on-brand shadow-lg"
       onClick={() => {

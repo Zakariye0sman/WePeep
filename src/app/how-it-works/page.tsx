@@ -11,16 +11,17 @@ import { BADGE_MEANINGS } from "@/lib/claims/meaning";
 import type { EvidenceType } from "@/lib/claims/status";
 import { EVIDENCE_TYPE_LABEL } from "@/lib/site/format";
 import {
-  BREAKING_HALF_LIFE_HOURS,
   BREAKING_RECENCY_FLOOR,
   EVIDENCE_TYPE_WEIGHT,
+  LABEL_WEIGHT,
   LOCAL_HALF_LIFE_HOURS,
+  NEARBY_HALF_LIFE_HOURS,
+  NEARBY_KM,
   MAX_HELPFUL_BOOST,
   NO_CLAIMS_SCORE,
   RANKING_VERSION,
   STATUS_FLOOR,
   STATUS_WEIGHT,
-  WIDE_FEED_THRESHOLD,
 } from "@/lib/posts/ranking";
 
 export const metadata: Metadata = { title: "How it works", description: "How claims are rated, how posts are ranked, and how the fact-check works on Prosophic." };
@@ -114,7 +115,7 @@ export default function HowItWorksPage() {
         <h2 id="ranking" className="headline scroll-mt-20 text-2xl">3. Reach is earned by evidence, not engagement</h2>
         <div className="mt-3 space-y-3">
           <p><strong>Likes, replies, reposts, shares and views do not move a post.</strong> They are counted and shown, and that is all. A post&apos;s reach comes only from its claims.</p>
-          <p>A repost passes a post on to the people who chose to follow you: it is listed on your profile and in their Following feed, and nowhere else. It does not raise the post in Breaking, Most corroborated or the clips.</p>
+          <p>A repost passes a post on to the people who chose to follow you: it is listed on your profile and in their Following feed, and nowhere else. It does not raise the post in Breaking, Nearby or the clips.</p>
           <p>Each claim gets a score from 0 to 1, made of two things:</p>
           <ol className="list-decimal space-y-3 pl-5">
             <li>
@@ -146,12 +147,14 @@ export default function HowItWorksPage() {
           </p>
           <h3 className="pt-2 font-semibold">What each feed does with the score</h3>
           <ul className="list-disc space-y-1 pl-5">
-            <li><strong>Most corroborated</strong>: highest score first. A post needs a score of at least {WIDE_FEED_THRESHOLD} to appear.</li>
-            <li><strong>Breaking</strong>: newest first, and a report loses half its place every {BREAKING_HALF_LIFE_HOURS} hours. A brand-new report with no evidence still appears, at {percent(BREAKING_RECENCY_FLOOR)} of the place a fully evidenced one would have.</li>
-            <li><strong>A place&apos;s page</strong>: the same rule on a slower clock (half every {LOCAL_HALF_LIFE_HOURS} hours).</li>
+            <li><strong>Breaking</strong>: every new report in the order it came, newest first: in breaking news, time is what matters. A report shown to be false is left out of it.</li>
+            <li>
+              <strong>Nearby</strong>: what was reported within {NEARBY_KM} km of your place, ranked by accuracy, relevance, recency and track record. Its recency halves every {NEARBY_HALF_LIFE_HOURS} hours; its evidence counts as in the score above (a new report with none still appears, at {percent(BREAKING_RECENCY_FLOOR)}); its label weighs it (Verified ×{LABEL_WEIGHT.VERIFIED}, Disputed ×{LABEL_WEIGHT.DISPUTED}, False ×{LABEL_WEIGHT.FALSE}); a place farther off counts less, down to half at {NEARBY_KM} km; and its reporter&apos;s earlier posts count a little, between ×0.8 (all found false) and ×1.2 (all verified), a newcomer in the middle.
+            </li>
+            <li><strong>A place&apos;s page</strong>: newest first, a report losing half its place every {LOCAL_HALF_LIFE_HOURS} hours, the better evidenced first among those of the same age.</li>
             <li><strong>Following</strong>: everything from who and what you follow, and what the people you follow reposted, newest first, whatever its score.</li>
           </ul>
-          <p>A post below the threshold is not deleted or hidden: it stays on its author&apos;s profile, in its thread, on its place&apos;s page and in the Following feed of anyone who follows them.</p>
+          <p>Likes, views, shares and watch time are in none of it.</p>
           <p className="hint">This is version {RANKING_VERSION} of the formula. The numbers above are read from the running code.</p>
         </div>
       </section>

@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 
 import { autoplayChosen, savingData } from "@/components/feed/autoplay";
+import { CalmToggle } from "@/components/settings/calm";
 import { AUTOPLAY_KEY, TEXT_SIZE_KEY, TEXT_SIZES, type TextSize } from "@/lib/site";
 
 const SIZE_LABEL: Record<TextSize, string> = { small: "Small", usual: "Usual", large: "Large", larger: "Larger" };
@@ -69,6 +70,7 @@ export function DeviceSettings() {
           }}
         />
       </label>
+      <CalmToggle />
     </>
   );
 }

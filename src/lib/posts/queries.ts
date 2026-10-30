@@ -7,9 +7,10 @@ import type { ClaimStatus } from "@/lib/claims/status";
 import { db } from "@/lib/db";
 import { breakdown as breakdownSchema, type Breakdown } from "@/lib/factcheck/schema";
 import { quietFor, quietWhere, type Quiet } from "@/lib/moderation/mutes";
-import { breakingScore, localScore, WIDE_FEED_THRESHOLD } from "@/lib/posts/ranking";
+import { metresBetween } from "@/lib/posts/capture";
+import { localScore, NEARBY_KM, nearbyScore, WIDE_FEED_THRESHOLD, type LabelRecord } from "@/lib/posts/ranking";
 
-export const FEED_TABS = ["breaking", "local", "corroborated", "following"] as const;
+export const FEED_TABS = ["breaking", "nearby", "local", "corroborated", "following"] as const;
 export type FeedTab = (typeof FEED_TABS)[number];
 
 export const PAGE_SIZE = 20;
@@ -32,11 +33,16 @@ export const cardSelect = {
   visibilityScore: true,
   links: { select: { url: true }, orderBy: { id: "asc" as const }, take: 1 },
   author: { select: { id: true, username: true, displayName: true, avatarId: true, verifiedAs: true } },
+  locationId: true,
   location: { select: { slug: true, name: true } },
   claims: { select: { status: true } },
   // (its label, and whether it is firsthand, analysis or opinion: lib/posts/labels.ts)
   status: true,
   stance: true,
+  // (whether it is still developing: its reporter's latest additions, an edit, its label changing: lib/posts/developing.ts)
+  editedAt: true,
+  statusAt: true,
+  thread: { where: { removedAt: null }, orderBy: { createdAt: "desc" }, take: 5, select: { createdAt: true, authorId: true, parent: { select: { authorId: true } } } },
   // (and, for each file, whether the app's camera recorded it and how near the place, and who posted it first if it
   // was someone else: lib/posts/capture.ts, lib/media/originals.ts)
   media: {
@@ -94,7 +100,7 @@ async function withReposts(where: Prisma.PostWhereInput, reposters: string[], pa
 }
 
 export type FeedRequest = { tab: FeedTab; viewerId?: string | null; placeId?: string | null; page?: number; now?: Date };
-export type Feed = { posts: PostCard[]; hasMore: boolean; empty: "sign-in" | "no-place" | "nothing-followed" | null };
+export type Feed = { posts: PostCard[]; hasMore: boolean; empty: "sign-in" | "no-place" | "nothing-followed" | null; place?: string };
 
 const paged = (posts: PostCard[], page: number): Feed => ({ posts: posts.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE), hasMore: posts.length > (page + 1) * PAGE_SIZE, empty: null });
 
@@ -106,13 +112,24 @@ export async function feed(request: FeedRequest): Promise<Feed> {
   const keep = quietWhere(quiet);
 
   if (request.tab === "breaking") {
-    // The newest reports, each fading with age; among reports of the same age the better evidenced one is higher.
-    const recent = await db.post.findMany({ where: { AND: [{ ...live, type: { in: [...REPORTS] } }, keep] }, orderBy: { createdAt: "desc" }, take: WINDOW, select: cardSelect });
-    const ordered = recent
-      .map((post) => ({ post, score: breakingScore(post.visibilityScore, post.createdAt, now) }))
-      .sort((a, b) => b.score - a.score || b.post.createdAt.getTime() - a.post.createdAt.getTime())
-      .map(({ post }) => post);
-    return paged(ordered, page);
+    // The newest reports first, in the order they came (the owner's spec, 29 October 2026: "During breaking events,
+    // switch to chronological order"); of two posted at the same moment, the better evidenced first. A report shown to
+    // be false is not carried here, where news spreads fastest: it stays on its page, its place and its author's profile.
+    const posts = await db.post.findMany({
+      where: { AND: [{ ...live, type: { in: [...REPORTS] }, status: { not: "FALSE" } }, keep] },
+      orderBy: [{ createdAt: "desc" }, { visibilityScore: "desc" }],
+      skip: page * PAGE_SIZE,
+      take: PAGE_SIZE + 1,
+      select: cardSelect,
+    });
+    return { posts: posts.slice(0, PAGE_SIZE), hasMore: posts.length > PAGE_SIZE, empty: null };
+  }
+
+  if (request.tab === "nearby") {
+    if (!request.viewerId) return { posts: [], hasMore: false, empty: "sign-in" };
+    const home = (await db.user.findUnique({ where: { id: request.viewerId }, select: { homeLocation: { select: { id: true, name: true, latitude: true, longitude: true } } } }))?.homeLocation;
+    if (!home) return { posts: [], hasMore: false, empty: "no-place" };
+    return { ...paged(await nearbyPosts(home, now, quiet), page), place: home.name };
   }
 
   if (request.tab === "local") {
@@ -150,7 +167,7 @@ export async function feed(request: FeedRequest): Promise<Feed> {
  */
 export async function newPostsSince(request: { tab: FeedTab; viewerId?: string | null; since: Date }): Promise<number> {
   const recent: Prisma.PostWhereInput = { AND: [{ ...live, createdAt: { gt: request.since }, ...(request.viewerId ? { authorId: { not: request.viewerId } } : {}) }, quietWhere(await quietFor(request.viewerId))] };
-  if (request.tab === "breaking") return db.post.count({ where: { ...recent, type: { in: [...REPORTS] } } });
+  if (request.tab === "breaking") return db.post.count({ where: { ...recent, type: { in: [...REPORTS] }, status: { not: "FALSE" } } });
   if (request.tab !== "following" || !request.viewerId) return 0;
   const follows = await db.follow.findMany({ where: { followerId: request.viewerId, OR: [{ userId: { not: null } }, { locationId: { not: null } }] }, select: { userId: true, locationId: true } });
   const pick = (key: "userId" | "locationId") => follows.map((follow) => follow[key]).filter((id): id is string => Boolean(id));
@@ -159,6 +176,56 @@ export async function newPostsSince(request: { tab: FeedTab; viewerId?: string |
 }
 
 /** Everything reported from one place: recent first, better evidenced above worse among posts of the same age. */
+/** What each of these reporters' posts were labelled, as Nearby weighs it (lib/posts/ranking.ts, trackRecordFactor). */
+export async function labelRecords(authorIds: readonly string[]): Promise<Map<string, LabelRecord>> {
+  const records = new Map<string, LabelRecord>(authorIds.map((id) => [id, { verified: 0, disputed: 0, false: 0 }]));
+  if (authorIds.length === 0) return records;
+  const counts = await db.post.groupBy({ by: ["authorId", "status"], where: { authorId: { in: [...authorIds] }, parentId: null, removedAt: null, status: { not: "UNVERIFIED" } }, _count: { _all: true } });
+  for (const row of counts) {
+    const record = records.get(row.authorId)!;
+    if (row.status === "VERIFIED") record.verified += row._count._all;
+    else if (row.status === "DISPUTED") record.disputed += row._count._all;
+    else if (row.status === "FALSE") record.false += row._count._all;
+  }
+  return records;
+}
+
+/**
+ * Nearby: the recent posts from the reader's place and the places within NEARBY_KM of it, ranked by accuracy,
+ * relevance, recency and their reporters' track record (lib/posts/ranking.ts, nearbyScore). A place the map has no point
+ * for yet is near only itself.
+ */
+export async function nearbyPosts(home: { id: string; latitude: number | null; longitude: number | null }, now = new Date(), quiet?: Quiet): Promise<PostCard[]> {
+  const distances = new Map<string, number>([[home.id, 0]]);
+  if (home.latitude !== null && home.longitude !== null) {
+    const across = NEARBY_KM / 111;
+    const along = NEARBY_KM / (111.32 * Math.max(0.05, Math.cos((home.latitude * Math.PI) / 180)));
+    const around = await db.location.findMany({
+      where: { latitude: { gte: home.latitude - across, lte: home.latitude + across }, longitude: { gte: home.longitude - along, lte: home.longitude + along } },
+      select: { id: true, latitude: true, longitude: true },
+      take: 500,
+    });
+    for (const place of around) {
+      const km = metresBetween({ latitude: home.latitude, longitude: home.longitude }, { latitude: place.latitude!, longitude: place.longitude! }) / 1000;
+      if (km <= NEARBY_KM && !distances.has(place.id)) distances.set(place.id, km);
+    }
+  }
+  const recent = await db.post.findMany({
+    where: { AND: [{ ...live, locationId: { in: [...distances.keys()] } }, quiet ? quietWhere(quiet) : {}] },
+    orderBy: { createdAt: "desc" },
+    take: WINDOW,
+    select: cardSelect,
+  });
+  const tracks = await labelRecords([...new Set(recent.map((post) => post.author.id))]);
+  return recent
+    .map((post) => ({
+      post,
+      score: nearbyScore({ visibilityScore: post.visibilityScore, postedAt: post.createdAt, status: post.status, distanceKm: distances.get(post.locationId ?? "") ?? 0, track: tracks.get(post.author.id)! }, now),
+    }))
+    .sort((a, b) => b.score - a.score || b.post.createdAt.getTime() - a.post.createdAt.getTime())
+    .map(({ post }) => post);
+}
+
 export async function placePosts(placeId: string, now = new Date(), quiet?: Quiet): Promise<PostCard[]> {
   const recent = await db.post.findMany({ where: { AND: [{ ...live, locationId: placeId }, quiet ? quietWhere(quiet) : {}] }, orderBy: { createdAt: "desc" }, take: WINDOW, select: cardSelect });
   return recent

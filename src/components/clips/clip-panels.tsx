@@ -1,7 +1,14 @@
 "use client";
 
-// What opens beside a clip in the feed: its comments, and the form for reporting it. On a phone the comments are a
-// panel that comes in from the side of the screen, over the clip; on a wide screen they are a column beside it.
+// What opens beside a clip in the feed: its comments, and the form for reporting it. On a phone the comments are a sheet
+// from the foot of the screen (the owner's spec, 29 October 2026): it stops at two-thirds of the screen with the video
+// shrunk into the space above it, still playing; dragged by its handle it goes to full height, or down and away. On a
+// wide screen they are a column beside the clip.
+//
+// Above the comments, what is known about the post: its label, what it means, and a verifier's decision (the spec:
+// "Context / fact-check section pinned above regular comments"). The reporter can pin one comment over the rest. The
+// answers to a comment are folded under "View N replies". Under the box, a row of quick emoji, and a way to answer with
+// footage (a reply with pictures or a video, in the editor).
 //
 // The comments are the clip's replies (lib/posts/comments.ts): the same discussion that is on its own page, in the order
 // it was written. Here they can be read, written, answered and liked, one's own as well as other people's. Anyone may
@@ -11,9 +18,10 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { InlineAvatar } from "@/components/people/avatar";
+import { StatusLabel } from "@/components/posts/status-label";
 import { useMentions } from "@/components/posts/mentions";
 import { ReportForm } from "@/components/posts/report-form";
-import { COMMENT_MAX, COMMENTS_SHOWN, nameOf, threadsOf, type Comment, type CommentList } from "@/lib/posts/comments-rules";
+import { COMMENT_MAX, COMMENTS_SHOWN, nameOf, threadsOf, type Comment, type CommentContext, type CommentList } from "@/lib/posts/comments-rules";
 import { timeAgo } from "@/lib/site/format";
 import { newClientId } from "@/lib/outbox/logic";
 import { REPLY_TYPE } from "@/lib/posts/input";
@@ -44,7 +52,10 @@ function useOpened() {
   return dialog;
 }
 
-function OneComment({ comment, to, postId, signedIn, onAnswer }: { comment: Comment; to: string | null; postId: string; signedIn: boolean; onAnswer: (comment: Comment) => void }) {
+/** Quick emoji under the box: one tap puts it in. */
+const QUICK = ["👍", "❤️", "🙏", "😮", "😢", "👏"] as const;
+
+function OneComment({ comment, to, postId, signedIn, onAnswer, pinned = false, onPin }: { comment: Comment; to: string | null; postId: string; signedIn: boolean; onAnswer: (comment: Comment) => void; pinned?: boolean; onPin?: () => void }) {
   const router = useRouter();
   const [liked, setLiked] = useState(comment.liked);
   const [likes, setLikes] = useState(comment.likes);
@@ -80,7 +91,13 @@ function OneComment({ comment, to, postId, signedIn, onAnswer }: { comment: Comm
     );
   }
   return (
-    <div data-comment={comment.id}>
+    <div data-comment={comment.id} data-pinned={pinned || undefined}>
+      {pinned ? (
+        <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-ink-soft">
+          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7" /></svg>
+          Pinned by the reporter
+        </p>
+      ) : null}
       <p className="text-sm text-ink-soft">
         {comment.author.username ? <Link href={`/u/${comment.author.username}`} className="font-semibold text-ink hover:underline"><InlineAvatar person={comment.author} />{name}</Link> : <span className="font-semibold text-ink"><InlineAvatar person={comment.author} />{name}</span>}
         {" · "}
@@ -108,10 +125,59 @@ function OneComment({ comment, to, postId, signedIn, onAnswer }: { comment: Comm
             {/* (on the website, where nobody likes anything: how many did) */}
             {likes ? <span className="app:hidden">{likes === 1 ? "1 like" : `${likes} likes`}</span> : null}
             <button type="button" className="min-h-9 font-semibold" onClick={() => onAnswer(comment)} data-acts>Reply</button>
+            {onPin ? <button type="button" className="min-h-9 font-semibold" onClick={onPin} data-acts>{pinned ? "Unpin" : "Pin"}</button> : null}
           </p>
         </>
       )}
     </div>
+  );
+}
+
+/** What is known about the post, above its comments. */
+function ContextBox({ context, postId }: { context: CommentContext; postId: string }) {
+  return (
+    <section aria-label="Context" className="mb-5 rounded-lg border border-rule bg-surface p-3" data-comments-context>
+      <p className="flex flex-wrap items-center gap-2">
+        <StatusLabel status={context.status} stance={context.stance} />
+        <span className="text-sm">{context.meaning}</span>
+      </p>
+      {context.decision ? (
+        <p className="mt-2 text-sm">
+          <span className="font-semibold">{context.decision.by}, {context.decision.as}:</span> “{context.decision.note}”
+          {context.decision.sources ? ` (${context.decision.sources === 1 ? "1 source" : `${context.decision.sources} sources`})` : ""}
+        </p>
+      ) : null}
+      <p className="mt-2 text-sm">
+        <Link href={`/post/${postId}#context`} className="link">{context.claims ? `Its ${context.claims === 1 ? "claim" : `${context.claims} claims`}, sources and witnesses` : "Sources and witnesses"}</Link>
+      </p>
+    </section>
+  );
+}
+
+/** One comment and, folded under "View N replies" until opened, everything said in answer to it. */
+function Thread({ thread, postId, signedIn, onAnswer, pinned, onPin }: { thread: ReturnType<typeof threadsOf>[number]; postId: string; signedIn: boolean; onAnswer: (comment: Comment) => void; pinned: boolean; onPin?: () => void }) {
+  const [open, setOpen] = useState(false);
+  const count = thread.answers.length;
+  return (
+    <>
+      <OneComment comment={thread.comment} to={null} postId={postId} signedIn={signedIn} onAnswer={onAnswer} pinned={pinned} onPin={onPin} />
+      {count ? (
+        open ? (
+          <ol className="mt-3 space-y-3 border-l-2 border-rule pl-3">
+            {thread.answers.map((one) => (
+              <li key={one.comment.id}>
+                <OneComment comment={one.comment} to={one.to} postId={postId} signedIn={signedIn} onAnswer={onAnswer} />
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <button type="button" className="mt-1 flex min-h-9 items-center gap-2 text-sm font-semibold text-ink-soft hover:text-ink" onClick={() => setOpen(true)} aria-expanded={false}>
+            <span className="h-px w-6 bg-rule-strong" aria-hidden="true" />
+            View {count === 1 ? "1 reply" : `${count} replies`}
+          </button>
+        )
+      ) : null}
+    </>
   );
 }
 
@@ -191,15 +257,39 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
     box.current?.focus();
   }
 
-  const threads = list ? threadsOf(list.comments, postId) : [];
+  /** The reporter pins a comment over the others, or unpins it. */
+  async function pin(commentId: string | null) {
+    try {
+      const answer = await fetch(`/api/posts/${encodeURIComponent(postId)}/pin-comment`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ commentId }) });
+      if (!answer.ok) throw new Error(((await answer.json().catch(() => null)) as { error?: string } | null)?.error ?? "");
+      setList((now) => (now ? { ...now, pinnedId: commentId } : now));
+    } catch (error) {
+      setProblem(error instanceof Error && error.message ? error.message : "That could not be pinned. Please try again.");
+    }
+  }
+
+  /** A quick emoji, put in the box where the cursor is. */
+  function addEmoji(emoji: string) {
+    const field = box.current;
+    const at = field?.selectionStart ?? words.length;
+    setWords((now) => `${now.slice(0, at)}${emoji}${now.slice(at)}`);
+    requestAnimationFrame(() => {
+      field?.focus();
+      field?.setSelectionRange(at + emoji.length, at + emoji.length);
+    });
+  }
+
+  // (the pinned comment first, the rest in the order they were written)
+  const threads = list ? threadsOf(list.comments, postId).sort((one, other) => Number(other.comment.id === list.pinnedId) - Number(one.comment.id === list.pinnedId)) : [];
   return (
     <div ref={root} className="flex h-full flex-col">
-      <div className="flex items-center justify-between gap-3 border-b border-rule px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+      <div className="flex items-center justify-between gap-3 border-b border-rule px-4 py-2">
         <h2 id="comments-title" className="headline text-xl">Comments{list?.total ? ` (${list.total})` : ""}</h2>
         <button type="button" className="button button-small button-quiet" onClick={onClose}>Close</button>
       </div>
 
       <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4">
+        {list ? <ContextBox context={list.context} postId={postId} /> : null}
         {list === null ? (
           failed ? (
             <p role="alert" className="error">
@@ -212,20 +302,21 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
           <p className="text-ink-soft">No comments yet.</p>
         ) : (
           <ol className="space-y-5">
-            {threads.map((thread) => (
-              <li key={thread.comment.id}>
-                <OneComment comment={thread.comment} to={null} postId={postId} signedIn={signedIn} onAnswer={answer} />
-                {thread.answers.length ? (
-                  <ol className="mt-3 space-y-3 border-l-2 border-rule pl-3">
-                    {thread.answers.map((one) => (
-                      <li key={one.comment.id}>
-                        <OneComment comment={one.comment} to={one.to} postId={postId} signedIn={signedIn} onAnswer={answer} />
-                      </li>
-                    ))}
-                  </ol>
-                ) : null}
-              </li>
-            ))}
+            {threads.map((thread) => {
+              const pinned = thread.comment.id === list?.pinnedId;
+              return (
+                <li key={thread.comment.id}>
+                  <Thread
+                    thread={thread}
+                    postId={postId}
+                    signedIn={signedIn}
+                    onAnswer={answer}
+                    pinned={pinned}
+                    onPin={list?.mine && !thread.comment.gone ? () => void pin(pinned ? null : thread.comment.id) : undefined}
+                  />
+                </li>
+              );
+            })}
           </ol>
         )}
         {list?.more ? (
@@ -243,6 +334,18 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
               <button type="button" className="link" onClick={() => setAnswering(null)}>Cancel</button>
             </p>
           ) : null}
+          <div className="mb-2 flex items-center gap-1" role="group" aria-label="Quick emoji">
+            {QUICK.map((emoji) => (
+              <button key={emoji} type="button" className="flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-surface" onClick={() => addEmoji(emoji)} aria-label={`Add ${emoji}`}>
+                {emoji}
+              </button>
+            ))}
+            {/* (an answer with pictures or a video: a reply in the editor, to the comment being answered or the post) */}
+            <Link href={`/new?replyTo=${encodeURIComponent(answering?.id ?? postId)}`} className="ml-auto flex h-9 items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-ink-soft hover:bg-surface hover:text-ink" title="Answer with footage">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8.5h2.8l1.7-2.5h7l1.7 2.5H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1z" /><circle cx="12" cy="13.5" r="3.3" /></svg>
+              Footage
+            </Link>
+          </div>
           <div className="relative flex items-end gap-2">
             <label htmlFor="comment-box" className="sr-only">Your comment</label>
             <textarea id="comment-box" ref={box} className="field min-w-0 flex-1" rows={2} maxLength={COMMENT_MAX} placeholder="Add a comment" value={words} {...mention.field} />
@@ -260,18 +363,84 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
   );
 }
 
-/** The comments over the clip, in a panel that comes in from the side: how a phone shows them. */
+/** Where the sheet stops: two-thirds of the screen (the video shrinks into the third above it), or all of it. */
+export const SHEET_PART = 0.66;
+const SHEET_FULL = 0.94;
+
+/** How far the screen's keyboard covers the foot of the screen, in pixels (0 with none): the sheet rises above it. */
+function useKeyboard(): number {
+  const [covered, setCovered] = useState(0);
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!view) return;
+    const measure = () => setCovered(Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop)));
+    view.addEventListener("resize", measure);
+    view.addEventListener("scroll", measure);
+    return () => {
+      view.removeEventListener("resize", measure);
+      view.removeEventListener("scroll", measure);
+    };
+  }, []);
+  return covered;
+}
+
+/**
+ * The comments in a sheet from the foot of the screen: how a phone shows them. Its handle drags it: up to full height,
+ * down to two-thirds, and from there down and away. A tap above it (on the shrunk video) closes it too.
+ */
 export function ClipComments({ postId, signedIn, onClose, onCount }: PanelProps) {
   const dialog = useOpened();
+  const [full, setFull] = useState(false);
+  const [drag, setDrag] = useState<{ from: number; by: number } | null>(null);
+  const keyboard = useKeyboard();
+  const height = `${(full ? SHEET_FULL : SHEET_PART) * 100}dvh`;
+
+  function letGo() {
+    if (!drag) return;
+    const moved = drag.by;
+    setDrag(null);
+    if (moved < -60) setFull(true);
+    else if (moved > 80) {
+      if (full) setFull(false);
+      else dialog.current?.close();
+    }
+  }
+
   return (
     <dialog
       ref={dialog}
       aria-labelledby="comments-title"
       onClose={onClose}
       onClick={(event) => event.target === dialog.current && dialog.current?.close()}
-      className="panel-in m-0 ml-auto h-dvh max-h-none w-[88%] max-w-md border-l border-rule bg-paper p-0 text-ink backdrop:bg-black/50"
+      className="sheet-in m-0 mt-auto max-h-none w-full max-w-none overflow-hidden rounded-t-2xl border-t border-rule bg-paper p-0 text-ink shadow-2xl backdrop:bg-transparent"
+      style={{ height, bottom: keyboard, transform: drag && drag.by > 0 ? `translateY(${drag.by}px)` : undefined, transition: drag ? "none" : "height 220ms ease, transform 220ms ease" }}
+      data-sheet={full ? "full" : "part"}
     >
-      <Comments postId={postId} signedIn={signedIn} onClose={() => dialog.current?.close()} onCount={onCount} />
+      {/* (the handle: a finger on it drags the sheet; a tap on it goes between the two heights) */}
+      <div
+        className="flex h-6 cursor-grab touch-none items-center justify-center"
+        onPointerDown={(event) => {
+          event.currentTarget.setPointerCapture?.(event.pointerId);
+          setDrag({ from: event.clientY, by: 0 });
+        }}
+        onPointerMove={(event) => drag && setDrag({ from: drag.from, by: event.clientY - drag.from })}
+        onPointerUp={() => (drag && Math.abs(drag.by) < 6 ? (setDrag(null), setFull((now) => !now)) : letGo())}
+        onPointerCancel={() => setDrag(null)}
+        role="button"
+        tabIndex={0}
+        aria-label={full ? "Make the comments smaller" : "Show the comments full height"}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            setFull((now) => !now);
+          }
+        }}
+      >
+        <span className="h-1.5 w-10 rounded-full bg-rule-strong" aria-hidden="true" />
+      </div>
+      <div className="h-[calc(100%-1.5rem)]">
+        <Comments postId={postId} signedIn={signedIn} onClose={() => dialog.current?.close()} onCount={onCount} />
+      </div>
     </dialog>
   );
 }
@@ -298,10 +467,10 @@ export function ClipReport({ postId, onClose, kind }: { postId: string; onClose:
       aria-labelledby="report-title"
       onClose={onClose}
       onClick={(event) => event.target === dialog.current && dialog.current?.close()}
-      className="m-auto w-[min(28rem,calc(100vw-2rem))] max-w-none rounded-xl border border-rule bg-raised p-0 text-ink backdrop:bg-black/50"
+      className="m-auto mb-0 w-full max-w-md rounded-t-2xl border border-rule bg-raised p-0 text-ink backdrop:bg-black/50 sm:mb-auto sm:rounded-2xl"
     >
       {/* (the padding is inside: a tap on the dialog itself is a tap beside it, which closes it) */}
-      <div className="p-4">
+      <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <div className="flex items-start justify-between gap-3">
           <h2 id="report-title" className="headline text-xl">Report this clip</h2>
           <button type="button" className="button button-small button-quiet" onClick={() => dialog.current?.close()}>Close</button>

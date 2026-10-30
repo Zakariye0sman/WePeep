@@ -8,12 +8,21 @@
 // The link is always this site's own page for the thing, so that it opens here, and its title and picture come with
 // it into the other app (lib/site/share.ts).
 //
+// Since 29 October 2026 (the owner's spec: "Share sheet with friend avatars on top, then copy link, repost and other
+// apps"), in the app the people messaged most lately are along the top, a tap away from a message with the thing on it;
+// and a post can be reposted from here.
+//
 // A post that is not confirmed asks first (the owner's spec, 29 October 2026: "'This hasn't been confirmed yet. Share
 // anyway?' prompt before sharing unverified clips"), and so does one disputed or rated false. It never stops anyone.
 import Link from "next/link";
 import { useId, useRef, useState, useSyncExternalStore } from "react";
 
+import { Avatar } from "@/components/people/avatar";
+import { useViewer } from "@/components/shell/signed-in";
+import { toast } from "@/components/shell/toasts";
 import { labelWords, type PostStatus, type Stance } from "@/lib/posts/labels";
+
+type Person = { username: string; displayName: string | null; avatarId: string | null };
 
 /**
  * What is asked before a post with this label is shared (or reposted: `verb`), or null (confirmed, or an opinion nobody
@@ -59,7 +68,7 @@ async function copyLink(path: string, within?: HTMLElement | null): Promise<bool
 
 type Look = "button" | "icon" | "clip";
 
-export function ShareButton({ path, title, text, message, look = "button", className = "", label = "Share", status, stance = null }: {
+export function ShareButton({ path, title, text, message, look = "button", className = "", label = "Share", status, stance = null, repost }: {
   /** The page on this site to share: "/post/abc", "/u/someone". */
   path: string;
   title: string;
@@ -74,6 +83,8 @@ export function ShareButton({ path, title, text, message, look = "button", class
   /** A post's label, and whether it is an opinion: one not confirmed asks first (`shareWarning`). */
   status?: PostStatus | null;
   stance?: Stance | null;
+  /** A post that may be reposted from here (not by its own author). */
+  repost?: { postId: string; authorId: string };
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
@@ -81,6 +92,9 @@ export function ShareButton({ path, title, text, message, look = "button", class
   const warning = shareWarning(status, stance);
   /** The warning was answered "Share anyway" (asked again each time the window opens). */
   const [anyway, setAnyway] = useState(false);
+  const viewer = useViewer();
+  /** The people messaged most lately, fetched when the window opens (none for someone not signed in). */
+  const [people, setPeople] = useState<Person[]>([]);
   const native = useSyncExternalStore(never, canShare, () => false);
   const url = () => new URL(path, window.location.origin).toString();
 
@@ -88,6 +102,27 @@ export function ShareButton({ path, title, text, message, look = "button", class
     setCopied(null);
     setAnyway(false);
     dialog.current?.showModal();
+    if (message && viewer) {
+      void fetch("/api/messages/people", { cache: "no-store" })
+        .then((answer) => (answer.ok ? (answer.json() as Promise<{ people: Person[] }>) : { people: [] }))
+        .then((got) => setPeople(got.people))
+        .catch(() => undefined);
+    }
+  }
+  /** Reposts the post, or takes the repost back (with Undo: components/shell/toasts.tsx). */
+  async function switchRepost(): Promise<boolean> {
+    const answer = await fetch(`/api/posts/${encodeURIComponent(repost!.postId)}/repost`, { method: "POST" });
+    if (!answer.ok) throw new Error(((await answer.json().catch(() => null)) as { error?: string } | null)?.error ?? "That could not be done just now.");
+    return ((await answer.json()) as { reposted: boolean }).reposted;
+  }
+  async function reposting() {
+    close();
+    try {
+      const now = await switchRepost();
+      toast(now ? { text: "Reposted: it is on your profile now" } : { text: "Repost taken back", undo: () => switchRepost() });
+    } catch (error) {
+      toast({ text: error instanceof Error ? error.message : "That could not be done just now." });
+    }
   }
   function close() {
     dialog.current?.close();
@@ -152,6 +187,18 @@ export function ShareButton({ path, title, text, message, look = "button", class
             </div>
           ) : (
             <div className="mt-3 grid gap-2">
+              {message && people.length ? (
+                <ul className="-mx-4 mb-1 flex gap-3 overflow-x-auto px-4 pb-1" aria-label="Send to" data-acts>
+                  {people.map((person) => (
+                    <li key={person.username} className="shrink-0">
+                      <Link href={`${message}&to=${encodeURIComponent(person.username)}`} className="flex w-16 flex-col items-center gap-1 text-center text-xs" onClick={close}>
+                        <Avatar person={person} size={48} />
+                        <span className="w-full truncate">{person.displayName || `@${person.username}`}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               <button type="button" className="button w-full" onClick={() => void copy()} aria-live="polite">
                 {copied === "yes" ? "Link copied" : "Copy link"}
               </button>
@@ -162,6 +209,11 @@ export function ShareButton({ path, title, text, message, look = "button", class
                 <Link href={message} className="button w-full" data-acts onClick={close}>
                   Send in a message
                 </Link>
+              ) : null}
+              {repost && viewer && viewer.id !== repost.authorId ? (
+                <button type="button" className="button w-full" onClick={() => void reposting()} data-acts>
+                  Repost
+                </button>
               ) : null}
               {native ? (
                 <button type="button" className="button w-full" onClick={() => void shareElsewhere()}>

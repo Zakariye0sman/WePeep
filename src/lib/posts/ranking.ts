@@ -123,3 +123,52 @@ export function breakingScore(visibilityScore: number, postedAt: Date, now: Date
 export function localScore(visibilityScore: number, postedAt: Date, now: Date): number {
   return breakingScore(visibilityScore, postedAt, now, LOCAL_HALF_LIFE_HOURS);
 }
+
+// ---------------------------------------------------------------- Nearby (the owner's spec, 29 October 2026)
+//
+// "Rank by accuracy, relevance, recency, and the reporter's track record, not just watch time. During breaking events,
+// switch to chronological order." Breaking is that chronological feed (lib/posts/queries.ts); Nearby is the ranked one,
+// for the reporter's own area. Each part is a factor around 1, so none of them can carry a post alone:
+// - recency: half of it gone every NEARBY_HALF_LIFE_HOURS;
+// - evidence: the post's visibility score, as in Breaking's old order;
+// - accuracy: its label (Verified higher, Disputed lower, False far lower). The label itself never moves for
+//   popularity (lib/posts/labels.ts), and so nor does this;
+// - relevance: how near its place is to the reader's;
+// - track record: how the reporter's earlier posts were labelled, with a prior, so a newcomer starts in the middle.
+// Likes, views, shares and watch time are not inputs.
+
+/** Nearby: places within this many kilometres of the reader's own are near. */
+export const NEARBY_KM = 25;
+/** Nearby: a post loses half its recency every this many hours. */
+export const NEARBY_HALF_LIFE_HOURS = 24;
+/** Nearby: how much a post's label counts. */
+export const LABEL_WEIGHT = { VERIFIED: 1.25, UNVERIFIED: 1, DISPUTED: 0.6, FALSE: 0.15 } as const;
+
+/** What a reporter's earlier posts were labelled (their own posts, labels as they stand). */
+export type LabelRecord = { verified: number; disputed: number; false: number };
+
+/**
+ * A reporter's track record as a factor: 0.8 for one whose posts were all found false, 1.2 for one whose posts were all
+ * verified, and 1 for a newcomer (two imagined posts, one good and one not, start everyone in the middle).
+ */
+export function trackRecordFactor(record: LabelRecord): number {
+  const good = record.verified + 1;
+  const bad = record.false + 0.5 * record.disputed + 1;
+  return 0.8 + 0.4 * (good / (good + bad));
+}
+
+/** How relevant a place this far away is: 1 at the reader's own place, half at NEARBY_KM. */
+export function closeness(distanceKm: number): number {
+  return 1 - 0.5 * clamp(distanceKm / NEARBY_KM, 0, 1);
+}
+
+/** Where a post sits in Nearby (the parts above, multiplied). */
+export function nearbyScore(post: { visibilityScore: number; postedAt: Date; status: keyof typeof LABEL_WEIGHT; distanceKm: number; track: LabelRecord }, now: Date): number {
+  return (
+    recency(post.postedAt, now, NEARBY_HALF_LIFE_HOURS) *
+    (BREAKING_RECENCY_FLOOR + (1 - BREAKING_RECENCY_FLOOR) * clamp(post.visibilityScore, 0, 1)) *
+    LABEL_WEIGHT[post.status] *
+    closeness(post.distanceKm) *
+    trackRecordFactor(post.track)
+  );
+}

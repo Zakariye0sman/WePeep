@@ -183,6 +183,25 @@ html:not([data-app]) [data-acts] { display: none !important; }
 /* the comments on a clip come in from the side of the screen */
 @keyframes panel-in { from { transform: translateX(100%); } to { transform: none; } }
 .panel-in { animation: panel-in 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+/* Calm mode (components/settings/calm.tsx): no counts of likes and views, no "New posts" button pressing for a look. */
+html[data-calm] [data-counts],
+html[data-calm] [data-new-posts] { display: none !important; }
+
+/* Reading mode on a long post (components/posts/reading-mode.tsx): the post alone, larger, in a narrower column. */
+html[data-reading] header,
+html[data-reading] footer,
+html[data-reading] nav[aria-label="App"],
+html[data-reading] [data-reading-hide] { display: none !important; }
+html[data-reading] main article { max-width: 40rem; margin-inline: auto; }
+html[data-reading] [data-reading-body] { font-size: var(--reading-size, 1.1875rem); line-height: 1.8; }
+
+/* Listen mode on Home (components/feed/listen.tsx): the report being read is outlined. */
+[data-listening] { outline: 3px solid var(--brand); outline-offset: 2px; }
+
+/* The comments' sheet on a phone (components/clips/clip-panels.tsx) rises from the foot of the screen. ("backwards": once
+   up, the finger dragging its handle moves it.) */
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+.sheet-in { animation: sheet-in 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
 
 /* A post's card in the app: a finger held on it opens the post's menu (components/posts/post-menu.tsx), so the phone's own
    menu for a held link, and choosing the words under the finger, are left out there. A post's own page keeps both. */
@@ -534,6 +553,11 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
   .support-bar { height: 0.4rem; border-radius: 999px; background: var(--rule); overflow: hidden; }
   .support-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--verified-ink); }
   .support-bar.support-low > span { background: var(--unverified-ink); }
+  /* "Developing": Breaking's red dot, pulsing (components/posts/developing-mark.tsx); still for less motion */
+  .developing-dot { position: relative; display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 999px; background: var(--breaking); }
+  @media (prefers-reduced-motion: no-preference) {
+    .developing-dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: developing-pulse 1.6s ease-out infinite; }
+  }
 
   /* A sentence marked as a claim, in the text itself: underlined in its badge's ink, and a link to its Breakdown. */
   .claim {
@@ -562,4 +586,9 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
   .meter { display: flex; gap: 3px; }
   .meter > span { height: 0.5rem; flex: 1; border-radius: 2px; background: var(--rule); }
   .meter > span[data-on="true"] { background: var(--ink-soft); }
+}
+
+@keyframes developing-pulse {
+  from { transform: scale(1); opacity: 0.75; }
+  to { transform: scale(2.6); opacity: 0; }
 }

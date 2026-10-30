@@ -15,6 +15,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { CLIPS_PER_PAGE } from "@/lib/clips/rules";
 import { madeWithAi } from "@/lib/posts/credibility";
 import { captureLabel, type Capture } from "@/lib/posts/capture";
+import { isDeveloping, latestPart } from "@/lib/posts/developing";
 import type { PostStatus, Stance } from "@/lib/posts/labels";
 import { db } from "@/lib/db";
 import { FOLLOWING, FOR_YOU, GENRE_PREFIX, LOCAL, genreSlug, isGenre } from "@/lib/clips/genres";
@@ -49,6 +50,11 @@ export type ClipCard = {
   stance: Stance | null;
   /** Where it was made: on scene, or uploaded and not recorded in the app (lib/posts/capture.ts). */
   capture: Capture | null;
+  /** Still changing (lib/posts/developing.ts). */
+  developing: boolean;
+  /** How many say "I saw this too", and whether the person looking does (lib/posts/corroboration.ts). */
+  witnesses: number;
+  corroborated: boolean;
   likes: number;
   /** Everything said under it that is still there: comments, and the answers to them (lib/posts/comments.ts). */
   comments: number;
@@ -150,6 +156,9 @@ const CLIP_SELECT = {
   contextNote: true,
   status: true,
   stance: true,
+  editedAt: true,
+  statusAt: true,
+  thread: { where: { removedAt: null }, orderBy: { createdAt: "desc" }, take: 5, select: { createdAt: true, authorId: true, parent: { select: { authorId: true } } } },
   quoted: true,
   quoteOf: { select: { id: true, clip: true, removedAt: true, author: { select: { id: true, username: true, displayName: true } } } },
   author: { select: { username: true, displayName: true, avatarId: true, verifiedAs: true } },
@@ -164,14 +173,17 @@ type ClipRow = Prisma.PostGetPayload<{ select: typeof CLIP_SELECT }>;
 async function cardsOf(shown: ClipRow[], viewerId: string | null | undefined): Promise<ClipCard[]> {
   const request = { viewerId };
   const ids = shown.map((row) => row.id);
-  const [reposts, marks, saves] = await Promise.all([
+  const [reposts, witnessed, marks, saves] = await Promise.all([
     ids.length ? db.vote.groupBy({ by: ["postId"], where: { kind: "REPOST", postId: { in: ids } }, _count: { _all: true } }) : [],
-    request.viewerId && ids.length ? db.vote.findMany({ where: { userId: request.viewerId, kind: { in: ["LIKE", "REPOST"] }, postId: { in: ids } }, select: { postId: true, kind: true } }) : [],
+    ids.length ? db.vote.groupBy({ by: ["postId"], where: { kind: "CORROBORATE", postId: { in: ids } }, _count: { _all: true } }) : [],
+    request.viewerId && ids.length ? db.vote.findMany({ where: { userId: request.viewerId, kind: { in: ["LIKE", "REPOST", "CORROBORATE"] }, postId: { in: ids } }, select: { postId: true, kind: true } }) : [],
     request.viewerId && ids.length ? db.save.findMany({ where: { userId: request.viewerId, postId: { in: ids } }, select: { postId: true } }) : [],
   ]);
   const saved = new Set(saves.map((save) => save.postId));
   const reposted = new Map(reposts.map((group) => [group.postId, group._count._all]));
-  const marked = (kind: "LIKE" | "REPOST", id: string) => marks.some((mark) => mark.kind === kind && mark.postId === id);
+  const witnesses = new Map(witnessed.map((group) => [group.postId, group._count._all]));
+  const marked = (kind: "LIKE" | "REPOST" | "CORROBORATE", id: string) => marks.some((mark) => mark.kind === kind && mark.postId === id);
+  const now = new Date();
   return shown.map((row) => ({
       id: row.id,
       caption: row.body,
@@ -185,6 +197,9 @@ async function cardsOf(shown: ClipRow[], viewerId: string | null | undefined): P
       status: row.status,
       stance: row.stance,
       capture: captureLabel(row.media),
+      developing: isDeveloping({ ...row, latestPartAt: latestPart(row.authorId, row.thread) }, now),
+      witnesses: witnesses.get(row.id) ?? 0,
+      corroborated: marked("CORROBORATE", row.id),
       author: row.author,
       place: row.location,
       media: {

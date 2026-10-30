@@ -38,14 +38,16 @@ claimScore = statusWeight × (0.4 + 0.6 × evidenceStrength)
 
 **What each feed does with it:**
 
+Home's tabs since 29 October 2026 are Following, Nearby and Breaking (the owner's spec: "Replace 'Following / For You' with something like Following / Nearby / Breaking"; "Rank by accuracy, relevance, recency, and the reporter's track record ... During breaking events, switch to chronological order"). Most corroborated made way for Nearby.
+
 | Feed | Order |
 | --- | --- |
-| Most corroborated | Score, highest first. A post needs at least 0.3 to appear. |
-| Breaking | `recency × (0.35 + 0.65 × score)`, where recency halves every 6 hours. A new report with no evidence still appears, lower than an evidenced one of the same age. |
-| A place's page | The same, with recency halving every 72 hours. |
+| Breaking | Every new report, newest first (the better evidenced first among those posted at the same moment). Reports labelled False are left out. |
+| Nearby | Posts from places within 25 km of the reader's place: `recency × (0.35 + 0.65 × score) × label × closeness × track record`. Recency halves every 24 hours; label: Verified 1.25, Unverified 1, Disputed 0.6, False 0.15; closeness falls from 1 at the reader's place to 0.5 at 25 km; track record is `0.8 + 0.4 × good / (good + bad)` over the reporter's labelled posts, with one good and one bad imagined so a newcomer is at 1 (`good` = Verified, `bad` = False plus half of Disputed). A place the map has no point for yet is near only itself. |
+| A place's page | `recency × (0.35 + 0.65 × score)`, recency halving every 72 hours. |
 | Following | Newest first, whatever the score. |
 
-A post below the threshold is not deleted or hidden. It stays on its author's profile, in its thread, on its place's page and in the Following feed.
+The "corroborated" feed (best evidenced first, at least 0.3) is still in the code, for other uses; Home no longer shows it. No feed reads likes, views, shares or watch time.
 
 Changing a number means changing the constant and raising `RANKING_VERSION`; stored scores record which version wrote them.
 

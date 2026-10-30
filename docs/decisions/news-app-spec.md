@@ -48,26 +48,26 @@ itself says not to build it).
 
 | Item | Status |
 | --- | --- |
-| Tabs Following / Nearby / Breaking | B2 (now Breaking / Most corroborated / Following) |
+| Tabs Following / Nearby / Breaking | built in B2 (Most corroborated made way for Nearby; Breaking opens first) |
 | Full-screen vertical pager | built (clips) |
-| Ranking by accuracy, relevance, recency, track record; chronological in breaking news | built in part (evidence, never likes); B2 |
+| Ranking by accuracy, relevance, recency, track record; chronological in breaking news | built in B2: Breaking is in time order (False left out); Nearby is ranked by label, evidence, distance, recency and the reporter's labelled posts; never likes or watch time |
 | Developing stories instead of trending sounds | B3 |
-| Calm mode, Listen mode, Reading mode, Daily briefing | B2 (briefing B8) |
-| Overlay controls; right rail: avatar, corroborate, sources, comments, share, save, a small like | B2 (the rail exists: like, comments, repost, report) |
-| Caption area: name, caption, place, time recorded, status | B2 |
-| Double-tap to like, tap to pause, long press for options, a thin progress bar | built in part; B2 |
+| Calm mode, Listen mode, Reading mode, Daily briefing | built in B2: Calm mode (Settings and Home: no autoplay, upsetting pictures covered, no counts), Listen (the phone's own voice reads the reports), Reading mode on long posts; briefing B8 |
+| Overlay controls; right rail: avatar, corroborate, sources, comments, share, save, a small like | built in B2, with the rail kept on the LEFT, where the owner put it on 22 October 2026 |
+| Caption area: name, caption, place, time recorded, status | built (the label under the name since B1) |
+| Double-tap to like, tap to pause, long press for options, a thin progress bar | built; a held finger pauses (the owner's choice), the options are under "…" |
 | Graphic content covered | built |
-| "Developing" pulse, swipe left to the reporter, playback speed, captions | B2 (speed is built) |
+| "Developing" pulse, swipe left to the reporter, playback speed, captions | "Developing" built in B2 (the reporter added to it, edited it, or its label changed in the last two hours, within six of posting); a sideways swipe stays the owner's (the feed beside), the reporter is a tap on the rail's picture; speed is built; captions need speech to text (owner) |
 | Picture in picture, background audio for live | waits for live (owner) |
-| Comment sheet with detents and the video docked above it; share sheet with friends; menus as sheets | B2 |
-| Threads of replies, a like on each comment, pinned comments, emoji reactions, reply with footage | built in part; B2 |
+| Comment sheet with detents and the video docked above it; share sheet with friends; menus as sheets | built in B2 (two-thirds and full height, the video shrunk above; the people messaged lately on top of the share sheet, and Repost; the menus and the report window are sheets on a phone) |
+| Threads of replies, a like on each comment, pinned comments, emoji reactions, reply with footage | built in B2: replies folded under "View N replies", the reporter's pinned comment, quick emoji, answering with footage, and the Context above the comments |
 | Comment approval, delete, filters and hidden words for the post's author | B5 |
 
 ## Events, map and breaking news
 
 | Item | Status |
 | --- | --- |
-| Map tab with live pins and clustering | built (Discover: bubbles by place, heat, Mapbox); B3 clusters by distance |
+| Map tab with live pins and clustering | built (Discover is the map tab; the centre button is the camera the owner chose on 23 October 2026); B3 clusters by distance |
 | Map replay slider | B3 |
 | Event pages with a timeline; "What we know / What we don't"; follow a story; catch-up; "Picked up by" | B3 |
 | Multi-angle viewer synced by time recorded | B3 |

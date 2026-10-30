@@ -10,8 +10,9 @@
 // and down, so the two directions never mix. The feeds' names ride along the top, the one being watched in the middle;
 // tapping a name beside it goes there too. At the top left, Home; at the top right, search.
 //
-// On each clip, down its LEFT side (the owner's order): who made it, like, comments, share, save, and "…" (repost,
-// answer with a clip, speed, the whole report, report it, feedback). Its words along the foot: who, what it shows,
+// On each clip, down its LEFT side (the owner's place for it, 22 October 2026), what the owner's spec of 29 October 2026
+// puts in it: who made it, "I saw this too", its sources (what is known about it, on its page), comments, share, save,
+// a small like, and "…" (repost, answer with a clip, speed, the whole report, report it, feedback). Its words along the foot: who, what it shows,
 // where and when. Sound on and off at the right. A like is one tap: the white heart turns red, and liking on through a
 // visit turns new hearts a little pinker (components/clips/heart-burst.tsx).
 //
@@ -28,7 +29,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 
 import { Avatar } from "@/components/people/avatar";
-import { ClipComments, ClipCommentsBeside, ClipReport } from "@/components/clips/clip-panels";
+import { ClipComments, ClipCommentsBeside, ClipReport, SHEET_PART } from "@/components/clips/clip-panels";
 import { SourceLabels } from "@/components/posts/credibility";
 import { watchFeedKeys } from "@/components/clips/feed-keys";
 import { autoplayOn } from "@/components/feed/autoplay";
@@ -39,7 +40,10 @@ import { REFRESH } from "@/components/shell/pull-to-refresh";
 import { SaveButton } from "@/components/posts/save-button";
 import { ShareButton, shareWarning } from "@/components/posts/share-button";
 import { StatusLabel } from "@/components/posts/status-label";
+import { DevelopingMark } from "@/components/posts/developing-mark";
+import { metresFrom, placePoint, positionAllowed } from "@/components/camera/near";
 import { noteWatched } from "@/components/posts/watched";
+import { calmOn, useCalm } from "@/components/settings/calm";
 import { useTaps, type Spot } from "@/components/media/taps";
 import { toast } from "@/components/shell/toasts";
 import { TranslatePost } from "@/components/posts/translate-post";
@@ -89,6 +93,8 @@ type ClipProps = {
   /** How fast the videos play (SPEEDS): the watcher's choice, for every clip while the clips are open. */
   speed: number;
   commentsOpen: boolean;
+  /** Its comments are open in the sheet from the foot of a phone's screen: the clip shrinks into the space above it. */
+  docked?: boolean;
   onPause: () => void;
   onSound: () => void;
   onSpeed: () => void;
@@ -203,7 +209,7 @@ function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: 
   );
 }
 
-function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, onPause, onSound, onSpeed, onComments, onReport, signedIn }: ClipProps) {
+function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked = false, onPause, onSound, onSpeed, onComments, onReport, signedIn }: ClipProps) {
   const router = useRouter();
   const video = useRef<HTMLVideoElement>(null);
   // (set on the video as the default too, which it keeps when it loads its source again)
@@ -217,6 +223,8 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, onPause,
   /** Changes with each like given here: the heart pops, and small hearts float up from it. */
   const [fresh, setFresh] = useState(0);
   const [reposted, setReposted] = useState(clip.reposted);
+  /** "I saw this too": whether the watcher says so, and how many do (lib/posts/corroboration.ts). */
+  const [saw, setSaw] = useState({ said: clip.corroborated, witnesses: clip.witnesses });
   const [open, setOpen] = useState(false);
   /** A finger held on the video (it pauses while held), and the picture opened full screen. */
   const [held, setHeld] = useState(false);
@@ -229,8 +237,9 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, onPause,
   const [views, setViews] = useState(clip.views);
   /** An upsetting clip, covered until the watcher chooses to see it (components/posts/sensitive-cover.tsx has the rule). */
   const viewer = useViewer();
+  const calm = useCalm();
   const [uncovered, setUncovered] = useState(false);
-  const covered = clip.sensitive && !uncovered && viewer?.coverSensitive !== false;
+  const covered = clip.sensitive && !uncovered && (viewer?.coverSensitive !== false || calm);
 
   // the clip on the screen plays from its start; one that is scrolled away stops
   useEffect(() => {
@@ -326,6 +335,24 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, onPause,
     }
   }
 
+  // "I saw this too": counts towards how well supported it is, never its label. When the phone already lets the site
+  // know where it is, it works out how near the clip's place the watcher is, and only that distance is sent.
+  async function corroborate() {
+    if (!signedIn) return router.push(SIGN_IN);
+    const was = saw;
+    setSaw({ said: !was.said, witnesses: was.witnesses + (was.said ? -1 : 1) });
+    try {
+      const distance = !was.said && clip.place && (await positionAllowed()) ? await metresFrom(await placePoint(clip.place.name)) : null;
+      const answer = await fetch(`/api/posts/${encodeURIComponent(clip.id)}/corroborate`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ distance }) });
+      if (!answer.ok) throw new Error(String(answer.status));
+      const now = (await answer.json()) as { said: boolean; witnesses: number };
+      setSaw({ said: now.said, witnesses: now.witnesses });
+      if (now.said) toast({ text: "Thank you: that counts towards how well supported it is" });
+    } catch {
+      setSaw(was);
+    }
+  }
+
   // A repost shows the clip on this person's profile and to the people who follow them (lib/posts/votes.ts). Taken back, it
   // can be put back at once ("Undo", components/shell/toasts.tsx).
   async function repost() {
@@ -359,11 +386,12 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, onPause,
   const name = clip.author.displayName || (clip.author.username ? `@${clip.author.username}` : "Someone");
   const happened = clip.happenedAt ? new Date(clip.happenedAt) : null;
   const genre = clip.genre === feed ? null : genreLabel(clip.genre);
-  const fade = `transition-opacity duration-200 ${held ? "pointer-events-none opacity-0" : ""}`;
+  const fade = `transition-opacity duration-200 ${held || docked ? "pointer-events-none opacity-0" : ""}`;
   return (
     <article data-clip={clip.id} aria-label={`Clip: ${clip.caption.slice(0, 80)}`} className="relative h-full w-full touch-pan-y snap-start snap-always overflow-hidden bg-black text-white">
       {/* (the taps, holds and double taps on the clip itself: components/media/taps.ts) */}
-      <div className="absolute inset-0" {...taps}>
+      {/* (with its comments open on a phone, it shrinks into the space above their sheet, and goes on playing) */}
+      <div className="absolute inset-0 origin-top transition-transform duration-200" style={docked ? { transform: `scale(${(1 - SHEET_PART).toFixed(2)})` } : undefined} {...taps}>
         {kind === "IMAGE" ? (
           // eslint-disable-next-line @next/next/no-img-element -- an uploaded picture served by this site, already sized and stripped
           <img src={`/media/${clip.media.id}`} alt={clip.media.altText ?? clip.caption} loading={active ? "eager" : "lazy"} draggable={false} className="h-full w-full object-contain" />
@@ -411,7 +439,10 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, onPause,
             {clip.author.verifiedAs ? <VerifiedMark as={clip.author.verifiedAs} className="h-4 w-4 text-white" /> : null}
           </p>
           {/* (its label, right under the name: the owner's spec, "status label right under the username") */}
-          <StatusLabel tone="dark" status={clip.status} stance={clip.stance} href={`/post/${clip.id}#context`} className="mt-1" />
+          <p className="mt-1 flex flex-wrap items-center gap-2">
+            <StatusLabel tone="dark" status={clip.status} stance={clip.stance} href={`/post/${clip.id}#context`} />
+            {clip.developing ? <DevelopingMark tone="dark" /> : null}
+          </p>
           {/* (who reported it, firsthand or not, where it was recorded, whether it was made with AI, context a moderator
               added: lib/posts/credibility.ts) */}
           <SourceLabels tone="dark" className="mt-1" verifiedAs={clip.author.verifiedAs} ai={clip.aiMade} context={clip.context} status={clip.status} stance={clip.stance} capture={clip.capture} />
@@ -430,7 +461,7 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, onPause,
             {/* (worked out when the page is drawn, on the server and again on the device a moment later: the two may
                 differ by a second, and the server's is kept) */}
             <span>{happened ? `Happened ${timeAgo(happened)}` : timeAgo(new Date(clip.createdAt))}</span>
-            {views ? <span>{viewsWord(views)}</span> : null}
+            {views ? <span data-counts>{viewsWord(views)}</span> : null}
           </p>
           {genre || clip.media.facesBlurred || clip.media.edited ? (
             <p className="mt-2 flex flex-wrap gap-1.5 text-xs font-semibold">
@@ -442,8 +473,8 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, onPause,
         </div>
       </div>
 
-      {/* down its left side, in the owner's order: who made it, like, comments, share, save, "…" */}
-      <div className={`absolute bottom-48 left-2 flex flex-col items-center gap-3 ${fade}`}>
+      {/* down its left side: who made it, "I saw this too", sources, comments, share, save, a small like, "…" */}
+      <div className={`absolute bottom-48 left-2 flex flex-col items-center gap-2.5 ${fade}`}>
         {clip.author.username ? (
           <Link href={`/u/${clip.author.username}`} aria-label={`${name}'s profile`} title={name} className="mb-1 rounded-full border-2 border-white shadow">
             <Avatar person={clip.author} size={44} />
@@ -451,11 +482,28 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, onPause,
         ) : (
           <span className="mb-1 rounded-full border-2 border-white"><Avatar person={clip.author} size={44} /></span>
         )}
-        <button type="button" className={RAIL} style={shadow} onClick={() => void like()} aria-pressed={liked} aria-label={liked ? "Take back your like" : "Like"} data-acts>
-          <span className={RAIL_ICON}><LikeHeart liked={liked} fresh={fresh} /></span>
-          {/* (only what there is: no "0" under every new clip) */}
-          {likes || null}
-        </button>
+        {/* (not on one's own report, nor on an opinion: nobody witnesses a view) */}
+        {clip.mine || clip.stance === "OPINION" ? null : (
+          <button type="button" className={RAIL} style={shadow} onClick={() => void corroborate()} aria-pressed={saw.said} aria-label={saw.said ? "You saw this: take it back" : "I saw this too"} title="I saw this too" data-acts>
+            <span className={`${RAIL_ICON} ${saw.said ? "bg-white/25" : ""}`}>
+              <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden="true" {...stroke}>
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+                <circle cx="12" cy="12" r="3" fill={saw.said ? "currentColor" : "none"} />
+              </svg>
+            </span>
+            {/* (only what there is) */}
+            {saw.witnesses || null}
+          </button>
+        )}
+        <Link href={`/post/${clip.id}#context`} className={RAIL} style={shadow} aria-label="Sources and context" title="Sources">
+          <span className={RAIL_ICON}>
+            <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden="true" {...stroke}>
+              <path d="M6 3h9l4 4v14H6zM14 3v5h5" />
+              <path d="M9 14l2 2 4-4" />
+            </svg>
+          </span>
+          Sources
+        </Link>
         <button type="button" className={RAIL} style={shadow} onClick={onComments} aria-label="Comments" aria-expanded={commentsOpen}>
           <span className={RAIL_ICON}>
             <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden="true" {...stroke}><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" /></svg>
@@ -464,6 +512,12 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, onPause,
         </button>
         <ShareButton look="clip" path={`/post/${clip.id}`} title={clip.caption.slice(0, 100)} message={`/messages/new?post=${clip.id}`} status={clip.status} stance={clip.stance} />
         <SaveButton look="clip" postId={clip.id} saved={clip.saved} />
+        {/* (a like is kept, small: popularity never decides what is true) */}
+        <button type="button" className={`${RAIL} text-[0.6875rem]`} style={shadow} onClick={() => void like()} aria-pressed={liked} aria-label={liked ? "Take back your like" : "Like"} data-acts>
+          <span className="flex h-9 w-9 items-center justify-center rounded-full"><span className="inline-flex scale-75"><LikeHeart liked={liked} fresh={fresh} /></span></span>
+          {/* (only what there is: no "0" under every new clip) */}
+          {likes ? <span data-counts>{likes}</span> : null}
+        </button>
         <More clip={clip} reposted={reposted} speed={speed} signedIn={signedIn} onRepost={() => void repost()} onSpeed={onSpeed} onReport={onReport} />
       </div>
 
@@ -722,6 +776,7 @@ function SectionFeed({ section, initial, signedIn, place, muted, speed, paused, 
             muted={muted}
             speed={speed}
             commentsOpen={opened?.what === "comments" && (beside || opened.id === clip.id)}
+            docked={!wide && opened?.what === "comments" && opened.id === clip.id}
             onPause={() => setPaused((now) => !now)}
             onSound={onSound}
             onSpeed={onSpeed}
@@ -751,6 +806,11 @@ export function ClipFeed({ sections, at: first, initial, signedIn, place = null 
   const [at, setAt] = useState(first);
   const section = sections[at];
   const [paused, setPaused] = useState(false);
+  // (in Calm mode nothing plays by itself: each clip waits for a tap, components/settings/calm.tsx)
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the choice is kept on this device: read once after mounting
+    if (calmOn()) setPaused(true);
+  }, []);
   const [muted, setMuted] = useState(true);
   const [speed, setSpeed] = useState(1);
   // (where videos are not to play by themselves, each waits to be tapped: components/feed/autoplay.ts)

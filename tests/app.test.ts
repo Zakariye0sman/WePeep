@@ -333,7 +333,7 @@ describe("the website leads to the app", () => {
 
   it("says each thing once on Home: no Local tab beside the menu's, nothing of the closed Debate section, and no line explaining the tabs", async () => {
     const home = await readFile(path.join(process.cwd(), "src", "app", "page.tsx"), "utf8");
-    expect(home).toContain('const HOME_TABS = ["breaking", "corroborated", "following"] as const;');
+    expect(home).toContain('const HOME_TABS = ["following", "nearby", "breaking"] as const;');
     expect(home).toMatch(/if \(asked === "local"\) redirect\("\/discover"\);/);   // (an old link still arrives)
     expect(home).not.toMatch(/debate/i);
     expect(home).not.toMatch(/How ranking works|href="\/app"/);

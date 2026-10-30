@@ -5,12 +5,21 @@
 // STORY_EVERY posts on Breaking, one story, said plainly to be a newsroom's report (components/news/story-card.tsx).
 // The News page they had of their own is gone. A short video tapped here opens the clips (components/clips/clip-feed.tsx).
 //
-// Home says each thing once (the owner's decision, 4 October 2026). Discover is a place of its own, in the tabs, so it
+// Home says each thing once (the owner's decision, 4 October 2026). The map is a place of its own, in the tabs, so it
 // is not a tab here as well; no line under the tabs explains them (how ranking works is on "How it works").
+//
+// The tabs since 29 October 2026 (the owner's spec: "Replace 'Following / For You' with something like Following /
+// Nearby / Breaking"): Following, the people and places followed, newest first; Nearby, the reader's own area, ranked by
+// accuracy, relevance, recency and track record; Breaking, every new report in the order it came. Breaking is the one
+// opened first. ("Most corroborated" made way for Nearby.)
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 
+import { setHomePlaceAction } from "@/app/actions";
+import { PlaceField } from "@/components/accounts/place-field";
+import { ListenButton } from "@/components/feed/listen";
+import { CalmNote, CalmToggle } from "@/components/settings/calm";
 import { SignInOrGetApp } from "@/components/shell/app-only";
 import { NewPosts } from "@/components/feed/new-posts";
 import { StoryCard } from "@/components/news/story-card";
@@ -20,6 +29,9 @@ import { db } from "@/lib/db";
 import { newsService } from "@/lib/news";
 import { stepHref } from "@/lib/accounts/onboarding";
 import { feed } from "@/lib/posts/queries";
+import { labelWords } from "@/lib/posts/labels";
+import { excerpt, placeWord, postKind } from "@/lib/site/format";
+import { knownPlaceNames } from "@/lib/places/home";
 import { savedAmong } from "@/lib/posts/saves";
 import { getViewer } from "@/lib/accounts/session";
 import { peopleToFollow } from "@/lib/search/discovery";
@@ -29,13 +41,13 @@ export const dynamic = "force-dynamic";
 /** On Breaking, a newsroom's story after every this many posts. */
 const STORY_EVERY = 3;
 
-/** Home's tabs. ("Following" is the app's: nobody is signed in on the website, so it is not offered there.) */
-const HOME_TABS = ["breaking", "corroborated", "following"] as const;
+/** Home's tabs. (Following and Nearby are the app's: nobody is signed in on the website, so they are not offered there.) */
+const HOME_TABS = ["following", "nearby", "breaking"] as const;
 type HomeTab = (typeof HOME_TABS)[number];
 const TABS: Record<HomeTab, { label: string; appOnly?: boolean }> = {
-  breaking: { label: "Breaking" },
-  corroborated: { label: "Most corroborated" },
   following: { label: "Following", appOnly: true },
+  nearby: { label: "Nearby", appOnly: true },
+  breaking: { label: "Breaking" },
 };
 
 export default async function HomePage({ searchParams }: PageProps<"/">) {
@@ -43,6 +55,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const asked = Array.isArray(query.tab) ? query.tab[0] : query.tab;
   // (Local used to be a tab here too: an old link to it goes to Discover, as the map of places is called now)
   if (asked === "local") redirect("/discover");
+  // (and one to the tab Nearby took the place of)
+  if (asked === "corroborated") redirect("/?tab=breaking");
   const tab: HomeTab = HOME_TABS.includes(asked as HomeTab) ? (asked as HomeTab) : "breaking";
   const page = Math.max(0, Number(Array.isArray(query.page) ? query.page[0] : query.page) || 0);
   const viewer = await getViewer();
@@ -76,10 +90,18 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       <nav aria-label="Feeds" className="-mx-4 flex overflow-x-auto border-b border-rule px-4">
         {HOME_TABS.map((name) => (
           <Link key={name} href={href(name)} className={`tab ${TABS[name].appOnly ? "hidden app:inline-flex" : ""}`} aria-current={name === tab ? "page" : undefined}>
+            {/* (Breaking's own red, as everywhere: the owner's spec, "red breaking") */}
+            {name === "breaking" ? <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[color:var(--breaking)] align-middle" aria-hidden="true" /> : null}
             {TABS[name].label}
           </Link>
         ))}
       </nav>
+      {/* (Listen: the reports here read aloud; Calm: no videos playing by themselves, upsetting pictures covered) */}
+      <div className="mt-2 flex justify-end gap-1">
+          <ListenButton items={result.posts.map((post) => ({ id: post.id, words: [labelWords(post.status, post.stance), `${postKind(post)}${post.location ? ` ${placeWord(post.type)} ${post.location.name}` : ""}`, post.headline, excerpt(post.body, 600)].filter(Boolean).join(". ") }))} />
+          <CalmToggle look="button" />
+      </div>
+      <CalmNote />
 
       {/* (a new post comes into Breaking and Following at the top: a button says so, on the first page of them) */}
       {page === 0 && !result.empty && (tab === "breaking" || tab === "following") ? <NewPosts key={now.toISOString()} tab={tab} since={now.toISOString()} /> : null}
@@ -91,6 +113,15 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             <p className="mt-3 flex flex-wrap gap-3 app:hidden">
               <SignInOrGetApp returnTo={href(tab)} className="button button-primary" />
             </p>
+          </div>
+        ) : result.empty === "no-place" ? (
+          <div className="card p-6">
+            <p>Nearby shows what is reported around your place. Choose it first.</p>
+            <form action={setHomePlaceAction} className="mt-3 space-y-3" data-acts>
+              <input type="hidden" name="returnTo" value={href("nearby")} />
+              <PlaceField id="nearby-place" label="Your place" places={await knownPlaceNames()} hint="A town, city or neighbourhood. Only its name is kept." />
+              <button type="submit" className="button button-primary">Show what is nearby</button>
+            </form>
           </div>
         ) : result.empty === "nothing-followed" ? (
           <>
@@ -106,8 +137,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             empty={
               tab === "breaking" ? (
                 <>No one has posted yet<span className="hidden app:inline">. <Link href="/new" className="link">Be the first to report</Link></span>.</>
-              ) : tab === "corroborated" ? (
-                "No post has enough independent evidence behind its claims yet."
+              ) : tab === "nearby" ? (
+                <>Nothing has been reported around {result.place ?? "your place"} lately<span className="hidden app:inline">. <Link href="/new" className="link">Report something</Link></span>.</>
               ) : (
                 "Nothing here yet."
               )

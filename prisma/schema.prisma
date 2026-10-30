@@ -374,6 +374,10 @@ model Post {
   /// Its pictures or videos were made or changed with AI, as its author said (or a moderator): it says so wherever it is
   /// shown, as it does when a file's own Content Credentials say it (lib/credibility.ts).
   aiMade      Boolean   @default(false)
+  /// The comment its author pinned above the others (lib/posts/comments.ts): one written on it, still up.
+  pinnedCommentId String?
+  pinnedComment   Post?   @relation("PinnedComment", fields: [pinnedCommentId], references: [id], onDelete: SetNull)
+  pinnedOn        Post[]  @relation("PinnedComment")
   /// Firsthand, analysis or opinion, as its author said (lib/posts/labels.ts). Null: a reply, or a post from before it
   /// was asked, which says none (it is not guessed).
   stance      Stance?

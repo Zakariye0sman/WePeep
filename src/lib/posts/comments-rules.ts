@@ -29,7 +29,23 @@ export type Comment = {
   muted: boolean;
 };
 
-export type CommentList = { comments: Comment[]; total: number; more: boolean };
+/**
+ * What is known about the post, above its comments (the owner's spec, 29 October 2026: "Context / fact-check section
+ * pinned above regular comments"): its label, what it means, and the verifier's decision standing on it, if any.
+ */
+export type CommentContext = {
+  status: "VERIFIED" | "UNVERIFIED" | "DISPUTED" | "FALSE";
+  stance: "FIRSTHAND" | "ANALYSIS" | "OPINION" | null;
+  meaning: string;
+  claims: number;
+  decision: { note: string; by: string; as: string; sources: number } | null;
+};
+
+/**
+ * `pinnedId`: the comment its reporter pinned above the others, if it is still there. `mine`: the person looking wrote
+ * the post (they may pin a comment written on it).
+ */
+export type CommentList = { comments: Comment[]; total: number; more: boolean; pinnedId: string | null; mine: boolean; context: CommentContext };
 
 /** A comment written on the post, and under it everything said in answer, to it or to one another. */
 export type CommentThread = { comment: Comment; answers: { comment: Comment; to: string | null }[] };
