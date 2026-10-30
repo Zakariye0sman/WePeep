@@ -51,7 +51,7 @@ itself says not to build it).
 | Tabs Following / Nearby / Breaking | built in B2 (Most corroborated made way for Nearby; Breaking opens first) |
 | Full-screen vertical pager | built (clips) |
 | Ranking by accuracy, relevance, recency, track record; chronological in breaking news | built in B2: Breaking is in time order (False left out); Nearby is ranked by label, evidence, distance, recency and the reporter's labelled posts; never likes or watch time |
-| Developing stories instead of trending sounds | B3 |
+| Developing stories instead of trending sounds | built in B3 (along the top of Breaking) |
 | Calm mode, Listen mode, Reading mode, Daily briefing | built in B2: Calm mode (Settings and Home: no autoplay, upsetting pictures covered, no counts), Listen (the phone's own voice reads the reports), Reading mode on long posts; briefing B8 |
 | Overlay controls; right rail: avatar, corroborate, sources, comments, share, save, a small like | built in B2, with the rail kept on the LEFT, where the owner put it on 22 October 2026 |
 | Caption area: name, caption, place, time recorded, status | built (the label under the name since B1) |
@@ -67,14 +67,14 @@ itself says not to build it).
 
 | Item | Status |
 | --- | --- |
-| Map tab with live pins and clustering | built (Discover is the map tab; the centre button is the camera the owner chose on 23 October 2026); B3 clusters by distance |
-| Map replay slider | B3 |
-| Event pages with a timeline; "What we know / What we don't"; follow a story; catch-up; "Picked up by" | B3 |
-| Multi-angle viewer synced by time recorded | B3 |
-| Official alerts and official responses | B3 for official accounts' statements; alerts from agencies' feeds need the owner to choose the sources |
-| Wiki-style context, event merge and split | B3 |
-| Assignment board, coverage requests, "Anyone nearby?", ask a witness, "Mark yourself safe" | B3 (with the danger-zone rules: never asking people towards danger) |
-| Nearby alerts with a radius | built in part (nearby notifications); B3 |
+| Map tab with live pins and clustering | built (Discover is the map tab; the centre button is the camera the owner chose on 23 October 2026); bubbles group by place, clusters by distance not built |
+| Map replay slider | built in B3 (Discover's map, and every event's, [event pages](../features/event-pages.md)) |
+| Event pages with a timeline; "What we know / What we don't"; follow a story; catch-up; "Picked up by" | built in B3 (catch-up is a list of what was added, not an AI summary) |
+| Multi-angle viewer synced by time recorded | built in B3 (the app's camera now sends when it recorded; other videos' times are estimated, and say so) |
+| Official alerts and official responses | official responses built in B3 (`npm run account:official`); alerts from agencies' feeds need the owner to choose the sources |
+| Wiki-style context, event merge and split | built in B3 (background by verifiers, approved by moderators; merge; a report taken out) |
+| Assignment board, coverage requests, "Anyone nearby?", ask a witness, "Mark yourself safe" | built in B3 (`/board`; nobody asked to a serious event) |
+| Nearby alerts with a radius | built in B3 (own place, 5, 10 or 25 km) |
 | Live Activities and the Dynamic Island | store |
 | Hashtag and place pages | built |
 
@@ -125,7 +125,7 @@ itself says not to build it).
 | Broadcast channels | B7 |
 | Follow, repost (with the warning), mentions, tags | built (the warning since B1) |
 | Close friends, communities, find friends, suggested accounts, local reporter directory | B7 (suggestions are built) |
-| Stories for live updates of an event, rings, progress, tap and hold | built; B3 ties them to events |
+| Stories for live updates of an event, rings, progress, tap and hold | built (rings, progress, tap and hold); stories tied to an event not built: an event page is that live record |
 | Viewer list, replies, reactions, polls and questions, highlights | built in part; B7 |
 | Live streaming (location labels, recording, comments, guests, moderators, schedules, replays) | owner (decision (a)) |
 

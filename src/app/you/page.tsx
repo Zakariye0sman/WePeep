@@ -123,6 +123,8 @@ export default async function YouPage() {
           </li>
           {viewer.role === "MODERATOR" || viewer.role === "ADMIN" ? <Row href="/moderation">Moderation</Row> : null}
           {verifies ? <Row href="/verify">Verification queue</Row> : null}
+          {/* ("Anyone nearby?": the events people asked to be covered) */}
+          <Row href="/board">Coverage requests</Row>
           {viewer.role === "ADMIN" ? <Row href="/feedback/inbox" count={feedback}>Feedback inbox</Row> : null}
         </Group>
       ) : null}

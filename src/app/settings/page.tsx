@@ -7,6 +7,7 @@ import Link from "next/link";
 
 import { blockAction, deleteAccountAction, genresAction, messagesFromAction, muteAction, mutedWordAction, notificationChoicesAction, privacyAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
 import { ActionForm } from "@/components/shell/action-form";
+import { NEARBY_RADII } from "@/lib/notifications/nearby";
 import { AvatarPicker } from "@/components/settings/avatar-picker";
 import { CoverPicker } from "@/components/settings/cover-picker";
 import { DeviceSettings } from "@/components/settings/device-settings";
@@ -65,7 +66,7 @@ export default async function SettingsPage() {
   const [me, places, blocked, topics, mutedPeople, mutedWords] = await Promise.all([
     db.user.findUnique({
       where: { id: viewer.id },
-      select: { email: true, username: true, displayName: true, bio: true, avatarId: true, coverId: true, website: true, verifiedAs: true, messagesFrom: true, mutedNotifications: true, nearbyAlerts: true, homeLocation: { select: { name: true } }, ...privacySelect },
+      select: { email: true, username: true, displayName: true, bio: true, avatarId: true, coverId: true, website: true, verifiedAs: true, messagesFrom: true, mutedNotifications: true, nearbyAlerts: true, nearbyRadiusKm: true, coverageAlerts: true, homeLocation: { select: { name: true } }, ...privacySelect },
     }),
     knownPlaceNames(),
     db.block.findMany({ where: { blockerId: viewer.id }, orderBy: { createdAt: "desc" }, select: { blocked: { select: { id: true, username: true, displayName: true } } } }),
@@ -162,6 +163,14 @@ export default async function SettingsPage() {
           <fieldset className="mt-3">
             <legend className="label">Near you</legend>
             <Tick name="nearbyAlerts" on={me.nearbyAlerts}>New reports from {me.homeLocation?.name ?? "my place"}, three a day at most</Tick>
+            <label className="mt-2 flex items-center justify-between gap-3 pl-8 text-sm">
+              <span>How far around it</span>
+              <select name="nearbyRadiusKm" defaultValue={me.nearbyRadiusKm ?? ""} className="field w-auto py-1">
+                <option value="">{me.homeLocation?.name ?? "My place"} only</option>
+                {NEARBY_RADII.map((km) => <option key={km} value={km}>Within {km} km</option>)}
+              </select>
+            </label>
+            <Tick name="coverageAlerts" on={me.coverageAlerts}>&ldquo;Anyone nearby?&rdquo;: when someone asks for an event near my place to be covered</Tick>
             {!me.homeLocation ? <p className="hint mt-1">Set your place first, under Profile.</p> : null}
           </fieldset>
           <p className="hint mt-1">You are always told of a sign-in to your account, a change to it, and a moderator&apos;s decision about your post or your flag.</p>

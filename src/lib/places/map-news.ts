@@ -4,6 +4,7 @@
 // post, to share exactly where it was is put there instead. Nothing else about where anyone stood is ever sent to a
 // reader's browser. Replies and posts that were taken down or deleted are never on it.
 import { nameOf } from "@/lib/posts/comments-rules";
+import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { excerpt, placeWord, postKind } from "@/lib/site/format";
 import type { MapNews } from "@/lib/places/news-map";
@@ -13,10 +14,12 @@ export const MAP_NEWS_MAX = 300;
 
 const live = { parentId: null, removedAt: null } as const;
 
-export async function mapNews(take = MAP_NEWS_MAX): Promise<MapNews[]> {
+/** The newest posts that have a place on the map (`only`: of these, such as one event's). */
+export async function mapNews(take = MAP_NEWS_MAX, only: Prisma.PostWhereInput = {}): Promise<MapNews[]> {
   const posts = await db.post.findMany({
     where: {
       ...live,
+      ...only,
       OR: [
         { location: { latitude: { not: null }, longitude: { not: null } } },
         { preciseLocationOptIn: true, preciseLatitude: { not: null }, preciseLongitude: { not: null } },

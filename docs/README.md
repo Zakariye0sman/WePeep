@@ -8,6 +8,7 @@ Each document holds one subject, under a title of its own. The words in them are
 | --- | --- |
 | [Posts](features/posts.md) | A post's card and labels, ranking, editing and finding, Content Credentials, reporter safety, check marks and Insights. |
 | [Claims and the fact-check](features/claims-and-fact-check.md) | How a claim gets its badge, and how the AI's fact-check shows its work. |
+| [Event pages, the map replay and the angles](features/event-pages.md) | Every report of one incident on one page, what is known, asking a witness, marking yourself safe, coverage requests, the map replay and the multi-angle viewer. |
 | [Labels and verification](features/verification.md) | Every post's label, verifiers and appeals, "I saw this too", how well supported a post is, on-scene footage, corrections. |
 | [Clips and the camera](features/clips-and-camera.md) | The camera (a tap, a hold, a slide), the clips' screen and its sections, reports written with no connection. |
 | [Stories](features/stories.md) | Stories in the Inbox's row, duets, who sees them. |

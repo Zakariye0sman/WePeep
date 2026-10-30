@@ -187,7 +187,13 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
     if (input.mediaIds.length) await tx.mediaAsset.updateMany({ where: { id: { in: input.mediaIds }, uploaderId: authorId }, data: { postId: post.id, capturedInApp: false } });
     for (const [mediaId, made] of Object.entries(input.capture ?? {})) {
       if (!made.inApp || !input.mediaIds.includes(mediaId)) continue;
-      await tx.mediaAsset.updateMany({ where: { id: mediaId, uploaderId: authorId }, data: { capturedInApp: true, capturedDistance: made.distance ?? null } });
+      // (when the camera finished recording it, by the phone's clock: so a video's start, for the angles of an event,
+      // lib/events/angles.ts. Believed only if it is within the last two days and not ahead of now.)
+      const ended = made.at ? new Date(made.at) : null;
+      const plausible = ended && ended.getTime() <= Date.now() + 60_000 && Date.now() - ended.getTime() < 2 * 86_400_000;
+      const file = plausible ? await tx.mediaAsset.findUnique({ where: { id: mediaId }, select: { durationSeconds: true } }) : null;
+      const capturedAt = plausible ? new Date(ended.getTime() - (file?.durationSeconds ?? 0) * 1000) : undefined;
+      await tx.mediaAsset.updateMany({ where: { id: mediaId, uploaderId: authorId }, data: { capturedInApp: true, capturedDistance: made.distance ?? null, ...(capturedAt ? { capturedAt } : {}) } });
     }
     for (const link of input.links) {
       await tx.postLink.create({ data: { postId: post.id, url: link.url, title: link.title ?? null, sourceId: await sourceForUrl(tx, link.url, "NEWS_ARTICLE") } });
@@ -262,6 +268,14 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
 
   // Footage someone else posted first is credited to them (lib/media/originals.ts).
   if (input.mediaIds.length) await creditOriginals(created.id);
+
+  // A report of an event joins its page (lib/events); an event that is gone, or merged away, leaves it on its own.
+  if (input.incidentId && !input.parentId) {
+    const { addToEvent, EventError } = await import("@/lib/events");
+    await addToEvent(authorId, created.id, input.incidentId).catch((error: unknown) => {
+      if (!(error instanceof EventError)) throw error;
+    });
+  }
 
   // Badges and visibility, then the analysis in the background.
   for (const claimId of [...created.claimIds, ...(created.challengedClaimId ? [created.challengedClaimId] : [])]) await claimChanged(claimId);

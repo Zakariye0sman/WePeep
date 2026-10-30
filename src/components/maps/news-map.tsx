@@ -16,6 +16,11 @@
 // and it follows the time chosen on the map (the last day, week, month, or all), as the markers do.
 // Either way the news, when it opens, takes part of the screen and the map is made smaller beside it, never covered:
 // so the map's own credit (Google's logo and terms, or OpenStreetMap's) is never laid over.
+//
+// Replay (the owner's spec, 29 October 2026, one of "the ones that would stand out most": "Map replay slider: drag
+// through time to watch an event unfold"): a slider across the time shown, the map holding only what had been posted by
+// the moment it is at, and Play to run it through by itself (about fifteen seconds; still for anyone whose device asks
+// for less motion, who drags it instead). An event's page opens its map in it (`replay`).
 import "leaflet/dist/leaflet.css";
 
 import Link from "next/link";
@@ -43,7 +48,7 @@ const everyMinute = (changed: () => void) => {
  * `home`: the place of the person looking, where the map then starts. `above`: what is shown along the top of the
  * map (the page's own, drawn on the server). With no news that has a position and no home, nothing is drawn.
  */
-export function NewsMap({ news, home, label, above }: { news: MapNews[]; home: Position | null; label: string; above?: React.ReactNode }) {
+export function NewsMap({ news, home, label, above, replay = false }: { news: MapNews[]; home: Position | null; label: string; above?: React.ReactNode; replay?: boolean }) {
   const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const held = useRef<Engine | null>(null);
@@ -65,7 +70,33 @@ export function NewsMap({ news, home, label, above }: { news: MapNews[]; home: P
   const now = useSyncExternalStore(everyMinute, thisMinute, () => 0);
   /** How many maps have been made here: a map made again (the news, or the reader's place, changed) is given the heat. */
   const [made, setMade] = useState(0);
-  const shown = useMemo(() => newsWithin(news, within, now), [news, within, now]);
+  /** Replay: the moment the map is at (null: not replaying; before the first draw, its start), and whether it runs. */
+  const [replaying, setReplaying] = useState(replay);
+  const [replayAt, setReplayAt] = useState<number | null>(null);
+  const [running, setRunning] = useState(false);
+  const span = MAP_TIMES.find((one) => one.id === within)!.span;
+  const replayFrom = span === Infinity ? Math.min(...news.map((item) => item.at), now) : now - span;
+  const replayTo = Math.max(now, ...news.map((item) => item.at));
+  const at = replayAt ?? replayTo;
+  const shown = useMemo(
+    () => (replaying ? news.filter((item) => item.at >= replayFrom && item.at <= at) : newsWithin(news, within, now)),
+    [news, within, now, replaying, replayFrom, at],
+  );
+  // (running: the moment moves on, a two-hundredth of the way at a time, and stops at the end)
+  useEffect(() => {
+    if (!running || !replaying || now === 0) return;
+    const timer = window.setInterval(() => {
+      setReplayAt((was) => {
+        const next = (was ?? replayFrom) + (replayTo - replayFrom) / 200;
+        if (next >= replayTo) {
+          setRunning(false);
+          return replayTo;
+        }
+        return next;
+      });
+    }, 75);
+    return () => window.clearInterval(timer);
+  }, [running, replaying, now, replayFrom, replayTo]);
   const miles = useSyncExternalStore(never, () => usesMiles(navigator.language), () => false);
 
   // The map fills the screen from where it starts to the foot (or, in the app, to the tabs along the bottom).
@@ -227,7 +258,44 @@ export function NewsMap({ news, home, label, above }: { news: MapNews[]; home: P
 
         {/* the time the map shows, and the heat on or off: above the radius, and not while a bubble's news is open (what
             is open is that bubble's, and on a phone the map is small then) */}
-        {open ? null : (
+        {open || !replaying || now === 0 ? null : (
+          <div className="pointer-events-none absolute inset-x-0 bottom-[5.25rem] z-[1000] flex justify-center px-3" data-replay>
+            <div className="pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-full border border-rule bg-paper/95 py-1 pl-1 pr-3 shadow-lg backdrop-blur" role="group" aria-label="Replay">
+              <button
+                type="button"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-on-brand"
+                onClick={() => {
+                  if (!running && at >= replayTo) setReplayAt(replayFrom);
+                  setRunning((on) => !on);
+                }}
+                aria-label={running ? "Pause the replay" : "Play the replay"}
+              >
+                <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="currentColor">{running ? <path d="M7 5h3v14H7zM14 5h3v14h-3z" /> : <path d="M8 5v14l11-7z" />}</svg>
+              </button>
+              <input
+                type="range"
+                min={replayFrom}
+                max={replayTo}
+                step={Math.max(1, Math.round((replayTo - replayFrom) / 200))}
+                value={at}
+                onChange={(event) => {
+                  setRunning(false);
+                  setReplayAt(Number(event.target.value));
+                }}
+                aria-label="When"
+                aria-valuetext={new Date(at).toLocaleString()}
+                className="h-8 min-w-0 flex-1 accent-brand"
+              />
+              <output className="w-24 shrink-0 text-right text-xs font-semibold tabular-nums" suppressHydrationWarning>
+                {new Date(at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+              </output>
+              <button type="button" className="shrink-0 text-sm font-semibold text-ink-soft hover:text-ink" onClick={() => { setReplaying(false); setRunning(false); setReplayAt(null); }} aria-label="Stop the replay">
+                Done
+              </button>
+            </div>
+          </div>
+        )}
+        {open || replaying ? null : (
           <div className="pointer-events-none absolute inset-x-0 bottom-[5.25rem] z-[1000] flex justify-center px-3">
             <div className="pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-rule bg-paper/95 p-1 shadow-lg backdrop-blur [scrollbar-width:none]" role="group" aria-label="What the map shows">
               {/* (Google's map has no heat: Google retired it; then there is no Heat button) */}
@@ -245,6 +313,12 @@ export function NewsMap({ news, home, label, above }: { news: MapNews[]; home: P
                   {one.label}
                 </button>
               ))}
+              <span className="mx-0.5 h-5 w-px shrink-0 bg-rule" aria-hidden="true" />
+              {/* (the time chosen, from its start, the map holding only what had been posted by then) */}
+              <button type="button" onClick={() => { setReplaying(true); setReplayAt(replayFrom); setRunning(!window.matchMedia("(prefers-reduced-motion: reduce)").matches); }} className="flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold text-ink-soft hover:text-ink" title="Watch it unfold">
+                <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5" /><path d="M12 8v4l3 2" /></svg>
+                Replay
+              </button>
             </div>
           </div>
         )}

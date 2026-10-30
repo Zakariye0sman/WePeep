@@ -681,7 +681,8 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
    *  far from the post's place it was recorded, as the phone worked it out. */
   function fileOf(taken: Clip, withEdits: boolean, distance: number | null = null): OutboxFile {
     const kinds = taken.edits ? editKinds(taken.edits) : [];
-    const capture = taken.inApp ? { capture: { inApp: true, distance } } : {};
+    // (and when it was recorded, by this phone's clock: the angles of an event are put on one clock by it)
+    const capture = taken.inApp ? { capture: { inApp: true, distance, ...(taken.recordedAt ? { at: new Date(taken.recordedAt).toISOString() } : {}) } } : {};
     return taken.kind === "IMAGE"
       ? { key: newClientId(), blob: taken.blob, name: taken.name, blurred: Boolean(taken.blurred), edits: kinds.length ? kinds : undefined, ...(withEdits && taken.edits ? { editBase: taken.base, editLayers: taken.edits } : {}), ...capture }
       : { key: newClientId(), blob: taken.blob, name: taken.name, blurred: Boolean(areas?.length), blurAreas: areas?.length ? areas : undefined, ...(taken.video ? { videoEdits: taken.video } : {}), ...capture };

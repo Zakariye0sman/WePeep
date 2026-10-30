@@ -5,6 +5,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
+import { addToEventAction, startEventAction, takeOutOfEventAction } from "@/app/actions";
+import { eventsFor } from "@/lib/events";
 import { aiMadeAction, appealAction, pinCommentAction, decideAppealAction, deletePostAction, likeAction, pinAction, sensitiveAction, verifyAction, withdrawVerdictAction } from "@/app/actions";
 import { ActionForm } from "@/components/shell/action-form";
 import { ClaimSummary } from "@/components/claims/badge";
@@ -307,13 +309,16 @@ async function contextOf(post: FullPost, viewer: Viewer | null) {
     db.appeal.findFirst({ where: { postId: post.id, status: { not: "OPEN" } }, orderBy: { decidedAt: "desc" }, select: { status: true, decisionNote: true, decidedAt: true } }),
     viewer?.id === post.authorId ? null : viewerVerifies(viewer),
   ]);
+  // (its reporter, or a verifier: the events it could be added to, if it is in none)
+  const mayEvent = Boolean(viewer) && (viewer?.id === post.authorId || Boolean(verifies));
+  const events = mayEvent && !post.incidentId ? await eventsFor(post) : [];
   // (where a witness's phone works out how near it is: the exact spot, where the reporter shared it, or else the place)
   const point = post.preciseLocationOptIn && post.preciseLatitude !== null && post.preciseLongitude !== null
     ? { latitude: post.preciseLatitude, longitude: post.preciseLongitude }
     : post.location?.latitude != null && post.location.longitude != null
       ? { latitude: post.location.latitude, longitude: post.location.longitude }
       : null;
-  return { confidence, decisions, witnesses, said: said > 0, openAppeal, lastAppeal, verifies, point };
+  return { confidence, decisions, witnesses, said: said > 0, openAppeal, lastAppeal, verifies, point, mayEvent, events };
 }
 
 /**
@@ -401,6 +406,39 @@ function Context({ post, known, viewer }: { post: FullPost; known: Known; viewer
             </p>
           ) : null}
         </div>
+
+        {/* the event it is a report of (lib/events): its page has every report of the same incident */}
+        {post.incident && !post.incident.mergedIntoId ? (
+          <div data-event={post.incident.id}>
+            <h3 className="kicker">Part of an event</h3>
+            <p className="mt-1"><Link href={`/events/${post.incident.id}`} className="link font-semibold">{post.incident.title}</Link></p>
+            {known.mayEvent ? (
+              <form action={takeOutOfEventAction} className="mt-2" data-acts>
+                <input type="hidden" name="postId" value={post.id} />
+                <button type="submit" className="button button-small button-quiet">Not of this event: take it out</button>
+              </form>
+            ) : null}
+          </div>
+        ) : known.mayEvent ? (
+          <details data-acts>
+            <summary className="cursor-pointer font-semibold">An event: every report of it on one page</summary>
+            <form action={startEventAction} className="mt-3 space-y-2">
+              <input type="hidden" name="postId" value={post.id} />
+              <label htmlFor="event-title" className="label">Start one from this report (its name)</label>
+              <input id="event-title" name="title" maxLength={140} defaultValue={post.headline ?? ""} className="field" />
+              <button type="submit" className="button button-small button-primary">Start an event</button>
+            </form>
+            {known.events.length ? (
+              <ActionForm action={addToEventAction} submitLabel="Add it" className="mt-4 space-y-2" submitClassName="button button-small">
+                <input type="hidden" name="postId" value={post.id} />
+                <label htmlFor="event-join" className="label">Or add it to an event already reported</label>
+                <select id="event-join" name="incidentId" className="field" required>
+                  {known.events.map((one) => <option key={one.id} value={one.id}>{one.title}{one.location ? ` (${one.location.name})` : ""}</option>)}
+                </select>
+              </ActionForm>
+            ) : null}
+          </details>
+        ) : null}
 
         {mine && (post.status === "DISPUTED" || post.status === "FALSE") ? (
           <div data-appeal>
@@ -604,6 +642,9 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
           <div className="mt-3"><Removed post={post} /></div>
         ) : (
           <>
+            {post.incident && !post.incident.mergedIntoId ? (
+              <p className="mt-2 text-sm"><Link href={`/events/${post.incident.id}`} className="link font-semibold">Part of: {post.incident.title}</Link></p>
+            ) : null}
             {post.headline ? <h1 className="headline mt-2 text-3xl sm:text-4xl">{post.headline}</h1> : <h1 className="sr-only">{excerpt(post.body, 80)}</h1>}
             <p className="mt-3 text-sm text-ink-soft">
               <Byline author={post.author} picture /> · <Times createdAt={post.createdAt} eventAt={post.eventAt} now={now} />
@@ -611,7 +652,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
             </p>
             <FirstPosted media={post.media} className="mt-1" />
             {/* (who reported it, firsthand or not, where its footage was made, whether with AI: lib/posts/credibility.ts) */}
-            <SourceLabels className="mt-2" verifiedAs={post.author.verifiedAs} ai={madeWithAi(post)} status={post.status} stance={post.stance} capture={captureLabel(post.media)} />
+            <SourceLabels className="mt-2" verifiedAs={post.author.verifiedAs} officialAs={post.author.officialAs} ai={madeWithAi(post)} status={post.status} stance={post.stance} capture={captureLabel(post.media)} />
             {/* (how well supported it is: beside its label, never in place of it. An opinion is not weighed as a report is.) */}
             {known?.confidence && post.stance !== "OPINION" ? <ConfidenceMeter confidence={known.confidence} className="mt-3 max-w-md" /> : null}
             {/* (context a moderator added, after it was reported as false or misleading and the report was upheld) */}

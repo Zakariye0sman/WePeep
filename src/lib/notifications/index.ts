@@ -28,6 +28,10 @@ export const NOTIFICATION_CHOICES = [
   { key: "EVENTS", label: "Reminders of events you are going to", kinds: ["EVENT_SOON"] },
   { key: "CORROBORATED", label: "People who saw what you reported", kinds: ["CORROBORATED"] },
   { key: "CORRECTION", label: "Corrections to posts you saw or shared", kinds: ["CORRECTION"] },
+  { key: "EVENT_UPDATE", label: "News on events you follow", kinds: ["EVENT_UPDATE"] },
+  { key: "QUESTION_ANSWERED", label: "Answers to your questions on events", kinds: ["QUESTION_ANSWERED"] },
+  { key: "MARKED_SAFE", label: "Friends marking themselves safe", kinds: ["MARKED_SAFE"] },
+  { key: "COVERAGE", label: "Requests to cover events near you, and offers to cover yours", kinds: ["COVERAGE_REQUEST", "COVERAGE_CLAIMED"] },
 ] as const satisfies readonly { key: string; label: string; kinds: readonly NotificationKind[] }[];
 
 export type NotificationChoice = (typeof NOTIFICATION_CHOICES)[number]["key"];
@@ -55,7 +59,7 @@ export async function setMutedNotifications(userId: string, keys: readonly strin
 }
 
 /** Tells someone something. Returns whether they were told (not: it was their own doing, or they switched it off). */
-export async function notify(note: { userId: string | null | undefined; kind: NotificationKind; actorId?: string | null; postId?: string | null; claimId?: string | null; detail?: string | null }): Promise<boolean> {
+export async function notify(note: { userId: string | null | undefined; kind: NotificationKind; actorId?: string | null; postId?: string | null; claimId?: string | null; incidentId?: string | null; detail?: string | null }): Promise<boolean> {
   if (!note.userId || note.userId === note.actorId) return false;
   // (what someone a person has blocked, or muted, does is not put in front of them)
   if (note.actorId && (await db.block.count({ where: { blockerId: note.userId, blockedId: note.actorId } })) > 0) return false;
@@ -66,7 +70,7 @@ export async function notify(note: { userId: string | null | undefined; kind: No
   }
   const detail = note.detail ? note.detail.replace(/\s+/g, " ").trim().slice(0, DETAIL_MAX) : null;
   const made = await db.notification.create({
-    data: { userId: note.userId, kind: note.kind, actorId: note.actorId ?? null, postId: note.postId ?? null, claimId: note.claimId ?? null, detail },
+    data: { userId: note.userId, kind: note.kind, actorId: note.actorId ?? null, postId: note.postId ?? null, claimId: note.claimId ?? null, incidentId: note.incidentId ?? null, detail },
     select: { id: true },
   });
   tell(note.userId, { what: "notification" });   // (a page they have open shows it at once)
@@ -228,12 +232,23 @@ export function notificationSentence(kind: NotificationKind, who: string, detail
       return `A post you saw or shared was ${detail ?? "corrected"}`;
     case "APPEAL_DECIDED":
       return `Your appeal against the label on your post was ${detail ?? "decided"}`;
+    case "EVENT_UPDATE":
+      return `News on an event you follow${detail ? `: ${detail}` : ""}`;
+    case "QUESTION_ANSWERED":
+      return `${who} answered your question on an event`;
+    case "MARKED_SAFE":
+      return `${who} marked themselves safe${detail ? ` near ${detail}` : ""}`;
+    case "COVERAGE_REQUEST":
+      return `Anyone nearby? ${who} asked for an event near you to be covered${detail ? `: ${detail}` : ""}`;
+    case "COVERAGE_CLAIMED":
+      return `${who} offered to cover the event you asked about`;
   }
 }
 
 /** Where a notification leads: the same from the Notifications screen and from a phone (lib/notifications/push.ts). */
-export function notificationHref(row: { kind: NotificationKind; claimId: string | null; actor: { username: string | null } | null; post: { id: string; rootId: string | null } | null }): string {
+export function notificationHref(row: { kind: NotificationKind; claimId: string | null; incidentId?: string | null; actor: { username: string | null } | null; post: { id: string; rootId: string | null } | null }): string {
   const thread = row.post ? row.post.rootId ?? row.post.id : null;
+  if (row.incidentId) return `/events/${row.incidentId}${row.kind === "QUESTION_ANSWERED" ? "#questions" : ""}`;
   if (row.kind === "SIGN_IN" || row.kind === "ACCOUNT") return "/settings#settings-account";
   if (row.kind === "FOLLOW" && row.actor?.username) return `/u/${row.actor.username}`;
   if (row.kind === "FLAG_DECIDED") return "/flags";
@@ -249,6 +264,7 @@ const rowSelect = {
   readAt: true,
   createdAt: true,
   claimId: true,
+  incidentId: true,
   detail: true,
   actorId: true,
   actor: { select: { username: true, displayName: true, avatarId: true } },

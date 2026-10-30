@@ -54,6 +54,8 @@ type StoredPost = {
   type: PostType | typeof REPLY_TYPE;
   /** Firsthand, analysis or opinion (lib/posts/labels.ts): said on the post. A reply is not asked. */
   stance?: Stance;
+  /** The event it is a report of (lib/events). */
+  incidentId?: string;
   headline?: string;
   body: string;
   eventAt?: string;
@@ -117,6 +119,8 @@ export type ComposerProps = {
   viewerId: string;
   /** The post this one quotes (/new?quote=<post>). */
   quote?: { id: string; summary: string; by: string } | null;
+  /** The event it is a report of (/new?incident=<event>, "Add your report" on an event's page: lib/events). */
+  incident?: { id: string; title: string } | null;
 };
 
 const TYPE_HELP: Record<PostType, string> = {
@@ -125,7 +129,7 @@ const TYPE_HELP: Record<PostType, string> = {
   LOCAL_ISSUE: "Something in your town or neighbourhood that people there should know about.",
 };
 
-export function Composer({ initialType, replyTo, challenge, places, homePlace, about: aboutStory, viewerId, quote: quoting = null }: ComposerProps) {
+export function Composer({ initialType, replyTo, challenge, places, homePlace, about: aboutStory, viewerId, quote: quoting = null, incident = null }: ComposerProps) {
   const router = useRouter();
   const isReply = Boolean(replyTo);
   const [type, setType] = useState<PostType | typeof REPLY_TYPE>(isReply ? REPLY_TYPE : initialType);
@@ -355,6 +359,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
     const payload: StoredPost = {
       type,
       stance: isReply ? undefined : stance,
+      incidentId: !isReply && incident ? incident.id : undefined,
       headline: headline.trim() || undefined,
       body: text,
       eventAt: happened && !Number.isNaN(happened.getTime()) ? happened.toISOString() : undefined,
@@ -707,6 +712,13 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
             ) : null}
             <p className="hint mt-2">Location, time and device details are removed from every file before it is published. You can blur faces in a photo or a video, and trim a video, before it is published.</p>
           </fieldset>
+
+          {/* (from an event's page: the report joins it) */}
+          {incident && !isReply ? (
+            <p className="rounded-lg border border-rule bg-raised p-3 text-sm" data-incident={incident.id}>
+              A report of the event <strong>{incident.title}</strong>: it is added to its page.
+            </p>
+          ) : null}
 
           {quote && !isReply ? (
             <div className="rounded-lg border border-rule bg-raised p-3 text-sm" data-quoting={quote.id}>

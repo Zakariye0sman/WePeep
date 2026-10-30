@@ -19,6 +19,8 @@ import { after } from "next/server";
 import { setHomePlaceAction } from "@/app/actions";
 import { PlaceField } from "@/components/accounts/place-field";
 import { ListenButton } from "@/components/feed/listen";
+import { DevelopingEvents } from "@/components/events/developing-events";
+import { developingEvents } from "@/lib/events";
 import { CalmNote, CalmToggle } from "@/components/settings/calm";
 import { SignInOrGetApp } from "@/components/shell/app-only";
 import { NewPosts } from "@/components/feed/new-posts";
@@ -102,6 +104,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           <CalmToggle look="button" />
       </div>
       <CalmNote />
+      {/* (on Breaking: the events still developing, along the top) */}
+      {tab === "breaking" && page === 0 ? <DevelopingEvents events={await developingEvents(now)} now={now} /> : null}
 
       {/* (a new post comes into Breaking and Following at the top: a button says so, on the first page of them) */}
       {page === 0 && !result.empty && (tab === "breaking" || tab === "following") ? <NewPosts key={now.toISOString()} tab={tab} since={now.toISOString()} /> : null}

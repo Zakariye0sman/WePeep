@@ -32,7 +32,7 @@ export const cardSelect = {
   eventAt: true,
   visibilityScore: true,
   links: { select: { url: true }, orderBy: { id: "asc" as const }, take: 1 },
-  author: { select: { id: true, username: true, displayName: true, avatarId: true, verifiedAs: true } },
+  author: { select: { id: true, username: true, displayName: true, avatarId: true, verifiedAs: true, officialAs: true } },
   locationId: true,
   location: { select: { slug: true, name: true } },
   claims: { select: { status: true } },
@@ -273,7 +273,7 @@ const claimInclude = {
 } satisfies Prisma.ClaimInclude;
 
 const postInclude = {
-  author: { select: { id: true, username: true, displayName: true, avatarId: true, verifiedAs: true } },
+  author: { select: { id: true, username: true, displayName: true, avatarId: true, verifiedAs: true, officialAs: true } },
   location: { select: { id: true, slug: true, name: true, latitude: true, longitude: true } },
   media: {
     where: { status: "READY" },
@@ -283,6 +283,8 @@ const postInclude = {
   links: { select: { id: true, url: true, title: true, source: { select: { name: true } } } },
   claims: { orderBy: { position: "asc" }, include: claimInclude },
   challengesClaim: { select: { id: true, text: true, postId: true } },
+  // (the event it is a report of: lib/events)
+  incident: { select: { id: true, title: true, mergedIntoId: true } },
   poll: { select: { id: true, closesAt: true, options: { orderBy: { position: "asc" }, select: { id: true, text: true, _count: { select: { votes: true } } } } } },
   event: { select: { id: true, startsAt: true, endsAt: true, place: true } },
   quoteOf: { select: { id: true, headline: true, body: true, removedAt: true, clip: true, createdAt: true, author: { select: { id: true, username: true, displayName: true, avatarId: true } }, media: { where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, altText: true } } } },

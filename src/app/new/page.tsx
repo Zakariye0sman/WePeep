@@ -23,11 +23,13 @@ export default async function NewPostPage({ searchParams }: PageProps<"/new">) {
   const askedType = one(query.type);
   const quoteId = replyToId ? undefined : one(query.quote);
   const fromPlace = replyToId ? undefined : one(query.place);
+  // (from an event's page, "Add your report": the report is part of that event, lib/events)
+  const incidentId = replyToId ? undefined : one(query.incident);
   // A link shared into the app from another one (app/manifest.ts): the article's address and headline, taken as plain
   // text and nothing more.
   const about = replyToId ? null : sharedStory({ link: one(query.link), title: one(query.title), text: one(query.text) });
   const story = about ? `&link=${encodeURIComponent(about.url)}&title=${encodeURIComponent(about.title)}` : "";
-  const back = `/new${replyToId ? `?replyTo=${encodeURIComponent(replyToId)}${challengeId ? `&challenge=${encodeURIComponent(challengeId)}` : ""}` : `?type=${encodeURIComponent(askedType ?? "REPORT")}${story}${quoteId ? `&quote=${encodeURIComponent(quoteId)}` : ""}${fromPlace ? `&place=${encodeURIComponent(fromPlace)}` : ""}`}`;
+  const back = `/new${replyToId ? `?replyTo=${encodeURIComponent(replyToId)}${challengeId ? `&challenge=${encodeURIComponent(challengeId)}` : ""}` : `?type=${encodeURIComponent(askedType ?? "REPORT")}${story}${quoteId ? `&quote=${encodeURIComponent(quoteId)}` : ""}${fromPlace ? `&place=${encodeURIComponent(fromPlace)}` : ""}${incidentId ? `&incident=${encodeURIComponent(incidentId)}` : ""}`}`;
   const viewer = await requireViewer(back);
 
   let replyTo: { id: string; summary: string; thread: boolean } | null = null;
@@ -54,6 +56,8 @@ export default async function NewPostPage({ searchParams }: PageProps<"/new">) {
     quote = { id: quoted.id, summary: quoted.headline || excerpt(quoted.body, 120), by: quoted.author.displayName || (quoted.author.username ? `@${quoted.author.username}` : "A reporter") };
   }
 
+  const incident = incidentId ? await db.incident.findUnique({ where: { id: incidentId }, select: { id: true, title: true, mergedIntoId: true, location: { select: { name: true } } } }) : null;
+
   const [places, me, asked] = await Promise.all([
     db.location.findMany({ orderBy: { name: "asc" }, take: 200, select: { name: true } }),
     db.user.findUnique({ where: { id: viewer.id }, select: { homeLocation: { select: { name: true } } } }),
@@ -68,7 +72,8 @@ export default async function NewPostPage({ searchParams }: PageProps<"/new">) {
         replyTo={replyTo}
         challenge={challenge}
         places={places.map((place) => place.name)}
-        homePlace={asked?.name ?? me?.homeLocation?.name ?? null}
+        homePlace={asked?.name ?? incident?.location?.name ?? me?.homeLocation?.name ?? null}
+        incident={incident && !incident.mergedIntoId ? { id: incident.id, title: incident.title } : null}
         about={about}
         quote={quote}
         viewerId={viewer.id}

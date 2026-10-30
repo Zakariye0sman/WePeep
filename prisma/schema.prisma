@@ -115,6 +115,15 @@ model User {
   coverSensitive       Boolean              @default(true)
   /// Whether to be told of reports from the place they set as theirs (lib/nearby.ts; Settings; off unless they ask).
   nearbyAlerts         Boolean              @default(false)
+  /// How far around their place those reports may be from, in kilometres (null: their place only). The owner's spec,
+  /// 29 October 2026: "Nearby alerts with a distance radius".
+  nearbyRadiusKm       Int?
+  /// Whether to be asked "Anyone nearby?" when someone asks for an event near their place to be covered (lib/events;
+  /// Settings; off unless they ask).
+  coverageAlerts       Boolean              @default(false)
+  /// An official account (police, fire service, council: "Ashby Vale Fire Service"), given from the server
+  /// (scripts/set-official.ts): its posts on an event are its "Official responses", above the reports.
+  officialAs           String?
   messageReactions     MessageReaction[]
   chatPollVotes        ChatPollVote[]
   muting               Mute[]               @relation("Muter")
@@ -127,6 +136,15 @@ model User {
   verifications        Verification[]       @relation("Verifier")
   appeals              Appeal[]             @relation("Appellant")
   appealsDecided       Appeal[]             @relation("AppealDecider")
+  incidentsStarted     Incident[]           @relation("IncidentStarter")
+  incidentNotes        IncidentNote[]       @relation("IncidentNoteAuthor")
+  incidentNotesApproved IncidentNote[]      @relation("IncidentNoteApprover")
+  incidentFollows      IncidentFollow[]
+  questionsAsked       IncidentQuestion[]
+  questionsAnswered    IncidentAnswer[]
+  safeChecks           SafeCheck[]
+  coverageRequests     CoverageRequest[]
+  coverageClaims       CoverageClaim[]
 }
 
 /// Who may START a conversation with someone. (Once two people are talking, either can write.)
@@ -231,6 +249,7 @@ model Location {
   posts     Post[]
   residents User[]     @relation("HomeLocation")
   followers Follow[]
+  incidents Incident[]
 
   @@index([parentId])
 }
@@ -378,6 +397,9 @@ model Post {
   pinnedCommentId String?
   pinnedComment   Post?   @relation("PinnedComment", fields: [pinnedCommentId], references: [id], onDelete: SetNull)
   pinnedOn        Post[]  @relation("PinnedComment")
+  /// The event it is part of (lib/events): every report of one incident, together on its page.
+  incidentId      String?
+  incident        Incident? @relation(fields: [incidentId], references: [id], onDelete: SetNull)
   /// Firsthand, analysis or opinion, as its author said (lib/posts/labels.ts). Null: a reply, or a post from before it
   /// was asked, which says none (it is not guessed).
   stance      Stance?
@@ -429,6 +451,7 @@ model Post {
   @@index([locationId, createdAt])
   @@index([topicId, visibilityScore])
   @@index([authorId, createdAt])
+  @@index([incidentId, createdAt])
   @@index([parentId, createdAt])
   @@index([rootId])
   @@index([quoteOfId])
@@ -1252,6 +1275,16 @@ enum NotificationKind {
   CORRECTION
   /// Your appeal against the label on your post was decided.
   APPEAL_DECIDED
+  /// An event they follow has something new (a report, or what is known about it).
+  EVENT_UPDATE
+  /// Their question on an event was answered by someone there.
+  QUESTION_ANSWERED
+  /// Someone they follow, who follows them, marked themselves safe near a serious event.
+  MARKED_SAFE
+  /// Someone asked for an event near their place to be covered ("Anyone nearby?").
+  COVERAGE_REQUEST
+  /// Someone offered to cover the event they asked about.
+  COVERAGE_CLAIMED
 }
 
 /// Something a person is told about. Private to them.
@@ -1262,14 +1295,17 @@ model Notification {
   actorId   String?
   postId    String?
   claimId   String?
+  /// The event it is about, for the kinds that are (EVENT_UPDATE, QUESTION_ANSWERED, MARKED_SAFE, COVERAGE_*): it opens there.
+  incidentId String?
   /// A short line of extra context (the claim's words, a moderator's reason).
   detail    String?
   createdAt DateTime         @default(now())
   readAt    DateTime?
 
-  user  User  @relation("NotificationFor", fields: [userId], references: [id], onDelete: Cascade)
-  actor User? @relation("NotificationBy", fields: [actorId], references: [id], onDelete: SetNull)
-  post  Post? @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user     User      @relation("NotificationFor", fields: [userId], references: [id], onDelete: Cascade)
+  actor    User?     @relation("NotificationBy", fields: [actorId], references: [id], onDelete: SetNull)
+  post     Post?     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  incident Incident? @relation(fields: [incidentId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
   @@index([userId, readAt])
@@ -1456,4 +1492,156 @@ model Appeal {
 
   @@index([status, createdAt])
   @@index([postId])
+}
+
+/// An event page (the owner's spec, 29 October 2026: "Event pages combining all coverage of one incident in a
+/// timeline"): one incident, with every report of it (Post.incidentId), what is known and not known, the questions put
+/// to the people there, and the people who marked themselves safe (lib/events). (A post's own "event", a time and place
+/// people can say they are going to, is the model Event.)
+model Incident {
+  id           String    @id @default(cuid())
+  title        String
+  locationId   String?
+  /// Where it is, as far as is public: its first report's exact spot, if its reporter shared it, or its place's centre.
+  latitude     Float?
+  longitude    Float?
+  /// People may be hurt or in danger: its page offers "Mark yourself safe", and nobody is asked to go there.
+  serious      Boolean   @default(false)
+  /// Who started it (null once their account is deleted: the event stays, with everyone else's reports).
+  startedById  String?
+  createdAt    DateTime  @default(now())
+  /// When something was last added to it: a report, or a note of what is known.
+  updatedAt    DateTime  @default(now())
+  /// Merged into another event: its page leads there.
+  mergedIntoId String?
+
+  location   Location?          @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  startedBy  User?              @relation("IncidentStarter", fields: [startedById], references: [id], onDelete: SetNull)
+  mergedInto Incident?          @relation("IncidentMerged", fields: [mergedIntoId], references: [id], onDelete: SetNull)
+  merged     Incident[]         @relation("IncidentMerged")
+  posts      Post[]
+  notes      IncidentNote[]
+  follows    IncidentFollow[]
+  questions  IncidentQuestion[]
+  safe       SafeCheck[]
+  requests   CoverageRequest[]
+  notifications Notification[]
+
+  @@index([updatedAt])
+}
+
+/// What is known about an event, and what is not yet (the card at the top of its page), and background a trusted
+/// contributor added, shown once a moderator approves it.
+enum IncidentNoteKind {
+  KNOWN
+  UNKNOWN
+  BACKGROUND
+}
+
+model IncidentNote {
+  id           String           @id @default(cuid())
+  incidentId   String
+  kind         IncidentNoteKind
+  text         String
+  /// Where it is shown to be so (a link), if given.
+  sourceUrl    String?
+  authorId     String
+  createdAt    DateTime         @default(now())
+  /// Background is shown once a moderator approves it; the other kinds at once.
+  approvedAt   DateTime?
+  approvedById String?
+  /// Taken off the card (no longer so, or now known), kept for the record.
+  removedAt    DateTime?
+
+  incident   Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  author     User     @relation("IncidentNoteAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  approvedBy User?    @relation("IncidentNoteApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+
+  @@index([incidentId, kind])
+}
+
+/// Following an event, to be told as it develops; `seenAt`: when its page was last opened ("Since you last checked").
+model IncidentFollow {
+  userId     String
+  incidentId String
+  createdAt  DateTime @default(now())
+  seenAt     DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  incident Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+
+  @@id([userId, incidentId])
+  @@index([incidentId])
+}
+
+/// "Ask a witness": a question about an event, answered in public by people who were there.
+model IncidentQuestion {
+  id         String    @id @default(cuid())
+  incidentId String
+  askerId    String
+  text       String
+  createdAt  DateTime  @default(now())
+  removedAt  DateTime?
+
+  incident Incident         @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  asker    User             @relation(fields: [askerId], references: [id], onDelete: Cascade)
+  answers  IncidentAnswer[]
+
+  @@index([incidentId, createdAt])
+}
+
+model IncidentAnswer {
+  id         String    @id @default(cuid())
+  questionId String
+  authorId   String
+  text       String
+  createdAt  DateTime  @default(now())
+  removedAt  DateTime?
+
+  question IncidentQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  author   User             @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+}
+
+/// "Mark yourself safe" near a serious event: seen by the people who follow them and whom they follow.
+model SafeCheck {
+  userId     String
+  incidentId String
+  createdAt  DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  incident Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+
+  @@id([userId, incidentId])
+  @@index([incidentId])
+}
+
+/// "Anyone nearby?": a request for an event to be covered, on the assignment board and to the people near it who asked
+/// to be told. Never for a serious event: nobody is asked to go towards danger.
+model CoverageRequest {
+  id          String    @id @default(cuid())
+  incidentId  String
+  requesterId String
+  text        String
+  createdAt   DateTime  @default(now())
+  closedAt    DateTime?
+
+  incident  Incident        @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  requester User            @relation(fields: [requesterId], references: [id], onDelete: Cascade)
+  claims    CoverageClaim[]
+
+  @@index([closedAt, createdAt])
+}
+
+/// Someone offering to cover a request.
+model CoverageClaim {
+  requestId String
+  userId    String
+  createdAt DateTime @default(now())
+
+  request CoverageRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([requestId, userId])
 }

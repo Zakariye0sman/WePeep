@@ -133,7 +133,7 @@ export function PostCard({ post, now, saved = false, pinned = false }: { post: C
       <FirstPosted media={post.media} className="mt-1" />
       {/* (who reported it, firsthand or not, where its footage was made, whether with AI, and context a moderator added:
           lib/posts/credibility.ts) */}
-      <SourceLabels className="mt-2" verifiedAs={post.author.verifiedAs} ai={madeWithAi(post)} context={Boolean(post.contextNote)} status={post.status} stance={post.stance} capture={captureLabel(post.media)} />
+      <SourceLabels className="mt-2" verifiedAs={post.author.verifiedAs} officialAs={post.author.officialAs} ai={madeWithAi(post)} context={Boolean(post.contextNote)} status={post.status} stance={post.stance} capture={captureLabel(post.media)} />
       <div className="mt-1 flex items-center justify-between gap-2">
         {/* (only what there is: no "0 replies · 0 likes" under every new post) */}
         <p className="text-xs text-ink-soft">

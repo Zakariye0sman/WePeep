@@ -25,6 +25,7 @@ import { deletePost, editPost, setAiMade, setSensitive } from "@/lib/posts/manag
 import { VerificationError, appeal, decide, decideAppeal, withdraw } from "@/lib/posts/verification";
 import { STATUS_WORDS, type Verdict } from "@/lib/posts/status";
 import { CommentError, pinComment } from "@/lib/posts/comments";
+import { EventError, addNote, addToEvent, answerQuestion, approveNote, askQuestion, claimCoverage, closeRequest, mergeEvents, removeNote, requestCoverage, setSerious, startEvent, takeOutOfEvent, toggleFollowEvent, toggleSafe } from "@/lib/events";
 import { ProfileError, pinPost, removeAvatar, removeCover, setAvatar, setCover, setPrivacy, websiteFrom } from "@/lib/accounts/profile";
 import { getViewer, safeReturnPath, type Viewer } from "@/lib/accounts/session";
 import { ownPostId } from "@/lib/site/text";
@@ -347,7 +348,7 @@ export async function notificationChoicesAction(_previous: ActionResult, form: F
     return { error: (error as Error).message };
   }
   await setMutedNotifications(viewer.id, NOTIFICATION_CHOICES.map((choice) => choice.key).filter((key) => !form.has(`tell-${key}`)));
-  await setNearbyAlerts(viewer.id, form.has("nearbyAlerts"));
+  await setNearbyAlerts(viewer.id, form.has("nearbyAlerts"), Number(text(form, "nearbyRadiusKm")) || null, form.has("coverageAlerts"));
   refresh();
   return { ok: "Saved." };
 }
@@ -874,4 +875,104 @@ export async function pinCommentAction(form: FormData): Promise<void> {
     if (!(error instanceof CommentError)) throw error;
   });
   refresh();
+}
+
+// ---------------------------------------------------------------- events (lib/events)
+
+/** Runs something done on an event's page and says how it went, in words the person can act on. */
+async function onEvent(returnTo: string, work: (viewerId: string) => Promise<unknown>, done: string): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn(returnTo);
+  try {
+    await work(viewer.id);
+  } catch (error) {
+    if (error instanceof EventError) return { error: error.message };
+    console.error("something on an event could not be done", error);
+    return { error: "That could not be saved. Please try again." };
+  }
+  refresh();
+  return { ok: done };
+}
+
+/** Starts an event from a report, and goes to it. */
+export async function startEventAction(form: FormData): Promise<void> {
+  const postId = text(form, "postId");
+  const viewer = await viewerOrSignIn(`/post/${postId}`);
+  let id: string;
+  try {
+    id = await startEvent(viewer.id, postId, text(form, "title") || undefined);
+  } catch (error) {
+    if (error instanceof EventError) redirect(`/post/${postId}`);
+    throw error;
+  }
+  redirect(`/events/${id}`);
+}
+
+export async function addToEventAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const postId = text(form, "postId");
+  return onEvent(`/post/${postId}`, (viewerId) => addToEvent(viewerId, postId, text(form, "incidentId")), "Added. It is on the event's page now.");
+}
+
+export async function takeOutOfEventAction(form: FormData): Promise<void> {
+  const postId = text(form, "postId");
+  await onEvent(text(form, "returnTo") || `/post/${postId}`, (viewerId) => takeOutOfEvent(viewerId, postId), "");
+}
+
+export async function mergeEventsAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const from = text(form, "incidentId");
+  const into = text(form, "intoId");
+  const result = await onEvent(`/events/${from}`, (viewerId) => mergeEvents(viewerId, from, into), "Merged.");
+  if (result.ok) redirect(`/events/${into}`);
+  return result;
+}
+
+export async function seriousAction(form: FormData): Promise<void> {
+  const id = text(form, "incidentId");
+  await onEvent(`/events/${id}`, (viewerId) => setSerious(viewerId, id, text(form, "serious") === "yes"), "");
+}
+
+export async function eventNoteAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const id = text(form, "incidentId");
+  const kind = text(form, "kind");
+  if (kind !== "KNOWN" && kind !== "UNKNOWN" && kind !== "BACKGROUND") return { error: "Which kind of note is it?" };
+  return onEvent(`/events/${id}`, (viewerId) => addNote(viewerId, id, kind, text(form, "text"), text(form, "sourceUrl") || null), kind === "BACKGROUND" ? "Sent. A moderator will look at it before it is shown." : "Added to the card.");
+}
+
+export async function approveEventNoteAction(form: FormData): Promise<void> {
+  await onEvent(text(form, "returnTo") || "/", (viewerId) => approveNote(viewerId, text(form, "noteId")), "");
+}
+
+export async function removeEventNoteAction(form: FormData): Promise<void> {
+  await onEvent(text(form, "returnTo") || "/", (viewerId) => removeNote(viewerId, text(form, "noteId")), "");
+}
+
+export async function followEventAction(form: FormData): Promise<void> {
+  const id = text(form, "incidentId");
+  await onEvent(`/events/${id}`, (viewerId) => toggleFollowEvent(viewerId, id), "");
+}
+
+export async function askQuestionAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const id = text(form, "incidentId");
+  return onEvent(`/events/${id}#questions`, (viewerId) => askQuestion(viewerId, id, text(form, "text")), "Asked. You will be told when someone who was there answers.");
+}
+
+export async function answerQuestionAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  return onEvent(text(form, "returnTo") || "/", (viewerId) => answerQuestion(viewerId, text(form, "questionId"), text(form, "text")), "Answered.");
+}
+
+export async function safeAction(form: FormData): Promise<void> {
+  const id = text(form, "incidentId");
+  await onEvent(`/events/${id}`, (viewerId) => toggleSafe(viewerId, id), "");
+}
+
+export async function requestCoverageAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const id = text(form, "incidentId");
+  return onEvent(`/events/${id}`, (viewerId) => requestCoverage(viewerId, id, text(form, "text")), "Asked. It is on the board, and people near it who asked to be told have been.");
+}
+
+export async function claimCoverageAction(form: FormData): Promise<void> {
+  await onEvent(text(form, "returnTo") || "/board", (viewerId) => claimCoverage(viewerId, text(form, "requestId")), "");
+}
+
+export async function closeRequestAction(form: FormData): Promise<void> {
+  await onEvent(text(form, "returnTo") || "/board", (viewerId) => closeRequest(viewerId, text(form, "requestId")), "");
 }

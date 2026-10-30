@@ -40,7 +40,8 @@ describe("the map's own credit", () => {
     expect(page).toContain('${open ? "bottom-[58%] md:bottom-0 md:right-96" : "bottom-0"}');
     expect(page).toContain("absolute inset-x-0 bottom-9 z-[1000]");
     expect(page).toContain("absolute inset-x-0 bottom-[5.25rem] z-[1000]");   // (the time and the heat, above the slider)
-    expect(page).toContain("{open ? null : (");                                 // (and not while the news is open)
+    expect(page).toContain("{open || replaying ? null : (");                    // (and not while the news is open, nor in a replay)
+    expect(page).toContain("{open || !replaying || now === 0 ? null : (");      // (the replay's own bar, in the same place)
     const google = await readFile("src/components/maps/google.ts", "utf8");
     // (Google's own buttons are left out; its logo and credit cannot be, and nothing here tries)
     expect(google).toContain("disableDefaultUI: true");

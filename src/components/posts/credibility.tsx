@@ -9,8 +9,10 @@ import { reporterLabel } from "@/lib/posts/credibility";
 import { labelWords, STANCE_MEANING, STANCE_WORDS, type PostStatus, type Stance } from "@/lib/posts/labels";
 import type { Capture } from "@/lib/posts/capture";
 
-export function SourceLabels({ verifiedAs, ai, context = false, status, stance = null, capture = null, tone = "light", className = "" }: {
+export function SourceLabels({ verifiedAs, officialAs = null, ai, context = false, status, stance = null, capture = null, tone = "light", className = "" }: {
   verifiedAs: string | null | undefined;
+  /** An official account (police, a fire service, a council: scripts/set-official.ts): said first. */
+  officialAs?: string | null;
   ai: boolean;
   context?: boolean;
   /** Its label: an opinion whose label already says "Opinion" is not said so twice. */
@@ -27,6 +29,7 @@ export function SourceLabels({ verifiedAs, ai, context = false, status, stance =
   const showStance = stance !== null && !(status && labelWords(status, stance) === "Opinion");
   return (
     <p className={`flex flex-wrap items-center gap-1.5 text-xs font-semibold ${className}`} data-source-labels>
+      {officialAs ? <span className={`${chip} ${strong}`} title="An official account: the public body itself, confirmed by Prosophic." data-official>Official: {officialAs}</span> : null}
       <span className={`${chip} ${reporter.verified ? strong : plain}`} title={reporter.why}>
         {reporter.verified ? "✓ " : ""}
         {reporter.words}

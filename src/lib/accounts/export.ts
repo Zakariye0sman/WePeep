@@ -24,6 +24,10 @@ export async function exportData(userId: string, site: string) {
       website: true,
       verifiedAs: true,
       verifierAs: true,
+      officialAs: true,
+      nearbyAlerts: true,
+      nearbyRadiusKm: true,
+      coverageAlerts: true,
       pinnedPostId: true,
       showFollows: true,
       accounts: { select: { provider: true, createdAt: true } },
@@ -42,6 +46,15 @@ export async function exportData(userId: string, site: string) {
     // (stories are up for a day: those up now; and the likes given to stories still up)
     db.story.findMany({ where: { authorId: userId }, orderBy: { createdAt: "asc" }, select: { text: true, mediaId: true, duet: true, views: true, createdAt: true, expiresAt: true, _count: { select: { likes: true } } } }),
     db.storyLike.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { createdAt: true, story: { select: { author: { select: { username: true } } } } } }),
+  ]);
+  const [eventsFollowed, eventNotes, questions, answers, safeMarks, requests, offers] = await Promise.all([
+    db.incidentFollow.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { incidentId: true, createdAt: true, seenAt: true } }),
+    db.incidentNote.findMany({ where: { authorId: userId }, orderBy: { createdAt: "asc" }, select: { incidentId: true, kind: true, text: true, sourceUrl: true, createdAt: true, approvedAt: true, removedAt: true } }),
+    db.incidentQuestion.findMany({ where: { askerId: userId }, orderBy: { createdAt: "asc" }, select: { incidentId: true, text: true, createdAt: true } }),
+    db.incidentAnswer.findMany({ where: { authorId: userId }, orderBy: { createdAt: "asc" }, select: { text: true, createdAt: true, question: { select: { incidentId: true, text: true } } } }),
+    db.safeCheck.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { incidentId: true, createdAt: true } }),
+    db.coverageRequest.findMany({ where: { requesterId: userId }, orderBy: { createdAt: "asc" }, select: { incidentId: true, text: true, createdAt: true, closedAt: true } }),
+    db.coverageClaim.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { createdAt: true, request: { select: { incidentId: true, text: true } } } }),
   ]);
   const [posts, evidence, counterEvidence, media, messages, follows, followers, blocks, votes, flags, feedback, notifications, appeals, decisions] = await Promise.all([
     db.post.findMany({
@@ -96,6 +109,7 @@ export async function exportData(userId: string, site: string) {
       link: user.website,
       verifiedAs: user.verifiedAs,
       verifiesAs: user.verifierAs,
+      officialAs: user.officialAs,
       pinnedPost: page(user.pinnedPostId),
       role: user.role,
       joined: iso(user.createdAt),
@@ -113,6 +127,9 @@ export async function exportData(userId: string, site: string) {
       othersSeeWhenYouWereLastHere: user.showActive,
       othersSeeWhoYouFollowAndWhoFollowsYou: user.showFollows,
       notificationsSwitchedOff: user.mutedNotifications ? user.mutedNotifications.split(",") : [],
+      toldOfReportsFromYourPlace: user.nearbyAlerts,
+      howFarAroundYourPlaceKm: user.nearbyRadiusKm,
+      askedToCoverEventsNearYou: user.coverageAlerts,
     },
     posts: posts.map((post) => ({
       address: page(post.id),
@@ -163,6 +180,15 @@ export async function exportData(userId: string, site: string) {
     likesOnStories: storyLikes.map((like) => ({ person: handle(like.story.author), at: iso(like.createdAt) })),
     reactionsToMessages: reactions.map((reaction) => ({ conversation: reaction.message.conversationId, message: reaction.message.id, reaction: reaction.emoji, at: iso(reaction.createdAt) })),
     likesRepostsAndMarks: votes.map((vote) => ({ what: vote.kind, post: page(vote.postId), evidence: vote.evidenceId ?? vote.counterEvidenceId, ...(vote.kind === "CORROBORATE" ? { metresFromThePostsPlace: vote.distance } : {}), at: iso(vote.createdAt) })),
+    events: {
+      following: eventsFollowed.map((one) => ({ event: `${site}/events/${one.incidentId}`, since: iso(one.createdAt), lastOpened: iso(one.seenAt) })),
+      notesYouAdded: eventNotes.map((note) => ({ event: `${site}/events/${note.incidentId}`, kind: note.kind, text: note.text, source: note.sourceUrl, at: iso(note.createdAt), approved: iso(note.approvedAt), takenOff: iso(note.removedAt) })),
+      questionsYouAsked: questions.map((question) => ({ event: `${site}/events/${question.incidentId}`, question: question.text, at: iso(question.createdAt) })),
+      answersYouGave: answers.map((answer) => ({ event: `${site}/events/${answer.question.incidentId}`, question: answer.question.text, answer: answer.text, at: iso(answer.createdAt) })),
+      markedSafe: safeMarks.map((mark) => ({ event: `${site}/events/${mark.incidentId}`, at: iso(mark.createdAt) })),
+      coverageYouAskedFor: requests.map((request) => ({ event: `${site}/events/${request.incidentId}`, request: request.text, at: iso(request.createdAt), closed: iso(request.closedAt) })),
+      coverageYouOffered: offers.map((offer) => ({ event: `${site}/events/${offer.request.incidentId}`, request: offer.request.text, at: iso(offer.createdAt) })),
+    },
     appealsYouMade: appeals.map((appeal) => ({ post: page(appeal.postId), why: appeal.reason, state: appeal.status, decision: appeal.decisionNote, at: iso(appeal.createdAt), decided: iso(appeal.decidedAt) })),
     labelsYouGaveAsAVerifier: decisions.map((decision) => ({ post: page(decision.postId), as: decision.kind, label: decision.verdict, note: decision.note, sources: decision.sources, at: iso(decision.createdAt), withdrawn: iso(decision.withdrawnAt) })),
     flagsYouRaised: flags.map((flag) => ({ about: flag.kind, post: page(flag.postId), reason: flag.reason, state: flag.status, decision: flag.resolution, at: iso(flag.createdAt) })),

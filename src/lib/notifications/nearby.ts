@@ -4,12 +4,19 @@
 // notification if they turned that on. Never by the place's exact position: the place is the town or neighbourhood
 // they chose, and nothing is known of where they are.
 //
+// Since 29 October 2026 (the owner's spec: "Nearby alerts with a distance radius") they can choose how far around their
+// place: their place alone, or 5, 10 or 25 km (User.nearbyRadiusKm), measured between the places' points on the map.
+//
 // Brakes, so that it stays worth having: three a day at most for each person; nothing from an account made in the last
 // day (accounts made to fill a place with alarms); nothing from someone they muted or blocked (lib/notifications/index.ts);
 // never their own; never a reply. A report does not have to be checked yet to be told of: the post itself says how
 // its claims stand.
 import { db } from "@/lib/db";
 import { notify } from "@/lib/notifications";
+import { metresBetween } from "@/lib/posts/capture";
+
+/** How far around their place someone may be told of reports, in kilometres (none: their place alone). */
+export const NEARBY_RADII = [5, 10, 25] as const;
 
 /** The background job that tells a new report's place (lib/jobs/handlers.ts). */
 export const NEARBY_JOB = "nearby:report";
@@ -24,11 +31,21 @@ const DAY = 86_400_000;
 export async function tellNearby(postId: string, now = new Date()): Promise<number> {
   const post = await db.post.findUnique({
     where: { id: postId },
-    select: { id: true, authorId: true, locationId: true, parentId: true, removedAt: true, headline: true, body: true, author: { select: { createdAt: true } } },
+    select: { id: true, authorId: true, locationId: true, parentId: true, removedAt: true, headline: true, body: true, author: { select: { createdAt: true } }, location: { select: { latitude: true, longitude: true } } },
   });
   if (!post || post.removedAt || post.parentId || !post.locationId) return 0;
   if (now.getTime() - post.author.createdAt.getTime() < NEARBY_ACCOUNT_HOURS * 3_600_000) return 0;
-  const people = await db.user.findMany({ where: { homeLocationId: post.locationId, nearbyAlerts: true, id: { not: post.authorId } }, select: { id: true } });
+  // (those whose place it is, and those who chose a radius that reaches it)
+  const at = post.location?.latitude != null && post.location.longitude != null ? { latitude: post.location.latitude, longitude: post.location.longitude } : null;
+  const wider = at
+    ? await db.user.findMany({
+        where: { nearbyAlerts: true, nearbyRadiusKm: { not: null }, id: { not: post.authorId }, homeLocationId: { not: post.locationId }, homeLocation: { latitude: { not: null }, longitude: { not: null } } },
+        select: { id: true, nearbyRadiusKm: true, homeLocation: { select: { latitude: true, longitude: true } } },
+        take: 5000,
+      })
+    : [];
+  const reached = wider.filter((one) => metresBetween(at!, { latitude: one.homeLocation!.latitude!, longitude: one.homeLocation!.longitude! }) <= one.nearbyRadiusKm! * 1000);
+  const people = [...(await db.user.findMany({ where: { homeLocationId: post.locationId, nearbyAlerts: true, id: { not: post.authorId } }, select: { id: true } })), ...reached];
   let told = 0;
   for (const person of people) {
     const today = await db.notification.count({ where: { userId: person.id, kind: "NEARBY", createdAt: { gt: new Date(now.getTime() - DAY) } } });
@@ -38,7 +55,8 @@ export async function tellNearby(postId: string, now = new Date()): Promise<numb
   return told;
 }
 
-/** Whether a person is told of reports from their place. */
-export async function setNearbyAlerts(userId: string, on: boolean): Promise<void> {
-  await db.user.update({ where: { id: userId }, data: { nearbyAlerts: on } });
+/** Whether a person is told of reports from their place, how far around it, and whether they are asked "Anyone nearby?". */
+export async function setNearbyAlerts(userId: string, on: boolean, radiusKm: number | null = null, coverage?: boolean): Promise<void> {
+  const radius = NEARBY_RADII.find((one) => one === radiusKm) ?? null;
+  await db.user.update({ where: { id: userId }, data: { nearbyAlerts: on, nearbyRadiusKm: radius, ...(coverage === undefined ? {} : { coverageAlerts: coverage }) } });
 }
