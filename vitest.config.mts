@@ -16,9 +16,11 @@ export default defineConfig({
     // Many tests write to a real (temporary) database. On a small, busy machine one can take longer than the default
     // five seconds without anything being wrong; a test that is really stuck still fails.
     testTimeout: 20_000,
-    // (copying the template for a file, and the files' own connections, take longer on a busy machine: at most three
-    // files at once, and half a minute for what runs before and after them)
+    // (copying the template for a file, and the files' own connections, take longer on a busy machine: few
+    // files at once (two, below), and half a minute for what runs before and after them)
     hookTimeout: 30_000,
-    maxWorkers: 3,
+    // (two at a time: each holds a test file's whole app, and this computer has little memory to spare; the full run is
+    // GitHub's job, .github/workflows/checks.yml, and `npm run test:changed` runs only what a change touches)
+    maxWorkers: 2,
   },
 });

@@ -17,6 +17,15 @@ npm run dev                 # http://localhost:3000
 
 **Real information only.** The site shows what real people posted and what real newsrooms published, and nothing else: no sample posts, no placeholder pictures. It starts empty. There is made-up data for developers and tests (`npm run db:seed`, taken out again with `npm run db:unseed`): invented towns, people and outlets, every address ending in `.example`. It refuses to load in production and must never be loaded into a database people visit.
 
+## On this computer: keeping it light
+
+This computer has 3.7 GB of memory, and the browser and the editor hold most of it. The heavy work crashed it (the owner, 30 October 2026: "find a way to operate while lowering the stress of my device ... and connect to supabase for operations"). So:
+
+- **The full checks run on GitHub, not here** (`.github/workflows/checks.yml`): every push to `build` or `main` runs the types, lint and every unit test on GitHub's machines. See them with `gh run list` (or the repository's Actions tab). Here, run only `npm run test:changed` (the tests a change touches, one file at a time), the type check (`npm run typecheck`, which is light), and `npm run lint` (cached: only files that changed are read again).
+- **No `npm run dev` beside the preview.** Turbopack's development server needs more memory than there is; once, crashing, it left half-written type files in `.next-e2e/dev` that then failed the live build (delete that folder if it happens again). To see a change, build the live site once a batch is done (`npm run live:build`, which checks the types in a process of their own first, then builds without checking them again) and use the preview.
+- **The database on Supabase** (`npm run db:supabase -- check`, then `move`): once moved, neither the live site nor the preview starts a Postgres on this computer. Until then, the one here starts with the preview and stops with it (`npm run db:local` runs it by itself). The unit tests always start a Postgres of their own, for as long as they run.
+- **One heavy thing at a time**: a build, a full test run and a browser check each take most of the memory there is.
+
 ## Commands
 
 | Command | What it does |
@@ -24,7 +33,9 @@ npm run dev                 # http://localhost:3000
 | `npm run dev` | The app at http://localhost:3000. |
 | `npm run build` then `npm start` | The production build. |
 | `npm run typecheck` | TypeScript, after generating route types. |
-| `npm test` | Unit and integration tests (Vitest). Each file builds its own temporary database; nothing outside the machine is called. |
+| `npm test` | Unit and integration tests (Vitest), two files at a time. Each file builds its own temporary database; nothing outside the machine is called. On this computer, prefer `npm run test:changed`: GitHub runs them all on every push. |
+| `npm run test:changed` | Only the tests the uncommitted changes touch, one file at a time. |
+| `npm run db:supabase -- check` / `move` | Supabase's database: what is there; and the move of the live database to it (docs/running/database.md). |
 | `npm run e2e` | Browser tests (Playwright, using the Edge already installed, headless and muted) against the app on port 3100 with its own throwaway database and build folder, so they can run while `npm run dev` is running. |
 | `npm run db:local` | The Postgres on this computer for development (docs/running/database.md); keeps running until Ctrl+C. |
 | `npm run db:migrate [-- <address>]` | Brings a database up to date with `supabase/migrations` (the development one by default). |

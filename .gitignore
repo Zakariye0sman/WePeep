@@ -72,3 +72,6 @@ next-env.d.ts
 
 # the Postgres on this computer for development and the browser tests (npm run db:local)
 /.postgres/
+
+# eslint's cache (npm run lint)
+/.eslintcache
