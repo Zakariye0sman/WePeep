@@ -29,7 +29,9 @@ import { unreadCount } from "@/lib/messages";
 import { unreadNotificationCount } from "@/lib/notifications";
 import { getViewer } from "@/lib/accounts/session";
 import { SHARE_PICTURE, siteBase } from "@/lib/site/share";
-import { CONTACT_EMAIL, TEXT_BOOT, THEME_BOOT } from "@/lib/site";
+import { AppLock } from "@/components/safety/app-lock";
+import { Wellbeing } from "@/components/safety/wellbeing";
+import { CONTACT_EMAIL, LOCK_BOOT, TEXT_BOOT, THEME_BOOT } from "@/lib/site";
 
 import "./globals.css";
 
@@ -68,7 +70,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" suppressHydrationWarning>
       <head>
         {/* Before anything is drawn: the chosen look (cream or dark), and whether this is the installed app. */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT + TEXT_BOOT + APP_BOOT }} />
+        <script dangerouslySetInnerHTML={{ __html: LOCK_BOOT + THEME_BOOT + TEXT_BOOT + APP_BOOT }} />
       </head>
       {/* (suppressHydrationWarning: browser extensions, Grammarly for one, add attributes of their own to <body>
           before the page starts; they are not a fault in the page and must not be reported as one) */}
@@ -132,6 +134,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         {/* (posts watched on this phone that were corrected, disputed or rated false since: components/posts/watched.tsx) */}
         <WatchedChanges />
         <RegisterApp />
+        {/* (this phone's own lock, and its reminders to take a break: components/safety/) */}
+        <AppLock />
+        <Wellbeing />
         </ViewerProvider>
       </body>
     </html>

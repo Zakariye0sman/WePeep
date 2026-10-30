@@ -4,14 +4,14 @@ How things are reported and decided, the brakes on floods and automation, and fe
 
 ## Moderation
 
-Four reasons a post can be removed, and no others: illegal content, doxxing, a credible threat, spam. The removal reason is an enum with those four values, so the software cannot record a removal for a viewpoint. A removed post leaves a notice naming the rule. A post reported as false or misleading is checked again and may be given context, never removed (above, "Where a post comes from"). Moderators (role `MODERATOR` or `ADMIN`, set with `npm run account:role`) work from `/moderation`; every decision needs a written reason, which is published on `/flags`. The rules are on `/rules`.
+Four reasons a post can be removed, and no others: illegal content, doxxing, a credible threat, spam. A moderator's removal can only record one of those four (the stored reason has three more values, never a moderator's: a post its author hid, a comment waiting for its reporter's approval, a comment its post's reporter removed; [Safety and source protection](safety.md)), so the software cannot record a removal for a viewpoint. A removed post leaves a notice naming the rule. A post reported as false or misleading is checked again and may be given context, never removed (above, "Where a post comes from"). Moderators (role `MODERATOR` or `ADMIN`, set with `npm run account:role`) work from `/moderation`; every decision needs a written reason, which is published on `/flags`. The rules are on `/rules`.
 
 ## Brakes on flooding and on automation
 
 `src/lib/moderation/limits.ts` and `src/lib/moderation/spam.ts`. Every limit is far above what a person does by hand.
 
 - **Counted from the database** (they survive a restart): 60 posts and replies an hour, 120 messages an hour, 30 new conversations a day, 40 uploads an hour, 20 flags a day.
-- **Counted in the server's memory** (nothing is written anywhere; forgotten on restart): 15 posts or replies in a minute, 30 messages in a minute, 300 likes, 60 reposts, 100 follows and 60 blocks an hour, 60 settings changes an hour, 3 data downloads a day, 5 sign-in links an hour to one address and 20 from one connection.
+- **Counted in the server's memory** (nothing is written anywhere; forgotten on restart): 15 posts or replies in a minute, 30 messages in a minute, 300 likes, 60 reposts, 100 follows and 60 blocks an hour, 60 settings changes an hour, 3 data downloads and 30 evidence files a day, 5 complaints an hour from one account or connection, 5 sign-in links an hour to one address and 20 from one connection.
 - **An account made today** may post, follow and start conversations a third as much.
 - **The same words again and again**: a third identical post in ten minutes is refused (a few short words, such as "Thanks", may repeat six times; a post with a file is never "the same" as another, since three clips of one event may share a caption).
 - **Before sign-in** there is no person to count, so a connection is. Its address is never stored: it is turned into a key with a secret made when the server starts, and only that key is held, in memory, for at most an hour. The sign-in form also has a field no person sees or fills.

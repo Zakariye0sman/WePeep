@@ -7,6 +7,7 @@
 // another decision or a withdrawal: the post's label follows it (lib/posts/status.ts). Nobody decides on their own post.
 // The author can appeal a Disputed or False label once at a time; another verifier decides the appeal.
 import { db } from "@/lib/db";
+import { hideWhoAndWhere } from "@/lib/posts/anonymous";
 import { notify } from "@/lib/notifications";
 import { refreshPostStatus, STATUS_WORDS } from "@/lib/posts/status";
 import type { PostStatus, Verdict } from "@/lib/posts/status";
@@ -146,7 +147,7 @@ export async function verificationQueue(now = new Date()) {
       where: { status: "OPEN" },
       orderBy: { createdAt: "asc" },
       take: 50,
-      select: { id: true, reason: true, createdAt: true, post: { select: { id: true, headline: true, body: true, status: true, author: { select: { username: true } } } } },
+      select: { id: true, reason: true, createdAt: true, post: { select: { id: true, headline: true, body: true, status: true, anonymous: true, author: { select: { username: true } } } } },
     }),
     db.post.findMany({
       where: {
@@ -165,6 +166,8 @@ export async function verificationQueue(now = new Date()) {
         body: true,
         status: true,
         createdAt: true,
+        anonymous: true,
+        placeShownAt: true,
         author: { select: { username: true } },
         location: { select: { name: true } },
         claims: { select: { status: true } },
@@ -174,7 +177,9 @@ export async function verificationQueue(now = new Date()) {
   ]);
   // (the most witnessed first: "I saw this too" puts a report before a verifier's eyes, but never decides its label)
   waiting.sort((a, b) => b._count.votes - a._count.votes);
-  return { appeals, waiting };
+  // (a verifier judges the report, not who made it: an anonymous one is by nobody in particular here too, and a place
+  // still held back is not said; lib/posts/anonymous.ts)
+  return hideWhoAndWhere({ appeals, waiting }, null, now);
 }
 
 /** A post's decisions, standing and withdrawn, newest first: shown under "Context" on the post. */

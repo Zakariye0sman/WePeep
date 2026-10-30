@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import { Composer } from "@/components/composer/composer";
 import { sharedStory } from "@/lib/site/app";
+import { asPlaceDelay, shownName } from "@/lib/posts/anonymous";
 import { db } from "@/lib/db";
 import { excerpt } from "@/lib/site/format";
 import { POST_TYPES, type PostType } from "@/lib/posts/input";
@@ -51,16 +52,16 @@ export default async function NewPostPage({ searchParams }: PageProps<"/new">) {
   // the post quoted: still there, and a post of its own (a reply is answered, not quoted)
   let quote: { id: string; summary: string; by: string } | null = null;
   if (quoteId) {
-    const quoted = await db.post.findUnique({ where: { id: quoteId }, select: { id: true, headline: true, body: true, removedAt: true, parentId: true, author: { select: { username: true, displayName: true } } } });
+    const quoted = await db.post.findUnique({ where: { id: quoteId }, select: { id: true, headline: true, body: true, removedAt: true, parentId: true, anonymous: true, author: { select: { username: true, displayName: true } } } });
     if (!quoted || quoted.removedAt || quoted.parentId) notFound();
-    quote = { id: quoted.id, summary: quoted.headline || excerpt(quoted.body, 120), by: quoted.author.displayName || (quoted.author.username ? `@${quoted.author.username}` : "A reporter") };
+    quote = { id: quoted.id, summary: quoted.headline || excerpt(quoted.body, 120), by: shownName(quoted) };
   }
 
   const incident = incidentId ? await db.incident.findUnique({ where: { id: incidentId }, select: { id: true, title: true, mergedIntoId: true, location: { select: { name: true } } } }) : null;
 
   const [places, me, asked] = await Promise.all([
     db.location.findMany({ orderBy: { name: "asc" }, take: 200, select: { name: true } }),
-    db.user.findUnique({ where: { id: viewer.id }, select: { homeLocation: { select: { name: true } } } }),
+    db.user.findUnique({ where: { id: viewer.id }, select: { homeLocation: { select: { name: true } }, anonymousByDefault: true, placeDelayMinutes: true } }),
     fromPlace ? db.location.findUnique({ where: { slug: fromPlace }, select: { name: true } }) : null,
   ]);
 
@@ -77,6 +78,7 @@ export default async function NewPostPage({ searchParams }: PageProps<"/new">) {
         about={about}
         quote={quote}
         viewerId={viewer.id}
+        safety={{ anonymous: Boolean(me?.anonymousByDefault), placeDelay: asPlaceDelay(me?.placeDelayMinutes) }}
       />
     </div>
   );

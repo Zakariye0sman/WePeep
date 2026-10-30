@@ -17,6 +17,7 @@ import { z } from "zod";
 import { refreshClaimAndPost } from "@/lib/claims/refresh";
 import { FACTCHECK_JOB } from "@/lib/claims/changed";
 import { db } from "@/lib/db";
+import { byOwnChoice } from "@/lib/posts/hidden";
 import { enqueue } from "@/lib/jobs/queue";
 import { notify } from "@/lib/notifications";
 import { refreshPostStatus } from "@/lib/posts/status";
@@ -187,7 +188,7 @@ export async function restorePost(moderator: { id: string; role: string }, raw: 
   if (!parsed.success) throw new FlagError(parsed.error.issues[0]?.message ?? "That could not be saved.");
   const { postId, resolution } = parsed.data;
   const post = await db.post.findUnique({ where: { id: postId }, select: { authorId: true, removedAt: true, removalReason: true } });
-  if (!post || !post.removedAt || !post.removalReason) throw new FlagError("That post was not taken down by a moderator.");
+  if (!post || !post.removedAt || !post.removalReason || byOwnChoice(post.removalReason)) throw new FlagError("That post was not taken down by a moderator.");
   const upheld = await db.flag.findMany({ where: { postId, status: "UPHELD" }, select: { id: true, resolution: true } });
 
   const day = new Date().toISOString().slice(0, 10);

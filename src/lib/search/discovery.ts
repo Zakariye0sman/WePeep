@@ -5,6 +5,7 @@
 // in the people reporting it (one person posting the same tag ten times is one), over the last two days; the people
 // suggested are those near the reader who report, and those whose claims stand up, never the most followed.
 import { db } from "@/lib/db";
+import { placeShown } from "@/lib/posts/anonymous";
 import { quietFor, quietWhere } from "@/lib/moderation/mutes";
 import { cardSelect, type PostCard } from "@/lib/posts/queries";
 import { hashtagsIn, normalTag } from "@/lib/posts/tags";
@@ -35,7 +36,8 @@ export type Trending = { tags: { tag: string; people: number; posts: number }[];
 /** What is being reported now: hashtags and places, by how many different people reported them in the last two days. */
 export async function trendingNow(now = new Date(), limit = 8): Promise<Trending> {
   const recent = await db.post.findMany({
-    where: { ...live, createdAt: { gt: new Date(now.getTime() - TRENDING_HOURS * 3_600_000) } },
+    // (a report whose place is still held back does not make its place trend: lib/posts/anonymous.ts)
+    where: { ...live, createdAt: { gt: new Date(now.getTime() - TRENDING_HOURS * 3_600_000) }, ...placeShown(now) },
     select: { authorId: true, headline: true, body: true, location: { select: { slug: true, name: true } } },
     take: 2000,
   });
@@ -80,14 +82,15 @@ export async function peopleToFollow(viewerId: string, limit = 5): Promise<Sugge
   const since = new Date(Date.now() - 60 * 86_400_000);
   const reporters = await db.post.groupBy({
     by: ["authorId"],
-    where: { ...live, createdAt: { gt: since }, authorId: { notIn: [...away] } },
+    // (never on the strength of anonymous posts: suggesting their author would say whose they were)
+    where: { ...live, anonymous: false, createdAt: { gt: since }, authorId: { notIn: [...away] } },
     _max: { visibilityScore: true, createdAt: true },
     _count: { _all: true },
   });
   if (reporters.length === 0) return [];
   const near = new Set(
     me?.homeLocationId
-      ? (await db.post.findMany({ where: { ...live, locationId: me.homeLocationId, createdAt: { gt: since }, authorId: { in: reporters.map((row) => row.authorId) } }, select: { authorId: true }, distinct: ["authorId"] })).map((row) => row.authorId)
+      ? (await db.post.findMany({ where: { ...live, anonymous: false, locationId: me.homeLocationId, createdAt: { gt: since }, authorId: { in: reporters.map((row) => row.authorId) } }, select: { authorId: true }, distinct: ["authorId"] })).map((row) => row.authorId)
       : [],
   );
   const order = reporters

@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import { Byline } from "@/components/posts/post-card";
 import { db } from "@/lib/db";
 import { sourceChain } from "@/lib/media/originals";
+import { hideWhoAndWhere } from "@/lib/posts/anonymous";
 import { excerpt, fullDate, plural } from "@/lib/site/format";
 
 export const metadata: Metadata = { title: "How it spread" };
@@ -17,7 +18,8 @@ type Step = { at: Date; key: string; said: React.ReactNode };
 
 export default async function SourcePage({ params }: PageProps<"/post/[id]/source">) {
   const { id } = await params;
-  const post = await db.post.findUnique({ where: { id }, select: { id: true, headline: true, body: true, createdAt: true, removedAt: true, author: { select: { username: true, displayName: true } } } });
+  // (an anonymous post is by nobody in particular: lib/posts/anonymous.ts)
+  const post = hideWhoAndWhere(await db.post.findUnique({ where: { id }, select: { id: true, headline: true, body: true, createdAt: true, removedAt: true, anonymous: true, author: { select: { username: true, displayName: true } } } }), null);
   if (!post || post.removedAt) notFound();
   const chain = await sourceChain(post.id);
   const title = post.headline || excerpt(post.body, 90);

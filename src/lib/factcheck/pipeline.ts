@@ -85,7 +85,7 @@ export async function gatherMaterial(claim: LoadedClaim, readPage: PageReader): 
   const [media, posts] = await Promise.all([
     mediaIds.length ? db.mediaAsset.findMany({ where: { id: { in: mediaIds } }, select: { id: true, kind: true, altText: true, capturedAt: true } }) : [],
     postIds.length
-      ? db.post.findMany({ where: { id: { in: postIds } }, select: { id: true, headline: true, body: true, removedAt: true, createdAt: true, author: { select: { username: true } } } })
+      ? db.post.findMany({ where: { id: { in: postIds } }, select: { id: true, headline: true, body: true, removedAt: true, createdAt: true, anonymous: true, author: { select: { username: true } } } })
       : [],
   ]);
   const mediaById = new Map(media.map((item) => [item.id, item]));
@@ -123,7 +123,8 @@ export async function gatherMaterial(claim: LoadedClaim, readPage: PageReader): 
       if (row.linkedPostId) {
         const cited = postById.get(row.linkedPostId);
         if (!cited || cited.removedAt) return { ...base, label: row.title?.trim() || "A post on Prosophic", read: "not-read", content: null, contentNote: "the post cited is no longer available" };
-        const by = cited.author.username ? ` by @${cited.author.username}` : "";
+        // (an anonymous post's author is never named, to the AI either: lib/posts/anonymous.ts)
+        const by = cited.author.username && !cited.anonymous ? ` by @${cited.author.username}` : "";
         return {
           ...base,
           label: row.title?.trim() || `A post on Prosophic${by}${cited.headline ? `: ${cited.headline}` : ""}`,

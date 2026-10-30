@@ -102,6 +102,10 @@ export const postInput = z
     stance: z.enum(["FIRSTHAND", "ANALYSIS", "OPINION"]).optional(),
     /** The event it is a report of (lib/events): it joins its page. */
     incidentId: z.string().min(1).max(64).optional(),
+    /** Posted anonymously (lib/posts/anonymous.ts); not said: as the author's Settings say. */
+    anonymous: z.boolean().optional(),
+    /** Its place shown only this many minutes after it is posted ("Location delay"); not said: as Settings say. */
+    placeDelay: z.union([z.literal(0), z.literal(30), z.literal(60), z.literal(180)]).optional(),
     /**
      * How each of its files was made, by file: recorded with the app's camera or chosen from the phone, and how far
      * from the post's place it was recorded, in metres, worked out on the phone (the position itself is never sent).

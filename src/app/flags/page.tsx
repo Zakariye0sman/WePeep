@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { db } from "@/lib/db";
 import { excerpt, fullDate } from "@/lib/site/format";
+import { OWN_REASONS } from "@/lib/posts/hidden";
 import { REMOVAL_LABEL, type RemovalReason } from "@/lib/moderation";
 
 export const metadata: Metadata = { title: "Public record" };
@@ -30,7 +31,8 @@ export default async function FlagsPage() {
       },
     }),
     db.post.findMany({
-      where: { removedAt: { not: null }, removalReason: { not: null } },   // (a post its author deleted is not a moderator's decision)
+      // (a post its author deleted, hid, or that waits for approval, is not a moderator's decision: lib/posts/hidden.ts)
+      where: { removedAt: { not: null }, removalReason: { not: null, notIn: [...OWN_REASONS] } },
       orderBy: { removedAt: "desc" },
       take: 100,
       select: { id: true, rootId: true, removedAt: true, removalReason: true, removalNote: true },

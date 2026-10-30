@@ -105,6 +105,12 @@ function OneComment({ comment, to, postId, signedIn, onAnswer, pinned = false, o
         {comment.edited ? " · edited" : ""}
         {to ? ` · replying to ${to}` : ""}
       </p>
+      {/* (held for the reporter's approval: lib/safety/comments.ts; approved or declined on the post's own page) */}
+      {comment.waiting ? (
+        <p className="mt-1 text-xs font-semibold" data-waiting>
+          Waiting for approval: only its writer and the reporter see it. <Link href={`/post/${postId}#post-${comment.id}`} className="link font-normal">Open</Link>
+        </p>
+      ) : null}
       {comment.gone ? (
         <p className="mt-1 text-sm italic text-ink-soft">{comment.gone}</p>
       ) : (

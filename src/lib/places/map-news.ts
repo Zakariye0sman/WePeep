@@ -2,7 +2,10 @@
 //
 // A post is on the map at the centre of the place it was filed under. Only a post whose reporter chose, for that
 // post, to share exactly where it was is put there instead. Nothing else about where anyone stood is ever sent to a
-// reader's browser. Replies and posts that were taken down or deleted are never on it.
+// reader's browser. Replies and posts that were taken down or deleted are never on it, nor a post whose place its
+// reporter chose to hold back for a while (lib/posts/anonymous.ts, the place's delay) until that time; an anonymous
+// post is by "Anonymous source".
+import { ANONYMOUS_NAME, placeShown } from "@/lib/posts/anonymous";
 import { nameOf } from "@/lib/posts/comments-rules";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
@@ -18,11 +21,16 @@ const live = { parentId: null, removedAt: null } as const;
 export async function mapNews(take = MAP_NEWS_MAX, only: Prisma.PostWhereInput = {}): Promise<MapNews[]> {
   const posts = await db.post.findMany({
     where: {
-      ...live,
-      ...only,
-      OR: [
-        { location: { latitude: { not: null }, longitude: { not: null } } },
-        { preciseLocationOptIn: true, preciseLatitude: { not: null }, preciseLongitude: { not: null } },
+      AND: [
+        {
+          ...live,
+          ...only,
+          OR: [
+            { location: { latitude: { not: null }, longitude: { not: null } } },
+            { preciseLocationOptIn: true, preciseLatitude: { not: null }, preciseLongitude: { not: null } },
+          ],
+        },
+        placeShown(),
       ],
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -34,6 +42,7 @@ export async function mapNews(take = MAP_NEWS_MAX, only: Prisma.PostWhereInput =
       headline: true,
       body: true,
       createdAt: true,
+      anonymous: true,
       preciseLocationOptIn: true,
       preciseLatitude: true,
       preciseLongitude: true,
@@ -55,7 +64,7 @@ export async function mapNews(take = MAP_NEWS_MAX, only: Prisma.PostWhereInput =
         sort: post.clip ? "clip" : post.type === "FOOTAGE" ? "footage" : post.type === "LOCAL_ISSUE" ? "issue" : "report",
         joiner: placeWord(post.type),
         title: post.headline || excerpt(post.body, 90),
-        by: post.author.username ? nameOf(post.author) : "A reporter",
+        by: post.anonymous ? ANONYMOUS_NAME : post.author.username ? nameOf(post.author) : "A reporter",
         at: post.createdAt.getTime(),
         place: post.location ? { slug: post.location.slug, name: post.location.name } : null,
         latitude,
@@ -74,9 +83,9 @@ export async function mapNews(take = MAP_NEWS_MAX, only: Prisma.PostWhereInput =
  */
 export async function placesOffTheMap(): Promise<{ slug: string; name: string; posts: number }[]> {
   const places = await db.location.findMany({
-    where: { OR: [{ latitude: null }, { longitude: null }], posts: { some: live } },
+    where: { OR: [{ latitude: null }, { longitude: null }], posts: { some: { ...live, ...placeShown() } } },
     orderBy: { name: "asc" },
-    select: { slug: true, name: true, _count: { select: { posts: { where: live } } } },
+    select: { slug: true, name: true, _count: { select: { posts: { where: { ...live, ...placeShown() } } } } },
   });
   return places.map((place) => ({ slug: place.slug, name: place.name, posts: place._count.posts }));
 }

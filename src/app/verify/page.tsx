@@ -40,7 +40,7 @@ export default async function VerifyPage() {
               <li key={appeal.id} className="card p-4" data-appeal={appeal.id}>
                 <p className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
                   <StatusLabel status={appeal.post.status} />
-                  Appealed by @{appeal.post.author.username ?? "a reporter"}, {timeAgo(appeal.createdAt, now)}
+                  Appealed by {appeal.post.author.username ? `@${appeal.post.author.username}` : "its reporter"}, {timeAgo(appeal.createdAt, now)}
                 </p>
                 <p className="headline mt-2 text-lg">
                   <Link href={`/post/${appeal.post.id}#context`} className="hover:underline">{appeal.post.headline || excerpt(appeal.post.body, 90)}</Link>

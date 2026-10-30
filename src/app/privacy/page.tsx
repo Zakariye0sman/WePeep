@@ -143,7 +143,21 @@ const sections: PolicySection[] = [
         <h3 className="pt-2 font-semibold">Kept on your phone only</h3>
         <Points>
           <li>The posts you open or watch, for {WATCHED_DAYS} days, so that your phone can tell you if one is later corrected, or found disputed or false. This list never leaves your phone: it asks us for every post corrected or found disputed or false lately, which is the same list for everyone, and compares the two itself. We never know what you watched.</li>
+          <li>An app lock, if you set one: a fingerprint of your passcode that the passcode cannot be worked out from, and, if you unlock with your fingerprint or face, the name of a key your phone made for it. Your fingerprint or face is checked by your phone; neither it nor the key is ever sent to us.</li>
+          <li>Your wellbeing choices, and how long the app was on your screen today, for its reminders. We never see how long you spend here.</li>
           <li>Clearing this site&apos;s data in your browser removes it, for good.</li>
+        </Points>
+        <h3 className="pt-2 font-semibold">Safety and protecting your sources</h3>
+        <Points>
+          <li><strong>A post you make as &ldquo;Anonymous source&rdquo;</strong> is kept with your account, like any other. Everyone else sees it without your name, picture or profile; it is left off your profile and out of your record; and what it sends people (a reply, a mention) does not say who. Prosophic&apos;s moderators can see who posted it, and the law can require us to say.</li>
+          <li><strong>A delay before your post&apos;s place is shown</strong>, if you choose one: the time it may be shown. Until then the post is on no map, in no place&apos;s list and on no event&apos;s page, and its place is not said.</li>
+          <li><strong>The panic button</strong>: what you chose it to do. Used, it hides your posts of the last day (kept, not deleted: you can show them again), tells your emergency contacts, and signs you out everywhere, as you chose.</li>
+          <li><strong>Emergency contacts</strong>: who they are (people on Prosophic), and since when. Each is told when you add them, and when you use the panic button.</li>
+          <li><strong>Who you restricted, your Limits</strong> and when they end, whether you approve comments first, and the words you hold. A comment held for your approval is kept, and seen only by you and its writer, until you approve it or decline it; declined, it is deleted.</li>
+          <li><strong>Quiet hours</strong>: the hours, and your phone&apos;s time zone.</li>
+          <li><strong>Your sign-ins</strong>: when each began and when it was last used, so that Settings can list them. Not the device, the browser or where you were.</li>
+          <li><strong>A complaint about a post</strong> (&ldquo;Is it about you?&rdquo;): the name you gave, an email address to answer you at, what is wrong and, for a reply, the reply. Only moderators see the name and the email address. If a moderator publishes your reply, it is shown with the post, with the name you gave. Neither is ever shown to the post&apos;s reporter.</li>
+          <li><strong>An evidence file</strong> of one of your posts is made when you ask for it and is not kept.</li>
         </Points>
         <h3 className="pt-2 font-semibold">Feedback you send us</h3>
         <Points>
@@ -202,7 +216,8 @@ const sections: PolicySection[] = [
         <li><strong>Public, with your username:</strong> a flag you raise saying a fact-check is wrong, with your reason and the moderator&apos;s decision.</li>
         <li><strong>Shown as a number only:</strong> likes, how many times a clip was watched, and “this evidence helped” marks. Who gave them is not shown.</li>
         <li><strong>Private messages</strong> are shown only to the people in the conversation. They are not public, they are not ranked or fact-checked, and they are never sent to the AI provider. Moderators cannot open a conversation. If someone in it reports a message, the moderators see that one message (and its photo, if it has one), and nothing else of the conversation.</li>
-        <li><strong>Not shown to other members:</strong> your email address, the people and places you follow, who you have blocked, that you declined someone&apos;s request or muted or deleted a conversation, and that it was you who reported a post. Moderators see who reported a post while the report is open.</li>
+        <li><strong>Shown without your name:</strong> a post you make as &ldquo;Anonymous source&rdquo;. Moderators can see who made it.</li>
+        <li><strong>Not shown to other members:</strong> who you restricted, your emergency contacts (each knows only that they are one), your safety settings, your email address, the people and places you follow, who you have blocked, that you declined someone&apos;s request or muted or deleted a conversation, and that it was you who reported a post. Moderators see who reported a post while the report is open.</li>
         <li><strong>The person who runs Prosophic</strong> has access to the database and so to everything stored in it, including email addresses.</li>
       </Points>
     ),
@@ -253,6 +268,8 @@ const sections: PolicySection[] = [
         <li>A story: {STORY_HOURS} hours, or until you take it down; its file goes with it.</li>
         <li>A notification you have seen: 90 days.</li>
         <li>Feedback you sent: {HANDLED_FEEDBACK_KEPT_DAYS} days after it has been dealt with, and never more than {FEEDBACK_KEPT_DAYS} days. Deleting your account deletes the feedback you sent while signed in.</li>
+        <li>A post you hide: until you show it again or delete it. A comment held for your approval: until you approve it or decline it (declined, it is deleted at once).</li>
+        <li>A complaint about a post: with the post, and deleted with it.</li>
         <li>A post you delete: its words, claims, files and links go at once. If others replied to it, an empty place saying you deleted it stays, so their replies still make sense.</li>
         <li>Analyses of a claim, including earlier versions: kept with the claim, and deleted with it.</li>
         <li>A post removed by a moderator is no longer shown, but its text is kept with the record of the decision until its author&apos;s account is deleted.</li>
@@ -276,7 +293,9 @@ const sections: PolicySection[] = [
           <li><strong>Get a copy of your data</strong> from Settings (&ldquo;Download your data&rdquo;): one file with everything we hold about you. Other people&apos;s posts, and the messages they sent you, are theirs and are not in it. Your account is told each time a copy is made. To ask us to restrict or stop a use of your data, email <ContactLink />. We answer within 30 days.</li>
           <li><strong>Control your messages</strong>: choose who may start a conversation with you; accept or decline a request from someone you do not follow; mute a conversation or delete it from your inbox; block a person; delete any message you sent; and choose whether others see that you have read a message, and when you were last here.</li>
           <li><strong>Control what is public and who reaches you</strong>: use a pseudonym, leave your place empty or keep it off your profile, keep to a town or neighbourhood, blur faces before you upload, keep yourself out of the search for people, and choose who may reply to your posts and mention you. (A claim you make can always be challenged with evidence.)</li>
-          <li><strong>Control what you are told</strong>: switch kinds of notification off in Settings. Notices about your account itself, and moderators&apos; decisions about your posts and flags, are always sent.</li>
+          <li><strong>Control what you are told</strong>: switch kinds of notification off in Settings, and set quiet hours. Notices about your account itself, and moderators&apos; decisions about your posts and flags, are always sent; an emergency contact&apos;s alert comes through quiet hours.</li>
+          <li><strong>Protect yourself and your sources</strong> (Settings, Safety): post as &ldquo;Anonymous source&rdquo;, delay when your post&apos;s place is shown, hide a post and show it again, use the panic button, choose emergency contacts, lock the app, approve comments first, restrict someone, turn on Limits, see where you are signed in and sign out of any of it, and download an evidence file of a post of yours.</li>
+          <li><strong>Complain about a post that is about you</strong>, with or without an account, from the post (&ldquo;Is it about you?&rdquo;).</li>
           <li><strong>Challenge a fact-check</strong> you think is wrong, from the Breakdown itself. A person reviews it.</li>
         </Points>
         <p>These choices are open to everyone, wherever you live. If you are in the European Economic Area or the United Kingdom, you also have the right to complain to your data-protection authority. We will never treat you differently for using any of these rights.</p>

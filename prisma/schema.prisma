@@ -127,6 +127,31 @@ model User {
   /// What kind of reporter they say they are (Settings: the owner's spec, 29 October 2026, "a separate label for the
   /// reporter's type"): shown on their profile beside, never instead of, whether Prosophic confirmed who they are.
   reporterType         ReporterType?
+  // ---- Safety and source protection (the owner's spec, 29 October 2026; lib/safety)
+  /// New posts start anonymous ("Anonymous posting mode"): the composer's choice is on until switched off.
+  anonymousByDefault   Boolean              @default(false)
+  /// New posts show their place only this many minutes after they are posted ("Location delay"): 0, 30, 60 or 180.
+  placeDelayMinutes    Int                  @default(0)
+  /// What the panic button does (Settings, Safety): hide their posts of the last day, tell their emergency contacts,
+  /// sign them out everywhere.
+  panicHide            Boolean              @default(true)
+  panicTell            Boolean              @default(true)
+  panicSignOut         Boolean              @default(true)
+  /// "Limits" (during a wave of harassment): until then, comments on their posts from people who do not follow them wait
+  /// for their approval, and people who do not follow them cannot start a conversation with them.
+  limitsUntil          DateTime?
+  /// Every comment on their posts waits for their approval before anyone else sees it.
+  approveComments      Boolean              @default(false)
+  /// Words that hide a comment on their posts from everyone but its writer and them (commas between).
+  hiddenCommentWords   String?
+  /// Feeds show only reports labelled Verified ("Show unverified reports in feed": off).
+  hideUnverified       Boolean              @default(false)
+  /// The tab Home opens on: "following", "nearby" or "breaking" (null: Breaking).
+  defaultFeed          String?
+  /// Quiet hours: no notification on the phone from this hour to that one (0-23), in their own time zone.
+  quietFrom            Int?
+  quietTo              Int?
+  quietZone            String?
   messageReactions     MessageReaction[]
   chatPollVotes        ChatPollVote[]
   muting               Mute[]               @relation("Muter")
@@ -148,6 +173,11 @@ model User {
   safeChecks           SafeCheck[]
   coverageRequests     CoverageRequest[]
   coverageClaims       CoverageClaim[]
+  emergencyContacts    EmergencyContact[]   @relation("ContactOf")
+  emergencyContactFor  EmergencyContact[]   @relation("ContactFor")
+  restricting          Restrict[]           @relation("Restricter")
+  restrictedBy         Restrict[]           @relation("Restricted")
+  complaintsDecided    Complaint[]          @relation("ComplaintDecider")
 }
 
 /// What kind of reporter someone says they are (lib/accounts/record.ts).
@@ -330,6 +360,12 @@ enum RemovalReason {
   DOXXING
   CREDIBLE_THREAT
   SPAM
+  /// Not a moderator's: its author hid it, and can show it again (lib/posts/hidden.ts).
+  HIDDEN
+  /// Not a moderator's: a comment waiting for the post's author to approve it (lib/safety/comments.ts).
+  PENDING
+  /// Not a moderator's: a comment the post's author took down (lib/safety/comments.ts).
+  BY_REPORTER
 }
 
 /// A report, a piece of footage, a local issue or a debate post -- and every reply to one (a reply is a Post with a
@@ -408,8 +444,14 @@ model Post {
   pinnedComment   Post?   @relation("PinnedComment", fields: [pinnedCommentId], references: [id], onDelete: SetNull)
   pinnedOn        Post[]  @relation("PinnedComment")
   /// The event it is part of (lib/events): every report of one incident, together on its page.
+  /// Posted anonymously: shown as "Anonymous source" to everyone but its author (and Prosophic's moderators, who can see
+  /// who posted it; the law can require it too). lib/posts/anonymous.ts.
+  anonymous       Boolean   @default(false)
+  /// Its place is shown from then on, not before ("Location delay"); null: at once.
+  placeShownAt    DateTime?
   incidentId      String?
   incident        Incident? @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+  complaints      Complaint[]
   /// Firsthand, analysis or opinion, as its author said (lib/posts/labels.ts). Null: a reply, or a post from before it
   /// was asked, which says none (it is not guessed).
   stance      Stance?
@@ -1295,6 +1337,14 @@ enum NotificationKind {
   COVERAGE_REQUEST
   /// Someone offered to cover the event they asked about.
   COVERAGE_CLAIMED
+  /// Someone pressed their panic button, and they are one of that person's emergency contacts.
+  PANIC
+  /// Someone made them one of their emergency contacts.
+  EMERGENCY_CONTACT
+  /// A comment on their post waits for their approval.
+  COMMENT_WAITING
+  /// Someone shown in their post asked to be blurred, and a moderator agreed (lib/safety/complaints.ts).
+  BLUR_ASKED
 }
 
 /// Something a person is told about. Private to them.
@@ -1654,4 +1704,73 @@ model CoverageClaim {
   user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([requestId, userId])
+}
+
+/// Someone told if a person presses their panic button (Settings, Safety; at most three, on Prosophic). They are told
+/// when they are made one.
+model EmergencyContact {
+  userId    String
+  contactId String
+  createdAt DateTime @default(now())
+
+  user    User @relation("ContactOf", fields: [userId], references: [id], onDelete: Cascade)
+  contact User @relation("ContactFor", fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@id([userId, contactId])
+  @@index([contactId])
+}
+
+/// "Restrict": a quieter block. The restricted person's comments on the restricter's posts wait for approval (only they
+/// and the restricter see them meanwhile), and they cannot start a conversation with them. They are not told.
+model Restrict {
+  restricterId String
+  restrictedId String
+  createdAt    DateTime @default(now())
+
+  restricter User @relation("Restricter", fields: [restricterId], references: [id], onDelete: Cascade)
+  restricted User @relation("Restricted", fields: [restrictedId], references: [id], onDelete: Cascade)
+
+  @@id([restricterId, restrictedId])
+  @@index([restrictedId])
+}
+
+/// What a complaint about a post is (the spec: "Defamation and privacy complaint flow, separate from regular reports";
+/// "For people shown in footage: request blur or removal, and right of reply for people or organizations named").
+enum ComplaintKind {
+  SHOWN_IN_IT
+  PRIVACY
+  DEFAMATION
+  RIGHT_OF_REPLY
+}
+
+enum ComplaintStatus {
+  OPEN
+  DONE
+  DECLINED
+}
+
+/// A complaint about a post by someone it concerns, decided by a moderator (lib/safety/complaints.ts). Whoever complains
+/// need not have an account: a name and a way to answer them are kept, and shown to moderators only.
+model Complaint {
+  id           String          @id @default(cuid())
+  postId       String
+  kind         ComplaintKind
+  name         String
+  /// How to answer them (an email address): moderators only.
+  contact      String
+  details      String
+  /// A right of reply: what they want said, shown on the post under its Context once a moderator accepts it.
+  replyText    String?
+  status       ComplaintStatus @default(OPEN)
+  /// What was done (shown to them, and for a reply the reply is then shown on the post).
+  decision     String?
+  decidedById  String?
+  decidedAt    DateTime?
+  createdAt    DateTime        @default(now())
+
+  post      Post  @relation(fields: [postId], references: [id], onDelete: Cascade)
+  decidedBy User? @relation("ComplaintDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([postId])
 }

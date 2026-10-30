@@ -184,6 +184,11 @@ html:not([data-app]) [data-acts] { display: none !important; }
 @keyframes panel-in { from { transform: translateX(100%); } to { transform: none; } }
 .panel-in { animation: panel-in 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 /* Calm mode (components/settings/calm.tsx): no counts of likes and views, no "New posts" button pressing for a look. */
+/* The app lock (components/safety/app-lock.tsx): nothing of the page shows, and nothing in it can be reached, until it
+   is unlocked; the lock screen alone is seen (a visible child of a hidden page is still drawn). */
+html[data-locked] body { visibility: hidden; overflow: hidden; }
+html[data-locked] [data-lock-screen] { visibility: visible; }
+
 html[data-calm] [data-counts],
 html[data-calm] [data-new-posts] { display: none !important; }
 

@@ -164,7 +164,8 @@ export function PostMenu({ postId, title, author, reply = false }: { postId: str
               </li>
             ) : (
               <>
-                {viewer ? (
+                {/* (an anonymous post has nobody in particular to mute) */}
+                {viewer && author.id ? (
                   <li>
                     <button type="button" className={ROW} onClick={() => void mute()}>
                       <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><path d="M11 5 6 9H3v6h3l5 4zM16 9l5 6M21 9l-5 6" /></svg>

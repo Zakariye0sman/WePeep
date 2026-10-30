@@ -35,8 +35,8 @@ export default async function NewMessagePage({ searchParams }: PageProps<"/messa
   const url = one(query.url);
   const article = isWebAddress(url) ? { url, title: one(query.title).trim().slice(0, 300) || url, source: one(query.source).trim().slice(0, 120) || null } : null;
   const postId = one(query.post);
-  const sharedPost = !article && postId ? await db.post.findUnique({ where: { id: postId }, select: { id: true, headline: true, body: true, removedAt: true, author: { select: { username: true } } } }) : null;
-  const post = sharedPost && !sharedPost.removedAt ? { id: sharedPost.id, title: sharedPost.headline || excerpt(sharedPost.body, 100), by: sharedPost.author.username } : null;
+  const sharedPost = !article && postId ? await db.post.findUnique({ where: { id: postId }, select: { id: true, headline: true, body: true, removedAt: true, anonymous: true, author: { select: { username: true } } } }) : null;
+  const post = sharedPost && !sharedPost.removedAt ? { id: sharedPost.id, title: sharedPost.headline || excerpt(sharedPost.body, 100), by: sharedPost.anonymous ? null : sharedPost.author.username } : null;
   const sharing = Boolean(article || post);
   // (the Inbox's "New group chat": the same form, asking for several people and a name)
   const group = one(query.group) === "1" && !sharing;

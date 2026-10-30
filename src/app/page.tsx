@@ -59,13 +59,15 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   if (asked === "local") redirect("/discover");
   // (and one to the tab Nearby took the place of)
   if (asked === "corroborated") redirect("/?tab=breaking");
-  const tab: HomeTab = HOME_TABS.includes(asked as HomeTab) ? (asked as HomeTab) : "breaking";
   const page = Math.max(0, Number(Array.isArray(query.page) ? query.page[0] : query.page) || 0);
   const viewer = await getViewer();
   const now = new Date();
+  const me = viewer ? await db.user.findUnique({ where: { id: viewer.id }, select: { onboardedAt: true, defaultFeed: true } }) : null;
+  // (with no tab asked for, the one they chose to open on: Settings, "Content and feed")
+  const tab: HomeTab = HOME_TABS.includes(asked as HomeTab) ? (asked as HomeTab) : HOME_TABS.includes(me?.defaultFeed as HomeTab) ? (me!.defaultFeed as HomeTab) : "breaking";
 
   // (someone who left setting up part-way through is reminded, until they finish it or skip the rest)
-  const unfinished = viewer ? !(await db.user.findUnique({ where: { id: viewer.id }, select: { onboardedAt: true } }))?.onboardedAt : false;
+  const unfinished = viewer ? !me?.onboardedAt : false;
   const result = await feed({ tab, viewerId: viewer?.id, page, now });
   const saved = await savedAmong(viewer?.id, result.posts.map((post) => post.id));
   // The newsrooms' stories among the posts of Breaking: what was last fetched (Home never waits on a newsroom, and shows

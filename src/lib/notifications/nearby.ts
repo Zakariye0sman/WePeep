@@ -12,6 +12,7 @@
 // never their own; never a reply. A report does not have to be checked yet to be told of: the post itself says how
 // its claims stand.
 import { db } from "@/lib/db";
+import { placeHeld } from "@/lib/posts/anonymous";
 import { notify } from "@/lib/notifications";
 import { metresBetween } from "@/lib/posts/capture";
 
@@ -31,9 +32,11 @@ const DAY = 86_400_000;
 export async function tellNearby(postId: string, now = new Date()): Promise<number> {
   const post = await db.post.findUnique({
     where: { id: postId },
-    select: { id: true, authorId: true, locationId: true, parentId: true, removedAt: true, headline: true, body: true, author: { select: { createdAt: true } }, location: { select: { latitude: true, longitude: true } } },
+    select: { id: true, authorId: true, anonymous: true, placeShownAt: true, locationId: true, parentId: true, removedAt: true, headline: true, body: true, author: { select: { createdAt: true } }, location: { select: { latitude: true, longitude: true } } },
   });
   if (!post || post.removedAt || post.parentId || !post.locationId) return 0;
+  // (sent when its place may be shown, the time this is queued for: lib/posts/anonymous.ts, the place's delay)
+  if (placeHeld(post, now)) return 0;
   if (now.getTime() - post.author.createdAt.getTime() < NEARBY_ACCOUNT_HOURS * 3_600_000) return 0;
   // (those whose place it is, and those who chose a radius that reaches it)
   const at = post.location?.latitude != null && post.location.longitude != null ? { latitude: post.location.latitude, longitude: post.location.longitude } : null;
@@ -50,7 +53,8 @@ export async function tellNearby(postId: string, now = new Date()): Promise<numb
   for (const person of people) {
     const today = await db.notification.count({ where: { userId: person.id, kind: "NEARBY", createdAt: { gt: new Date(now.getTime() - DAY) } } });
     if (today >= NEARBY_PER_DAY) continue;
-    if (await notify({ userId: person.id, kind: "NEARBY", actorId: post.authorId, postId: post.id, detail: post.headline || post.body })) told += 1;
+    // (an anonymous report says nobody's name)
+    if (await notify({ userId: person.id, kind: "NEARBY", actorId: post.anonymous ? null : post.authorId, postId: post.id, detail: post.headline || post.body })) told += 1;
   }
   return told;
 }

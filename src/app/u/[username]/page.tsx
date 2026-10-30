@@ -18,7 +18,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 
-import { blockAction } from "@/app/actions";
+import { blockAction, restrictAction, showPostAction } from "@/app/actions";
 import { Avatar } from "@/components/people/avatar";
 import { StatusBadge } from "@/components/claims/badge";
 import { FollowButton } from "@/components/people/follow-button";
@@ -29,7 +29,7 @@ import { StoryRing } from "@/components/stories/story-ring";
 import { VerifiedMark } from "@/components/people/verified-mark";
 import type { ClaimStatus } from "@/lib/claims/status";
 import { db } from "@/lib/db";
-import { dayOnly, plural, timeAgo, viewsWord } from "@/lib/site/format";
+import { dayOnly, excerpt, plural, timeAgo, viewsWord } from "@/lib/site/format";
 import { CLIP_GRID, PAGE_SIZE, cardOf, cardSelect, profileClips, profilePosts, profileReposts, trackRecord, type PostCard } from "@/lib/posts/queries";
 import { followCounts } from "@/lib/accounts/profile";
 import { savedAmong } from "@/lib/posts/saves";
@@ -38,6 +38,8 @@ import { hasStories } from "@/lib/stories";
 import { shareMeta, siteBase } from "@/lib/site/share";
 import { hostOf } from "@/lib/site/text";
 import { REPORTER_TYPE_WORDS, articleIds, eventsReportedOn, reporterRecord } from "@/lib/accounts/record";
+import { hideWhoAndWhere } from "@/lib/posts/anonymous";
+import { hiddenPosts } from "@/lib/posts/hidden";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +51,8 @@ const TABS = [
   { key: "events", label: "Events" },
   { key: "reposts", label: "Reposts" },
   { key: "corroborated", label: "Corroborated", own: true },
+  // (posts they took out of everyone's sight, to show again when it is safe: lib/posts/hidden.ts)
+  { key: "hidden", label: "Hidden", own: true },
 ] as const;
 /** A report this long (in characters) is an article. */
 const ARTICLE_FROM = 600;
@@ -86,7 +90,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   const own = viewer?.id === person.id;
   // ("Corroborated" is theirs alone to see)
   const tab: Tab = asked && (!("own" in asked) || own) ? asked.key : "posts";
-  const [record, reporter, counts, follow, block, mute, stories] = await Promise.all([
+  const [record, reporter, counts, follow, block, mute, stories, restricted] = await Promise.all([
     trackRecord(person.id),
     reporterRecord(person.id),
     followCounts(person.id),
@@ -95,17 +99,22 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
     viewer && !own ? db.mute.findUnique({ where: { muterId_mutedId: { muterId: viewer.id, mutedId: person.id } }, select: { mutedId: true } }) : null,
     // (their stories, for someone who may see them: the ring round their picture, which opens them)
     hasStories(viewer?.id, person.id, now),
+    // (restricted: their comments on your posts wait for your approval; they cannot start a conversation with you: lib/safety/comments.ts)
+    viewer && !own ? db.restrict.findUnique({ where: { restricterId_restrictedId: { restricterId: viewer.id, restrictedId: person.id } }, select: { restrictedId: true } }) : null,
   ]);
   // what the tab shows
   let cards: PostCard[] = [];
   let pinned: PostCard | null = null;
   let clips: Awaited<ReturnType<typeof profileClips>> = [];
   let events: Awaited<ReturnType<typeof eventsReportedOn>> = [];
+  let hidden: Awaited<ReturnType<typeof hiddenPosts>> = [];
   let more = false;
   if (tab === "events") {
-    events = await eventsReportedOn(person.id);
+    events = await eventsReportedOn(person.id, 30, own);
+  } else if (tab === "hidden") {
+    hidden = await hiddenPosts(person.id, 100);
   } else if (tab === "articles") {
-    const ids = await articleIds(person.id, ARTICLE_FROM, PAGE_SIZE + 1, page * PAGE_SIZE);
+    const ids = await articleIds(person.id, ARTICLE_FROM, PAGE_SIZE + 1, page * PAGE_SIZE, own);
     more = ids.length > PAGE_SIZE;
     const found = await db.post.findMany({ where: { id: { in: ids.slice(0, PAGE_SIZE) } }, select: cardSelect });
     cards = ids.slice(0, PAGE_SIZE).map((id) => found.find((card) => card.id === id)).filter((card): card is PostCard => Boolean(card));
@@ -120,11 +129,11 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
     more = said.length > PAGE_SIZE;
     cards = said.slice(0, PAGE_SIZE).flatMap((one) => (one.post ? [one.post] : []));
   } else if (tab === "clips") {
-    const found = await profileClips(person.id, page);
+    const found = await profileClips(person.id, page, own);
     clips = found.slice(0, CLIP_GRID);
     more = found.length > CLIP_GRID;
   } else {
-    const found = tab === "reposts" ? await profileReposts(person.id, page) : await profilePosts(person.id, page);
+    const found = tab === "reposts" ? await profileReposts(person.id, page) : await profilePosts(person.id, page, own);
     more = found.length > PAGE_SIZE;
     cards = found.slice(0, PAGE_SIZE);
     if (tab === "posts" && person.pinnedPostId) {
@@ -134,6 +143,8 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
       if (pinned) cards = [pinned, ...cards];
     }
   }
+  // (anonymous posts among them show nobody in particular, a place still held back is not said: lib/posts/anonymous.ts)
+  cards = hideWhoAndWhere(cards, viewer?.id, now);
   const saved = await savedAmong(viewer?.id, cards.map((card) => card.id));
   // (their place is on their profile only if they chose to show it; they always see it themselves)
   const place = person.showPlace || own ? person.homeLocation : null;
@@ -225,6 +236,12 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
                   <input type="hidden" name="block" value={block ? "no" : "yes"} />
                   <input type="hidden" name="returnTo" value={here} />
                   <button type="submit" className="button button-small button-quiet" aria-pressed={Boolean(block)}>{block ? "Unblock" : "Block"}</button>
+                </form>
+                <form action={restrictAction} data-acts>
+                  <input type="hidden" name="userId" value={person.id} />
+                  <input type="hidden" name="restrict" value={restricted ? "no" : "yes"} />
+                  <input type="hidden" name="returnTo" value={here} />
+                  <button type="submit" className="button button-small button-quiet" aria-pressed={Boolean(restricted)} title="Their comments on your posts wait for your approval, and they cannot start a conversation with you. They are not told.">{restricted ? "Stop restricting" : "Restrict"}</button>
                 </form>
               </>
             ) : null}
@@ -319,6 +336,25 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
                   <p className="kicker">Event{event.location ? ` · ${event.location.name}` : ""}</p>
                   <h3 className="headline mt-1 text-lg"><Link href={`/events/${event.id}`} className="hover:underline">{event.title}</Link></h3>
                   <p className="mt-1 text-sm text-ink-soft">{plural(event._count.posts, "report")} · last added {timeAgo(event.updatedAt, now)}</p>
+                </li>
+              ))}
+            </ul>
+          )
+        ) : tab === "hidden" ? (
+          hidden.length === 0 ? (
+            <div className="card p-6 text-ink-soft">Nothing hidden. A post you hide (from its page, or with the panic button) waits here until you show it again. Only you see this list.</div>
+          ) : (
+            <ul className="space-y-3" data-hidden-list>
+              {hidden.map((post) => (
+                <li key={post.id} className="card flex flex-wrap items-center justify-between gap-3 p-4">
+                  <span className="min-w-0">
+                    <Link href={`/post/${post.id}`} className="font-semibold hover:underline">{post.headline || excerpt(post.body, 90) || "A post"}</Link>
+                    <span className="block text-sm text-ink-soft">Posted {timeAgo(post.createdAt, now)}{post.removedAt ? `, hidden ${timeAgo(post.removedAt, now)}` : ""}</span>
+                  </span>
+                  <form action={showPostAction}>
+                    <input type="hidden" name="postId" value={post.id} />
+                    <button type="submit" className="button button-small">Show it again</button>
+                  </form>
                 </li>
               ))}
             </ul>

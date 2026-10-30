@@ -32,6 +32,10 @@ export async function exportData(userId: string, site: string) {
       pinnedPostId: true,
       showFollows: true,
       accounts: { select: { provider: true, createdAt: true } },
+      // (safety and source protection: lib/safety)
+      anonymousByDefault: true, placeDelayMinutes: true, panicHide: true, panicTell: true, panicSignOut: true, limitsUntil: true, approveComments: true, hiddenCommentWords: true, hideUnverified: true, defaultFeed: true, quietFrom: true, quietTo: true, quietZone: true,
+      emergencyContacts: { orderBy: { createdAt: "asc" }, select: { createdAt: true, contact: { select: { username: true } } } },
+      restricting: { orderBy: { createdAt: "asc" }, select: { createdAt: true, restricted: { select: { username: true } } } },
     },
   });
   if (!user) return null;
@@ -132,7 +136,18 @@ export async function exportData(userId: string, site: string) {
       toldOfReportsFromYourPlace: user.nearbyAlerts,
       howFarAroundYourPlaceKm: user.nearbyRadiusKm,
       askedToCoverEventsNearYou: user.coverageAlerts,
+      postAnonymouslyUnlessYouChooseOtherwise: user.anonymousByDefault,
+      minutesBeforeYourPostsPlaceIsShown: user.placeDelayMinutes,
+      panicButton: { hidesYourRecentPosts: user.panicHide, tellsYourEmergencyContacts: user.panicTell, signsYouOutEverywhere: user.panicSignOut },
+      approveEveryCommentFirst: user.approveComments,
+      wordsHeldInComments: user.hiddenCommentWords,
+      limitsOnUntil: iso(user.limitsUntil),
+      onlyCheckedReportsInYourFeeds: user.hideUnverified,
+      homeOpensOn: user.defaultFeed,
+      quietHours: user.quietFrom !== null && user.quietTo !== null ? { from: user.quietFrom, to: user.quietTo, timeZone: user.quietZone } : null,
     },
+    emergencyContacts: user.emergencyContacts.map((one) => ({ person: handle(one.contact), since: iso(one.createdAt) })),
+    peopleYouRestricted: user.restricting.map((one) => ({ person: handle(one.restricted), since: iso(one.createdAt) })),
     posts: posts.map((post) => ({
       address: page(post.id),
       kind: post.parentId ? "REPLY" : post.clip ? "CLIP" : post.type,
@@ -150,7 +165,9 @@ export async function exportData(userId: string, site: string) {
       claims: post.claims.map((claim) => ({ text: claim.text, standing: claim.status })),
       links: post.links,
       files: post.media.map((item) => file(item.id)),
-      takenDown: post.removedAt ? { at: iso(post.removedAt), reason: post.removalReason } : null,
+      takenDown: post.removedAt && post.removalReason && !["HIDDEN", "PENDING", "BY_REPORTER"].includes(post.removalReason) ? { at: iso(post.removedAt), reason: post.removalReason } : null,
+      hiddenByYou: post.removalReason === "HIDDEN" ? iso(post.removedAt) : null,
+      waitingForApproval: post.removalReason === "PENDING",
     })),
     evidenceYouAttached: [
       ...evidence.map((item) => ({ side: "for", claim: item.claim.text, onPost: page(item.claim.postId), type: item.type, address: item.url, title: item.title, note: item.note, file: file(item.mediaId), citedPost: page(item.linkedPostId), at: iso(item.createdAt) })),

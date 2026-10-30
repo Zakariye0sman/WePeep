@@ -27,6 +27,8 @@ export type Comment = {
   gone: string | null;
   /** By someone the reader muted, or with a word they muted: folded away until they ask to see it (lib/moderation/mutes.ts). */
   muted: boolean;
+  /** Waiting for the reporter's approval (lib/safety/comments.ts): only its writer and the reporter see it meanwhile. */
+  waiting?: boolean;
 };
 
 /**

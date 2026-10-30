@@ -32,7 +32,8 @@ import { EventBlock } from "@/components/posts/event-block";
 
 /** Who wrote it; with `picture`, their profile picture before the name. */
 export function Byline({ author, picture = false }: { author: { username: string | null; displayName: string | null; avatarId?: string | null; verifiedAs?: string | null }; picture?: boolean }) {
-  if (!author.username) return <span>A reporter</span>;
+  // (no profile to open: an anonymous post's "Anonymous source" (lib/posts/anonymous.ts), or someone not yet named)
+  if (!author.username) return <span className="font-semibold text-ink">{author.displayName || "A reporter"}</span>;
   return (
     <Link href={`/u/${author.username}`} className="font-semibold text-ink hover:underline">
       {picture ? <InlineAvatar person={author} /> : null}
@@ -130,6 +131,8 @@ export function PostCard({ post, now, saved = false, pinned = false }: { post: C
       <p className="mt-3 text-sm text-ink-soft">
         <Byline author={post.author} picture /> · <Times createdAt={post.createdAt} eventAt={post.eventAt} now={now} />
       </p>
+      {/* (shown as theirs only to them: everyone else's copy says "Anonymous source" and has no author id) */}
+      {post.anonymous && post.author.id ? <p className="mt-1 text-xs text-ink-soft" data-anonymous-own>Posted as &ldquo;Anonymous source&rdquo;: only you see that it is yours.</p> : null}
       <FirstPosted media={post.media} className="mt-1" />
       {/* (who reported it, firsthand or not, where its footage was made, whether with AI, and context a moderator added:
           lib/posts/credibility.ts) */}

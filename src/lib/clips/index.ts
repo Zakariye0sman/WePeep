@@ -13,6 +13,7 @@
 // and one for each genre a clip can be given by the person who posts it.
 import type { Prisma } from "@/generated/prisma/client";
 import { CLIPS_PER_PAGE } from "@/lib/clips/rules";
+import { hideWhoAndWhere, placeShown } from "@/lib/posts/anonymous";
 import { madeWithAi } from "@/lib/posts/credibility";
 import { captureLabel, type Capture } from "@/lib/posts/capture";
 import { isDeveloping, latestPart } from "@/lib/posts/developing";
@@ -87,13 +88,14 @@ async function sectionWhere(section: string, viewerId: string | null | undefined
   if (section === FOLLOWING) {
     if (!viewerId) return "sign in";
     if ((await db.follow.count({ where: { followerId: viewerId, topicId: null } })) === 0) return "nothing followed";
-    return { OR: [{ author: { followers: { some: { followerId: viewerId } } } }, { location: { followers: { some: { followerId: viewerId } } } }] };
+    // (never an anonymous clip for whom it is by, nor one whose place is still held back for where: lib/posts/anonymous.ts)
+    return { OR: [{ author: { followers: { some: { followerId: viewerId } } }, anonymous: false }, { AND: [{ location: { followers: { some: { followerId: viewerId } } } }, placeShown()] }] };
   }
   if (section === LOCAL) {
     if (!viewerId) return "sign in";
     const home = (await db.user.findUnique({ where: { id: viewerId }, select: { homeLocationId: true } }))?.homeLocationId;
     if (!home) return "no place";
-    return { location: { OR: [{ id: home }, { parentId: home }] } };
+    return { AND: [{ location: { OR: [{ id: home }, { parentId: home }] } }, placeShown()] };
   }
   if (section !== FOR_YOU && isGenre(section)) return { topic: { slug: genreSlug(section) } };
   return {};
@@ -110,6 +112,8 @@ export async function clipFeed(request: { after?: string | null; placeSlug?: str
   const within = await sectionWhere(request.section ?? FOR_YOU, request.viewerId);
   if (typeof within === "string") return { clips: [], next: null, empty: within };
   const keep = quietWhere(await quietFor(request.viewerId));   // (what the reader muted stays out: lib/moderation/mutes.ts)
+  // (and, if they chose so, what nobody has checked yet: Settings, "Content and feed")
+  const checkedOnly = request.viewerId ? Boolean((await db.user.findUnique({ where: { id: request.viewerId }, select: { hideUnverified: true } }))?.hideUnverified) : false;
   const rows = await db.post.findMany({
     where: {
       AND: [
@@ -120,8 +124,10 @@ export async function clipFeed(request: { after?: string | null; placeSlug?: str
           media: { some: { kind: { in: CLIP_KINDS }, status: "READY" } },
           ...(request.placeSlug ? { location: { slug: request.placeSlug } } : {}),
         },
+        request.placeSlug ? placeShown() : {},
         within,
         keep,
+        checkedOnly ? { status: { not: "UNVERIFIED" } } : {},
       ],
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -150,6 +156,9 @@ const CLIP_SELECT = {
   eventAt: true,
   topic: { select: { slug: true } },
   authorId: true,
+  // (as "Anonymous source", and when its place may be said: lib/posts/anonymous.ts)
+  anonymous: true,
+  placeShownAt: true,
   views: true,
   sensitive: true,
   aiMade: true,
@@ -158,9 +167,9 @@ const CLIP_SELECT = {
   stance: true,
   editedAt: true,
   statusAt: true,
-  thread: { where: { removedAt: null }, orderBy: { createdAt: "desc" }, take: 5, select: { createdAt: true, authorId: true, parent: { select: { authorId: true } } } },
+  thread: { where: { removedAt: null }, orderBy: { createdAt: "desc" }, take: 5, select: { createdAt: true, authorId: true, anonymous: true, parent: { select: { authorId: true, anonymous: true } } } },
   quoted: true,
-  quoteOf: { select: { id: true, clip: true, removedAt: true, author: { select: { id: true, username: true, displayName: true } } } },
+  quoteOf: { select: { id: true, clip: true, removedAt: true, anonymous: true, author: { select: { id: true, username: true, displayName: true } } } },
   author: { select: { username: true, displayName: true, avatarId: true, verifiedAs: true } },
   location: { select: { slug: true, name: true } },
   media: { where: { kind: { in: CLIP_KINDS }, status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, mimeType: true, width: true, height: true, durationSeconds: true, altText: true, faceBlurApplied: true, edits: true, provenance: true, capturedInApp: true, capturedDistance: true } },
@@ -184,7 +193,8 @@ async function cardsOf(shown: ClipRow[], viewerId: string | null | undefined): P
   const witnesses = new Map(witnessed.map((group) => [group.postId, group._count._all]));
   const marked = (kind: "LIKE" | "REPOST" | "CORROBORATE", id: string) => marks.some((mark) => mark.kind === kind && mark.postId === id);
   const now = new Date();
-  return shown.map((row) => ({
+  // (an anonymous clip shows nobody in particular, and a place still held back is not said: lib/posts/anonymous.ts)
+  return hideWhoAndWhere(shown, viewerId, now).map((row) => ({
       id: row.id,
       caption: row.body,
       language: row.language,

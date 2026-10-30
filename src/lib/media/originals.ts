@@ -8,6 +8,7 @@
 // the earliest one, and the post credits that reporter: "First posted by @them". (Near copies, cut or re-encoded, need a
 // fingerprint of the pictures themselves: later, docs/decisions/news-app-spec.md.)
 import { db } from "@/lib/db";
+import { hideWhoAndWhere } from "@/lib/posts/anonymous";
 
 /** Marks each of a post's files that someone else posted first. Returns how many were. */
 export async function creditOriginals(postId: string): Promise<number> {
@@ -39,7 +40,7 @@ export async function creditOriginals(postId: string): Promise<number> {
 export async function firstPostedIn(postId: string) {
   const copy = await db.mediaAsset.findFirst({
     where: { postId, originalAssetId: { not: null } },
-    select: { original: { select: { createdAt: true, post: { select: { id: true, headline: true, createdAt: true, author: { select: { username: true, displayName: true } } } } } } },
+    select: { original: { select: { createdAt: true, post: { select: { id: true, headline: true, createdAt: true, anonymous: true, author: { select: { username: true, displayName: true } } } } } } },
   });
   return copy?.original?.post ?? null;
 }
@@ -52,8 +53,9 @@ export async function sourceChain(postId: string) {
   const [first, reposts, quotes, sentIn] = await Promise.all([
     firstPostedIn(postId),
     db.vote.findMany({ where: { postId, kind: "REPOST" }, orderBy: { createdAt: "asc" }, take: 100, select: { createdAt: true, user: { select: { username: true, displayName: true } } } }),
-    db.post.findMany({ where: { quoteOfId: postId, removedAt: null }, orderBy: { createdAt: "asc" }, take: 100, select: { id: true, createdAt: true, author: { select: { username: true, displayName: true } } } }),
+    db.post.findMany({ where: { quoteOfId: postId, removedAt: null }, orderBy: { createdAt: "asc" }, take: 100, select: { id: true, createdAt: true, anonymous: true, author: { select: { username: true, displayName: true } } } }),
     db.message.count({ where: { sharedPostId: postId } }),
   ]);
-  return { first, reposts, quotes, sentIn };
+  // (an anonymous post in it, this one's original or a quote of it, is by nobody in particular: lib/posts/anonymous.ts)
+  return hideWhoAndWhere({ first, reposts, quotes, sentIn }, null);
 }

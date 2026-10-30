@@ -12,7 +12,7 @@ import { ACCOUNTS_COOKIE, SESSION_COOKIE, clearCookie, cookieOptions, endKept, k
 import { attachEvidence } from "@/lib/claims/attach";
 import { db } from "@/lib/db";
 import { FeedbackError, handleFeedback, sendFeedback } from "@/lib/site/feedback";
-import { LimitError, take } from "@/lib/moderation/limits";
+import { LimitError, RULES, addressKey, allowed, take } from "@/lib/moderation/limits";
 import { MessageError, acceptRequest, addToGroup, answerChatPoll, clearConversation, declineRequest, deleteMessage, editMessage, forwardMessage, leaveGroup, reactToMessage, sendMessage, setArchived, setBlocked, setDisappearing, setMessagesFrom, setMuted, setPinned, startGroup } from "@/lib/messages";
 import { FlagError, raiseFlag, resolveFlag } from "@/lib/moderation";
 import { MuteError, addMutedWord, removeMutedWord, toggleMute } from "@/lib/moderation/mutes";
@@ -25,6 +25,11 @@ import { deletePost, editPost, setAiMade, setSensitive } from "@/lib/posts/manag
 import { VerificationError, appeal, decide, decideAppeal, withdraw } from "@/lib/posts/verification";
 import { STATUS_WORDS, type Verdict } from "@/lib/posts/status";
 import { CommentError, pinComment } from "@/lib/posts/comments";
+import { hidePost, showPost } from "@/lib/posts/hidden";
+import { approveComment, declineComment, removeComment, setLimits, toggleRestrict } from "@/lib/safety/comments";
+import { endSignIn } from "@/lib/safety/sessions";
+import { SafetyError, addContact, panic, removeContact } from "@/lib/safety/panic";
+import { ComplaintError, decideComplaint, fileComplaint } from "@/lib/safety/complaints";
 import { EventError, addNote, addToEvent, answerQuestion, approveNote, askQuestion, claimCoverage, closeRequest, mergeEvents, removeNote, requestCoverage, setSerious, startEvent, takeOutOfEvent, toggleFollowEvent, toggleSafe } from "@/lib/events";
 import { ProfileError, pinPost, removeAvatar, removeCover, setAvatar, setCover, setPrivacy, websiteFrom } from "@/lib/accounts/profile";
 import { getViewer, safeReturnPath, type Viewer } from "@/lib/accounts/session";
@@ -978,4 +983,200 @@ export async function claimCoverageAction(form: FormData): Promise<void> {
 
 export async function closeRequestAction(form: FormData): Promise<void> {
   await onEvent(text(form, "returnTo") || "/board", (viewerId) => closeRequest(viewerId, text(form, "requestId")), "");
+}
+
+// ---------------------------------------------------------------- safety and source protection (lib/safety, lib/posts/hidden.ts)
+
+/** Hides one of one's own posts from everyone else (it can be shown again). */
+export async function hidePostAction(form: FormData): Promise<void> {
+  const postId = text(form, "postId");
+  const viewer = await viewerOrSignIn(`/post/${postId}`);
+  await hidePost(viewer.id, postId).catch((error: unknown) => {
+    if (!(error instanceof PostError)) throw error;
+  });
+  refresh();
+}
+
+/** Shows a post one hid again. */
+export async function showPostAction(form: FormData): Promise<void> {
+  const postId = text(form, "postId");
+  const viewer = await viewerOrSignIn(`/post/${postId}`);
+  await showPost(viewer.id, postId).catch((error: unknown) => {
+    if (!(error instanceof PostError)) throw error;
+  });
+  refresh();
+}
+
+/** The reporter approves, declines, or takes down a comment on their post (lib/safety/comments.ts). */
+async function onComment(form: FormData, work: (viewerId: string, commentId: string) => Promise<unknown>): Promise<void> {
+  const viewer = await viewerOrSignIn("/");
+  await work(viewer.id, text(form, "commentId")).catch((error: unknown) => {
+    if (!(error instanceof CommentError)) throw error;
+  });
+  refresh();
+}
+export async function approveCommentAction(form: FormData): Promise<void> {
+  await onComment(form, approveComment);
+}
+export async function declineCommentAction(form: FormData): Promise<void> {
+  await onComment(form, declineComment);
+}
+export async function removeCommentAction(form: FormData): Promise<void> {
+  await onComment(form, removeComment);
+}
+
+/** Restricts someone, or stops (they are not told). */
+export async function restrictAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn(text(form, "returnTo") || "/settings");
+  await unlessFlooding(async () => {
+    take("block", viewer.id);
+    const userId = text(form, "userId");
+    const restricted = await db.restrict.count({ where: { restricterId: viewer.id, restrictedId: userId } });
+    // (the form says which it is to be: pressed twice, it does not undo itself)
+    if ((text(form, "restrict") === "yes") !== (restricted > 0)) {
+      await toggleRestrict(viewer.id, userId).catch((error: unknown) => {
+        if (!(error instanceof CommentError)) throw error;
+      });
+    }
+  });
+  refresh();
+}
+
+/** The panic button: what the person chose it to do (lib/safety/panic.ts). The phone does the rest itself. */
+export async function panicAction(): Promise<{ hidden: number; told: number; signedOut: boolean } | { error: string }> {
+  const viewer = await getViewer();
+  if (!viewer) return { hidden: 0, told: 0, signedOut: true };
+  try {
+    return await panic(viewer.id);
+  } catch (error) {
+    if (error instanceof SafetyError) return { error: error.message };
+    throw error;
+  }
+}
+
+/** Safety and source protection, in Settings: anonymous by default, the place's delay, the panic button, comments, Limits. */
+export async function safetySettingsAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/settings#settings-safety");
+  try {
+    take("settings", viewer.id);
+  } catch (error) {
+    return { error: (error as Error).message };
+  }
+  const delay = Number(text(form, "placeDelayMinutes"));
+  const days = Number(text(form, "limitsDays"));
+  const words = text(form, "hiddenCommentWords").split(",").map((word) => word.trim()).filter(Boolean).slice(0, 100).join(", ").slice(0, 2000);
+  await db.user.update({
+    where: { id: viewer.id },
+    data: {
+      anonymousByDefault: form.has("anonymousByDefault"),
+      placeDelayMinutes: [0, 30, 60, 180].includes(delay) ? delay : 0,
+      panicHide: form.has("panicHide"),
+      panicTell: form.has("panicTell"),
+      panicSignOut: form.has("panicSignOut"),
+      approveComments: form.has("approveComments"),
+      hiddenCommentWords: words || null,
+    },
+  });
+  // ("Limits": left as they are unless a length is chosen; "off" ends them)
+  if (text(form, "limitsDays") === "off") await setLimits(viewer.id, null);
+  else if ([1, 3, 7, 14, 28].includes(days)) await setLimits(viewer.id, days);
+  refresh();
+  return { ok: "Saved." };
+}
+
+/** An emergency contact, by username; or taken off (`remove`: their id). */
+export async function emergencyContactAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/settings#settings-safety");
+  const off = text(form, "remove");
+  try {
+    take("settings", viewer.id);
+    if (off) await removeContact(viewer.id, off);
+    else await addContact(viewer.id, text(form, "username"));
+  } catch (error) {
+    if (error instanceof SafetyError || error instanceof LimitError) return { error: error.message };
+    throw error;
+  }
+  refresh();
+  return { ok: off ? "Taken off." : "Added. They have been told." };
+}
+
+/** What the feeds show, and which one Home opens on. */
+export async function feedSettingsAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/settings#settings-feed");
+  try {
+    take("settings", viewer.id);
+  } catch (error) {
+    return { error: (error as Error).message };
+  }
+  const feed = text(form, "defaultFeed");
+  await db.user.update({ where: { id: viewer.id }, data: { hideUnverified: form.has("hideUnverified"), defaultFeed: ["following", "nearby", "breaking"].includes(feed) ? feed : null } });
+  refresh();
+  return { ok: "Saved." };
+}
+
+/** Quiet hours: no notification on the phone between two hours, in the person's own time zone. */
+export async function quietHoursAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/settings#settings-notifications");
+  try {
+    take("settings", viewer.id);
+  } catch (error) {
+    return { error: (error as Error).message };
+  }
+  const on = form.has("quietHours");
+  const from = Number(text(form, "quietFrom"));
+  const to = Number(text(form, "quietTo"));
+  const zone = text(form, "quietZone").slice(0, 64);
+  let known = true;
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: zone || "UTC" });
+  } catch {
+    known = false;
+  }
+  if (on && (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || from > 23 || to < 0 || to > 23 || from === to)) return { error: "Choose when quiet hours start and end." };
+  await db.user.update({ where: { id: viewer.id }, data: on ? { quietFrom: from, quietTo: to, quietZone: known && zone ? zone : "UTC" } : { quietFrom: null, quietTo: null, quietZone: null } });
+  refresh();
+  return { ok: on ? "Saved: the phone stays quiet in those hours." : "Quiet hours are off." };
+}
+
+/** A complaint about a post by someone it concerns (no account needed): its own page says what becomes of it. */
+export async function complaintAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const requestHeaders = await headers();
+  const viewer = await getViewer();
+  // (a flood from one connection, or one account, is slowed: lib/moderation/limits.ts)
+  const who = viewer?.id ?? addressKey(requestHeaders);
+  if (who && !allowed("complaint", who)) return { error: RULES.complaint.say };
+  let id: string;
+  try {
+    id = await fileComplaint({ postId: text(form, "postId"), kind: text(form, "kind"), name: text(form, "name"), contact: text(form, "contact"), details: text(form, "details"), replyText: text(form, "replyText") || null });
+  } catch (error) {
+    if (error instanceof ComplaintError) return { error: error.message };
+    throw error;
+  }
+  redirect(`/complaints/${id}`);
+}
+
+/** A moderator decides a complaint. */
+export async function decideComplaintAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/moderation#complaints");
+  try {
+    await decideComplaint(viewer.id, text(form, "complaintId"), {
+      done: text(form, "outcome") === "done",
+      decision: text(form, "decision"),
+      cover: form.has("cover"),
+      askBlur: form.has("askBlur"),
+      publishReply: form.has("publishReply"),
+    });
+  } catch (error) {
+    if (error instanceof ComplaintError) return { error: error.message };
+    throw error;
+  }
+  refresh();
+  return { ok: "Decided." };
+}
+
+/** Ends one sign-in of theirs (Settings, Safety: lib/safety/sessions.ts). Ending the one in use signs them out here. */
+export async function endSignInAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn("/settings#settings-safety");
+  await endSignIn(viewer.id, text(form, "mark"));
+  refresh();
 }

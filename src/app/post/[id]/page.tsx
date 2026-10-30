@@ -7,6 +7,9 @@ import { notFound, redirect } from "next/navigation";
 
 import { addToEventAction, startEventAction, takeOutOfEventAction } from "@/app/actions";
 import { eventsFor } from "@/lib/events";
+import { repliesOn } from "@/lib/safety/complaints";
+import { approveCommentAction, declineCommentAction, hidePostAction, removeCommentAction, showPostAction } from "@/app/actions";
+import { hideWhoAndWhere, shownAuthor } from "@/lib/posts/anonymous";
 import { aiMadeAction, appealAction, pinCommentAction, decideAppealAction, deletePostAction, likeAction, pinAction, sensitiveAction, verifyAction, withdrawVerdictAction } from "@/app/actions";
 import { ActionForm } from "@/components/shell/action-form";
 import { ClaimSummary } from "@/components/claims/badge";
@@ -118,6 +121,14 @@ function OwnerTools({ post, pinned = false }: { post: FullPost; pinned?: boolean
     <>
       <Link href={`/post/${post.id}/edit`} className="button button-small">Edit</Link>
       {post.parentId ? null : <Link href={`/post/${post.id}/insights`} className="button button-small">Insights</Link>}
+      {/* (out of everyone else's sight, without deleting it: lib/posts/hidden.ts) */}
+      {post.parentId ? null : (
+        <form action={hidePostAction}>
+          <input type="hidden" name="postId" value={post.id} />
+          <button type="submit" className="button button-small" title="Only you will see it, until you show it again">Hide</button>
+        </form>
+      )}
+      {post.parentId ? null : <a href={`/post/${post.id}/evidence`} className="button button-small" download title="Everything Prosophic holds about it, with its files' fingerprints">Evidence file</a>}
       {/* (one post of one's own, shown first on one's profile) */}
       {post.parentId ? null : (
         <form action={pinAction}>
@@ -143,6 +154,17 @@ function OwnerTools({ post, pinned = false }: { post: FullPost; pinned?: boolean
 }
 
 function Removed({ post }: { post: FullPost }) {
+  // (out of view by its author's own choice, or the reporter's: lib/posts/hidden.ts)
+  // (a comment waiting for approval is not there for anyone else yet: lib/safety/comments.ts)
+  if (post.removalReason === "HIDDEN" || post.removalReason === "PENDING") return <div className="card p-4"><p className="font-semibold">This post is not available.</p></div>;
+  if (post.removalReason === "BY_REPORTER") {
+    return (
+      <div className="card p-4">
+        <p className="font-semibold">Removed by the reporter whose post this is.</p>
+        <p className="mt-1 text-sm text-ink-soft">A challenge with evidence can never be removed this way.</p>
+      </div>
+    );
+  }
   if (!post.removalReason && post.removedById === post.authorId) {
     return (
       <div className="card p-4">
@@ -231,16 +253,36 @@ function Claims({ post, viewer, helped, returnTo }: { post: FullPost; viewer: { 
  * One reply, or one part of the thread (`label`: "2/4"). `muted`: by someone the reader muted, or with a word they
  * muted: folded until asked for. `answers`: the part of the thread an answer at the top of the discussion answers.
  */
-function Reply({ post, children, now, viewer, helped, returnTo, revisions, muted = false, label, answers, pin }: { post: FullPost; children: React.ReactNode; now: Date; viewer: { id: string } | null; helped: ReadonlySet<string>; returnTo: string; revisions: Revision[]; muted?: boolean; label?: string; answers?: { id: string; label: string } | null; pin?: { postId: string; pinned: boolean; mine: boolean } }) {
+function Reply({ post, children, now, viewer, helped, returnTo, revisions, muted = false, label, answers, pin, rootAuthorId }: { post: FullPost; children: React.ReactNode; now: Date; viewer: { id: string } | null; helped: ReadonlySet<string>; returnTo: string; revisions: Revision[]; muted?: boolean; label?: string; answers?: { id: string; label: string } | null; pin?: { postId: string; pinned: boolean; mine: boolean }; rootAuthorId?: string }) {
+  // (a comment waiting for approval: only its writer and the post's author get this far, lib/safety/comments.ts)
+  const waiting = post.removalReason === "PENDING";
+  const reporterHere = Boolean(viewer && rootAuthorId === viewer.id && post.authorId !== viewer.id);
   const reply = (
-      <article className="rounded-lg border border-rule bg-surface p-4">
+      <article className={`rounded-lg border bg-surface p-4 ${waiting ? "border-dashed border-rule-strong" : "border-rule"}`} data-waiting={waiting || undefined}>
         {pin?.pinned ? <p className="mb-1 text-xs font-semibold text-ink-soft" data-pinned>Pinned by the reporter</p> : null}
+        {waiting ? (
+          <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
+            <span className="font-semibold">{reporterHere ? "Waiting for your approval: nobody else sees it yet." : "Waiting for the reporter's approval: only you and they see it."}</span>
+            {reporterHere ? (
+              <>
+                <form action={approveCommentAction}>
+                  <input type="hidden" name="commentId" value={post.id} />
+                  <button type="submit" className="button button-small button-primary">Approve</button>
+                </form>
+                <form action={declineCommentAction}>
+                  <input type="hidden" name="commentId" value={post.id} />
+                  <button type="submit" className="button button-small button-quiet">Decline</button>
+                </form>
+              </>
+            ) : null}
+          </div>
+        ) : null}
         <p className="text-sm text-ink-soft">
           {label ? <><strong className="font-semibold text-ink">{label}</strong> · </> : null}
-          <Byline author={post.author} picture /> · <Times createdAt={post.createdAt} eventAt={null} now={now} />
+          <Byline author={shownAuthor(post)} picture /> · <Times createdAt={post.createdAt} eventAt={null} now={now} />
         </p>
         {answers ? <p className="mt-1 text-sm"><a href={`#post-${answers.id}`} className="link">Answers {answers.label}</a></p> : null}
-        {post.removedAt ? (
+        {post.removedAt && !waiting ? (
           <div className="mt-2"><Removed post={post} /></div>
         ) : (
           <>
@@ -267,6 +309,17 @@ function Reply({ post, children, now, viewer, helped, returnTo, revisions, muted
             <div className="mt-3 flex flex-wrap gap-2" data-acts>
               <Link href={`/new?replyTo=${post.id}`} className="button button-small">Reply</Link>
               {viewer?.id === post.authorId ? <OwnerTools post={post} /> : null}
+              {/* (the reporter whose post it is may take down a comment on it: never a challenge with evidence) */}
+              {reporterHere && !waiting && !post.challengesClaim ? (
+                <details className="relative">
+                  <summary className="button button-small button-quiet list-none">Remove</summary>
+                  <form action={removeCommentAction} className="mt-2 rounded-lg border border-rule bg-raised p-3 text-sm sm:absolute sm:z-10 sm:w-72 sm:shadow-lg">
+                    <input type="hidden" name="commentId" value={post.id} />
+                    <p>Remove this comment from your post? It will say you removed it.</p>
+                    <button type="submit" className="button button-small mt-2">Remove it</button>
+                  </form>
+                </details>
+              ) : null}
               {/* (the post's reporter: this comment above the others, or not) */}
               {pin?.mine ? (
                 <form action={pinCommentAction}>
@@ -300,7 +353,7 @@ type Known = Awaited<ReturnType<typeof contextOf>>;
 
 /** What is known about a post, for its Context section. */
 async function contextOf(post: FullPost, viewer: Viewer | null) {
-  const [confidence, decisions, witnesses, said, openAppeal, lastAppeal, verifies] = await Promise.all([
+  const [confidence, decisions, witnesses, said, openAppeal, lastAppeal, verifies, replies] = await Promise.all([
     confidenceOf(post.id),
     decisionsOn(post.id),
     witnessesOf(post.id),
@@ -308,6 +361,8 @@ async function contextOf(post: FullPost, viewer: Viewer | null) {
     db.appeal.findFirst({ where: { postId: post.id, status: "OPEN" }, select: { id: true, reason: true, createdAt: true, authorId: true } }),
     db.appeal.findFirst({ where: { postId: post.id, status: { not: "OPEN" } }, orderBy: { decidedAt: "desc" }, select: { status: true, decisionNote: true, decidedAt: true } }),
     viewer?.id === post.authorId ? null : viewerVerifies(viewer),
+    // (rights of reply a moderator published: lib/safety/complaints.ts)
+    repliesOn(post.id),
   ]);
   // (its reporter, or a verifier: the events it could be added to, if it is in none)
   const mayEvent = Boolean(viewer) && (viewer?.id === post.authorId || Boolean(verifies));
@@ -318,7 +373,7 @@ async function contextOf(post: FullPost, viewer: Viewer | null) {
     : post.location?.latitude != null && post.location.longitude != null
       ? { latitude: post.location.latitude, longitude: post.location.longitude }
       : null;
-  return { confidence, decisions, witnesses, said: said > 0, openAppeal, lastAppeal, verifies, point, mayEvent, events };
+  return { confidence, decisions, witnesses, said: said > 0, openAppeal, lastAppeal, verifies, point, mayEvent, events, replies };
 }
 
 /**
@@ -377,6 +432,22 @@ function Context({ post, known, viewer }: { post: FullPost; known: Known; viewer
             </p>
           )}
         </div>
+
+        {/* (what someone it names asked to have said with it, published by a moderator: a right of reply) */}
+        {known.replies.length ? (
+          <div data-right-of-reply>
+            <h3 className="kicker">Replies from those it names</h3>
+            <ul className="mt-2 space-y-3">
+              {known.replies.map((reply) => (
+                <li key={reply.id} className="border-l-2 border-ink pl-3">
+                  <p className="text-sm font-semibold">{reply.name} replies</p>
+                  <p className="mt-1 whitespace-pre-wrap">{reply.replyText}</p>
+                  <p className="hint mt-1">A right of reply, published by Prosophic&apos;s moderators{reply.decidedAt ? ` ${fullDate(reply.decidedAt)}` : ""}.</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
 
         {post.claims.length ? (
           <div>
@@ -540,13 +611,20 @@ function Context({ post, known, viewer }: { post: FullPost; known: Known; viewer
 
 export default async function PostPage({ params, searchParams }: PageProps<"/post/[id]">) {
   const { id } = await params;
-  const found = await getPost(id);
+  const viewer = await getViewer();
+  // (an anonymous post, and anything of its author's in it, shows nobody in particular; a place still held back is not
+  // said: lib/posts/anonymous.ts)
+  const found = hideWhoAndWhere(await getPost(id), viewer?.id);
   if (!found) notFound();
-  const { post, replies, root } = found;
+  // (a post its author hid is theirs to see as it was, and to show again: lib/posts/hidden.ts)
+  const hiddenByMe = found.post.removalReason === "HIDDEN" && viewer?.id === found.post.authorId;
+  const post = hiddenByMe ? { ...found.post, removedAt: null } : found.post;
+  const { root } = found;
+  // (a comment waiting for approval: its writer and the post's author see it, nobody else does: lib/safety/comments.ts)
+  const replies = found.replies.filter((reply) => reply.removalReason !== "PENDING" || reply.authorId === viewer?.id || viewer?.id === (root?.authorId ?? found.post.authorId));
   // (a part of a thread is read in its thread, at its place: lib/posts/threads.ts)
   const place = await placeInThread(post);
   if (place) redirect(place);
-  const viewer = await getViewer();
   const now = new Date();
   const returnTo = `/post/${post.id}`;
   // (sent here from a post's menu to report it: the form is open already, components/posts/post-menu.tsx)
@@ -594,6 +672,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
       <ol className={`mt-3 space-y-3 ${depth > 0 && depth < 4 ? "border-l-2 border-rule pl-3 sm:pl-5" : ""}`}>
         {children.map((reply) => (
           <Reply
+            rootAuthorId={post.authorId}
             key={reply.id}
             post={reply}
             now={now}
@@ -623,6 +702,15 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
         </p>
       ) : null}
 
+      {hiddenByMe ? (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border-2 border-ink p-3" data-hidden-banner>
+          <p className="text-sm"><strong className="font-semibold">Hidden.</strong> Only you can see this post, until you show it again.</p>
+          <form action={showPostAction}>
+            <input type="hidden" name="postId" value={post.id} />
+            <button type="submit" className="button button-small button-primary">Show it again</button>
+          </form>
+        </div>
+      ) : null}
       <article>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {post.removedAt ? null : <StatusLabel status={post.status} stance={post.stance} href={known ? "#context" : undefined} />}
@@ -747,6 +835,8 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
                   </div>
                 </details>
               )}
+              {/* (someone it is about, with or without an account: blur, privacy, a false claim about them, a reply) */}
+              {viewer?.id === post.authorId || post.parentId ? null : <Link href={`/post/${post.id}/complaint`} className="button button-small button-quiet" data-acts>Is it about you?</Link>}
             </div>
           </>
         )}
@@ -755,7 +845,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
       {parts.length ? (
         <ol id="thread" aria-label="Thread" className="mt-4 scroll-mt-20 space-y-3 border-l-2 border-brand pl-3 sm:pl-5">
           {parts.map((part) => (
-            <Reply key={part.id} post={part} now={now} viewer={viewer} helped={marks.helpful} returnTo={returnTo} revisions={revisionsOf(part.id)} label={partLabel(part.id) ?? undefined}>
+            <Reply key={part.id} post={part} now={now} viewer={viewer} helped={marks.helpful} returnTo={returnTo} revisions={revisionsOf(part.id)} label={partLabel(part.id) ?? undefined} rootAuthorId={post.authorId}>
               {null}
             </Reply>
           ))}

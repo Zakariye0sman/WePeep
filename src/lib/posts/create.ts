@@ -18,6 +18,7 @@ import { queueLanguage } from "@/lib/posts/translation";
 import { notify, notifyMentions } from "@/lib/notifications";
 import { postInput, type EvidenceInput } from "@/lib/posts/input";
 import { whyNotReply } from "@/lib/posts/replies";
+import { holdFor } from "@/lib/safety/comments";
 import { postedAlready } from "@/lib/moderation/spam";
 import { sourceForReporter, sourceForUrl } from "@/lib/claims/sources";
 import { slugify } from "@/lib/site/text";
@@ -74,7 +75,7 @@ async function placeFor(tx: Tx, name: string): Promise<string> {
  * send a post, never hear that it arrived, and send it again: the second time, the post already published is given
  * back and nothing new is made.
  */
-export async function createPost(authorId: string, raw: unknown, options: { clientId?: string } = {}): Promise<{ id: string; rootId: string }> {
+export async function createPost(authorId: string, raw: unknown, options: { clientId?: string } = {}): Promise<{ id: string; rootId: string; waiting?: boolean }> {
   const clientId = options.clientId ?? null;
   const alreadyPublished = async () => {
     const post = clientId ? await db.post.findUnique({ where: { authorId_clientId: { authorId, clientId } }, select: { id: true, rootId: true } }) : null;
@@ -95,7 +96,7 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
   if (!allowed("postBurst", authorId)) throw new PostError(RULES.postBurst.say);
   const [lastHour, author] = await Promise.all([
     db.post.count({ where: { authorId, createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } } }),
-    db.user.findUnique({ where: { id: authorId }, select: { createdAt: true } }),
+    db.user.findUnique({ where: { id: authorId }, select: { createdAt: true, anonymousByDefault: true, placeDelayMinutes: true } }),
   ]);
   if (lastHour >= limitFor(POSTS_PER_HOUR, author?.createdAt)) throw new PostError("You have posted a lot in the last hour. Please try again a little later.");
   if (await postedAlready(authorId, { headline: input.headline, body: input.body, files: input.mediaIds.length })) throw new PostError("You have just posted this, more than once. Say it once.", "body");
@@ -106,13 +107,18 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
     let challengedClaimId: string | null = null;
     let parentAuthorId: string | null = null;
     let challenged: { authorId: string; text: string } | null = null;
+    let rootAuthorId: string | null = null;
+    // (a reporter's own additions to their anonymous thread are anonymous too: lib/posts/anonymous.ts)
+    let anonymous = input.parentId ? false : input.anonymous ?? Boolean(author?.anonymousByDefault);
     if (input.parentId) {
-      const parent = await tx.post.findUnique({ where: { id: input.parentId }, select: { id: true, rootId: true, removedAt: true, authorId: true, root: { select: { authorId: true } } } });
+      const parent = await tx.post.findUnique({ where: { id: input.parentId }, select: { id: true, rootId: true, removedAt: true, authorId: true, anonymous: true, root: { select: { authorId: true, anonymous: true } } } });
       if (!parent || parent.removedAt) throw new PostError("The post you are replying to is no longer there.", "parentId");
       rootId = parent.rootId ?? parent.id;
       parentAuthorId = parent.authorId;
+      rootAuthorId = parent.root?.authorId ?? parent.authorId;
+      anonymous = rootAuthorId === authorId && Boolean(parent.root?.anonymous ?? parent.anonymous);
       // (who may reply is the choice of whoever started the thread; a challenge with evidence is never shut out by it)
-      const shut = await whyNotReply({ replierId: authorId, parentAuthorId: parent.authorId, rootAuthorId: parent.root?.authorId ?? parent.authorId, challenge: Boolean(input.challenge) });
+      const shut = await whyNotReply({ replierId: authorId, parentAuthorId: parent.authorId, rootAuthorId: parent.root?.authorId ?? parent.authorId, challenge: Boolean(input.challenge), anonymous: Boolean(parent.root?.anonymous ?? parent.anonymous) });
       if (shut) throw new PostError(shut, "parentId");
       if (input.challenge) {
         // a claim of the post being answered, or of the post that started the thread
@@ -168,6 +174,9 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
         sensitive: Boolean(input.sensitive),
         aiMade: Boolean(input.aiMade),
         stance: input.parentId ? null : input.stance ?? "FIRSTHAND",
+        anonymous,
+        // ("Location delay": its place shown only after a while, so it cannot lead anyone to the reporter at once)
+        placeShownAt: !input.parentId && input.place && (input.placeDelay ?? author?.placeDelayMinutes ?? 0) > 0 ? new Date(Date.now() + (input.placeDelay ?? author!.placeDelayMinutes) * 60_000) : null,
         // (a clip's genre: the feed of the clips it is in, lib/clips/genres.ts; its Topic row is made the first time)
         topicId: input.clip && input.genre ? await genreTopic(tx, input.genre) : null,
       },
@@ -221,26 +230,38 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
         });
       }
     }
-    return { id: post.id, rootId: rootId ?? post.id, claimIds, challengedClaimId, parentAuthorId, challenged, quotedAuthorId };
+    return { id: post.id, rootId: rootId ?? post.id, claimIds, challengedClaimId, parentAuthorId, challenged, quotedAuthorId, rootAuthorId, anonymous };
     })
     .catch(async (error: unknown) => {
       // the same post sent twice at the same moment: the second finds the first's identifier taken
       if (clientId && error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
         const first = await alreadyPublished();
-        if (first) return { ...first, claimIds: [] as string[], challengedClaimId: null, parentAuthorId: null, challenged: null, quotedAuthorId: null, again: true };
+        if (first) return { ...first, claimIds: [] as string[], challengedClaimId: null, parentAuthorId: null, challenged: null, quotedAuthorId: null, rootAuthorId: null, anonymous: false, again: true };
       }
       throw error;
     });
   if ("again" in created) return { id: created.id, rootId: created.rootId };
+  // A comment the post's author has asked to see first waits for them (approval, restrict, Limits, a word they hide:
+  // lib/safety/comments.ts): only its writer and they see it, and nobody else is told of it until it is approved.
+  const held = created.rootAuthorId ? await holdFor(created.rootAuthorId, authorId, [input.headline ?? "", input.body].join(" "), { challenge: Boolean(input.challenge) }) : null;
+  if (held && created.rootAuthorId) {
+    await db.post.update({ where: { id: created.id }, data: { removedAt: new Date(), removedById: authorId, removalReason: "PENDING" } });
+    await notify({ userId: created.rootAuthorId, kind: "COMMENT_WAITING", actorId: authorId, postId: created.id, detail: input.body });
+    await queueLanguage(created.id);
+    return { id: created.id, rootId: created.rootId, waiting: true };
+  }
+  // (an anonymous post's notifications do not say who: lib/posts/anonymous.ts)
+  const actorId = created.anonymous ? null : authorId;
+
   // A reply by the person whose post it is may continue their thread (lib/posts/threads.ts): its count kept right.
   if (input.parentId) await recountThread(created.rootId, { by: authorId });
 
   // The person whose claim is challenged is told so; the person replied to is told of the reply (once, not twice).
   if (created.challenged && created.challengedClaimId) {
-    await notify({ userId: created.challenged.authorId, kind: "CHALLENGE", actorId: authorId, postId: created.id, claimId: created.challengedClaimId, detail: created.challenged.text });
+    await notify({ userId: created.challenged.authorId, kind: "CHALLENGE", actorId, postId: created.id, claimId: created.challengedClaimId, detail: created.challenged.text });
   }
   if (created.parentAuthorId && created.parentAuthorId !== created.challenged?.authorId) {
-    await notify({ userId: created.parentAuthorId, kind: "REPLY", actorId: authorId, postId: created.id, detail: input.body });
+    await notify({ userId: created.parentAuthorId, kind: "REPLY", actorId, postId: created.id, detail: input.body });
   }
   // An event: whoever says they are going is reminded an hour before it starts (lib/posts/events.ts).
   if (input.event) {
@@ -250,9 +271,9 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
     }
   }
   // The person quoted is told, with what was said about their post.
-  if (created.quotedAuthorId) await notify({ userId: created.quotedAuthorId, kind: "QUOTE", actorId: authorId, postId: created.id, detail: input.body });
+  if (created.quotedAuthorId) await notify({ userId: created.quotedAuthorId, kind: "QUOTE", actorId, postId: created.id, detail: input.body });
   // Anyone mentioned (@their_username) is told, unless they have just been told of this post for another reason.
-  await notifyMentions(authorId, created.id, [input.headline ?? "", input.body].join(" "), [created.parentAuthorId, created.challenged?.authorId, created.quotedAuthorId]);
+  await notifyMentions(authorId, created.id, [input.headline ?? "", input.body].join(" "), [created.parentAuthorId, created.challenged?.authorId, created.quotedAuthorId], { anonymous: created.anonymous });
 
   // An exact position is put into words in the background (lib/places/spot.ts); and the language it is in is told
   // (lib/posts/translation.ts), so that readers in another language are offered a translation.
@@ -260,10 +281,12 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
   await queueLanguage(created.id);
   // The people who asked to be told of reports from this place are, in the background (lib/notifications/nearby.ts): queued only
   // when someone there has asked.
+  // (anyone who asked: their place may be this one, or within the radius they chose; and with a location delay, not until
+  // the place is shown)
   if (!input.parentId && input.place) {
-    const placed = await db.post.findUnique({ where: { id: created.id }, select: { locationId: true } });
-    const listening = placed?.locationId ? await db.user.count({ where: { homeLocationId: placed.locationId, nearbyAlerts: true, id: { not: authorId } } }) : 0;
-    if (listening > 0) await enqueue(NEARBY_JOB, { postId: created.id }, { dedupeKey: created.id }).catch((error: unknown) => console.error("a report's place could not be told", error));
+    const placed = await db.post.findUnique({ where: { id: created.id }, select: { locationId: true, placeShownAt: true } });
+    const listening = placed?.locationId ? await db.user.count({ where: { nearbyAlerts: true, id: { not: authorId } } }) : 0;
+    if (listening > 0) await enqueue(NEARBY_JOB, { postId: created.id }, { dedupeKey: created.id, ...(placed?.placeShownAt ? { runAt: placed.placeShownAt } : {}) }).catch((error: unknown) => console.error("a report's place could not be told", error));
   }
 
   // Footage someone else posted first is credited to them (lib/media/originals.ts).

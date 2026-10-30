@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 import manifest from "@/app/manifest";
 import { APP_BACKGROUND, APP_BOOT, APP_TABS, OPENING_KEY, SHARE_PARAMS, appTabFor, appTitle, assetLinks, barTitle, isAppOnly, isAppRoot, phoneAddress, sharedStory } from "@/lib/site/app";
 import { CHOOSABLE_TOPICS, DEFAULT_TOPIC, TOPICS, topicsInOrder } from "@/lib/news/topics";
-import { THEME_BOOT, THEME_KEY } from "@/lib/site";
+import { LOCK_AFTER_MS, LOCK_BOOT, LOCK_KEY, THEME_BOOT, THEME_KEY, UNLOCKED_KEY } from "@/lib/site";
 import { WORDMARK } from "@/lib/site/wordmark";
 
 const env = (values: Record<string, string>) => values as unknown as NodeJS.ProcessEnv;
@@ -481,12 +481,22 @@ describe("the scripts that run before the page is drawn", () => {
     expect(run(THEME_BOOT + APP_BOOT, { stored: { [THEME_KEY]: "dark" }, standalone: true, visit: openedAlready() })).toEqual({ theme: "dark", app: "1" });   // as the page runs them
   });
 
+  it("lock the page before anything of it shows, with an app lock set and the app not unlocked lately in this visit", () => {
+    const lock = { [LOCK_KEY]: JSON.stringify({ salt: "c2FsdA==", hash: "aGFzaA==" }) };
+    expect(run(LOCK_BOOT)).toEqual({});
+    expect(run(LOCK_BOOT, { stored: lock })).toEqual({ locked: "1" });
+    expect(run(LOCK_BOOT, { stored: lock, visit: { [UNLOCKED_KEY]: String(Date.now() - 5_000) } })).toEqual({});
+    expect(run(LOCK_BOOT, { stored: lock, visit: { [UNLOCKED_KEY]: String(Date.now() - LOCK_AFTER_MS - 5_000) } })).toEqual({ locked: "1" });
+    // (a browser that keeps nothing for this visit: locked all the same)
+    expect(run(LOCK_BOOT, { stored: lock, visit: null })).toEqual({ locked: "1" });
+  });
+
   it("come from files the server can read: one exported from a browser-only file reaches the page as broken code", async () => {
     // (that happened: the look's script came from the button's own "use client" file, never ran, and the chosen
     // look was forgotten at every page load)
     const layout = await readFile(path.join(process.cwd(), "src", "app", "layout.tsx"), "utf8");
     const inline = /__html:\s*([A-Z_+\s]+)\}\}/.exec(layout)?.[1].split("+").map((name) => name.trim()) ?? [];
-    expect(inline).toEqual(["THEME_BOOT", "TEXT_BOOT", "APP_BOOT"]);
+    expect(inline).toEqual(["LOCK_BOOT", "THEME_BOOT", "TEXT_BOOT", "APP_BOOT"]);
     for (const name of inline) {
       const from = layout.split("\n").find((line) => line.startsWith("import {") && line.split(/[{},\s]+/).includes(name))?.match(/from "@\/([^"]+)"/)?.[1];
       expect(from, name).toBeDefined();

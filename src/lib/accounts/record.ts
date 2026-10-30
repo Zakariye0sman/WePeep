@@ -7,6 +7,7 @@
 // (labelled Verified, Disputed or False): a report nobody has checked yet counts neither way, so a new reporter is not
 // marked down for being new. Nothing here is a rank, and nothing here moves a post anywhere.
 import { db } from "@/lib/db";
+import { REMOVAL_REASONS } from "@/lib/moderation/removal-reasons";
 import type { ReporterType } from "@/generated/prisma/client";
 
 export type { ReporterType };
@@ -53,13 +54,16 @@ export function badgesFor(record: Pick<ReporterRecord, "verified" | "corroborati
 }
 
 export async function reporterRecord(userId: string): Promise<ReporterRecord> {
-  const live = { authorId: userId, parentId: null, removedAt: null };
+  // (never their anonymous posts: a record that moved with one would say whose it was; lib/posts/anonymous.ts)
+  const live = { authorId: userId, parentId: null, removedAt: null, anonymous: false };
   const [reports, labels, corroborations, corrections, removed, topics] = await Promise.all([
     db.post.count({ where: live }),
     db.post.groupBy({ by: ["status"], where: { ...live, status: { not: "UNVERIFIED" } }, _count: { _all: true } }),
     db.vote.count({ where: { kind: "CORROBORATE", post: live } }),
-    db.postRevision.count({ where: { correction: true, post: { authorId: userId } } }),
-    db.post.count({ where: { authorId: userId, removedAt: { not: null }, removedById: { not: userId } } }),
+    db.postRevision.count({ where: { correction: true, post: { authorId: userId, anonymous: false } } }),
+    // (a moderator's: for one of the four rules, or, recorded before reasons were, by someone else; never a post they hid
+    // themselves, or a comment held or removed by a reporter: lib/posts/hidden.ts)
+    db.post.count({ where: { authorId: userId, anonymous: false, removedAt: { not: null }, OR: [{ removalReason: { in: [...REMOVAL_REASONS] } }, { removalReason: null, removedById: { not: userId } }] } }),
     db.post.groupBy({ by: ["topicId"], where: { ...live, topicId: { not: null } }, _count: { _all: true }, orderBy: { _count: { topicId: "desc" } }, take: 4 }),
   ]);
   const count = (status: string) => labels.find((row) => row.status === status)?._count._all ?? 0;
@@ -83,19 +87,19 @@ export async function reporterRecord(userId: string): Promise<ReporterRecord> {
   return { ...record, badges: badgesFor(record) };
 }
 
-/** Their reports of some length or more ("Articles": longer written stories), the newest first. */
-export async function articleIds(userId: string, minimum: number, take: number, skip = 0): Promise<string[]> {
+/** Their reports of some length or more ("Articles": longer written stories), the newest first (anonymous ones only for them). */
+export async function articleIds(userId: string, minimum: number, take: number, skip = 0, mine = false): Promise<string[]> {
   const rows = await db.$queryRaw<{ id: string }[]>`
     SELECT "id" FROM "Post"
-    WHERE "authorId" = ${userId} AND "parentId" IS NULL AND "removedAt" IS NULL AND "clip" = false AND length("body") >= ${minimum}
+    WHERE "authorId" = ${userId} AND "parentId" IS NULL AND "removedAt" IS NULL AND "clip" = false AND length("body") >= ${minimum} AND ("anonymous" = false OR ${mine})
     ORDER BY "createdAt" DESC LIMIT ${take} OFFSET ${skip}`;
   return rows.map((row) => row.id);
 }
 
-/** The events they reported on, the latest first. */
-export function eventsReportedOn(userId: string, take = 30) {
+/** The events they reported on, the latest first (on an anonymous report's strength only for them). */
+export function eventsReportedOn(userId: string, take = 30, mine = false) {
   return db.incident.findMany({
-    where: { mergedIntoId: null, posts: { some: { authorId: userId, removedAt: null } } },
+    where: { mergedIntoId: null, posts: { some: { authorId: userId, removedAt: null, ...(mine ? {} : { anonymous: false }) } } },
     orderBy: { updatedAt: "desc" },
     take,
     select: { id: true, title: true, updatedAt: true, serious: true, location: { select: { name: true } }, _count: { select: { posts: { where: { removedAt: null } } } } },

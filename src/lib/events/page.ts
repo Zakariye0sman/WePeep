@@ -1,6 +1,7 @@
 // Everything an event's page shows (app/events/[id]/page.tsx; lib/events/index.ts has what can be done there).
 import { db } from "@/lib/db";
 import { mapNews } from "@/lib/places/map-news";
+import { hideWhoAndWhere, placeShown } from "@/lib/posts/anonymous";
 import { cardSelect } from "@/lib/posts/queries";
 import { quietFor, quietWhere } from "@/lib/moderation/mutes";
 import { catchUp } from "@/lib/events";
@@ -26,8 +27,9 @@ export async function eventPage(incidentId: string, viewerId: string | null) {
   if (!incident) return null;
   if (incident.mergedIntoId) return { moved: incident.mergedIntoId } as const;
   const keep = quietWhere(await quietFor(viewerId));
-  const [posts, notes, questions, safe, requests, sources, follow, followers, map] = await Promise.all([
-    db.post.findMany({ where: { AND: [{ incidentId, removedAt: null, parentId: null }, keep] }, orderBy: { createdAt: "desc" }, take: 200, select: cardSelect }),
+  const [found, notes, questions, safe, requests, sources, follow, followers, map] = await Promise.all([
+    // (a report whose place is still held back is not listed yet: its event would say where it was made)
+    db.post.findMany({ where: { AND: [{ incidentId, removedAt: null, parentId: null }, placeShown(), keep] }, orderBy: { createdAt: "desc" }, take: 200, select: cardSelect }),
     db.incidentNote.findMany({
       where: { incidentId, removedAt: null },
       orderBy: { createdAt: "asc" },
@@ -62,11 +64,14 @@ export async function eventPage(incidentId: string, viewerId: string | null) {
     db.incidentFollow.count({ where: { incidentId } }),
     mapNews(300, { incidentId }),
   ]);
-  // who answered was there: they reported it, or said they saw one of its reports (and from how near)
+  // (an anonymous report shows nobody in particular: lib/posts/anonymous.ts)
+  const posts = hideWhoAndWhere(found, viewerId);
+  // who answered was there: they reported it (not anonymously: that would say whose it was), or said they saw one of its
+  // reports (and from how near)
   const answerers = [...new Set(questions.flatMap((question) => question.answers.map((answer) => answer.authorId)))];
   const [reported, saw] = answerers.length
     ? await Promise.all([
-        db.post.findMany({ where: { incidentId, authorId: { in: answerers }, removedAt: null }, distinct: ["authorId"], select: { authorId: true } }),
+        db.post.findMany({ where: { incidentId, authorId: { in: answerers }, removedAt: null, anonymous: false }, distinct: ["authorId"], select: { authorId: true } }),
         db.vote.findMany({ where: { kind: "CORROBORATE", userId: { in: answerers }, post: { incidentId } }, select: { userId: true, distance: true } }),
       ])
     : [[], []];

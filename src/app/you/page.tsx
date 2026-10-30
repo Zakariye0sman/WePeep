@@ -1,4 +1,8 @@
-// "You": the app's account screen. In the installed app there is no website footer and no drop-down account menu;
+// "You": the app's account screen. Near its top, for someone signed in, the panic button (two taps from anywhere: the
+// owner's spec, 29 October 2026, "Make the most important safety options reachable in two taps or fewer") and the way
+// to the Safety settings.
+//
+// The rest: in the installed app there is no website footer and no drop-down account menu;
 // what they hold is here, as a list to tap: your profile and settings, how the site works, the rules, the policies,
 // and signing out (and light or dark for someone signed out, who has no Settings). (Messages, notifications and search are not listed: they are in the top bar of every
 // screen.) It works in a browser too, but nothing there leads to it.
@@ -10,6 +14,8 @@ import { signOut } from "@/auth";
 import { Avatar, InlineAvatar } from "@/components/people/avatar";
 import { AddAccount, SignOutPhone, SwitchAccount } from "@/components/accounts/phone-accounts";
 import { ShareButton } from "@/components/posts/share-button";
+import { PanicButton } from "@/components/safety/panic-button";
+import { panicDoes } from "@/lib/safety/panic";
 import { ThemeToggle } from "@/components/settings/theme-toggle";
 import { ACCOUNTS_COOKIE, ACCOUNTS_MAX, keptAccounts, tokensIn } from "@/lib/accounts/on-this-phone";
 import { db } from "@/lib/db";
@@ -63,6 +69,10 @@ export default async function YouPage() {
   const verifies = await viewerVerifies(viewer);
   // (the other accounts signed in on this phone: lib/accounts/on-this-phone.ts)
   const others = await keptAccounts(tokensIn((await cookies()).get(ACCOUNTS_COOKIE)?.value), viewer?.id ?? null);
+  // (what their panic button does, said under it: lib/safety/panic.ts)
+  const [panicChoices, contacts] = viewer
+    ? await Promise.all([db.user.findUnique({ where: { id: viewer.id }, select: { panicHide: true, panicTell: true, panicSignOut: true } }), db.emergencyContact.count({ where: { userId: viewer.id } })])
+    : [null, 0];
 
   return (
     <div className="mx-auto max-w-xl">
@@ -107,6 +117,19 @@ export default async function YouPage() {
             </li>
           ) : null}
         </Group>
+      ) : null}
+
+      {viewer && panicChoices ? (
+        <section className="mt-6" aria-labelledby="you-safety">
+          <h2 id="you-safety" className="kicker px-1">Safety</h2>
+          <div className="card mt-2 p-4">
+            <PanicButton does={panicDoes(panicChoices, contacts)} />
+            <Link href="/settings#settings-safety" className="mt-3 flex min-h-11 items-center justify-between gap-3 font-semibold">
+              <span>Safety settings: emergency contacts, app lock, anonymous posting, Limits</span>
+              <Chevron />
+            </Link>
+          </div>
+        </section>
       ) : null}
 
       {viewer ? (

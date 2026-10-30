@@ -46,6 +46,7 @@ import { PictureEditor, editKinds, renderEdited, untouched, type Edits } from "@
 import { StoryFace } from "@/components/stories/story-face";
 import { TrimmedVideo, VideoTrimmer } from "@/components/media/video-trimmer";
 import type { VideoEdits } from "@/lib/media/video-edits";
+import { PLACE_DELAYS, PLACE_DELAY_WORDS, type PlaceDelay } from "@/lib/posts/anonymous";
 import { toast } from "@/components/shell/toasts";
 import { HOLD_MS, PICTURE_ZOOM, cameraAsk, clampZoom, clockOf, isDoubleTap, isTap, middleOf, pinched, slidOff, stepZoom, zoomLabel, zoomRangeOf, type Facing, type Press, type ZoomRange } from "@/lib/media/camera";
 import { CLIP_AUDIO_BITS, CLIP_MAX_SECONDS, CLIP_VIDEO_BITS, type ClipAnswer } from "@/lib/clips/rules";
@@ -168,7 +169,7 @@ const SIGN_IN = "/signin?callbackUrl=%2Fcapture";
  * story it answers side by side (/capture?duet=<story>): that one plays beside the camera, from its start each time a
  * recording begins, and what is taken is a story of the person's own that plays beside it.
  */
-export function Capture({ viewerId, homePlace, places, answering = null, story = false, duet = null }: { viewerId: string | null; homePlace: string | null; places: string[]; answering?: ClipAnswer | null; story?: boolean; duet?: DuetOf | null }) {
+export function Capture({ viewerId, homePlace, places, answering = null, story = false, duet = null, safety = { anonymous: false, placeDelay: 0 } }: { viewerId: string | null; homePlace: string | null; places: string[]; answering?: ClipAnswer | null; story?: boolean; duet?: DuetOf | null; safety?: { anonymous: boolean; placeDelay: PlaceDelay } }) {
   const router = useRouter();
   /** The story a duet answers, playing beside the camera. */
   const original = useRef<HTMLVideoElement>(null);
@@ -239,6 +240,9 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
   const [sensitive, setSensitive] = useState(false);
   /** Made or changed with AI (lib/posts/credibility.ts): the clip says so. */
   const [aiMade, setAiMade] = useState(false);
+  /** As "Anonymous source", and how long before its place is shown: the reporter's defaults at first (lib/posts/anonymous.ts). */
+  const [anonymous, setAnonymous] = useState(safety.anonymous);
+  const [placeDelay, setPlaceDelay] = useState<PlaceDelay>(safety.placeDelay);
   /** Whether the post may say how near the place it was recorded ("On scene"), the phone working it out
    *  (components/camera/near.ts): on at first when the phone already lets the site know where it is. */
   const [sayNear, setSayNear] = useState(false);
@@ -739,7 +743,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
         owner: viewerId,
         kind: "post",
         createdAt: Date.now(),
-        post: { type: "FOOTAGE", body: words, place: place.trim() || undefined, clip: true, mediaIds: [], links: [], claims: [], ...(sensitive ? { sensitive: true } : {}), ...(aiMade ? { aiMade: true } : {}), ...(answer ? { quoteOfId: answer.id } : {}), ...(genre ? { genre } : {}), ...(clip.chosenAt && happened && !Number.isNaN(new Date(happened).getTime()) ? { eventAt: new Date(happened).toISOString() } : {}) },
+        post: { type: "FOOTAGE", body: words, place: place.trim() || undefined, clip: true, mediaIds: [], links: [], claims: [], ...(sensitive ? { sensitive: true } : {}), ...(aiMade ? { aiMade: true } : {}), anonymous, ...(place.trim() ? { placeDelay } : {}), ...(answer ? { quoteOfId: answer.id } : {}), ...(genre ? { genre } : {}), ...(clip.chosenAt && happened && !Number.isNaN(new Date(happened).getTime()) ? { eventAt: new Date(happened).toISOString() } : {}) },
         draft: null,
         files: [fileOf(clip, false, await distanceOf(clip))],
         state: "waiting",
@@ -989,6 +993,22 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
                 <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={aiMade} onChange={(event) => setAiMade(event.target.checked)} />
                 <span>Made or changed with AI <span className="block text-sm text-ink-soft">The clip says so wherever it is shown.</span></span>
               </label>
+              {toStory ? null : (
+                <>
+                  <label className="flex items-start gap-3">
+                    <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={anonymous} onChange={(event) => setAnonymous(event.target.checked)} />
+                    <span>Post as &ldquo;Anonymous source&rdquo; <span className="block text-sm text-ink-soft">Your name and profile are not shown with it. Prosophic&apos;s moderators can still see who posted it.</span></span>
+                  </label>
+                  {place.trim() ? (
+                    <label className="flex flex-wrap items-center justify-between gap-2">
+                      <span>Show where it was made</span>
+                      <select value={placeDelay} onChange={(event) => setPlaceDelay(Number(event.target.value) as PlaceDelay)} className="field w-auto py-1">
+                        {PLACE_DELAYS.map((minutes) => <option key={minutes} value={minutes}>{PLACE_DELAY_WORDS[minutes]}</option>)}
+                      </select>
+                    </label>
+                  ) : null}
+                </>
+              )}
               {/* ("On scene": how near the place it was recorded, worked out on this phone; only the distance is sent) */}
               {clip.inApp && clip.recordedAt ? (
                 <label className="flex items-start gap-3">

@@ -11,6 +11,7 @@ import webpush from "web-push";
 import { z } from "zod";
 
 import { db } from "@/lib/db";
+import { inQuietHours } from "@/lib/notifications/quiet";
 import { unreadCount } from "@/lib/messages";
 import { phoneWords, unreadNotificationCount } from "@/lib/notifications";
 import { pushReady } from "@/lib/notifications/push-jobs";
@@ -71,9 +72,16 @@ export type PhoneNote = { body: string; url: string; tag: string };
 
 let keysSet = false;
 
-/** Sends to every phone the person turned this on for. Returns on how many it arrived. */
-export async function deliver(userId: string, note: PhoneNote): Promise<number> {
+/**
+ * Sends to every phone the person turned this on for. Returns on how many it arrived. Not in their quiet hours
+ * (lib/notifications/quiet.ts), unless it is `urgent` (an emergency contact's alert).
+ */
+export async function deliver(userId: string, note: PhoneNote, { urgent = false } = {}): Promise<number> {
   if (!pushReady()) return 0;
+  if (!urgent) {
+    const hours = await db.user.findUnique({ where: { id: userId }, select: { quietFrom: true, quietTo: true, quietZone: true } });
+    if (hours && inQuietHours(hours)) return 0;
+  }
   const phones = await db.pushSubscription.findMany({ where: { userId }, select: { id: true, endpoint: true, p256dh: true, auth: true } });
   if (phones.length === 0) return 0;
   if (!keysSet) {
@@ -101,7 +109,9 @@ export async function deliver(userId: string, note: PhoneNote): Promise<number> 
 export async function deliverNotification(notificationId: string): Promise<number> {
   const words = await phoneWords(notificationId);
   if (!words) return 0;   // (seen already, on another screen: nothing to say)
-  return deliver(words.userId, { body: words.body, url: words.url, tag: words.tag });
+  // (someone's panic button: through quiet hours too)
+  const urgent = (await db.notification.findUnique({ where: { id: notificationId }, select: { kind: true } }))?.kind === "PANIC";
+  return deliver(words.userId, { body: words.body, url: words.url, tag: words.tag }, { urgent });
 }
 
 /** A message written to someone, sent on to their phones: who wrote, never what. */

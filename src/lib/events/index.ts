@@ -14,6 +14,7 @@
 // - "Anyone nearby?": a request for it to be covered, on the board and to the people near it who asked to be told. Never
 //   on a serious event: nobody is asked to go towards danger.
 import { db } from "@/lib/db";
+import { placeHeld } from "@/lib/posts/anonymous";
 import { notify } from "@/lib/notifications";
 import { DISTANCE_MAX, metresBetween } from "@/lib/posts/capture";
 import { NEARBY_KM } from "@/lib/posts/ranking";
@@ -62,8 +63,8 @@ async function liveEvent(incidentId: string) {
 }
 
 /** Tells an event's followers that it has news, unless they were told in the last hour. */
-async function tellFollowers(incidentId: string, title: string, actorId: string | null, now = new Date()) {
-  const followers = await db.incidentFollow.findMany({ where: { incidentId, userId: actorId ? { not: actorId } : undefined }, select: { userId: true } });
+async function tellFollowers(incidentId: string, title: string, actorId: string | null, now = new Date(), except: string | null = actorId) {
+  const followers = await db.incidentFollow.findMany({ where: { incidentId, userId: except ? { not: except } : undefined }, select: { userId: true } });
   for (const { userId } of followers) {
     const lately = await db.notification.count({ where: { userId, kind: "EVENT_UPDATE", incidentId, createdAt: { gt: new Date(now.getTime() - UPDATE_EVERY_MS) } } });
     if (!lately) await notify({ userId, kind: "EVENT_UPDATE", actorId, incidentId, detail: title });
@@ -75,18 +76,21 @@ export async function startEvent(userId: string, postId: string, title?: string)
   const person = await personOf(userId);
   const post = await db.post.findUnique({
     where: { id: postId },
-    select: { authorId: true, parentId: true, removedAt: true, incidentId: true, headline: true, body: true, locationId: true, preciseLocationOptIn: true, preciseLatitude: true, preciseLongitude: true, location: { select: { latitude: true, longitude: true } } },
+    select: { authorId: true, parentId: true, removedAt: true, incidentId: true, headline: true, body: true, locationId: true, placeShownAt: true, preciseLocationOptIn: true, preciseLatitude: true, preciseLongitude: true, location: { select: { latitude: true, longitude: true } } },
   });
   if (!post || post.removedAt || post.parentId) throw new EventError("Only a report that is still up can start an event.");
   if (post.authorId !== userId && !curates(person)) throw new EventError("Only its reporter or a verifier can start an event from a report.");
   if (post.incidentId) throw new EventError("That report is part of an event already.");
   const exact = post.preciseLocationOptIn && post.preciseLatitude !== null && post.preciseLongitude !== null;
+  // (a report whose place its reporter holds back for a while gives the event no place: an event's page says where it
+  // is, at once; lib/posts/anonymous.ts)
+  const held = placeHeld(post);
   const made = await db.incident.create({
     data: {
       title: clean(title?.trim() || post.headline || post.body.slice(0, TITLE_MAX), TITLE_MAX, "title"),
-      locationId: post.locationId,
-      latitude: exact ? post.preciseLatitude : post.location?.latitude ?? null,
-      longitude: exact ? post.preciseLongitude : post.location?.longitude ?? null,
+      locationId: held ? null : post.locationId,
+      latitude: held ? null : exact ? post.preciseLatitude : post.location?.latitude ?? null,
+      longitude: held ? null : exact ? post.preciseLongitude : post.location?.longitude ?? null,
       startedById: userId,
       posts: { connect: { id: postId } },
     },
@@ -100,12 +104,13 @@ export async function startEvent(userId: string, postId: string, title?: string)
 export async function addToEvent(userId: string, postId: string, incidentId: string): Promise<void> {
   const person = await personOf(userId);
   const incident = await liveEvent(incidentId);
-  const post = await db.post.findUnique({ where: { id: postId }, select: { authorId: true, parentId: true, removedAt: true, headline: true } });
+  const post = await db.post.findUnique({ where: { id: postId }, select: { authorId: true, parentId: true, removedAt: true, headline: true, anonymous: true, placeShownAt: true } });
   if (!post || post.removedAt || post.parentId) throw new EventError("Only a report that is still up can be added to an event.");
   if (post.authorId !== userId && !curates(person)) throw new EventError("Only its reporter or a verifier can add a report to an event.");
   await db.post.update({ where: { id: postId }, data: { incidentId } });
   await db.incident.update({ where: { id: incidentId }, data: { updatedAt: new Date() } });
-  await tellFollowers(incidentId, incident.title, post.authorId);
+  // (followers are told, but not who an anonymous report is by; nor, while its place is held back, that it is there)
+  if (!placeHeld(post)) await tellFollowers(incidentId, incident.title, post.anonymous ? null : post.authorId, new Date(), post.authorId);
 }
 
 /** Takes a report out of its event (its reporter, or a verifier): it was not of this incident. */

@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 
 import { ContactLink, Points, Policy, type PolicySection } from "@/components/shell/policy";
 import { OUTBOX_DB, OUTBOX_OWNER_KEY } from "@/lib/outbox/logic";
-import { AUTOPLAY_KEY, CALM_KEY, COOKIE_NOTICE_KEY, HAPTICS_KEY, READING_SIZE_KEY, SEARCHES_KEY, SESSION_DAYS, TEXT_SIZE_KEY, THEME_KEY, WATCHED_KEYS } from "@/lib/site";
+import { AUTOPLAY_KEY, CALM_KEY, COOKIE_NOTICE_KEY, HAPTICS_KEY, LOCK_KEY, PANIC_WIPE_KEY, READING_SIZE_KEY, SEARCHES_KEY, SESSION_DAYS, TEXT_SIZE_KEY, THEME_KEY, UNLOCKED_KEY, WATCHED_KEYS, WELLBEING_KEY, WELLBEING_TODAY_KEY } from "@/lib/site";
 import { googleMaps, mapboxMaps } from "@/lib/places/map-provider";
 import { OPENING_KEY } from "@/lib/site/app";
 
@@ -86,6 +86,9 @@ const sections: PolicySection[] = [
             [<Name key="n">{CALM_KEY}</Name>, "That you turned Calm mode on (Settings, Appearance, or on Home)."],
             [<Name key="n">{READING_SIZE_KEY}</Name>, "The size of the words you chose in reading mode on a post."],
             [<Name key="n">{WATCHED_KEYS.join(", ")}</Name>, "The posts you opened or watched on this device in the last 60 days, when it last asked us which posts were corrected or found disputed or false, and the ones among them that were, so that it can tell you. Prosophic never sees the list."],
+            [<Name key="n">{LOCK_KEY}</Name>, "If you set an app lock (Settings, Safety): a fingerprint of your passcode, made so that the passcode cannot be worked out from it, and, if you chose to unlock with your fingerprint or face, the name of the key your phone made for that (the key itself never leaves your phone)."],
+            [<Name key="n">{PANIC_WIPE_KEY}</Name>, "That you chose for the panic button to clear this phone too (Settings, Safety)."],
+            [<Name key="n">{WELLBEING_KEY}, {WELLBEING_TODAY_KEY}</Name>, "Your wellbeing choices (a daily limit, break reminders, the check-in after a lot of hard news), and how long the app was on your screen today, for them. Prosophic never sees how long you spend here."],
             [<Name key="n">{COOKIE_NOTICE_KEY}</Name>, "That you have read the notice about cookies, so it is not shown again."],
             [<Name key="n">{OUTBOX_OWNER_KEY}</Name>, "While you are signed in: which account is signed in on this device, so that a report you write with no connection is kept under your name. Removed when you sign out."],
           ]}
@@ -97,7 +100,7 @@ const sections: PolicySection[] = [
           The app installed on a computer notes one more thing, until its window is closed (<Name>prosophic.sized</Name>): that the window has been given a phone&apos;s shape, so that it is not resized again.
         </p>
         <p>
-          And the app, wherever it is installed, notes until it is closed (<Name>{OPENING_KEY}</Name>) that it has shown its name as it opened, so that the name is shown once each time the app is opened and not at every page.
+          And the app, wherever it is installed, notes until it is closed (<Name>{OPENING_KEY}</Name>) that it has shown its name as it opened, so that the name is shown once each time the app is opened and not at every page; with an app lock, when it was last unlocked or left (<Name>{UNLOCKED_KEY}</Name>), so that it locks again after a minute away.
         </p>
         <p>
           One page is also kept: the &ldquo;You&apos;re offline&rdquo; page, so that it can be shown when there is no connection. A small program your browser keeps for this site (a service worker) does that, and, if you turn on notifications on a phone, shows them, and the number of things waiting for you on the app&apos;s icon. It stores no posts, no messages and no pictures, and nothing about you. Your browser itself keeps the address its push service gave it for those notifications, until you turn them off.

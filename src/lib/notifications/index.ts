@@ -32,13 +32,14 @@ export const NOTIFICATION_CHOICES = [
   { key: "QUESTION_ANSWERED", label: "Answers to your questions on events", kinds: ["QUESTION_ANSWERED"] },
   { key: "MARKED_SAFE", label: "Friends marking themselves safe", kinds: ["MARKED_SAFE"] },
   { key: "COVERAGE", label: "Requests to cover events near you, and offers to cover yours", kinds: ["COVERAGE_REQUEST", "COVERAGE_CLAIMED"] },
+  { key: "COMMENT_WAITING", label: "Comments waiting for your approval", kinds: ["COMMENT_WAITING"] },
 ] as const satisfies readonly { key: string; label: string; kinds: readonly NotificationKind[] }[];
 
 export type NotificationChoice = (typeof NOTIFICATION_CHOICES)[number]["key"];
 const CHOICE_KEYS = NOTIFICATION_CHOICES.map((choice) => choice.key) as readonly string[];
 
 /** Always told, whatever the person has switched off. */
-export const ALWAYS_TOLD: readonly NotificationKind[] = ["SIGN_IN", "ACCOUNT", "POST_REMOVED", "POST_RESTORED", "FLAG_DECIDED", "SCHEDULED_PUBLISHED", "SCHEDULED_FAILED", "VERDICT", "APPEAL_DECIDED"];
+export const ALWAYS_TOLD: readonly NotificationKind[] = ["SIGN_IN", "ACCOUNT", "POST_REMOVED", "POST_RESTORED", "FLAG_DECIDED", "SCHEDULED_PUBLISHED", "SCHEDULED_FAILED", "VERDICT", "APPEAL_DECIDED", "PANIC", "EMERGENCY_CONTACT", "BLUR_ASKED"];
 
 /** The choices a person has switched off, from how they are stored (names separated by commas). */
 export function mutedChoices(stored: string | null | undefined): NotificationChoice[] {
@@ -102,7 +103,8 @@ export function mentionsIn(text: string): string[] {
  * another reason (`alreadyTold`); not someone who blocked the author or whom the author blocked; and only as each
  * person allows (Settings: anyone, only people they follow, or nobody).
  */
-export async function notifyMentions(authorId: string, postId: string, text: string, alreadyTold: readonly (string | null | undefined)[] = []): Promise<number> {
+/** (`anonymous`: the post does not say who wrote it, and nor does the notification: lib/posts/anonymous.ts) */
+export async function notifyMentions(authorId: string, postId: string, text: string, alreadyTold: readonly (string | null | undefined)[] = [], { anonymous = false } = {}): Promise<number> {
   const names = mentionsIn(text);
   if (names.length === 0) return 0;
   const people = await db.user.findMany({ where: { username: { in: names }, id: { notIn: [authorId, ...alreadyTold.filter((id): id is string => Boolean(id))] } }, select: { id: true, mentionsFrom: true } });
@@ -111,7 +113,7 @@ export async function notifyMentions(authorId: string, postId: string, text: str
     if (person.mentionsFrom === "NOBODY") continue;
     if ((await db.block.count({ where: { OR: [{ blockerId: person.id, blockedId: authorId }, { blockerId: authorId, blockedId: person.id }] } })) > 0) continue;
     if (person.mentionsFrom === "FOLLOWING" && !(await db.follow.findFirst({ where: { followerId: person.id, userId: authorId }, select: { id: true } }))) continue;
-    if (await notify({ userId: person.id, kind: "MENTION", actorId: authorId, postId, detail: text })) told += 1;
+    if (await notify({ userId: person.id, kind: "MENTION", actorId: anonymous ? null : authorId, postId, detail: text })) told += 1;
   }
   return told;
 }
@@ -242,6 +244,14 @@ export function notificationSentence(kind: NotificationKind, who: string, detail
       return `Anyone nearby? ${who} asked for an event near you to be covered${detail ? `: ${detail}` : ""}`;
     case "COVERAGE_CLAIMED":
       return `${who} offered to cover the event you asked about`;
+    case "PANIC":
+      return `${who} pressed their panic button. Check on them if you can`;
+    case "EMERGENCY_CONTACT":
+      return `${who} made you one of their emergency contacts: you will be told if they press their panic button`;
+    case "COMMENT_WAITING":
+      return `${who} commented on your post: it waits for your approval`;
+    case "BLUR_ASKED":
+      return "Someone shown in your post asked to be blurred. Please blur them, or take the post down";
   }
 }
 
@@ -250,7 +260,7 @@ export function notificationHref(row: { kind: NotificationKind; claimId: string 
   const thread = row.post ? row.post.rootId ?? row.post.id : null;
   if (row.incidentId) return `/events/${row.incidentId}${row.kind === "QUESTION_ANSWERED" ? "#questions" : ""}`;
   if (row.kind === "SIGN_IN" || row.kind === "ACCOUNT") return "/settings#settings-account";
-  if (row.kind === "FOLLOW" && row.actor?.username) return `/u/${row.actor.username}`;
+  if ((row.kind === "FOLLOW" || row.kind === "PANIC" || row.kind === "EMERGENCY_CONTACT") && row.actor?.username) return `/u/${row.actor.username}`;
   if (row.kind === "FLAG_DECIDED") return "/flags";
   if (row.kind === "SCHEDULED_FAILED") return "/you/scheduled";
   if (row.kind === "STORY_LIKE") return "/stories/me";   // (their own stories, while they are up)

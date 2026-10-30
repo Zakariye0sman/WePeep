@@ -19,7 +19,7 @@ export const DATA_LOCATION: string | null = "the United States";
  * The Terms of Service and Privacy Policy in force, by the date they took effect. A person's account records which
  * version they agreed to. Change this date whenever either document changes in a way that matters.
  */
-export const TERMS_VERSION = "2026-10-29";
+export const TERMS_VERSION = "2026-10-30";
 
 /** How long someone stays signed in (src/auth.ts uses the same number). */
 export const SESSION_DAYS = 30;
@@ -46,6 +46,18 @@ export const CALM_KEY = "prosophic.calm";
 export const READING_SIZE_KEY = "prosophic.reading-size";
 /** The posts this device watched, and the changes to them it found (components/posts/watched.tsx). */
 export const WATCHED_KEYS = ["prosophic.watched", "prosophic.watched.checked", "prosophic.watched.changes"] as const;
+/**
+ * The app lock, on this device only (components/safety/app-lock.tsx): its passcode's salted hash, and, for this visit
+ * (sessionStorage), when the app was last unlocked or left. Away longer than LOCK_AFTER_MS, it locks again.
+ */
+export const LOCK_KEY = "prosophic.lock";
+export const UNLOCKED_KEY = "prosophic.unlocked";
+export const LOCK_AFTER_MS = 60_000;
+/** What the panic button does on this phone besides (components/safety/panic-button.tsx): "wipe" clears what it keeps. */
+export const PANIC_WIPE_KEY = "prosophic.panic-wipe";
+/** Wellbeing on this device (components/safety/wellbeing.tsx): the person's choices, and today's time in the app. */
+export const WELLBEING_KEY = "prosophic.wellbeing";
+export const WELLBEING_TODAY_KEY = "prosophic.wellbeing.today";
 /** The sizes there are, as a share of the usual (everything on the page is measured from it). */
 export const TEXT_SIZES = { small: 0.9, usual: 1, large: 1.125, larger: 1.25 } as const;
 export type TextSize = keyof typeof TEXT_SIZES;
@@ -58,6 +70,12 @@ export const TEXT_BOOT = `(function(){try{var s={small:"90%",large:"112.5%",larg
  * which is marked for the browser only; on the server such an export is a placeholder, not the text, so what reached
  * the page was broken code that never ran, and a chosen dark look was forgotten at every page load.
  */
+/**
+ * Runs before the page is painted (app/layout.tsx): with an app lock set on this phone and the app not unlocked in this
+ * visit (or left for longer than LOCK_AFTER_MS), the page is marked locked, so nothing of it shows until it is unlocked.
+ */
+// (a browser that keeps nothing for the visit: locked all the same, the safer way to be wrong)
+export const LOCK_BOOT = `(function(){try{if(!localStorage.getItem(${JSON.stringify(LOCK_KEY)}))return}catch(e){return}var u=0;try{u=Number(sessionStorage.getItem(${JSON.stringify(UNLOCKED_KEY)}))}catch(e){}if(!u||Date.now()-u>${LOCK_AFTER_MS})document.documentElement.dataset.locked="1"})();`;
 export const THEME_BOOT = `(function(){try{var t=localStorage.getItem(${JSON.stringify(THEME_KEY)});if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}})();`;
 
 const LONG_DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });

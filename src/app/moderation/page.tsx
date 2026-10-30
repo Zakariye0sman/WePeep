@@ -1,10 +1,12 @@
-// The moderators' queue: open flags, oldest first. Moderators and administrators only. Each decision needs a reason,
-// and the reason is public.
+// The moderators' queue: open flags, oldest first; then complaints from people a post concerns (lib/safety/complaints.ts).
+// Moderators and administrators only. Each decision needs a reason, and the reason is public. Who posted an anonymous
+// post is said here, to moderators only (lib/posts/anonymous.ts).
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { resolveFlagAction } from "@/app/actions";
+import { decideComplaintAction, resolveFlagAction } from "@/app/actions";
+import { COMPLAINT_KINDS } from "@/lib/safety/complaints";
 import { ActionForm } from "@/components/shell/action-form";
 import { db } from "@/lib/db";
 import { excerpt, fullDate } from "@/lib/site/format";
@@ -27,10 +29,16 @@ export default async function ModerationPage() {
       reason: true,
       createdAt: true,
       raisedBy: { select: { username: true } },
-      post: { select: { id: true, rootId: true, headline: true, body: true } },
+      post: { select: { id: true, rootId: true, headline: true, body: true, anonymous: true, author: { select: { username: true } } } },
       message: { select: { body: true, sharedTitle: true, sharedUrl: true, mediaId: true, media: { select: { kind: true } }, createdAt: true, sender: { select: { username: true } } } },
       factCheck: { select: { version: true, claim: { select: { id: true, text: true, postId: true } } } },
     },
+  });
+  const complaints = await db.complaint.findMany({
+    where: { status: "OPEN" },
+    orderBy: { createdAt: "asc" },
+    take: 100,
+    select: { id: true, kind: true, name: true, contact: true, details: true, replyText: true, createdAt: true, post: { select: { id: true, headline: true, body: true, anonymous: true, sensitive: true, author: { select: { username: true } } } } },
   });
 
   return (
@@ -65,6 +73,7 @@ export default async function ModerationPage() {
             ) : flag.post ? (
               <p className="mt-2">
                 <Link href={`/post/${flag.post.rootId ?? flag.post.id}${flag.post.rootId ? `#post-${flag.post.id}` : ""}`} className="link">{flag.post.headline || excerpt(flag.post.body, 140)}</Link>
+                {flag.post.anonymous ? <span className="block text-sm text-ink-soft">Posted anonymously by @{flag.post.author.username ?? "someone"} (moderators only)</span> : null}
               </p>
             ) : null}
             <p className="mt-2">“{flag.reason}”</p>
@@ -85,6 +94,61 @@ export default async function ModerationPage() {
               </fieldset>
               <label htmlFor={`why-${flag.id}`} className="label mt-3">Why?{flag.kind === "BREAKDOWN_WRONG" ? " (published)" : flag.message ? " (not published)" : " (published if upheld)"}</label>
               <textarea id={`why-${flag.id}`} name="resolution" required minLength={10} maxLength={1000} rows={2} className="field" />
+            </ActionForm>
+          </li>
+        ))}
+      </ol>
+
+      <h2 id="complaints" className="headline mt-10 scroll-mt-20 text-2xl">Complaints</h2>
+      <p className="mt-2 text-ink-soft">
+        {complaints.length ? `${complaints.length} open, oldest first.` : "No open complaints."} From people a post is about. Their name and email address are for you only: answer them by email if you need to know more. What you decide is shown to them at their complaint&apos;s address.
+      </p>
+      <ol className="mt-5 space-y-4">
+        {complaints.map((complaint) => (
+          <li key={complaint.id} className="card p-4" data-complaint-id={complaint.id}>
+            <p className="kicker">{COMPLAINT_KINDS.find((one) => one.kind === complaint.kind)?.words ?? complaint.kind}</p>
+            <p className="mt-2">
+              <Link href={`/post/${complaint.post.id}`} className="link">{complaint.post.headline || excerpt(complaint.post.body, 140)}</Link>
+              <span className="block text-sm text-ink-soft">{complaint.post.anonymous ? `Posted anonymously by @${complaint.post.author.username ?? "someone"} (moderators only)` : `By @${complaint.post.author.username ?? "someone"}`}</span>
+            </p>
+            <p className="mt-2 whitespace-pre-wrap">&ldquo;{complaint.details}&rdquo;</p>
+            {complaint.replyText ? (
+              <div className="mt-2 rounded-lg border border-rule-strong bg-raised p-3">
+                <p className="text-xs text-ink-soft">The reply they want shown with the post</p>
+                <p className="mt-1 whitespace-pre-wrap">{complaint.replyText}</p>
+              </div>
+            ) : null}
+            <p className="mt-1 text-sm text-ink-soft">{complaint.name} · <a href={`mailto:${complaint.contact}`} className="link">{complaint.contact}</a> · {fullDate(complaint.createdAt)}</p>
+            <ActionForm action={decideComplaintAction} submitLabel="Record the decision" className="mt-3" submitClassName="button button-small button-primary">
+              <input type="hidden" name="complaintId" value={complaint.id} />
+              <fieldset>
+                <legend className="label">Decision</legend>
+                <label className="mr-4 inline-flex items-center gap-2">
+                  <input type="radio" name="outcome" value="declined" defaultChecked /> Not upheld
+                </label>
+                <label className="inline-flex items-center gap-2">
+                  <input type="radio" name="outcome" value="done" /> Upheld
+                </label>
+              </fieldset>
+              <fieldset className="mt-2">
+                <legend className="label">If upheld</legend>
+                {complaint.post.sensitive ? null : (
+                  <label className="flex items-center gap-2 py-1 text-sm">
+                    <input type="checkbox" name="cover" /> Cover its pictures and videos as upsetting
+                  </label>
+                )}
+                <label className="flex items-center gap-2 py-1 text-sm">
+                  <input type="checkbox" name="askBlur" /> Ask its reporter to blur someone (they are told)
+                </label>
+                {complaint.kind === "RIGHT_OF_REPLY" ? (
+                  <label className="flex items-center gap-2 py-1 text-sm">
+                    <input type="checkbox" name="publishReply" /> Show their reply with the post
+                  </label>
+                ) : null}
+                <p className="hint mt-1">To take the post down under one of the four rules, report it (or decide its open report) as any other.</p>
+              </fieldset>
+              <label htmlFor={`decision-${complaint.id}`} className="label mt-3">What was done (they read it)</label>
+              <textarea id={`decision-${complaint.id}`} name="decision" required minLength={5} maxLength={1000} rows={2} className="field" />
             </ActionForm>
           </li>
         ))}

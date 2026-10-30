@@ -1,11 +1,27 @@
-// Settings: everything a person can change about their own account, in one place. Their profile (picture, name, a
-// line about themselves, their place), their privacy, which notifications they get, who may message them and whom
-// they have blocked, the light or dark look, and their account (signing out everywhere, a copy of their data,
-// deleting it). Every control here does something: there are no switches for things the site does not do.
+// Settings: everything a person can change about their own account, in one place, as sections with a search (the
+// owner's spec, 29 October 2026: "Organize settings into clear sections with a search bar"; "Put Safety near the top";
+// "Make the most important safety options reachable in two taps or fewer": You, then Safety, which opens with the panic
+// button). Safety (the panic button and what it does, emergency contacts, the app lock, posting anonymously and the
+// place's delay, comments, Limits, whom they restricted, where they are signed in); their profile; what their feeds
+// show; their privacy; notifications and quiet hours; who may message them and whom they blocked or muted; wellbeing;
+// how the app looks; and their account (a copy of their data, deleting it). Every control here does something: there
+// are no switches for things the site does not do.
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 
-import { blockAction, deleteAccountAction, genresAction, messagesFromAction, muteAction, mutedWordAction, notificationChoicesAction, privacyAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
+import { blockAction, deleteAccountAction, emergencyContactAction, endSignInAction, feedSettingsAction, genresAction, messagesFromAction, muteAction, mutedWordAction, notificationChoicesAction, privacyAction, quietHoursAction, restrictAction, safetySettingsAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
+import { AppLockSetup } from "@/components/safety/app-lock";
+import { PanicButton, PanicWipeChoice } from "@/components/safety/panic-button";
+import { WellbeingSettings } from "@/components/safety/wellbeing";
+import { CalmToggle } from "@/components/settings/calm";
+import { SettingsSearch } from "@/components/settings/settings-search";
+import { QuietZone } from "@/components/settings/quiet-zone";
+import { SESSION_COOKIE } from "@/lib/accounts/on-this-phone";
+import { PLACE_DELAYS, PLACE_DELAY_WORDS } from "@/lib/posts/anonymous";
+import { waitingComments } from "@/lib/safety/comments";
+import { EMERGENCY_CONTACTS_MAX, PANIC_HIDES_HOURS, contactsOf, panicDoes } from "@/lib/safety/panic";
+import { signInsOf } from "@/lib/safety/sessions";
 import { ActionForm } from "@/components/shell/action-form";
 import { NEARBY_RADII } from "@/lib/notifications/nearby";
 import { REPORTER_TYPE_WORDS } from "@/lib/accounts/record";
@@ -30,9 +46,28 @@ import { requireViewer } from "@/lib/accounts/session";
 export const metadata: Metadata = { title: "Settings" };
 export const dynamic = "force-dynamic";
 
+/** The sections, in order: Safety first. */
+const PARTS = [
+  { id: "settings-safety", title: "Safety" },
+  { id: "settings-profile", title: "Profile" },
+  { id: "settings-feed", title: "Content and feed" },
+  { id: "settings-genres", title: "What you watch" },
+  { id: "settings-privacy", title: "Privacy" },
+  { id: "settings-notifications", title: "Notifications" },
+  { id: "settings-messages", title: "Messages" },
+  { id: "settings-muted", title: "Muted" },
+  { id: "settings-wellbeing", title: "Wellbeing" },
+  { id: "settings-look", title: "Appearance" },
+  { id: "settings-account", title: "Account" },
+] as const;
+
+const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+const WHEN = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+
 function Part({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={id} className="card mt-5 scroll-mt-20 p-4">
+    <section aria-labelledby={id} className="card mt-5 scroll-mt-20 p-4" data-settings-part>
       <h2 id={id} className="kicker">{title}</h2>
       <div className="mt-3">{children}</div>
     </section>
@@ -64,24 +99,163 @@ function Choice({ name, legend, value, options }: { name: string; legend: string
 
 export default async function SettingsPage() {
   const viewer = await requireViewer("/settings");
-  const [me, places, blocked, topics, mutedPeople, mutedWords] = await Promise.all([
+  const signedInWith = (await cookies()).get(SESSION_COOKIE)?.value ?? null;
+  const [me, places, blocked, topics, mutedPeople, mutedWords, contacts, restricted, waiting, signIns] = await Promise.all([
     db.user.findUnique({
       where: { id: viewer.id },
-      select: { email: true, username: true, displayName: true, bio: true, avatarId: true, coverId: true, website: true, verifiedAs: true, messagesFrom: true, mutedNotifications: true, nearbyAlerts: true, nearbyRadiusKm: true, coverageAlerts: true, reporterType: true, homeLocation: { select: { name: true } }, ...privacySelect },
+      select: {
+        email: true, username: true, displayName: true, bio: true, avatarId: true, coverId: true, website: true, verifiedAs: true, messagesFrom: true, mutedNotifications: true, nearbyAlerts: true, nearbyRadiusKm: true, coverageAlerts: true, reporterType: true, homeLocation: { select: { name: true } }, ...privacySelect,
+        anonymousByDefault: true, placeDelayMinutes: true, panicHide: true, panicTell: true, panicSignOut: true, limitsUntil: true, approveComments: true, hiddenCommentWords: true, hideUnverified: true, defaultFeed: true, quietFrom: true, quietTo: true, quietZone: true,
+      },
     }),
     knownPlaceNames(),
     db.block.findMany({ where: { blockerId: viewer.id }, orderBy: { createdAt: "desc" }, select: { blocked: { select: { id: true, username: true, displayName: true } } } }),
     genresOf(viewer.id),
     db.mute.findMany({ where: { muterId: viewer.id }, orderBy: { createdAt: "desc" }, select: { muted: { select: { id: true, username: true, displayName: true } } } }),
     db.mutedWord.findMany({ where: { userId: viewer.id }, orderBy: { word: "asc" }, select: { id: true, word: true } }),
+    contactsOf(viewer.id),
+    db.restrict.findMany({ where: { restricterId: viewer.id }, orderBy: { createdAt: "desc" }, select: { restricted: { select: { id: true, username: true, displayName: true } } } }),
+    waitingComments(viewer.id),
+    signInsOf(viewer.id, signedInWith),
   ]);
   if (!me) return null;
   const muted = mutedChoices(me.mutedNotifications);
+  const now = new Date();
+  const limitsOn = Boolean(me.limitsUntil && me.limitsUntil > now);
+  const quietOn = me.quietFrom !== null && me.quietTo !== null;
+  const nameOf = (person: { username: string | null; displayName: string | null }) => (person.displayName ? `${person.displayName} (@${person.username})` : `@${person.username}`);
 
   return (
     <div className="mx-auto max-w-xl">
       {/* (in the app the bar at the top already says "Settings") */}
       <h1 className="headline text-3xl app:sr-only">Settings</h1>
+      <SettingsSearch parts={[...PARTS]} />
+
+      <Part id="settings-safety" title="Safety">
+        {/* (first of all, the button for when it matters: it does what is chosen below; lib/safety/panic.ts) */}
+        <PanicButton does={panicDoes(me, contacts.length)} />
+        <ActionForm action={safetySettingsAction} submitLabel="Save safety settings" className="mt-4 space-y-4" resetOnSuccess={false}>
+          <fieldset>
+            <legend className="label">When you use the panic button</legend>
+            <Tick name="panicHide" on={me.panicHide}>Hide my posts of the last {PANIC_HIDES_HOURS} hours (I can show them again from my profile)</Tick>
+            <Tick name="panicTell" on={me.panicTell}>Tell my emergency contacts</Tick>
+            <Tick name="panicSignOut" on={me.panicSignOut}>Sign me out everywhere</Tick>
+          </fieldset>
+          <fieldset>
+            <legend className="label">Protecting you and your sources</legend>
+            <Tick name="anonymousByDefault" on={me.anonymousByDefault}>Post as &ldquo;Anonymous source&rdquo; unless I choose otherwise</Tick>
+            <p className="hint">Your name, picture and profile are not shown with the post. Prosophic&apos;s moderators can still see who posted it, and the law can require Prosophic to say.</p>
+            <label className="mt-3 flex items-center justify-between gap-3">
+              <span>Show where my posts were made</span>
+              <select name="placeDelayMinutes" defaultValue={String(me.placeDelayMinutes)} className="field w-auto py-1">
+                {PLACE_DELAYS.map((minutes) => <option key={minutes} value={minutes}>{PLACE_DELAY_WORDS[minutes]}</option>)}
+              </select>
+            </label>
+            <p className="hint mt-1">A delay keeps your place off the map until you are likely to have left. The post itself appears at once.</p>
+          </fieldset>
+          <fieldset>
+            <legend className="label">Comments on your posts</legend>
+            <Tick name="approveComments" on={me.approveComments}>Approve every comment before anyone else sees it</Tick>
+            <label htmlFor="hidden-words" className="mt-2 block text-sm">Hold comments with these words until I approve them</label>
+            <input id="hidden-words" name="hiddenCommentWords" maxLength={2000} defaultValue={me.hiddenCommentWords ?? ""} placeholder="Words or phrases, with commas between" autoComplete="off" className="field mt-1" />
+            <p className="hint mt-1">A challenge with evidence always goes up at once: a claim can always be challenged.</p>
+          </fieldset>
+          <fieldset>
+            <legend className="label">Limits</legend>
+            <p className="text-sm">{limitsOn ? `On until ${DAY.format(me.limitsUntil!)}: ` : "For a wave of harassment: "}comments from people who do not follow you wait for your approval, and they cannot start a conversation with you.</p>
+            <select name="limitsDays" defaultValue="" aria-label="Limits" className="field mt-2 w-auto py-1">
+              <option value="">{limitsOn ? "Keep them as they are" : "Off"}</option>
+              {[1, 3, 7, 14, 28].map((days) => <option key={days} value={days}>{limitsOn ? "Until" : "On for"} {days === 1 ? "a day" : `${days} days`}{limitsOn ? " from now" : ""}</option>)}
+              {limitsOn ? <option value="off">Turn them off</option> : null}
+            </select>
+          </fieldset>
+        </ActionForm>
+
+        <h3 className="mt-5 font-semibold">On this phone</h3>
+        <PanicWipeChoice />
+
+        <h3 className="mt-5 font-semibold">Emergency contacts</h3>
+        <p className="mt-1 text-sm">People on Prosophic told when you use the panic button. Each is told when you add them. Up to {EMERGENCY_CONTACTS_MAX}.</p>
+        {contacts.length ? (
+          <ul className="mt-2 divide-y divide-rule" data-contacts>
+            {contacts.map(({ contactId, contact }) => (
+              <li key={contactId} className="flex items-center justify-between gap-3 py-2">
+                <span className="min-w-0 truncate">{nameOf(contact)}</span>
+                <ActionForm action={emergencyContactAction} submitLabel="Take off" submitClassName="button button-small" resetOnSuccess={false}>
+                  <input type="hidden" name="remove" value={contactId} />
+                </ActionForm>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {contacts.length < EMERGENCY_CONTACTS_MAX ? (
+          <ActionForm action={emergencyContactAction} submitLabel="Add" submitClassName="button button-small" className="mt-2 space-y-2">
+            <label htmlFor="contact-username" className="sr-only">Their username</label>
+            <input id="contact-username" name="username" required maxLength={40} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="@username" className="field" />
+          </ActionForm>
+        ) : null}
+        <p className="hint mt-1">A text message to a phone number is not sent: that needs a paid service Prosophic does not have yet.</p>
+
+        <h3 className="mt-5 font-semibold">App lock</h3>
+        <div className="mt-1">
+          <AppLockSetup />
+        </div>
+
+        <h3 className="mt-5 font-semibold">Comments waiting for you</h3>
+        {waiting.length ? (
+          <ul className="mt-2 divide-y divide-rule" data-waiting-list>
+            {waiting.slice(0, 20).map((comment) => (
+              <li key={comment.id} className="py-2 text-sm">
+                <Link href={`/post/${comment.rootId}#post-${comment.id}`} className="link">{nameOf(comment.author)}</Link>: <span className="text-ink-soft">{comment.body.slice(0, 120)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-1 text-ink-soft">None.</p>
+        )}
+
+        <h3 className="mt-5 font-semibold">People you restricted</h3>
+        <p className="mt-1 text-sm">Their comments on your posts wait for your approval, and they cannot start a conversation with you. They are not told. Restrict someone from their profile.</p>
+        {restricted.length ? (
+          <ul className="mt-2 divide-y divide-rule">
+            {restricted.map(({ restricted: person }) => (
+              <li key={person.id} className="flex items-center justify-between gap-3 py-2">
+                <span className="min-w-0 truncate">{nameOf(person)}</span>
+                <form action={restrictAction}>
+                  <input type="hidden" name="userId" value={person.id} />
+                  <input type="hidden" name="restrict" value="no" />
+                  <input type="hidden" name="returnTo" value="/settings" />
+                  <button type="submit" className="button button-small">Stop restricting</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-1 text-ink-soft">Nobody.</p>
+        )}
+
+        <h3 className="mt-5 font-semibold">Where you are signed in</h3>
+        <p className="mt-1 text-sm">Each sign-in is by a link sent to your email, and you are told of every new one. Times are in UTC.</p>
+        <ul className="mt-2 divide-y divide-rule" data-sign-ins>
+          {signIns.map((signIn) => (
+            <li key={signIn.mark} className="flex items-center justify-between gap-3 py-2 text-sm">
+              <span>
+                {signIn.here ? <strong className="font-semibold">This phone or computer. </strong> : null}
+                Signed in {WHEN.format(signIn.createdAt)}, last used {WHEN.format(signIn.usedAt)}{signIn.phoneNotified ? ", with notifications on" : ""}
+              </span>
+              {signIn.here ? null : (
+                <form action={endSignInAction}>
+                  <input type="hidden" name="mark" value={signIn.mark} />
+                  <button type="submit" className="button button-small">Sign out</button>
+                </form>
+              )}
+            </li>
+          ))}
+        </ul>
+        <form action={signOutEverywhereAction} className="mt-3" data-acts>
+          <button type="submit" className="button">Sign out everywhere</button>
+        </form>
+      </Part>
 
       <Part id="settings-profile" title="Profile">
         <p>
@@ -125,6 +299,24 @@ export default async function SettingsPage() {
             hint="Discover opens on it. Empty it to remove it. Only the place's name is kept, never where you are."
           />
         </ActionForm>
+      </Part>
+
+      <Part id="settings-feed" title="Content and feed">
+        <ActionForm action={feedSettingsAction} submitLabel="Save" className="space-y-3" resetOnSuccess={false}>
+          <Tick name="hideUnverified" on={me.hideUnverified}>Leave reports nobody has checked yet (labelled Unverified) out of my feeds</Tick>
+          <p className="hint">Unverified means not checked yet, not wrong: breaking news is often unverified at first. A post&apos;s own page still opens.</p>
+          <label className="flex items-center justify-between gap-3">
+            <span>Home opens on</span>
+            <select name="defaultFeed" defaultValue={me.defaultFeed ?? ""} className="field w-auto py-1">
+              <option value="">Breaking (the usual)</option>
+              <option value="following">Following</option>
+              <option value="nearby">Nearby</option>
+            </select>
+          </label>
+        </ActionForm>
+        <div className="mt-4">
+          <CalmToggle />
+        </div>
       </Part>
 
       <Part id="settings-genres" title="What you watch">
@@ -185,6 +377,22 @@ export default async function SettingsPage() {
           <p className="hint mt-1">You are always told of a sign-in to your account, a change to it, and a moderator&apos;s decision about your post or your flag.</p>
         </ActionForm>
         <PhoneNotifications publicKey={pushPublicKey()} />
+
+        <h3 className="mt-5 font-semibold">Quiet hours</h3>
+        <ActionForm action={quietHoursAction} submitLabel="Save quiet hours" submitClassName="button button-small" className="mt-2 space-y-2" resetOnSuccess={false}>
+          <Tick name="quietHours" on={quietOn}>Nothing on my phone between</Tick>
+          <div className="flex flex-wrap items-center gap-2 pl-8 text-sm">
+            <select name="quietFrom" defaultValue={String(me.quietFrom ?? 22)} aria-label="From" className="field w-auto py-1">
+              {HOURS.map((hour) => <option key={hour} value={hour}>{String(hour).padStart(2, "0")}:00</option>)}
+            </select>
+            <span>and</span>
+            <select name="quietTo" defaultValue={String(me.quietTo ?? 7)} aria-label="Until" className="field w-auto py-1">
+              {HOURS.map((hour) => <option key={hour} value={hour}>{String(hour).padStart(2, "0")}:00</option>)}
+            </select>
+            <QuietZone saved={me.quietZone} />
+          </div>
+          <p className="hint">Notifications still wait in the app. An emergency contact&apos;s alert always comes through.</p>
+        </ActionForm>
       </Part>
 
       <Part id="settings-messages" title="Messages">
@@ -263,6 +471,10 @@ export default async function SettingsPage() {
         ) : null}
       </Part>
 
+      <Part id="settings-wellbeing" title="Wellbeing">
+        <WellbeingSettings />
+      </Part>
+
       <Part id="settings-look" title="Appearance">
         <div className="flex items-center justify-between gap-3">
           <span>Light or dark</span>
@@ -278,10 +490,7 @@ export default async function SettingsPage() {
           Signed in as <span className="font-semibold">{me.email}</span>
         </p>
         <p className="hint mt-1">Only you see this. Your email signs you in and is never shown to anyone else.</p>
-        {/* (signing out of this phone is on the You screen, which knows the other accounts on it) */}
-        <form action={signOutEverywhereAction} className="mt-3" data-acts>
-          <button type="submit" className="button">Sign out everywhere</button>
-        </form>
+        {/* (signing out of this phone is on the You screen, which knows the other accounts on it; everywhere, under Safety) */}
 
         <h3 className="mt-5 font-semibold">Your data</h3>
         <p className="mt-2" data-acts>

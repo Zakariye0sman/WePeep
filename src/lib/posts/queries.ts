@@ -7,6 +7,7 @@ import type { ClaimStatus } from "@/lib/claims/status";
 import { db } from "@/lib/db";
 import { breakdown as breakdownSchema, type Breakdown } from "@/lib/factcheck/schema";
 import { quietFor, quietWhere, type Quiet } from "@/lib/moderation/mutes";
+import { hideWhoAndWhere, placeShown } from "@/lib/posts/anonymous";
 import { metresBetween } from "@/lib/posts/capture";
 import { localScore, NEARBY_KM, nearbyScore, WIDE_FEED_THRESHOLD, type LabelRecord } from "@/lib/posts/ranking";
 
@@ -18,7 +19,7 @@ export const PAGE_SIZE = 20;
 const WINDOW = 300;
 
 /** The post a copied file first appeared in, to credit its reporter ("First posted by"). */
-const originalSelect = { id: true, removedAt: true, author: { select: { username: true, displayName: true } } } satisfies Prisma.PostSelect;
+const originalSelect = { id: true, removedAt: true, anonymous: true, author: { select: { username: true, displayName: true } } } satisfies Prisma.PostSelect;
 
 export const cardSelect = {
   id: true,
@@ -33,6 +34,9 @@ export const cardSelect = {
   visibilityScore: true,
   links: { select: { url: true }, orderBy: { id: "asc" as const }, take: 1 },
   author: { select: { id: true, username: true, displayName: true, avatarId: true, verifiedAs: true, officialAs: true } },
+  // (posted as "Anonymous source", and when its place may be shown: lib/posts/anonymous.ts, hideWhoAndWhere)
+  anonymous: true,
+  placeShownAt: true,
   locationId: true,
   location: { select: { slug: true, name: true } },
   claims: { select: { status: true } },
@@ -42,7 +46,7 @@ export const cardSelect = {
   // (whether it is still developing: its reporter's latest additions, an edit, its label changing: lib/posts/developing.ts)
   editedAt: true,
   statusAt: true,
-  thread: { where: { removedAt: null }, orderBy: { createdAt: "desc" }, take: 5, select: { createdAt: true, authorId: true, parent: { select: { authorId: true } } } },
+  thread: { where: { removedAt: null }, orderBy: { createdAt: "desc" }, take: 5, select: { createdAt: true, authorId: true, anonymous: true, parent: { select: { authorId: true, anonymous: true } } } },
   // (and, for each file, whether the app's camera recorded it and how near the place, and who posted it first if it
   // was someone else: lib/posts/capture.ts, lib/media/originals.ts)
   media: {
@@ -59,7 +63,7 @@ export const cardSelect = {
   sensitive: true,
   event: { select: { id: true, startsAt: true, endsAt: true, place: true } },
   quoted: true,
-  quoteOf: { select: { id: true, headline: true, body: true, removedAt: true, clip: true, createdAt: true, author: { select: { id: true, username: true, displayName: true, avatarId: true } }, media: { where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, altText: true } } } },
+  quoteOf: { select: { id: true, headline: true, body: true, removedAt: true, clip: true, createdAt: true, anonymous: true, author: { select: { id: true, username: true, displayName: true, avatarId: true } }, media: { where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, altText: true } } } },
   // (the whole discussion under it, and the parts of its thread among them: lib/posts/threads.ts)
   threadParts: true,
   _count: { select: { replies: { where: { removedAt: null } }, thread: { where: { removedAt: null } }, votes: { where: { kind: "LIKE" } } } },
@@ -105,11 +109,20 @@ export type Feed = { posts: PostCard[]; hasMore: boolean; empty: "sign-in" | "no
 const paged = (posts: PostCard[], page: number): Feed => ({ posts: posts.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE), hasMore: posts.length > (page + 1) * PAGE_SIZE, empty: null });
 
 export async function feed(request: FeedRequest): Promise<Feed> {
+  const found = await feedOf(request);
+  // (an anonymous post shows nobody in particular, and a place still held back is not said: lib/posts/anonymous.ts)
+  return { ...found, posts: hideWhoAndWhere(found.posts, request.viewerId, request.now) };
+}
+
+async function feedOf(request: FeedRequest): Promise<Feed> {
   const page = Math.max(0, Math.floor(request.page ?? 0));
   const now = request.now ?? new Date();
-  // (what the reader muted, people and words, stays out of every feed: lib/moderation/mutes.ts)
+  // (what the reader muted, people and words, stays out of every feed: lib/moderation/mutes.ts; and, if they chose so,
+  // every report nobody has checked yet: Settings, "Content and feed")
   const quiet = await quietFor(request.viewerId);
-  const keep = quietWhere(quiet);
+  const checkedOnly = request.viewerId ? Boolean((await db.user.findUnique({ where: { id: request.viewerId }, select: { hideUnverified: true } }))?.hideUnverified) : false;
+  const unchecked: Prisma.PostWhereInput = checkedOnly ? { status: { not: "UNVERIFIED" } } : {};
+  const keep: Prisma.PostWhereInput = { AND: [quietWhere(quiet), unchecked] };
 
   if (request.tab === "breaking") {
     // The newest reports first, in the order they came (the owner's spec, 29 October 2026: "During breaking events,
@@ -129,12 +142,12 @@ export async function feed(request: FeedRequest): Promise<Feed> {
     if (!request.viewerId) return { posts: [], hasMore: false, empty: "sign-in" };
     const home = (await db.user.findUnique({ where: { id: request.viewerId }, select: { homeLocation: { select: { id: true, name: true, latitude: true, longitude: true } } } }))?.homeLocation;
     if (!home) return { posts: [], hasMore: false, empty: "no-place" };
-    return { ...paged(await nearbyPosts(home, now, quiet), page), place: home.name };
+    return { ...paged(await nearbyPosts(home, now, quiet, unchecked), page), place: home.name };
   }
 
   if (request.tab === "local") {
     if (!request.placeId) return { posts: [], hasMore: false, empty: request.viewerId ? "no-place" : "sign-in" };
-    return paged(await placePosts(request.placeId, now, quiet), page);
+    return paged(await placePosts(request.placeId, now, quiet, unchecked), page);
   }
 
   if (request.tab === "corroborated") {
@@ -156,7 +169,8 @@ export async function feed(request: FeedRequest): Promise<Feed> {
   const pick = (key: "userId" | "locationId") => follows.map((follow) => follow[key]).filter((id): id is string => Boolean(id));
   if (follows.length === 0) return { posts: [], hasMore: false, empty: "nothing-followed" };
   const reposters = pick("userId").filter((id) => !quiet.people.includes(id));
-  const posts = await withReposts({ ...live, OR: [{ authorId: { in: pick("userId") } }, { locationId: { in: pick("locationId") } }] }, reposters, page, keep);
+  // (never an anonymous post for whom it is by, nor one from a place whose place is still held back: either would say)
+  const posts = await withReposts({ ...live, OR: [{ authorId: { in: pick("userId") }, anonymous: false }, { AND: [{ locationId: { in: pick("locationId") } }, placeShown(now)] }] }, reposters, page, keep);
   return { posts: posts.slice(0, PAGE_SIZE), hasMore: posts.length > PAGE_SIZE, empty: null };
 }
 
@@ -172,7 +186,7 @@ export async function newPostsSince(request: { tab: FeedTab; viewerId?: string |
   const follows = await db.follow.findMany({ where: { followerId: request.viewerId, OR: [{ userId: { not: null } }, { locationId: { not: null } }] }, select: { userId: true, locationId: true } });
   const pick = (key: "userId" | "locationId") => follows.map((follow) => follow[key]).filter((id): id is string => Boolean(id));
   if (follows.length === 0) return 0;
-  return db.post.count({ where: { AND: [recent, { OR: [{ authorId: { in: pick("userId") } }, { locationId: { in: pick("locationId") } }] }] } });
+  return db.post.count({ where: { AND: [recent, { OR: [{ authorId: { in: pick("userId") }, anonymous: false }, { AND: [{ locationId: { in: pick("locationId") } }, placeShown()] }] }] } });
 }
 
 /** Everything reported from one place: recent first, better evidenced above worse among posts of the same age. */
@@ -180,7 +194,8 @@ export async function newPostsSince(request: { tab: FeedTab; viewerId?: string |
 export async function labelRecords(authorIds: readonly string[]): Promise<Map<string, LabelRecord>> {
   const records = new Map<string, LabelRecord>(authorIds.map((id) => [id, { verified: 0, disputed: 0, false: 0 }]));
   if (authorIds.length === 0) return records;
-  const counts = await db.post.groupBy({ by: ["authorId", "status"], where: { authorId: { in: [...authorIds] }, parentId: null, removedAt: null, status: { not: "UNVERIFIED" } }, _count: { _all: true } });
+  // (an anonymous post is not part of anyone's record: lib/posts/anonymous.ts)
+  const counts = await db.post.groupBy({ by: ["authorId", "status"], where: { authorId: { in: [...authorIds] }, parentId: null, removedAt: null, anonymous: false, status: { not: "UNVERIFIED" } }, _count: { _all: true } });
   for (const row of counts) {
     const record = records.get(row.authorId)!;
     if (row.status === "VERIFIED") record.verified += row._count._all;
@@ -195,7 +210,7 @@ export async function labelRecords(authorIds: readonly string[]): Promise<Map<st
  * relevance, recency and their reporters' track record (lib/posts/ranking.ts, nearbyScore). A place the map has no point
  * for yet is near only itself.
  */
-export async function nearbyPosts(home: { id: string; latitude: number | null; longitude: number | null }, now = new Date(), quiet?: Quiet): Promise<PostCard[]> {
+export async function nearbyPosts(home: { id: string; latitude: number | null; longitude: number | null }, now = new Date(), quiet?: Quiet, also: Prisma.PostWhereInput = {}): Promise<PostCard[]> {
   const distances = new Map<string, number>([[home.id, 0]]);
   if (home.latitude !== null && home.longitude !== null) {
     const across = NEARBY_KM / 111;
@@ -211,7 +226,7 @@ export async function nearbyPosts(home: { id: string; latitude: number | null; l
     }
   }
   const recent = await db.post.findMany({
-    where: { AND: [{ ...live, locationId: { in: [...distances.keys()] } }, quiet ? quietWhere(quiet) : {}] },
+    where: { AND: [{ ...live, locationId: { in: [...distances.keys()] } }, placeShown(now), quiet ? quietWhere(quiet) : {}, also] },
     orderBy: { createdAt: "desc" },
     take: WINDOW,
     select: cardSelect,
@@ -220,14 +235,15 @@ export async function nearbyPosts(home: { id: string; latitude: number | null; l
   return recent
     .map((post) => ({
       post,
-      score: nearbyScore({ visibilityScore: post.visibilityScore, postedAt: post.createdAt, status: post.status, distanceKm: distances.get(post.locationId ?? "") ?? 0, track: tracks.get(post.author.id)! }, now),
+      // (an anonymous post is weighed on its own, without its reporter's record)
+      score: nearbyScore({ visibilityScore: post.visibilityScore, postedAt: post.createdAt, status: post.status, distanceKm: distances.get(post.locationId ?? "") ?? 0, track: post.anonymous ? { verified: 0, disputed: 0, false: 0 } : tracks.get(post.author.id)! }, now),
     }))
     .sort((a, b) => b.score - a.score || b.post.createdAt.getTime() - a.post.createdAt.getTime())
     .map(({ post }) => post);
 }
 
-export async function placePosts(placeId: string, now = new Date(), quiet?: Quiet): Promise<PostCard[]> {
-  const recent = await db.post.findMany({ where: { AND: [{ ...live, locationId: placeId }, quiet ? quietWhere(quiet) : {}] }, orderBy: { createdAt: "desc" }, take: WINDOW, select: cardSelect });
+export async function placePosts(placeId: string, now = new Date(), quiet?: Quiet, also: Prisma.PostWhereInput = {}): Promise<PostCard[]> {
+  const recent = await db.post.findMany({ where: { AND: [{ ...live, locationId: placeId }, placeShown(now), quiet ? quietWhere(quiet) : {}, also] }, orderBy: { createdAt: "desc" }, take: WINDOW, select: cardSelect });
   return recent
     .map((post) => ({ post, score: localScore(post.visibilityScore, post.createdAt, now) }))
     .sort((a, b) => b.score - a.score || b.post.createdAt.getTime() - a.post.createdAt.getTime())
@@ -287,7 +303,7 @@ const postInclude = {
   incident: { select: { id: true, title: true, mergedIntoId: true } },
   poll: { select: { id: true, closesAt: true, options: { orderBy: { position: "asc" }, select: { id: true, text: true, _count: { select: { votes: true } } } } } },
   event: { select: { id: true, startsAt: true, endsAt: true, place: true } },
-  quoteOf: { select: { id: true, headline: true, body: true, removedAt: true, clip: true, createdAt: true, author: { select: { id: true, username: true, displayName: true, avatarId: true } }, media: { where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, altText: true } } } },
+  quoteOf: { select: { id: true, headline: true, body: true, removedAt: true, clip: true, createdAt: true, anonymous: true, author: { select: { id: true, username: true, displayName: true, avatarId: true } }, media: { where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, altText: true } } } },
   _count: { select: { votes: { where: { kind: "LIKE" } } } },
 } satisfies Prisma.PostInclude;
 
@@ -346,8 +362,8 @@ export type TrackRecord = {
 /** What someone's claims have come to: counts by badge, from the database as it stands. Not a score, and not a rank. */
 export async function trackRecord(userId: string): Promise<TrackRecord> {
   const [posts, grouped, evidenceGiven, challengesMade, helpfulOnEvidence, helpfulOnCounter] = await Promise.all([
-    db.post.count({ where: { authorId: userId, removedAt: null, parentId: null } }),
-    db.claim.groupBy({ by: ["status"], where: { post: { authorId: userId, removedAt: null } }, _count: { _all: true } }),
+    db.post.count({ where: { authorId: userId, removedAt: null, parentId: null, anonymous: false } }),
+    db.claim.groupBy({ by: ["status"], where: { post: { authorId: userId, removedAt: null, anonymous: false } }, _count: { _all: true } }),
     db.evidence.count({ where: { submittedById: userId, claim: { post: { authorId: { not: userId } } } } }),
     db.counterEvidence.count({ where: { submittedById: userId } }),
     db.vote.count({ where: { kind: "HELPFUL_EVIDENCE", evidence: { submittedById: userId } } }),
@@ -360,7 +376,7 @@ export async function trackRecord(userId: string): Promise<TrackRecord> {
 
 /** What a person posted and what they reposted, newest first: a page of it, and one card more when there is more. */
 export async function postsBy(userId: string, page = 0): Promise<PostCard[]> {
-  return withReposts({ ...live, authorId: userId }, [userId], page);
+  return withReposts({ ...live, authorId: userId, anonymous: false }, [userId], page, { NOT: { anonymous: true, authorId: userId } });
 }
 
 // ---------------------------------------------------------------- a profile's tabs (the owner, 15 October 2026)
@@ -368,17 +384,20 @@ export async function postsBy(userId: string, page = 0): Promise<PostCard[]> {
 /** How many clips a page of a profile's Clips tab shows (a grid of three across). */
 export const CLIP_GRID = 24;
 
-/** A person's own posts, newest first (their clips are in a tab of their own); one card more than a page when there are more. */
-export async function profilePosts(userId: string, page = 0): Promise<PostCard[]> {
-  return db.post.findMany({ where: { ...live, authorId: userId, clip: false }, orderBy: { createdAt: "desc" }, skip: Math.max(0, page) * PAGE_SIZE, take: PAGE_SIZE + 1, select: cardSelect });
+/**
+ * A person's own posts, newest first (their clips are in a tab of their own); one card more than a page when there are
+ * more. Their anonymous posts only when it is them looking (`mine`), marked so on the card.
+ */
+export async function profilePosts(userId: string, page = 0, mine = false): Promise<PostCard[]> {
+  return db.post.findMany({ where: { ...live, authorId: userId, clip: false, ...(mine ? {} : { anonymous: false }) }, orderBy: { createdAt: "desc" }, skip: Math.max(0, page) * PAGE_SIZE, take: PAGE_SIZE + 1, select: cardSelect });
 }
 
 export type ProfileClip = { id: string; caption: string; views: number; media: { id: string; kind: string } | null };
 
 /** A person's clips, newest first, as the Clips tab's grid shows them: what each shows first, and how often it was watched. */
-export async function profileClips(userId: string, page = 0): Promise<ProfileClip[]> {
+export async function profileClips(userId: string, page = 0, mine = false): Promise<ProfileClip[]> {
   const rows = await db.post.findMany({
-    where: { ...live, authorId: userId, clip: true },
+    where: { ...live, authorId: userId, clip: true, ...(mine ? {} : { anonymous: false }) },
     orderBy: { createdAt: "desc" },
     skip: Math.max(0, page) * CLIP_GRID,
     take: CLIP_GRID + 1,
@@ -390,7 +409,8 @@ export async function profileClips(userId: string, page = 0): Promise<ProfileCli
 /** What a person reposted, the latest repost first, each saying so. */
 export async function profileReposts(userId: string, page = 0): Promise<PostCard[]> {
   const reposts = await db.vote.findMany({
-    where: { kind: "REPOST", userId, post: live },
+    // (their repost of their own anonymous post would say whose it is: never shown)
+    where: { kind: "REPOST", userId, post: { ...live, NOT: { anonymous: true, authorId: userId } } },
     orderBy: { createdAt: "desc" },
     skip: Math.max(0, page) * PAGE_SIZE,
     take: PAGE_SIZE + 1,
@@ -401,5 +421,5 @@ export async function profileReposts(userId: string, page = 0): Promise<PostCard
 
 /** One post of a person's own, as a card (the one they pinned), if it is still there. */
 export async function cardOf(postId: string, authorId: string): Promise<PostCard | null> {
-  return db.post.findFirst({ where: { ...live, id: postId, authorId }, select: cardSelect });
+  return db.post.findFirst({ where: { ...live, id: postId, authorId, anonymous: false }, select: cardSelect });
 }

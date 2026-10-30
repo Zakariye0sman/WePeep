@@ -25,6 +25,7 @@ import { VideoTrimmer } from "@/components/media/video-trimmer";
 import { useMentions } from "@/components/posts/mentions";
 import { OutboxReceipt, useOutbox } from "@/components/composer/outbox";
 import type { EvidenceType } from "@/lib/claims/status";
+import { PLACE_DELAYS, PLACE_DELAY_WORDS, type PlaceDelay } from "@/lib/posts/anonymous";
 import { POST_TYPE_LABEL } from "@/lib/site/format";
 import { editHref, mine, newClientId, titleOf, type OutboxFile } from "@/lib/outbox/logic";
 import { EVENT_PLACE_MAX } from "@/lib/posts/event-rules";
@@ -71,6 +72,9 @@ type StoredPost = {
   sensitive?: boolean;
   aiMade?: boolean;
   event?: { startsAt: string; endsAt?: string; place: string };
+  /** As "Anonymous source", and when its place is shown (lib/posts/anonymous.ts). */
+  anonymous?: boolean;
+  placeDelay?: PlaceDelay;
 };
 
 type PollDays = (typeof POLL_DAYS)[number];
@@ -121,6 +125,8 @@ export type ComposerProps = {
   quote?: { id: string; summary: string; by: string } | null;
   /** The event it is a report of (/new?incident=<event>, "Add your report" on an event's page: lib/events). */
   incident?: { id: string; title: string } | null;
+  /** The writer's own defaults for protecting themselves (Settings, Safety): posting anonymously, the place's delay. */
+  safety?: { anonymous: boolean; placeDelay: PlaceDelay };
 };
 
 const TYPE_HELP: Record<PostType, string> = {
@@ -129,7 +135,7 @@ const TYPE_HELP: Record<PostType, string> = {
   LOCAL_ISSUE: "Something in your town or neighbourhood that people there should know about.",
 };
 
-export function Composer({ initialType, replyTo, challenge, places, homePlace, about: aboutStory, viewerId, quote: quoting = null, incident = null }: ComposerProps) {
+export function Composer({ initialType, replyTo, challenge, places, homePlace, about: aboutStory, viewerId, quote: quoting = null, incident = null, safety = { anonymous: false, placeDelay: 0 } }: ComposerProps) {
   const router = useRouter();
   const isReply = Boolean(replyTo);
   const [type, setType] = useState<PostType | typeof REPLY_TYPE>(isReply ? REPLY_TYPE : initialType);
@@ -159,6 +165,9 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   const [sensitive, setSensitive] = useState(false);
   /** Its pictures or videos were made or changed with AI (lib/posts/credibility.ts): the post says so. */
   const [aiMade, setAiMade] = useState(false);
+  /** As "Anonymous source", and how long before its place is shown: the writer's defaults at first (lib/posts/anonymous.ts). */
+  const [anonymous, setAnonymous] = useState(safety.anonymous);
+  const [placeDelay, setPlaceDelay] = useState<PlaceDelay>(safety.placeDelay);
   /** Whether it is what the reporter saw themselves, an analysis of what others reported, or their opinion. */
   const [stance, setStance] = useState<Stance>("FIRSTHAND");
   /** An event it announces (lib/posts/events.ts): when (the device's own time), until when, where. */
@@ -250,6 +259,8 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
         if (post.quoteOfId) setQuote({ id: post.quoteOfId, summary: "The post you were quoting", by: "a post" });
         if (post.sensitive) setSensitive(true);
         if (post.aiMade) setAiMade(true);
+        if (typeof post.anonymous === "boolean") setAnonymous(post.anonymous);
+        if (post.placeDelay !== undefined && (PLACE_DELAYS as readonly number[]).includes(post.placeDelay)) setPlaceDelay(post.placeDelay);
         if (post.event) setEvent({ startsAt: asLocalInput(post.event.startsAt), endsAt: post.event.endsAt ? asLocalInput(post.event.endsAt) : "", place: post.event.place });
         // (its files are as the reporter left them, blurred or not: they go with the post when it is published)
         setHeld(item.files.map(({ key, blob, name, blurred, blurAreas, videoEdits: video, altText }) => ({ key, blob, name, blurred, blurAreas, videoEdits: video, altText })));
@@ -375,6 +386,9 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
       sensitive: sensitive || undefined,
       aiMade: aiMade || undefined,
       event: event && !isReply ? { startsAt: asInstant(event.startsAt), endsAt: event.endsAt ? asInstant(event.endsAt) : undefined, place: event.place.trim() } : undefined,
+      // (a reply follows its thread: lib/posts/create.ts)
+      anonymous: isReply ? undefined : anonymous,
+      placeDelay: !isReply && place.trim() ? placeDelay : undefined,
     };
     return payload;
   }
@@ -477,7 +491,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   useEffect(() => {
     const timer = setTimeout(() => keepDraft(), 1000);
     return () => clearTimeout(timer);
-  }, [headline, body, place, type, stance, marked, media, held, poll, event, sensitive, aiMade, quote, eventAt, exact, about]);
+  }, [headline, body, place, type, stance, marked, media, held, poll, event, sensitive, aiMade, quote, eventAt, exact, about, anonymous, placeDelay]);
   // Opened afresh: the newest draft the editor kept, offered to be finished.
   const items = useOutbox();
   const afresh = keeps && !draftId && !aboutStory && !quoting && !headline && !body && media.length === 0 && held.length === 0;
@@ -822,6 +836,22 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                   <button type="button" className="button button-small mt-2" onClick={askForPosition}>Share my exact position for this post</button>
                 )}
                 {exactProblem ? <p role="alert" className="error mt-2">{exactProblem}</p> : null}
+              </div>
+
+              {/* (protecting the reporter and their sources: lib/posts/anonymous.ts; their defaults are in Settings, Safety) */}
+              <div className="rounded-lg border border-rule p-3" data-source-protection>
+                <label className="flex items-start gap-3">
+                  <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={anonymous} onChange={(event) => setAnonymous(event.target.checked)} />
+                  <span>Post as &ldquo;Anonymous source&rdquo; <span className="block text-sm text-ink-soft">Your name, picture and profile are not shown with it, nor in what it sends anyone. Prosophic&apos;s moderators can still see who posted it, and the law can require Prosophic to say.</span></span>
+                </label>
+                {place.trim() ? (
+                  <label className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <span>Show where it was made</span>
+                    <select value={placeDelay} onChange={(event) => setPlaceDelay(Number(event.target.value) as PlaceDelay)} className="field w-auto py-1">
+                      {PLACE_DELAYS.map((minutes) => <option key={minutes} value={minutes}>{PLACE_DELAY_WORDS[minutes]}</option>)}
+                    </select>
+                  </label>
+                ) : null}
               </div>
             </>
           ) : null}

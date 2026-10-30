@@ -6,6 +6,7 @@
 import { ImageResponse } from "next/og";
 
 import { db } from "@/lib/db";
+import { ANONYMOUS_NAME, placeHeld } from "@/lib/posts/anonymous";
 import { verifierPhrase } from "@/lib/posts/verification";
 import { excerpt, plural } from "@/lib/site/format";
 import { siteBase } from "@/lib/site/share";
@@ -29,6 +30,8 @@ export async function GET(_request: Request, { params }: RouteContext<"/post/[id
       status: true,
       stance: true,
       removedAt: true,
+      anonymous: true,
+      placeShownAt: true,
       location: { select: { name: true } },
       author: { select: { username: true, displayName: true } },
       claims: { select: { independentSourceCount: true } },
@@ -39,7 +42,9 @@ export async function GET(_request: Request, { params }: RouteContext<"/post/[id
   const decision = post.verifications[0] ?? null;
   const sources = decision ? [...new Set(decision.sources.map((source) => hostOf(source) || source))].slice(0, 3) : [];
   const independent = Math.max(0, ...post.claims.map((claim) => claim.independentSourceCount));
-  const by = post.author.displayName || (post.author.username ? `@${post.author.username}` : "A reporter");
+  // (an anonymous post is by "Anonymous source", and a place still held back is not said: lib/posts/anonymous.ts)
+  const by = post.anonymous ? ANONYMOUS_NAME : post.author.displayName || (post.author.username ? `@${post.author.username}` : "A reporter");
+  const place = placeHeld(post) ? null : post.location;
   const checked = decision
     ? `${decision.verifier.displayName || (decision.verifier.username ? `@${decision.verifier.username}` : "A verifier")}, ${verifierPhrase(decision.kind)}: “${excerpt(decision.note, 150)}”`
     : `Every claim in it is backed by independent sources${independent ? ` (${plural(independent, "independent source")})` : ""}.`;
@@ -58,7 +63,7 @@ export async function GET(_request: Request, { params }: RouteContext<"/post/[id
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <div style={{ display: "flex", fontSize: 58, fontWeight: 700, lineHeight: 1.12 }}>{post.headline || excerpt(post.body, 110)}</div>
-          <div style={{ display: "flex", fontSize: 28, color: SOFT }}>{`Reported by ${by}${post.location ? ` · ${post.location.name}` : ""}`}</div>
+          <div style={{ display: "flex", fontSize: 28, color: SOFT }}>{`Reported by ${by}${place ? ` · ${place.name}` : ""}`}</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 10, borderTop: `3px solid ${INK}`, paddingTop: 22 }}>
           <div style={{ display: "flex", fontSize: 26, lineHeight: 1.35 }}>{checked}</div>

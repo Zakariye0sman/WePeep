@@ -2,6 +2,7 @@
 // private messages are never searched, and someone who has chosen not to be found by a search for people (Settings,
 // "Privacy") is not among the people found. (Their posts are public like anyone's, and are found as posts.)
 import { db } from "@/lib/db";
+import { hideWhoAndWhere, placeShown } from "@/lib/posts/anonymous";
 import { cardSelect, type PostCard } from "@/lib/posts/queries";
 
 export const SEARCH_MAX = 100;
@@ -76,13 +77,14 @@ export async function search(raw: string, filters: { kind?: SearchKind; when?: S
     kind !== "all" && kind !== "places" ? nothing : db.location.findMany({
       where: { AND: words.map((word) => ({ name: { contains: word, mode: "insensitive" as const } })) },
       take: 10,
-      select: { slug: true, name: true, _count: { select: { posts: { where: { removedAt: null, parentId: null } } } } },
+      select: { slug: true, name: true, _count: { select: { posts: { where: { removedAt: null, parentId: null, ...placeShown() } } } } },
     }),
   ]);
   return {
     query,
     people: people.map((person) => ({ id: person.id, username: person.username!, displayName: person.displayName, bio: person.bio, avatarId: person.avatarId })),
-    posts,
+    // (an anonymous post shows nobody in particular, and a place still held back is not said: lib/posts/anonymous.ts)
+    posts: hideWhoAndWhere(posts, null),
     places: places.map((place) => ({ slug: place.slug, name: place.name, posts: place._count.posts })),
   };
 }

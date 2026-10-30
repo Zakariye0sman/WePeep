@@ -22,6 +22,7 @@
 import { z } from "zod";
 
 import { db } from "@/lib/db";
+import { mayStartConversation } from "@/lib/safety/comments";
 import { enqueue } from "@/lib/jobs/queue";
 import { PUSH_MESSAGE_JOB, pushReady } from "@/lib/notifications/push-jobs";
 import { RULES, allowed, limitFor } from "@/lib/moderation/limits";
@@ -107,6 +108,9 @@ async function whyNotInvite(fromId: string, toId: string): Promise<string | null
   if (await blockedEitherWay(fromId, toId)) return closed;
   if (target.messagesFrom === "NOBODY") return closed;
   if (target.messagesFrom === "FOLLOWING" && !(await follows(toId, fromId))) return `@${target.username} only takes messages from people they follow.`;
+  // (someone they restricted, or, while their Limits are on, someone who does not follow them: lib/safety/comments.ts;
+  // said no more plainly than a closed door, so a restricted person is not told)
+  if (!(await mayStartConversation(fromId, toId))) return closed;
   return null;
 }
 
@@ -383,7 +387,7 @@ const messageSelect = {
   storyId: true,
   pollOptions: { orderBy: { position: "asc" }, select: { id: true, text: true, votes: { select: { userId: true, user: { select: { username: true, displayName: true } } } } } },
   _count: { select: { flags: true } },
-  sharedPost: { select: { id: true, headline: true, body: true, removedAt: true, author: { select: { username: true } } } },
+  sharedPost: { select: { id: true, headline: true, body: true, removedAt: true, anonymous: true, author: { select: { username: true } } } },
   replyTo: { select: { id: true, senderId: true, body: true, sharedTitle: true, sharedPostId: true, mediaId: true, latitude: true, media: { select: { kind: true } }, removedAt: true, createdAt: true, sender: { select: { username: true, displayName: true } } } },
 } as const;
 
@@ -444,7 +448,7 @@ type MessageRow = {
   storyId: string | null;
   pollOptions: { id: string; text: string; votes: { userId: string; user: Sender }[] }[];
   _count: { flags: number };
-  sharedPost: { id: string; headline: string | null; body: string; removedAt: Date | null; author: { username: string | null } } | null;
+  sharedPost: { id: string; headline: string | null; body: string; removedAt: Date | null; anonymous: boolean; author: { username: string | null } } | null;
   replyTo: (Gist & { id: string; senderId: string; createdAt: Date; sender: Sender }) | null;
 };
 
@@ -485,7 +489,8 @@ function shown(row: MessageRow, viewerId: string, view: { pending: boolean; hidd
     at: row.createdAt.toISOString(),
     removed,
     article: hold ? null : article,
-    post: hold ? null : post ? { id: post.id, title: post.headline || post.body.replace(/\s+/g, " ").slice(0, 100), by: post.author.username } : null,
+    // (an anonymous post says nobody's name: lib/posts/anonymous.ts)
+    post: hold ? null : post ? { id: post.id, title: post.headline || post.body.replace(/\s+/g, " ").slice(0, 100), by: post.anonymous ? null : post.author.username } : null,
     photo: hold ? null : photo,
     video: hold ? null : video,
     voice: hold ? null : voice,

@@ -17,6 +17,7 @@ Each document holds one subject, under a title of its own. The words in them are
 | [Newsroom reports](features/newsroom-reports.md) | The newsrooms' stories in Home's feed: lean and Reliability. |
 | [Accounts and settings](features/accounts-and-settings.md) | Signing in, setting up, several accounts on one phone, Settings. |
 | [Moderation and safety](features/moderation-and-safety.md) | Flags and removals, the brakes on floods, feedback. |
+| [Safety and source protection](features/safety.md) | Posting anonymously, the place's delay, the panic button, the app lock, comments and Limits, complaints, the evidence file, quiet hours, wellbeing. |
 | [The app](features/the-app.md) | Prosophic installed on a phone. |
 | [Terms, privacy and cookies](features/legal-pages.md) | The policy pages. |
 

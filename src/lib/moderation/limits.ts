@@ -30,6 +30,8 @@ export const RULES = {
   repost: { max: 60, perMs: HOUR, say: `You have reposted a lot in the last hour. ${soon}` },
   // ("I saw this too": a person is a witness to a few things a day, not a hundred an hour)
   corroborate: { max: 30, perMs: HOUR, say: `You have said you saw a lot of things in the last hour. ${soon}` },
+  // (a complaint about a post, from someone it concerns: a few at most, from one person or one connection)
+  complaint: { max: 5, perMs: HOUR, say: `A lot of complaints have come from here in the last hour. ${soon}` },
   // (stories: a person adds a few in an evening, not dozens an hour; liking them is liking)
   story: { max: 30, perMs: HOUR, say: `You have added a lot of stories in the last hour. ${soon}` },
   helpful: { max: 200, perMs: HOUR, say: `You have marked a lot of evidence in the last hour. ${soon}` },
@@ -51,6 +53,7 @@ export const RULES = {
   preview: { max: 120, perMs: HOUR, say: `A great many links have been looked at from here in the last hour. ${soon}` },
   settings: { max: 60, perMs: HOUR, say: `You have changed your settings many times in the last hour. ${soon}` },
   exportData: { max: 3, perMs: DAY, say: "You have downloaded your data three times today. Please try again tomorrow." },
+  evidenceFile: { max: 30, perMs: DAY, say: "You have made a lot of evidence files today. Please try again tomorrow." },
   // (asking for a sign-in link: to one email address, and from one connection)
   signInLink: { max: 5, perMs: HOUR, say: "Several sign-in links have been sent to that address in the last hour. Use the newest one, or try again later." },
   signInFrom: { max: 20, perMs: HOUR, say: `A lot of sign-in links have been asked for from your connection in the last hour. ${soon}` },
