@@ -17,11 +17,11 @@ export function StoryWords({ prompt }: { prompt: string }) {
   return (
     <ActionForm action={addWordsStoryAction} submitLabel="Add to your story" resetOnSuccess={false} className="space-y-4">
       <div className="mx-auto flex aspect-[9/16] w-full max-w-[16rem] items-center justify-center rounded-2xl p-6 text-center shadow-sm" style={{ background: colour }} aria-hidden="true">
-        <p className="whitespace-pre-wrap break-words font-serif text-2xl font-semibold leading-snug text-white">{words || prompt}</p>
+        <p className="whitespace-pre-wrap break-words font-display text-2xl font-semibold leading-snug text-white">{words || prompt}</p>
       </div>
       <div>
         <label htmlFor="story-text" className="label">What it says</label>
-        <textarea id="story-text" name="text" rows={3} required maxLength={STORY_TEXT_MAX} value={words} onChange={(event) => setWords(event.target.value)} className="field font-serif text-lg" />
+        <textarea id="story-text" name="text" rows={3} required maxLength={STORY_TEXT_MAX} value={words} onChange={(event) => setWords(event.target.value)} className="field font-display text-lg" />
       </div>
       <fieldset>
         <legend className="label">On</legend>

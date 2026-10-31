@@ -62,13 +62,13 @@ export function OutboxReceipt({ id, sendingNow }: { id: string; sendingNow: bool
     <div className="mt-4 max-w-2xl rounded-lg border border-rule-strong bg-raised p-4" role="status" data-outbox-receipt={item?.state ?? "waiting"}>
       {published ? (
         <>
-          <h2 className="font-serif text-2xl">Published</h2>
+          <h2 className="font-display text-2xl">Published</h2>
           <p className="mt-2">Your report has been published, and is no longer kept on this device.</p>
           <Link href={published} className="button button-primary mt-3">See it</Link>
         </>
       ) : item?.state === "needs-you" ? (
         <>
-          <h2 className="font-serif text-2xl">Not published yet</h2>
+          <h2 className="font-display text-2xl">Not published yet</h2>
           <p className="mt-2 text-danger">{item.problem}</p>
           <p className="mt-2">It is still saved on this device.</p>
           <Link href="/outbox" className="button mt-3">See what is on this device</Link>
@@ -77,7 +77,7 @@ export function OutboxReceipt({ id, sendingNow }: { id: string; sendingNow: bool
         <p>This report is no longer on this device.</p>
       ) : (
         <>
-          <h2 className="font-serif text-2xl">{online && sendingNow ? "Publishing…" : "Saved on this device"}</h2>
+          <h2 className="font-display text-2xl">{online && sendingNow ? "Publishing…" : "Saved on this device"}</h2>
           <p className="mt-2">
             {online
               ? "Your report is saved on this device and is being sent now."
@@ -166,7 +166,7 @@ function Row({ item, signedIn }: { item: OutboxItem; signedIn: boolean }) {
 
   return (
     <li className="rounded-lg border border-rule bg-surface p-4" data-outbox-item={item.state === "sent" ? "sent" : item.kind === "draft" ? "draft" : item.state}>
-      <h2 className="font-serif text-xl">{titleOf(item)}</h2>
+      <h2 className="font-display text-xl">{titleOf(item)}</h2>
       <p className="mt-1 text-sm text-ink-soft">
         {item.state === "sent" ? `Published ${WHEN.format(item.sentAt ?? item.createdAt)}` : `Written ${WHEN.format(item.createdAt)}, ${files(item.files.length)}`}
       </p>

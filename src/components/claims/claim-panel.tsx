@@ -297,7 +297,7 @@ export function ClaimPanel({ claim, number, postId, viewer, helped, returnTo }: 
   return (
     <section id={`claim-${claim.id}`} aria-label={`Claim ${number}`} className="card scroll-mt-20 p-4">
       <p className="kicker">Claim {number}</p>
-      <blockquote className="mt-1 border-l-4 border-rule-strong pl-3 font-serif text-lg">{claim.text}</blockquote>
+      <blockquote className="mt-1 border-l-4 border-rule-strong pl-3 font-display text-lg">{claim.text}</blockquote>
       <p className="mt-3 flex flex-wrap items-center gap-2">
         <StatusBadge status={status} />
         <span className="text-sm">{claim.statusReason}</span>

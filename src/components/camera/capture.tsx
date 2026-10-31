@@ -1010,7 +1010,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
               ) : null}
               <div>
                 <label htmlFor="clip-caption" className="label">What does it show?</label>
-                <textarea id="clip-caption" className="field font-serif text-lg" rows={3} maxLength={LIMITS.clipCaption} value={caption} onChange={(event) => setCaption(event.target.value)} />
+                <textarea id="clip-caption" className="field font-display text-lg" rows={3} maxLength={LIMITS.clipCaption} value={caption} onChange={(event) => setCaption(event.target.value)} />
               </div>
               <div>
                 <label htmlFor="clip-alt" className="label">Describe it for people who cannot see it (optional)</label>

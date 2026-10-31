@@ -68,7 +68,8 @@ function againOnTab() {
  * The app's tabs: along the bottom of the screen, where a thumb reaches, as pictures alone (the owner, 22 October 2026:
  * "icons not icons with text below it"; each still has its name, for a screen reader and as a tip). The bar is the
  * colour of the screen, with nothing on it but the icons (the owner, 31 October 2026: no green circle, and "the bottom
- * should match the color of the rest of the screen"), which on the black clips is black (globals.css). The camera in
+ * should match the color of the rest of the screen"), frosted, so that it is that colour until something passes behind
+ * it; on the black clips it is black (globals.css). The camera in
  * the middle is "report something". The Inbox carries how many things wait in it (messages and notifications), and
  * "You" is the person's own picture, if they have one. (The app is for phones for now; there is no other arrangement
  * for a wide screen.)
@@ -80,7 +81,7 @@ export function AppTabs({ waiting = 0, me = null }: { waiting?: number; me?: { a
     <nav
       aria-label="App"
       data-app-tabs
-      className="fixed inset-x-0 bottom-0 z-50 hidden select-none bg-paper pb-[env(safe-area-inset-bottom)] app:block"
+      className="fixed inset-x-0 bottom-0 z-50 hidden select-none bg-paper/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl app:block"
     >
       <ul className="mx-auto flex h-16 max-w-xl items-stretch">
         {APP_TABS.map((tab) => {

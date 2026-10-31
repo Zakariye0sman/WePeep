@@ -175,7 +175,7 @@ export function PostCard({ post, now, saved = false, pinned = false }: { post: C
             </span>
           ))}
         </p>
-        <span className="-my-2 -mr-2 flex items-center">
+        <span className="-my-3 -mr-3 flex items-center">
           {post.parentId ? null : <CommentsButton postId={post.id} />}
           <SaveButton postId={post.id} saved={saved} />
           <ShareButton look="icon" path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} status={post.status} stance={post.stance} repost={post.parentId ? undefined : { postId: post.id, authorId: post.author.id }} />

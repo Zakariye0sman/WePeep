@@ -553,7 +553,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
       ) : null}
       {challenge ? (
         <p className="mt-3 rounded-lg border border-rule-strong bg-raised p-3 text-sm">
-          You are challenging this claim: <q className="font-serif text-base">{challenge.text}</q>
+          You are challenging this claim: <q className="font-display text-base">{challenge.text}</q>
         </p>
       ) : null}
 
@@ -612,7 +612,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
           <div>
             <label htmlFor="body" className="label">{isReply ? (replyTo?.thread ? "What comes next" : "Your reply") : type === "FOOTAGE" ? "What does it show?" : "What happened?"}</label>
             <div className="relative">
-              <textarea id="body" className="field font-serif text-lg" rows={8} maxLength={LIMITS.body} value={body} {...mention.field} aria-invalid={result.field === "body" || undefined} />
+              <textarea id="body" className="field font-display text-lg" rows={8} maxLength={LIMITS.body} value={body} {...mention.field} aria-invalid={result.field === "body" || undefined} />
               {mention.list}
             </div>
             <p className="hint mt-1">Write in full sentences.</p>
@@ -931,7 +931,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                       type="button"
                       aria-pressed={on}
                       onClick={() => toggle(sentence.text)}
-                      className={`w-full rounded-lg border p-3 text-left font-serif text-lg ${on ? "border-brand bg-raised" : "border-rule bg-surface"}`}
+                      className={`w-full rounded-lg border p-3 text-left font-display text-lg ${on ? "border-brand bg-raised" : "border-rule bg-surface"}`}
                     >
                       <span className="kicker mb-1 block">{on ? "Claim" : "Not a claim"}</span>
                       {sentence.text}

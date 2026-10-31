@@ -43,7 +43,7 @@ export function ActivityStatus({ on }: { on: boolean }) {
         ref={dialog}
         aria-labelledby={heading}
         onClick={(event) => event.target === dialog.current && dialog.current?.close()}
-        className="m-auto mb-0 w-full max-w-md rounded-t-2xl border border-rule bg-raised p-0 text-ink backdrop:bg-black/50 sm:mb-auto sm:rounded-2xl"
+        className="m-auto mb-0 w-full max-w-md rounded-t-2xl bg-raised/90 p-0 text-ink shadow-2xl backdrop-blur-xl backdrop:bg-black/50 sm:mb-auto sm:rounded-2xl"
       >
         <div className="space-y-3 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <h2 id={heading} className="font-semibold">Your activity status</h2>

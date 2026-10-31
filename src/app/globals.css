@@ -4,28 +4,39 @@
    lib/site/app.ts). In a browser tab they do nothing. */
 @custom-variant app (&:where([data-app], [data-app] *));
 
-/* Prosophic's look: a newsroom's. Warm cream paper and deep emerald; high contrast (WCAG AA). Every colour is a token
-   here, switched as a set for dark mode, and Tailwind's utilities are mapped onto the tokens below (bg-paper, text-ink,
-   border-rule, ...), so no component names a hex value.
+/* Prosophic's look (the owner, 31 October 2026, in place of a newspaper's): what the phone apps people
+   know have in common. White or near-black, with colour kept for one accent, the green, and for what is posted; one
+   clean, rounded typeface; pills and rounded cards; shade and space between things, not lines; frosted bars and sheets.
+   High contrast (WCAG AA). Every colour is a token here, switched as a set for dark mode, and Tailwind's utilities are
+   mapped onto the tokens below (bg-paper, text-ink, border-rule, ...), so no component names a hex value.
 
-   Cream is the look for everyone, whatever their device is set to. Dark is a choice a person makes with the button in
+   White is the look for everyone, whatever their device is set to. Dark is a choice a person makes with the button in
    the bar (data-theme="dark" on <html>, set before first paint: layout.tsx), kept on that device. */
 
-/* Inter (the interface), Fraunces (headlines and the text of a report) and JetBrains Mono (labels and figures): variable
-   fonts, served by this site itself under the SIL Open Font License (public/fonts/*-OFL.txt). */
+/* Figtree (everything), Inter (for the letters Figtree has not got) and JetBrains Mono (a timer, a code): variable fonts,
+   served by this site itself under the SIL Open Font License (public/fonts/*-OFL.txt). */
+@font-face {
+  font-family: "Figtree";
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url("/fonts/Figtree-Variable.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Figtree";
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url("/fonts/Figtree-Variable-Ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
 @font-face {
   font-family: "Inter";
   font-style: normal;
   font-weight: 400 700;
   font-display: swap;
   src: url("/fonts/Inter-Variable.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Fraunces";
-  font-style: normal;
-  font-weight: 300 900;
-  font-display: swap;
-  src: url("/fonts/Fraunces-Variable.woff2") format("woff2");
 }
 @font-face {
   font-family: "JetBrains Mono";
@@ -35,15 +46,15 @@
   src: url("/fonts/JetBrainsMono-Variable.woff2") format("woff2");
 }
 :root {
-  --paper: #f7f2e7;
-  --surface: #f1ebdc;
-  --raised: #fffdf8;
-  --ink: #1b1816;
-  --ink-soft: #57503f;
-  --rule: #d6ccb6;
-  --rule-strong: #a99f88;
+  --paper: #ffffff;
+  --surface: #f4f5f4;
+  --raised: #ffffff;
+  --ink: #111513;
+  --ink-soft: #5c635f;
+  --rule: #e4e7e5;
+  --rule-strong: #8a918d;
   /* The green is the logo's own (assets/logo-source.png: #038245; a test keeps the two in step). Buttons and marks
-     use it exactly. Green TEXT on cream is one step deeper, the least that keeps small text at 4.5:1 on every surface. */
+     use it exactly. Green TEXT on white is one step deeper, the least that keeps small text at 4.5:1 on every surface. */
   --brand: #038245;
   --brand-strong: #036d3a;
   --brand-ink: #03773f;
@@ -58,8 +69,8 @@
   --verified-bg: #d3ecdc;
   --unverified-ink: #6b4200;
   --unverified-bg: #f8e5b8;
-  --disputed-ink: #45433f;
-  --disputed-bg: #e5e2dc;
+  --disputed-ink: #434846;
+  --disputed-bg: #e7e9e8;
   --false-ink: #8a1621;
   --false-bg: #f6d9dc;
   --breaking: #c81e1e;
@@ -78,13 +89,13 @@
 }
 
 :root[data-theme="dark"] {
-  --paper: #14120f;
-  --surface: #1d1a15;
-  --raised: #26221b;
-  --ink: #f3ede0;
-  --ink-soft: #b9af9c;
-  --rule: #3a352b;
-  --rule-strong: #6b6351;
+  --paper: #0f1110;
+  --surface: #1a1d1b;
+  --raised: #232725;
+  --ink: #f2f4f3;
+  --ink-soft: #a9b0ac;
+  --rule: #2c302e;
+  --rule-strong: #646b67;
   /* (the same green behind white text; green text on a dark page is the logo's hue, lightened to be read) */
   --brand: #038245;
   --brand-strong: #04904c;
@@ -96,8 +107,8 @@
   --verified-bg: #153727;
   --unverified-ink: #f2cf7e;
   --unverified-bg: #40300f;
-  --disputed-ink: #d6d3cc;
-  --disputed-bg: #34322e;
+  --disputed-ink: #d4d7d5;
+  --disputed-bg: #303432;
   --false-ink: #ffadb4;
   --false-bg: #4a1a20;
   --breaking: #ff5a52;
@@ -125,8 +136,8 @@
   --color-brand-ink: var(--brand-ink);
   --color-on-brand: var(--on-brand);
   --color-danger: var(--danger);
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-serif: "Fraunces", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  --font-sans: "Figtree", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Figtree", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace;
 }
 
@@ -151,8 +162,9 @@ body {
 /* A screen of the app with a bar of its own along the top (the Inbox, the clips: [data-own-bar] in it): the app's bar
    is put away there, so there is one bar, not two. */
 :root[data-app] body:has([data-own-bar]) > header { display: none; }
-/* The tabs are the colour of the screen: on the black clips they are black, with their own colours set over for them. */
-:root[data-app] body:has([data-black-screen]) [data-app-tabs] { --paper: #000000; --ink: #ffffff; --ink-soft: rgba(255, 255, 255, 0.72); --brand-ink: #ffffff; --breaking: #ff5a52; }
+/* The tabs are the colour of the screen, frosted: on the black clips they are solid black (nothing passes behind them
+   there, and what is under them is the page), with their own colours set over for them. */
+:root[data-app] body:has([data-black-screen]) [data-app-tabs] { --paper: #000000; --ink: #ffffff; --ink-soft: rgba(255, 255, 255, 0.72); --brand-ink: #ffffff; --breaking: #ff5a52; background-color: #000000; backdrop-filter: none; }
 
 /* The website is for looking around: a control that acts (Like, Reply, Follow, attach evidence) is in the app only
    (components/shell/app-only.tsx). */
@@ -300,7 +312,7 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
 
 /* ---- The app's opening (components/shell/app-opening.tsx) ----
    As the installed app is opened: the logo, there from the first moment, in the middle of the screen, as large as the
-   phone's own opening screen showed it (on the same cream: the manifest's background_color), so that it is one logo
+   phone's own opening screen showed it (on the same white: the manifest's background_color), so that it is one logo
    all along, never a second one appearing; then it settles into its place in the name as the letters come out of it
    and the name moves to the middle; a moment to read it; then all of it fading away over the app (about two
    seconds). Only on a page APP_BOOT has marked (data-opening): once each time the app is opened, never in a browser
@@ -328,11 +340,11 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
 @keyframes opening-away { to { opacity: 0; visibility: hidden; } }
 
 /* ---- Maps (components/maps/news-map.tsx, components/maps/places-map.tsx) ----
-   The map is drawn from OpenStreetMap's data, in Prosophic's own colours: calm and warm on a cream page, dark on a dark
+   The map is drawn from OpenStreetMap's data, in Prosophic's own colours: calm on a white page, dark on a dark
    one, so that what is put on the map stands out from it. (The colours are laid over the map's pictures as they are
    shown; the pictures themselves are OpenStreetMap's.) */
 :root .leaflet-container { background: var(--surface); font-family: var(--font-sans); }
-.leaflet-tile-pane, .location-tiles { filter: saturate(0.42) sepia(0.24) brightness(1.03) contrast(0.93); }
+.leaflet-tile-pane, .location-tiles { filter: saturate(0.55) brightness(1.04) contrast(0.94); }
 :root[data-theme="dark"] .leaflet-tile-pane, :root[data-theme="dark"] .location-tiles { filter: invert(1) hue-rotate(180deg) saturate(0.45) sepia(0.18) brightness(0.9) contrast(0.88); }
 /* The credit in a map's corner (components/maps/map-credit.ts): whose data the map is drawn from, linked to their licence.
    It is readable when the map comes in front of the reader, then folds away into the small "i" beside it, which
@@ -446,16 +458,15 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
 
 @layer components {
   .headline {
-    font-family: var(--font-serif);
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    line-height: 1.2;
+    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
   }
   .kicker {
-    font-family: var(--font-mono);
     font-size: 0.75rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--ink-soft);
   }
@@ -465,15 +476,17 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
     justify-content: center;
     gap: 0.5rem;
     min-height: 2.75rem;   /* a thumb-sized target */
-    padding: 0 1rem;
-    border-radius: 0.5rem;
-    border: 1px solid var(--rule-strong);
-    background: var(--raised);
+    padding: 0 1.1rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: var(--surface);
     color: var(--ink);
     font-weight: 600;
     cursor: pointer;
   }
-  .button:hover { border-color: var(--ink-soft); }
+  /* (on a card, which is that shade itself, a button is the colour of the page) */
+  :where(.card) .button { background: var(--raised); }
+  .button:hover { background: var(--rule); }
   /* "Continue with Google", in the colours Google's sign-in guidelines give: white, or near-black in dark mode. */
   .google-button { background: #ffffff; border-color: #747775; color: #1f1f1f; }
   .google-button:hover { background: #f8f9fa; border-color: #747775; }
@@ -497,7 +510,7 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
     min-height: 2.75rem;
     padding: 0.6rem 0.75rem;
     border: 1px solid var(--rule-strong);
-    border-radius: 0.5rem;
+    border-radius: 0.75rem;
     background: var(--raised);
     color: var(--ink);
     font: inherit;
@@ -514,15 +527,17 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
   /* (set apart by its shade, not by a line; a card inside a card is the same shade, so that one keeps its line) */
   .card {
     border: 1px solid transparent;
-    border-radius: 0.75rem;
+    border-radius: 1rem;
     background: var(--surface);
   }
   .card .card { border-color: var(--rule); }
   .link { color: var(--brand-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
   .link:hover { text-decoration-thickness: 2px; }
-  .button-small { min-height: 2.25rem; padding: 0 0.75rem; font-size: 0.875rem; }
+  .button-small { position: relative; min-height: 2.25rem; padding: 0 0.85rem; font-size: 0.875rem; }
+  /* (it looks small, and a thumb still gets a target of full size) */
+  .button-small::after { content: ""; position: absolute; inset: -0.25rem 0; }
   .button-quiet { border-color: transparent; background: transparent; color: var(--ink-soft); }
-  .button-quiet:hover { border-color: var(--rule); color: var(--ink); }
+  .button-quiet:hover { background: var(--surface); color: var(--ink); }
   .button[aria-pressed="true"] { border-color: var(--brand); color: var(--brand-ink); }
 
   /* The badge: a tint, an ink, a shape and words. Never colour alone. */
@@ -579,7 +594,7 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
   }
   .claim:hover, .claim:focus-visible { background: var(--badge-bg); }
 
-  .prose-body { font-family: var(--font-serif); font-size: 1.125rem; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .prose-body { font-family: var(--font-display); font-size: 1.125rem; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
   .tab {
     display: inline-flex;
     align-items: center;

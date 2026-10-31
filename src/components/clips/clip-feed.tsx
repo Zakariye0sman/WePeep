@@ -140,7 +140,7 @@ function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: 
           <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
         </span>
       </button>
-      <dialog ref={dialog} aria-labelledby={heading} onClick={(event) => event.target === dialog.current && dialog.current?.close()} onClose={() => setAsking(false)} className="m-auto mb-0 w-full max-w-md rounded-t-2xl border border-rule bg-raised p-0 text-ink backdrop:bg-black/50 sm:mb-auto sm:rounded-2xl">
+      <dialog ref={dialog} aria-labelledby={heading} onClick={(event) => event.target === dialog.current && dialog.current?.close()} onClose={() => setAsking(false)} className="m-auto mb-0 w-full max-w-md rounded-t-2xl bg-raised/90 p-0 text-ink shadow-2xl backdrop-blur-xl backdrop:bg-black/50 sm:mb-auto sm:rounded-2xl">
         <div className="p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <h2 id={heading} className="truncate px-3 pb-1 pt-2 text-sm font-semibold text-ink-soft">{clip.caption}</h2>
           {asking && warning ? (
@@ -479,7 +479,7 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked =
           {/* (who reported it, firsthand or not, where it was recorded, whether it was made with AI, context a moderator
               added: lib/posts/credibility.ts) */}
           <SourceLabels tone="dark" className="mt-1" verifiedAs={clip.author.verifiedAs} ai={clip.aiMade} context={clip.context} status={clip.status} stance={clip.stance} capture={clip.capture} />
-          <p className={`mt-1 whitespace-pre-wrap break-words font-serif text-lg leading-snug ${open ? "" : "line-clamp-2"}`} onClick={() => setOpen((now) => !now)}>
+          <p className={`mt-1 whitespace-pre-wrap break-words font-display text-lg leading-snug ${open ? "" : "line-clamp-2"}`} onClick={() => setOpen((now) => !now)}>
             {clip.caption}
           </p>
           <TranslatePost postId={clip.id} language={clip.language} short tone="dark" />

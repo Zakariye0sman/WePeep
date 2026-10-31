@@ -2,7 +2,7 @@ import { WORDMARK } from "@/lib/site/wordmark";
 
 /**
  * The logo: a green P that grows like a shoot, in one flat green (the owner's artwork, `assets/logo-source.png`). It
- * is a picture cut out of that artwork with nothing behind it, so it sits on cream and on dark alike; every size of
+ * is a picture cut out of that artwork with nothing behind it, so it sits on white and on dark alike; every size of
  * it is made by `scripts/make-icons.ts`. `large`: the bigger picture, for where it is shown big.
  *
  * (In a file of its own, with nothing of the server's in it, so that parts of the site that run in the browser can show

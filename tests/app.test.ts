@@ -59,9 +59,9 @@ describe("the manifest", () => {
 
     const css = await readFile(path.join(process.cwd(), "src", "app", "globals.css"), "utf8");
     const tokens = (block: string) => Object.fromEntries([...block.matchAll(/--([a-z-]+): (#[0-9a-f]{6});/g)].map((found) => [found[1], found[2]]));
-    const cream = tokens(/^:root \{([\s\S]*?)^\}/m.exec(css)![1]);
+    const light = tokens(/^:root \{([\s\S]*?)^\}/m.exec(css)![1]);
     const dark = tokens(/^:root\[data-theme="dark"\] \{([\s\S]*?)^\}/m.exec(css)![1]);
-    expect([cream.brand, dark.brand]).toEqual([logoGreen, logoGreen]);
+    expect([light.brand, dark.brand]).toEqual([logoGreen, logoGreen]);
     const offline = await readFile(path.join(process.cwd(), "public", "offline.html"), "utf8");
     expect([...offline.matchAll(/--brand: (#[0-9a-f]{6});/g)].map((found) => found[1])).toEqual([logoGreen, logoGreen]);
 
@@ -74,13 +74,13 @@ describe("the manifest", () => {
       return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
     };
     const contrast = (one: string, other: string) => (Math.max(light(one), light(other)) + 0.05) / (Math.min(light(one), light(other)) + 0.05);
-    for (const [name, look] of [["cream", cream], ["dark", dark]] as const) {
+    for (const [name, look] of [["light", light], ["dark", dark]] as const) {
       expect(contrast(look["on-brand"], look.brand), `${name}: a button's words`).toBeGreaterThanOrEqual(4.5);
       for (const surface of ["paper", "surface", "raised"]) expect(contrast(look["brand-ink"], look[surface]), `${name}: green text on ${surface}`).toBeGreaterThanOrEqual(4.5);
     }
     // a post's label (components/posts/status-label.tsx): its words on its own tint in both looks, red Breaking on the
     // page, and the solid labels over a picture or a video
-    for (const [name, look] of [["cream", cream], ["dark", dark]] as const) {
+    for (const [name, look] of [["light", light], ["dark", dark]] as const) {
       for (const label of ["verified", "unverified", "disputed", "false"]) expect(contrast(look[`${label}-ink`], look[`${label}-bg`]), `${name}: ${label}`).toBeGreaterThanOrEqual(4.5);
       for (const surface of ["paper", "surface", "raised"]) expect(contrast(look.breaking, look[surface]), `${name}: Breaking on ${surface}`).toBeGreaterThanOrEqual(4.5);
     }
@@ -89,7 +89,7 @@ describe("the manifest", () => {
     for (const [, label, background] of solid) expect(contrast("#ffffff", background), `over a picture: ${label}`).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("has the logo inside a rounded square as its icon: white in a browser, the app's own cream for the app", async () => {
+  it("has the logo inside a rounded square as its icon: white in a browser, the app's own paper for the app", async () => {
     // what a picture is at a few points: clear at its very corner, its colour just inside, the logo's green in the middle
     const read = async (picture: Buffer | string) => {
       const { data: pixels, info } = await sharp(picture).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -103,11 +103,11 @@ describe("the manifest", () => {
     };
     type Pixel = { red: number; green: number; blue: number; solid: number };
     const white = (pixel: Pixel) => pixel.solid === 255 && pixel.red > 245 && pixel.green > 245 && pixel.blue > 245;
-    // the app's cream, which is also the colour of the screen the phone shows while the app opens (so the icon's square
+    // the app's paper, which is also the colour of the screen the phone shows while the app opens (so the icon's square
     // or circle never shows there: only the logo)
     const hex = (pixel: Pixel) => `#${[pixel.red, pixel.green, pixel.blue].map((part) => part.toString(16).padStart(2, "0")).join("")}`;
     expect(manifest().background_color).toBe(APP_BACKGROUND);
-    const cream = (pixel: Pixel) => pixel.solid === 255 && hex(pixel) === APP_BACKGROUND;
+    const paper = (pixel: Pixel) => pixel.solid === 255 && hex(pixel) === APP_BACKGROUND;
 
     // the browser tab: favicon.ico at the sizes a tab and a bookmark use, and the larger icon.png
     const favicon = await readFile(path.join(process.cwd(), "src", "app", "favicon.ico"));
@@ -120,19 +120,19 @@ describe("the manifest", () => {
     const rounded: [string, Buffer | string, (pixel: Pixel) => boolean][] = [
       ...inside.map((picture): [string, Buffer, (pixel: Pixel) => boolean] => [`favicon ${picture.size}`, Buffer.from(picture.bytes), white]),
       ["icon.png", path.join(process.cwd(), "src", "app", "icon.png"), white],
-      ["icon-192", path.join(process.cwd(), "public", "icons", "icon-192.png"), cream],
-      ["icon-512", path.join(process.cwd(), "public", "icons", "icon-512.png"), cream],
+      ["icon-192", path.join(process.cwd(), "public", "icons", "icon-192.png"), paper],
+      ["icon-512", path.join(process.cwd(), "public", "icons", "icon-512.png"), paper],
     ];
     for (const [name, picture, colour] of rounded) {
       const seen = await read(picture);
       expect(seen.corner.solid, `${name}: clear outside its rounded corner`).toBeLessThan(40);
-      expect(colour(seen.edge), `${name}: ${colour === white ? "white" : "cream"} inside`).toBe(true);
+      expect(colour(seen.edge), `${name}: ${colour === white ? "white" : "light"} inside`).toBe(true);
       expect(seen.greens, `${name}: the logo is there`).toBeGreaterThan(0.06);
     }
-    // where the device cuts the shape itself (an iPhone, Android's "maskable"), the app's cream to the edges
+    // where the device cuts the shape itself (an iPhone, Android's "maskable"), the app's paper to the edges
     for (const file of [path.join("src", "app", "apple-icon.png"), path.join("public", "icons", "maskable-512.png")]) {
       const seen = await read(path.join(process.cwd(), file));
-      expect(cream(seen.corner), `${file}: cream to its corner`).toBe(true);
+      expect(paper(seen.corner), `${file}: paper to its corner`).toBe(true);
       expect(seen.greens, `${file}: the logo is there`).toBeGreaterThan(0.04);
     }
     // for a phone that draws its icons in its own colours (dark when it is dark): the logo's shape alone
@@ -142,7 +142,7 @@ describe("the manifest", () => {
     // and the store apps' icons, light and dark (docs/decisions/app-plan.md)
     const dark = await read(path.join(process.cwd(), "assets", "app-icons", "dark-1024.png"));
     expect(hex(dark.corner)).toBe("#14120f");
-    expect(cream((await read(path.join(process.cwd(), "assets", "app-icons", "light-1024.png"))).corner)).toBe(true);
+    expect(paper((await read(path.join(process.cwd(), "assets", "app-icons", "light-1024.png"))).corner)).toBe(true);
   });
 
   it("has shortcuts to pages of this site, and takes a shared link into a new post", () => {

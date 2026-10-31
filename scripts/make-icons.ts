@@ -24,9 +24,9 @@ import sharp from "sharp";
 
 /** What an icon's square is made of: white, in a browser. */
 const PLATE = { r: 0xff, g: 0xff, b: 0xff };
-/** The app's icons: its cream (lib/site/app.ts APP_BACKGROUND, globals.css --paper), and its dark (--paper in dark). */
-const CREAM = { r: 0xf7, g: 0xf2, b: 0xe7 };
-const DARK = { r: 0x14, g: 0x12, b: 0x0f };
+/** The app's icons: its white (lib/site/app.ts APP_BACKGROUND, globals.css --paper), and its dark (--paper in dark). */
+const PAPER = { r: 0xff, g: 0xff, b: 0xff };
+const DARK = { r: 0x0f, g: 0x11, b: 0x10 };
 /** How round the square's corners are, as a share of its width. */
 const ROUNDING = 0.22;
 
@@ -445,17 +445,17 @@ async function main() {
   await rm(path.join(root, "src", "app", "icon.svg"), { force: true });
   await writeFile(path.join(root, "src", "app", "favicon.ico"), ico(await Promise.all(TAB_SIZES.map(async ({ size, fill, by }) => ({ size, png: await icon(await bolder(logo, by), size, fill, "rounded") })))));
   // an iPhone's home screen (it rounds the corners itself, and shows no see-through): the app's cream
-  await writeFile(path.join(root, "src", "app", "apple-icon.png"), await icon(logo, 180, 0.7, "square", CREAM));
+  await writeFile(path.join(root, "src", "app", "apple-icon.png"), await icon(logo, 180, 0.7, "square", PAPER));
   // the app's icons (the manifest's): the rounded square in the app's cream, and "maskable" (Android cuts a circle or
   // a squircle out of it, so the cream fills the square and the mark sits inside the middle four fifths). The phone's
   // opening screen is the same cream (the manifest's background_color), so nothing of either square shows on it.
-  await writeFile(path.join(root, "public", "icons", "icon-192.png"), await icon(logo, 192, 0.72, "rounded", CREAM));
-  await writeFile(path.join(root, "public", "icons", "icon-512.png"), await icon(logo, 512, 0.72, "rounded", CREAM));
-  await writeFile(path.join(root, "public", "icons", "maskable-512.png"), await icon(logo, 512, 0.56, "square", CREAM));
+  await writeFile(path.join(root, "public", "icons", "icon-192.png"), await icon(logo, 192, 0.72, "rounded", PAPER));
+  await writeFile(path.join(root, "public", "icons", "icon-512.png"), await icon(logo, 512, 0.72, "rounded", PAPER));
+  await writeFile(path.join(root, "public", "icons", "maskable-512.png"), await icon(logo, 512, 0.56, "square", PAPER));
   await writeFile(path.join(root, "public", "icons", "monochrome-512.png"), await silhouette(logo, 512, 0.56));
   // the store apps' icons, light and dark (an iPhone shows the dark one when it is in dark mode: docs/decisions/app-plan.md)
   await mkdir(path.join(root, "assets", "app-icons"), { recursive: true });
-  await writeFile(path.join(root, "assets", "app-icons", "light-1024.png"), await icon(logo, 1024, 0.62, "square", CREAM));
+  await writeFile(path.join(root, "assets", "app-icons", "light-1024.png"), await icon(logo, 1024, 0.62, "square", PAPER));
   await writeFile(path.join(root, "assets", "app-icons", "dark-1024.png"), await icon(logo, 1024, 0.62, "square", DARK));
   await writeFile(path.join(root, "assets", "app-icons", "android-foreground-432.png"), await icon(logo, 432, 0.56, "none"));
 

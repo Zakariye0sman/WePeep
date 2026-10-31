@@ -75,7 +75,7 @@ function phone(at) {
   body { display: flex; align-items: center; justify-content: center; background: #ffffff; }
   /* (a phone's width, 390 pixels inside the frame; as tall as the window allows, up to a phone's 844) */
   .phone { width: 410px; height: min(864px, calc(100vh - 48px)); max-width: calc(100vw - 32px); box-sizing: border-box; border: 10px solid #16130f; border-radius: 52px; overflow: hidden; background: #16130f; box-shadow: 0 24px 64px rgb(0 0 0 / 0.16); }
-  .phone iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 42px; background: #f7f2e7; }
+  .phone iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 42px; background: #ffffff; }
   @media (prefers-color-scheme: dark) { body { background: #0c0b0a; } .phone { border-color: #2a2622; background: #2a2622; box-shadow: none; } }
   /* (a window as narrow as a phone is the phone) */
   @media (max-width: 500px) { .phone { height: 100%; width: 100%; max-width: none; border: 0; border-radius: 0; box-shadow: none; } .phone iframe { border-radius: 0; } }

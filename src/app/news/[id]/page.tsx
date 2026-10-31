@@ -55,7 +55,7 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
           <figcaption className="mt-1 text-xs text-ink-soft">Picture: {source}</figcaption>
         </figure>
       ) : null}
-      <p className={`mt-4 font-serif text-lg ${story.summary ? "" : "text-ink-soft"}`}>{story.summary || "The publisher gave no summary of this article."}</p>
+      <p className={`mt-4 font-display text-lg ${story.summary ? "" : "text-ink-soft"}`}>{story.summary || "The publisher gave no summary of this article."}</p>
       {story.summary ? <p className="hint mt-2">The publisher&apos;s own summary.</p> : null}
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {link ? <a href={link} target="_blank" rel="noopener noreferrer" className="button button-primary">Read it at {source}</a> : null}

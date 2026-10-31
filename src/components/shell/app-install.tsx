@@ -47,7 +47,7 @@ export function RegisterApp() {
   }, []);
   useEffect(() => {
     // The colour a phone gives the status bar above the app (and a computer gives the window's title bar) is the
-    // page's paper: cream, or near-black once someone has chosen the dark look.
+    // page's paper: white, or near-black once someone has chosen the dark look.
     const match = () => {
       const paper = getComputedStyle(document.documentElement).getPropertyValue("--paper").trim();
       if (paper) document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute("content", paper));

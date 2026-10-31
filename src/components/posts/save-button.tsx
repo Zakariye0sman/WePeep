@@ -83,7 +83,7 @@ export function SaveButton({ postId, saved: was, look = "icon", className = "" }
     <button
       type="button"
       // (in the clips, down the side: the icon alone, as the like and the comments beside it; filled once saved)
-      className={look === "clip" ? `flex h-11 w-11 items-center justify-center rounded-full text-white [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.8))] ${className}` : `flex h-9 w-9 items-center justify-center rounded-full hover:bg-surface ${saved ? "text-brand-ink" : "text-ink-soft hover:text-ink"} ${className}`}
+      className={look === "clip" ? `flex h-11 w-11 items-center justify-center rounded-full text-white [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.8))] ${className}` : `flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface ${saved ? "text-brand-ink" : "text-ink-soft hover:text-ink"} ${className}`}
       onClick={() => void flip()}
       aria-pressed={saved}
       aria-label="Save"

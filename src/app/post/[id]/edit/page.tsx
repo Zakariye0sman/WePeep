@@ -54,7 +54,7 @@ export default async function EditPostPage({ params }: PageProps<"/post/[id]/edi
         )}
         <div>
           <label htmlFor="body" className="label">Text</label>
-          <textarea id="body" name="body" required rows={10} maxLength={LIMITS.body} defaultValue={post.body} className="field font-serif text-lg" />
+          <textarea id="body" name="body" required rows={10} maxLength={LIMITS.body} defaultValue={post.body} className="field font-display text-lg" />
         </div>
         <div className="rounded-lg border border-rule p-3">
           <label className="flex items-start gap-3">

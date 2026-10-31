@@ -26,7 +26,7 @@ export function CommentsButton({ postId }: { postId: string }) {
       <Link
         ref={link}
         href={`/post/${postId}#discussion-title`}
-        className="flex h-9 w-9 items-center justify-center rounded-full text-ink-soft hover:bg-surface hover:text-ink"
+        className="flex h-11 w-11 items-center justify-center rounded-full text-ink-soft hover:bg-surface hover:text-ink"
         aria-label="Comments"
         title="Comments"
         onClick={(event) => {

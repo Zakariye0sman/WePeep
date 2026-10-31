@@ -153,7 +153,7 @@ export async function openGoogleMap(element: HTMLElement, options: { center: Pos
     backgroundColor: mapBackground(dark()),
     ...(GOOGLE_MAP_ID ? { mapId: GOOGLE_MAP_ID } : { styles: mapStyle(dark()) }),
   });
-  // (the map follows the page between cream and dark)
+  // (the map follows the page between light and dark)
   const look = new MutationObserver(() => {
     if (!GOOGLE_MAP_ID) map.setOptions({ styles: mapStyle(dark()), backgroundColor: mapBackground(dark()) });
   });

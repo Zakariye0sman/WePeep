@@ -3,8 +3,8 @@
 // and the link between this site and the Android app when there is one.
 
 export const APP_NAME = "Prosophic";
-/** The colours a phone shows while the app opens, and around it: the site's cream paper. */
-export const APP_BACKGROUND = "#f7f2e7";
+/** The colours a phone shows while the app opens, and around it: the site's white paper. */
+export const APP_BACKGROUND = "#ffffff";
 
 /** Query names the manifest's share target sends to /new. Another app's "share" gives a title, some text and
  *  (sometimes) a web address; many give the address inside the text. */

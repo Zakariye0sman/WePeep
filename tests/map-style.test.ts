@@ -28,7 +28,7 @@ describe("the look of Google's map", () => {
     expect(off(undefined, "labels.icon")).toBe(true);
   });
 
-  it("is cream, or dark when the reader chose dark", () => {
+  it("is light, or dark when the reader chose dark", () => {
     expect(mapBackground(false)).not.toBe(mapBackground(true));
     expect(JSON.stringify(mapStyle(false))).not.toBe(JSON.stringify(mapStyle(true)));
   });

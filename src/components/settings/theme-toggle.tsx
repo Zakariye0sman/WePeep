@@ -1,6 +1,6 @@
 "use client";
 
-// Cream or dark. The site is cream for everyone until someone chooses dark here; the choice is kept on this device only.
+// Light or dark. The site is light for everyone until someone chooses dark here; the choice is kept on this device only.
 // (The script that applies the choice before the page is painted is THEME_BOOT in lib/site/index.ts.)
 import { useEffect, useState } from "react";
 

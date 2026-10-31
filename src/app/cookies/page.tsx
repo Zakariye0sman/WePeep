@@ -79,7 +79,7 @@ const sections: PolicySection[] = [
         <Table
           head={["Name", "What it remembers"]}
           rows={[
-            [<Name key="n">{THEME_KEY}</Name>, "Whether you chose the dark look or the cream one, with the button at the top of the page."],
+            [<Name key="n">{THEME_KEY}</Name>, "Whether you chose the dark look or the light one, with the button at the top of the page."],
             [<Name key="n">{HAPTICS_KEY}</Name>, "In the app on a phone that can vibrate: whether you switched off the small taps it gives as you use it (Settings, Appearance)."],
             [<Name key="n">{SEARCHES_KEY}</Name>, "Your last eight searches, shown under the search box to search again. Clear them there."],
             [<Name key="n">{TEXT_SIZE_KEY}</Name>, "The text size you chose (Settings, Appearance)."],
@@ -164,7 +164,7 @@ const sections: PolicySection[] = [
     body: (
       <Points>
         <li>Signing out removes the sign-in cookie.</li>
-        <li>You can remove everything Prosophic keeps in your browser at any time by clearing this site&apos;s data in your browser&apos;s settings. You will be signed out, the look will go back to cream, and the notice will be shown again.</li>
+        <li>You can remove everything Prosophic keeps in your browser at any time by clearing this site&apos;s data in your browser&apos;s settings. You will be signed out, the look will go back to light, and the notice will be shown again.</li>
         <li>If you block cookies for this site you can still read everything, but you cannot sign in.</li>
       </Points>
     ),

@@ -12,9 +12,9 @@ import { excerpt, plural } from "@/lib/site/format";
 import { siteBase } from "@/lib/site/share";
 import { hostOf } from "@/lib/site/text";
 
-const CREAM = "#f7f2e7";
-const INK = "#1b1816";
-const SOFT = "#57503f";
+const PAPER = "#ffffff";
+const INK = "#111513";
+const SOFT = "#5c635f";
 const BRAND = "#038245";
 const VERIFIED_INK = "#0b5a3d";
 const VERIFIED_BG = "#d3ecdc";
@@ -50,7 +50,7 @@ export async function GET(_request: Request, { params }: RouteContext<"/post/[id
     : `Every claim in it is backed by independent sources${independent ? ` (${plural(independent, "independent source")})` : ""}.`;
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "56px 64px", background: CREAM, color: INK, fontFamily: "sans-serif" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "56px 64px", background: PAPER, color: INK, fontFamily: "sans-serif" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", fontSize: 34, fontWeight: 700, color: BRAND, letterSpacing: "-0.01em" }}>Prosophic</div>
           <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 24px", borderRadius: 999, background: VERIFIED_BG, color: VERIFIED_INK, fontSize: 32, fontWeight: 700 }}>

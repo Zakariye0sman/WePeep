@@ -1,4 +1,4 @@
-// The look of Google's map on Prosophic: the site's own colours (warm cream, or dark when the reader chose dark),
+// The look of Google's map on Prosophic: the site's own colours (light, or dark when the reader chose dark),
 // quiet roads, and none of Google's own pins for shops and businesses, so that what is on the map is the news.
 // (A Google "style" is a list of rules: which kind of feature, which part of it, and what to do to it. Google applies
 // it to its map pictures; nothing of the page is sent to Google to do so.)
@@ -23,32 +23,32 @@ type Colours = {
   halo: string;
 };
 
-const CREAM: Colours = {
-  land: "#efe8d8",
-  park: "#dde5cc",
-  water: "#c4d7dc",
-  waterText: "#5d7a83",
-  road: "#fffdf8",
-  roadEdge: "#ddd3bd",
-  highway: "#f1dcc2",
-  highwayEdge: "#d6b88f",
-  border: "#b3a88f",
-  text: "#57503f",
-  halo: "#f7f2e7",
+const LIGHT: Colours = {
+  land: "#eff1ef",
+  park: "#dbe9dd",
+  water: "#c6dbe4",
+  waterText: "#587a8a",
+  road: "#ffffff",
+  roadEdge: "#dde1de",
+  highway: "#f1e4cf",
+  highwayEdge: "#d6c19b",
+  border: "#a9b0ac",
+  text: "#5c635f",
+  halo: "#ffffff",
 };
 
 const DARK: Colours = {
-  land: "#1d1a15",
-  park: "#1f2a1c",
-  water: "#102a30",
+  land: "#1a1d1b",
+  park: "#1c2a20",
+  water: "#0f2a30",
   waterText: "#6f9aa3",
-  road: "#2d2922",
-  roadEdge: "#3a352b",
-  highway: "#4a4133",
-  highwayEdge: "#5c513f",
-  border: "#5c5545",
-  text: "#b9af9c",
-  halo: "#14120f",
+  road: "#2b2f2d",
+  roadEdge: "#363b38",
+  highway: "#464a40",
+  highwayEdge: "#5a5e52",
+  border: "#5a605c",
+  text: "#a9b0ac",
+  halo: "#0f1110",
 };
 
 function rules(colours: Colours): StyleRule[] {
@@ -73,10 +73,10 @@ function rules(colours: Colours): StyleRule[] {
   ];
 }
 
-/** The map's look for the page's look: cream by default, dark when the reader chose dark. */
+/** The map's look for the page's look: light by default, dark when the reader chose dark. */
 export function mapStyle(dark: boolean): StyleRule[] {
-  return rules(dark ? DARK : CREAM);
+  return rules(dark ? DARK : LIGHT);
 }
 
 /** The colour behind the map while its pictures are still coming (the land's own, so it does not flash grey). */
-export const mapBackground = (dark: boolean): string => (dark ? DARK : CREAM).land;
+export const mapBackground = (dark: boolean): string => (dark ? DARK : LIGHT).land;

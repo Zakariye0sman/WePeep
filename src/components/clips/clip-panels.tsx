@@ -441,7 +441,7 @@ export function CommentsSheet({ postId, signedIn, onClose, onCount }: PanelProps
       aria-labelledby="comments-title"
       onClose={onClose}
       onClick={(event) => event.target === dialog.current && dialog.current?.close()}
-      className="sheet-in m-0 mt-auto max-h-none w-full max-w-none overflow-hidden rounded-t-2xl bg-paper p-0 text-ink shadow-2xl backdrop:bg-transparent"
+      className="sheet-in m-0 mt-auto max-h-none w-full max-w-none overflow-hidden rounded-t-2xl bg-paper/90 p-0 text-ink shadow-2xl backdrop-blur-xl backdrop:bg-transparent"
       style={{ height, bottom: keyboard, transform: drag && drag.by > 0 ? `translateY(${drag.by}px)` : undefined, transition: drag ? "none" : "height 220ms ease, transform 220ms ease" }}
       data-sheet={full ? "full" : "part"}
     >
@@ -496,7 +496,7 @@ export function ClipReport({ postId, onClose, kind }: { postId: string; onClose:
       aria-labelledby="report-title"
       onClose={onClose}
       onClick={(event) => event.target === dialog.current && dialog.current?.close()}
-      className="m-auto mb-0 w-full max-w-md rounded-t-2xl border border-rule bg-raised p-0 text-ink backdrop:bg-black/50 sm:mb-auto sm:rounded-2xl"
+      className="m-auto mb-0 w-full max-w-md rounded-t-2xl bg-raised/90 p-0 text-ink shadow-2xl backdrop-blur-xl backdrop:bg-black/50 sm:mb-auto sm:rounded-2xl"
     >
       {/* (the padding is inside: a tap on the dialog itself is a tap beside it, which closes it) */}
       <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">

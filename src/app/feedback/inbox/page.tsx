@@ -37,7 +37,7 @@ export default async function FeedbackInboxPage({ searchParams }: PageProps<"/fe
         {items.map((item) => (
           <li key={item.id} className="card p-4" data-feedback={item.status}>
             <p className="kicker">{FEEDBACK_KIND_LABEL[item.kind as FeedbackKind]}</p>
-            <p className="mt-2 whitespace-pre-wrap break-words font-serif text-lg">{item.message}</p>
+            <p className="mt-2 whitespace-pre-wrap break-words font-display text-lg">{item.message}</p>
             <p className="mt-3 text-sm text-ink-soft">
               From{" "}
               {item.user?.username ? (
