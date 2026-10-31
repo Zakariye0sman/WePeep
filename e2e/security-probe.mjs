@@ -30,6 +30,25 @@ function say(area, verdict, what, detail = "") {
 }
 const check = (area, passed, what, detail = "") => say(area, passed ? "PASS" : "FAIL", what, detail);
 
+/** What was found so far, written out (also when the test itself stops part-way). */
+function report() {
+  const count = (verdict) => results.filter((one) => one.verdict === verdict).length;
+  const lines = [`# Security test`, "", `${count("PASS")} passed, ${count("FAIL")} failed, ${count("NOTE")} noted. Made-up data, on GitHub's machine.`, ""];
+  for (const verdict of ["FAIL", "NOTE", "PASS"]) {
+    lines.push(`## ${verdict}`, "");
+    for (const one of results.filter((result) => result.verdict === verdict)) lines.push(`- [${one.area}] ${one.what}${one.detail ? ` (${one.detail})` : ""}`);
+    lines.push("");
+  }
+  mkdirSync("security", { recursive: true });
+  writeFileSync("security/report.md", lines.join("\n"));
+  console.log(`\n${count("PASS")} passed, ${count("FAIL")} failed, ${count("NOTE")} noted.`);
+}
+process.on("unhandledRejection", (error) => {
+  console.error(error);
+  report();
+  process.exit(1);
+});
+
 const db = new pg.Client({ connectionString: DATABASE });
 await db.connect();
 
@@ -61,8 +80,10 @@ const attacker = await person("sec_attacker", "Attacker Probe");
 const control = await person("sec_control", CONTROL_NAME);
 const other = await person("sec_other", "Another Probe");
 const moderator = await person("sec_moderator", "Moderator Probe", { role: "MODERATOR" });
-const place = (await db.query(`SELECT name, slug FROM "Location" WHERE latitude IS NOT NULL ORDER BY name LIMIT 1`)).rows[0];
-if (!place) throw new Error("The demo data has no place on the map");
+// (the demo places have no position, and a place's map is drawn only for one that has)
+const place = (await db.query(`SELECT id, name, slug FROM "Location" ORDER BY name LIMIT 1`)).rows[0];
+if (!place) throw new Error("The demo data has no place");
+await db.query(`UPDATE "Location" SET latitude = 51.1, longitude = -1.9 WHERE id = $1`, [place.id]);
 
 /** A request as `who` (nobody, if not given). What comes back, with its text; redirects are not followed. */
 async function ask(url, { who, method = "GET", body, headers = {}, cookie } = {}) {
@@ -110,7 +131,7 @@ const LOOK = [
   [`the place's page (/discover/${place.slug})`, `/discover/${place.slug}`, null],
   ["a tag's page (/tag/secprobe)", "/tag/secprobe", null],
   ["Good news", "/good-news", null],
-  ["search", "/search?q=PROBE", null],
+  ["search", "/search?q=alpha", null],   // (not "probe": that is in the source's name, and people are found by name)
   ["the post's page", `/post/${anon}`, null],
   ["the post's source chain", `/post/${anon}/source`, null],
   ["the clips (data)", "/api/clips", null],
@@ -148,23 +169,25 @@ const mutedSomeoneElse = await inBreaking(attacker, "PROBE anonymous alpha");
 await insert("Mute", { muterId: attacker.id, mutedId: source.id });
 const mutedTheSource = await inBreaking(attacker, "PROBE anonymous alpha");
 await db.query(`DELETE FROM "Mute" WHERE "muterId" = $1`, [attacker.id]);
-say("anonymous", before && mutedSomeoneElse && !mutedTheSource ? "FAIL" : "PASS", "Mute test: muting the right person does not make an anonymous post vanish", `visible at first: ${before}; after muting someone else: ${mutedSomeoneElse}; after muting the real author: ${mutedTheSource}`);
+say("anonymous", !before || !mutedSomeoneElse ? "NOTE" : !mutedTheSource ? "FAIL" : "PASS", "Mute test: muting the right person does not make an anonymous post vanish", `visible at first: ${before}; after muting someone else: ${mutedSomeoneElse}; after muting the real author: ${mutedTheSource}`);
 
-const quote = async (who) => ask("/api/posts", { who, ...json({ clientId: randomUUID(), post: { type: "REPORT", headline: "PROBE quoting", body: "Quoting it.", quoteOfId: anon } }) });
+// (words different each time: the same words again and again are refused as spam, which would look like the thing tested)
+const words = () => `Words for the test, never the same: ${randomBytes(8).toString("hex")}.`;
+const quote = async (who) => ask("/api/posts", { who, ...json({ clientId: randomUUID(), post: { type: "REPORT", headline: `PROBE quoting ${randomBytes(3).toString("hex")}`, body: words(), quoteOfId: anon } }) });
 const quotedFirst = await quote(attacker);
 await insert("Block", { blockerId: attacker.id, blockedId: other.id });
 const quotedOther = await quote(attacker);
 await insert("Block", { blockerId: attacker.id, blockedId: source.id });
 const quotedBlocked = await quote(attacker);
 await db.query(`DELETE FROM "Block" WHERE "blockerId" = $1`, [attacker.id]);
-say("anonymous", quotedFirst.status === 201 && quotedOther.status === 201 && quotedBlocked.status !== 201 ? "FAIL" : "PASS", "Block test: blocking the right person does not change what an anonymous post allows", `quote at first: ${quotedFirst.status}; after blocking someone else: ${quotedOther.status}; after blocking the real author: ${quotedBlocked.status} ${quotedBlocked.status === 201 ? "" : quotedBlocked.text.slice(0, 90)}`);
+say("anonymous", quotedFirst.status !== 201 || quotedOther.status !== 201 ? "NOTE" : quotedBlocked.status !== 201 ? "FAIL" : "PASS", "Block test: blocking the right person does not change what an anonymous post allows", `quote at first: ${quotedFirst.status}; after blocking someone else: ${quotedOther.status}; after blocking the real author: ${quotedBlocked.status} ${quotedBlocked.status === 201 ? "" : quotedBlocked.text.slice(0, 90)}`);
 
-const reply = (who) => ask("/api/posts", { who, ...json({ clientId: randomUUID(), post: { type: "REPLY", body: "A reply for the test.", parentId: anon } }) });
+const reply = (who) => ask("/api/posts", { who, ...json({ clientId: randomUUID(), post: { type: "REPLY", body: words(), parentId: anon } }) });
 const repliedFirst = await reply(attacker);
 await insert("Block", { blockerId: source.id, blockedId: attacker.id });
 const repliedBlocked = await reply(attacker);
 await db.query(`DELETE FROM "Block" WHERE "blockerId" = $1`, [source.id]);
-say("anonymous", repliedFirst.status === 201 && repliedBlocked.status !== 201 ? "FAIL" : "PASS", "Reply test: being blocked by its author does not change whether one can reply to an anonymous post", `at first: ${repliedFirst.status}; once blocked: ${repliedBlocked.status} ${repliedBlocked.status === 201 ? "" : repliedBlocked.text.slice(0, 90)}`);
+say("anonymous", repliedFirst.status !== 201 ? "NOTE" : repliedBlocked.status !== 201 ? "FAIL" : "PASS", "Reply test: being blocked by its author does not change whether one can reply to an anonymous post", `at first: ${repliedFirst.status}; once blocked: ${repliedBlocked.status} ${repliedBlocked.status === 201 ? "" : repliedBlocked.text.slice(0, 90)}`);
 
 // ---------------------------------------------------------------- 3. where a post was made, while it is held back
 const coordinates = (text) => [String(LAT), String(LONG)].find((one) => text.includes(one)) ?? null;
@@ -394,16 +417,9 @@ const published = await publish(attacker, { type: "FOOTAGE", body: "A photo for 
 const publicFile = published ? await ask(`/media/${photo?.id}`) : null;
 say("headers", /immutable/.test(publicFile?.headers.get("cache-control") ?? "") ? "NOTE" : "PASS", "a file taken down does not live on in caches", `before publishing: ${takenDown}; once published: ${publicFile?.headers.get("cache-control")} (a shared cache may keep a removed file for up to a year)`);
 
-await db.end();
+const optimiser = await ask("/_next/image?url=%2Flogo.png&w=64&q=75");
+say("headers", "NOTE", "the image optimiser (the door of the Next.js advisory GHSA-2464-fhr4-w9xw) answers", `status ${optimiser.status}; sharp ${sharp.versions.sharp}, libvips ${sharp.versions.vips}`);
 
-const count = (verdict) => results.filter((one) => one.verdict === verdict).length;
-const lines = [`# Security test`, "", `${count("PASS")} passed, ${count("FAIL")} failed, ${count("NOTE")} noted. Made-up data, on GitHub's machine.`, ""];
-for (const verdict of ["FAIL", "NOTE", "PASS"]) {
-  lines.push(`## ${verdict}`, "");
-  for (const one of results.filter((result) => result.verdict === verdict)) lines.push(`- [${one.area}] ${one.what}${one.detail ? ` (${one.detail})` : ""}`);
-  lines.push("");
-}
-mkdirSync("security", { recursive: true });
-writeFileSync("security/report.md", lines.join("\n"));
-console.log(`\n${count("PASS")} passed, ${count("FAIL")} failed, ${count("NOTE")} noted.`);
+await db.end();
+report();
 process.exit(0);
