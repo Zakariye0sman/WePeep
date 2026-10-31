@@ -11,6 +11,7 @@ import { db } from "@/lib/db";
 import { LIMITS } from "@/lib/posts/input";
 import { CORRECTION_NOTE_MAX } from "@/lib/posts/manage";
 import { requireViewer } from "@/lib/accounts/session";
+import { mayEditFor } from "@/lib/accounts/teams";
 
 export const metadata: Metadata = { title: "Edit post" };
 export const dynamic = "force-dynamic";
@@ -23,6 +24,7 @@ export default async function EditPostPage({ params }: PageProps<"/post/[id]/edi
     select: {
       id: true,
       authorId: true,
+      anonymous: true,
       parentId: true,
       rootId: true,
       type: true,
@@ -33,7 +35,7 @@ export default async function EditPostPage({ params }: PageProps<"/post/[id]/edi
       media: { where: { status: "READY", kind: { in: ["IMAGE", "VIDEO"] } }, orderBy: { createdAt: "asc" }, select: { id: true, kind: true, altText: true } },
     },
   });
-  if (!post || post.removedAt || post.authorId !== viewer.id) notFound();
+  if (!post || post.removedAt || (post.authorId !== viewer.id && !(await mayEditFor(viewer.id, post)))) notFound();
   const fixed = post.claims.filter((claim) => claim._count.challenges > 0 || [...claim.evidence, ...claim.counterEvidence].some((item) => item.submittedById !== viewer.id));
   const free = post.claims.filter((claim) => !fixed.includes(claim));
 

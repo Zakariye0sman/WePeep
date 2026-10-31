@@ -75,6 +75,8 @@ type StoredPost = {
   event?: { startsAt: string; endsAt?: string; place: string };
   /** As "Anonymous source", and when its place is shown (lib/posts/anonymous.ts). */
   anonymous?: boolean;
+  /** Written for a news outlet whose team the writer is on (lib/accounts/teams.ts). */
+  team?: string;
   placeDelay?: PlaceDelay;
   /** The community it is posted in (lib/social/communities.ts). */
   communityId?: string;
@@ -132,6 +134,8 @@ export type ComposerProps = {
   safety?: { anonymous: boolean; placeDelay: PlaceDelay };
   /** The communities the writer is in, to post in one; and the one it starts in (/new?community=<id>). */
   communities?: { id: string; name: string }[];
+  /** The outlets the writer can write for: an editor publishes as it, a reporter's goes to its editors. */
+  teams?: { id: string; name: string; role: "EDITOR" | "REPORTER" }[];
   community?: string | null;
 };
 
@@ -141,7 +145,7 @@ const TYPE_HELP: Record<PostType, string> = {
   LOCAL_ISSUE: "Something in your town or neighbourhood that people there should know about.",
 };
 
-export function Composer({ initialType, replyTo, challenge, places, homePlace, about: aboutStory, viewerId, quote: quoting = null, incident = null, safety = { anonymous: false, placeDelay: 0 }, communities = [], community = null }: ComposerProps) {
+export function Composer({ initialType, replyTo, challenge, places, homePlace, about: aboutStory, viewerId, quote: quoting = null, incident = null, safety = { anonymous: false, placeDelay: 0 }, communities = [], community = null, teams = [] }: ComposerProps) {
   const router = useRouter();
   const isReply = Boolean(replyTo);
   const [type, setType] = useState<PostType | typeof REPLY_TYPE>(isReply ? REPLY_TYPE : initialType);
@@ -177,6 +181,9 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   /** The community it is posted in, if any. */
   const [inCommunity, setInCommunity] = useState(community && communities.some((one) => one.id === community) ? community : "");
   const joined = useRef(communities);   // (what a draft opened again may be posted in: read once)
+  const [team, setTeam] = useState("");
+  const onTeams = useRef(teams);
+  const forEditors = teams.find((one) => one.id === team)?.role === "REPORTER";
   const rethought = useRef<string | null>(null);
   /** Whether it is what the reporter saw themselves, an analysis of what others reported, or their opinion. */
   const [stance, setStance] = useState<Stance>("FIRSTHAND");
@@ -271,6 +278,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
         if (post.aiMade) setAiMade(true);
         if (typeof post.anonymous === "boolean") setAnonymous(post.anonymous);
         if (post.communityId && joined.current.some((one) => one.id === post.communityId)) setInCommunity(post.communityId);
+        if (post.team && onTeams.current.some((one) => one.id === post.team)) setTeam(post.team);
         if (post.placeDelay !== undefined && (PLACE_DELAYS as readonly number[]).includes(post.placeDelay)) setPlaceDelay(post.placeDelay);
         if (post.event) setEvent({ startsAt: asLocalInput(post.event.startsAt), endsAt: post.event.endsAt ? asLocalInput(post.event.endsAt) : "", place: post.event.place });
         // (its files are as the reporter left them, blurred or not: they go with the post when it is published)
@@ -398,7 +406,8 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
       aiMade: aiMade || undefined,
       event: event && !isReply ? { startsAt: asInstant(event.startsAt), endsAt: event.endsAt ? asInstant(event.endsAt) : undefined, place: event.place.trim() } : undefined,
       // (a reply follows its thread: lib/posts/create.ts)
-      anonymous: isReply ? undefined : anonymous,
+      anonymous: isReply ? undefined : !team && anonymous,
+      team: !isReply && team ? team : undefined,
       placeDelay: !isReply && place.trim() ? placeDelay : undefined,
       communityId: !isReply && inCommunity ? inCommunity : undefined,
     };
@@ -510,7 +519,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   useEffect(() => {
     const timer = setTimeout(() => keepDraft(), 1000);
     return () => clearTimeout(timer);
-  }, [headline, body, place, type, stance, marked, media, held, poll, event, sensitive, aiMade, quote, eventAt, exact, about, anonymous, placeDelay, inCommunity]);
+  }, [headline, body, place, type, stance, marked, media, held, poll, event, sensitive, aiMade, quote, eventAt, exact, about, anonymous, placeDelay, inCommunity, team]);
   // Opened afresh: the newest draft the editor kept, offered to be finished.
   const items = useOutbox();
   const afresh = keeps && !draftId && !aboutStory && !quoting && !headline && !body && media.length === 0 && held.length === 0;
@@ -858,7 +867,20 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
               </div>
 
               {/* (in one of the communities the writer is in: lib/social/communities.ts) */}
-              {communities.length ? (
+              {teams.length && !isReply ? (
+                <div data-post-as>
+                  <label className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold">Post as</span>
+                    <select value={team} onChange={(event) => { setTeam(event.target.value); setInCommunity(""); }} className="field w-auto py-1">
+                      <option value="">Yourself</option>
+                      {teams.map((one) => <option key={one.id} value={one.id}>@{one.name}{one.role === "REPORTER" ? ", for its editors" : ""}</option>)}
+                    </select>
+                  </label>
+                  {forEditors ? <p className="hint mt-1">It goes to the outlet&apos;s editors, who decide whether to publish it.</p> : null}
+                </div>
+              ) : null}
+
+              {communities.length && !team ? (
                 <label className="flex flex-wrap items-center justify-between gap-2" data-post-in>
                   <span className="font-semibold">Post in</span>
                   <select value={inCommunity} onChange={(event) => setInCommunity(event.target.value)} className="field w-auto py-1">
@@ -870,10 +892,12 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
 
               {/* (protecting the reporter and their sources: lib/posts/anonymous.ts; their defaults are in Settings, Safety) */}
               <div className="rounded-lg border border-rule p-3" data-source-protection>
+                {team ? <p className="text-sm">A post for an outlet is in its name, and is never anonymous. To protect yourself or a source, post from your own account.</p> : (
                 <label className="flex items-start gap-3">
                   <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={anonymous} onChange={(event) => setAnonymous(event.target.checked)} />
                   <span>Post as &ldquo;Anonymous source&rdquo; <span className="block text-sm text-ink-soft">Your name, picture and profile are not shown with it, nor in what it sends anyone. Prosophic&apos;s moderators can still see who posted it, and the law can require Prosophic to say.</span></span>
                 </label>
+                )}
                 {place.trim() ? (
                   <label className="mt-3 flex flex-wrap items-center justify-between gap-2">
                     <span>Show where it was made</span>
@@ -956,9 +980,9 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
             {scheduling === null ? (
               <>
                 <button type="button" className="button button-primary" onClick={publish} disabled={publishing}>
-                  {publishing ? "Publishing…" : isReply ? (replyTo?.thread ? "Add to thread" : "Publish reply") : "Publish"}
+                  {publishing ? "Publishing…" : isReply ? (replyTo?.thread ? "Add to thread" : "Publish reply") : forEditors ? "Send to the editors" : "Publish"}
                 </button>
-                {canSchedule ? <button type="button" className="button" onClick={() => setScheduling(asLocalInput(new Date(Date.now() + 3_600_000).toISOString()))} disabled={publishing}>Schedule</button> : null}
+                {canSchedule && !team ? <button type="button" className="button" onClick={() => setScheduling(asLocalInput(new Date(Date.now() + 3_600_000).toISOString()))} disabled={publishing}>Schedule</button> : null}
               </>
             ) : (
               <>

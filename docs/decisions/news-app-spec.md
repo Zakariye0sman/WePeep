@@ -139,7 +139,7 @@ itself says not to build it).
 | Profile header with reporter type, stats (reports, followers, accuracy, corroborations), trust card, badges, levels | built in B4 (accuracy is of checked reports; badges for verified reports, witnesses and corrections; levels wait for something to unlock: live is the owner's decision (a), licensing is left out) |
 | Profile tabs (reports, articles, live, events, corroborated, highlights, saved), grid with status | built in B4: Posts, Clips, Articles, Events, Reposts, and Corroborated for its owner alone (who witnessed what is not put on show); saved is its own page; highlights a row of their own since B7; live waits |
 | Pinned posts, saved folders | built |
-| Analytics dashboard, team accounts for outlets | dashboard built in B4 (`/you/dashboard`: accuracy, corroborations, corrections); team accounts later |
+| Analytics dashboard, team accounts for outlets | dashboard built in B4 (`/you/dashboard`: accuracy, corroborations, corrections); team accounts built ([accounts and settings](../features/accounts-and-settings.md)): editors and reporters, each from their own account |
 | Settings as sections with a search, Safety near the top, two taps to the key safety options | built in B5 (Safety first; the panic button on the You screen) |
 
 ## Ads, moderation, onboarding, technical

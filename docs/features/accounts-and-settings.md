@@ -39,6 +39,17 @@ Seven short steps after the first sign-in (`src/lib/accounts/onboarding.ts`, `sr
 
 (`src/lib/accounts/on-this-phone.ts`, `src/components/accounts/phone-accounts.tsx`; 17 October 2026.) On the You screen, "Accounts on this phone": "Add another account" keeps the account in use signed in, aside, and opens the sign-in for the next; each account kept is a row with "Switch" (or "Continue" when nobody is signed in), and the sign-in page offers "Continue as @name" for them. Five accounts at most on one phone. The account in use is Auth.js's own session cookie; the others are kept in one more cookie, `prosophic.accounts` (`__Secure-` on the live site), holding their sign-in tokens: as secret as the session cookie, and kept the same way (httpOnly, SameSite=Lax, the site's only). Switching swaps the two and moves this phone's notifications (`PushSubscription`, kept with a sign-in) to the account now in use; it ends in a whole new page, so nothing on the screen stays from the account that was in use (an outbox item waits for its own account). Nothing new is stored on the server: a token that no longer names a sign-in still good (signed out, signed out everywhere by the admin portal, the account deleted, expired) is dropped as the cookie is read; nothing is ended as it is read (a page drawn just after a change can see the new cookie with the old sign-in), and a second sign-in kept for one account is left out, ending by itself. "Sign out of @name" signs out the account in use only (the others stay, and the sign-in page offers them); "Sign out of every account on this phone" ends them all. This phone's notifications follow the account in use: switching moves them at once, and each time the app is opened a notification address the browser holds (where the phone allows notifications) is handed to the account signed in (`src/components/settings/push-follows.tsx`), so an account just added is the one told. The Cookie Policy lists the cookie.
 
+## Team accounts for news outlets
+
+The owner's spec: "Team accounts for news outlets, with editor roles" (`TeamMember`, `TeamSubmission`, `TeamLog`, `src/lib/accounts/teams.ts`, `/you/team`). An account that says it is a news outlet (Settings, Profile) can ask people onto its team, by username. Nobody joins without saying yes.
+
+- **Nobody is given the outlet's sign-in.** Each works from their own account, so taking someone off the team ends what they can do at once, and the team log says who published or edited what. Readers see only the outlet.
+- **An editor** chooses "Post as" in the editor to publish in the outlet's name, and can edit its posts, with the usual public history of changes.
+- **A reporter** writes the same way, and their report goes to the desk, where an editor publishes it or sends it back saying what it needs. Its files are kept while it waits. A report sent back is written again: editors cannot change the words before publishing, only after.
+- **Only the outlet's own account** changes the team, and takes down or deletes its posts.
+- **Team powers stop at anonymous posts.** A post for an outlet is never anonymous, and no member can open, edit or list one the outlet made itself: that would tell its team which anonymous posts are the outlet's. To protect themselves or a source, a member posts from their own account.
+- Replies and scheduled posts are not done for an outlet. A team's members do not share its notifications or messages.
+
 ## Settings
 
 `/settings` is the one place for everything a person can change about their own account. Every control on it changes

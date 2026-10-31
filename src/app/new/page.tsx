@@ -7,6 +7,7 @@ import { Composer } from "@/components/composer/composer";
 import { sharedStory } from "@/lib/site/app";
 import { asPlaceDelay, shownName } from "@/lib/posts/anonymous";
 import { communitiesOf } from "@/lib/social/communities";
+import { outletsToWriteFor } from "@/lib/accounts/teams";
 import { db } from "@/lib/db";
 import { excerpt } from "@/lib/site/format";
 import { POST_TYPES, type PostType } from "@/lib/posts/input";
@@ -81,6 +82,7 @@ export default async function NewPostPage({ searchParams }: PageProps<"/new">) {
         viewerId={viewer.id}
         safety={{ anonymous: Boolean(me?.anonymousByDefault), placeDelay: asPlaceDelay(me?.placeDelayMinutes) }}
         communities={(await communitiesOf(viewer.id)).map(({ community }) => ({ id: community.id, name: community.name }))}
+        teams={await outletsToWriteFor(viewer.id)}
         community={typeof query.community === "string" ? query.community : null}
       />
     </div>

@@ -13,6 +13,7 @@ import { z } from "zod";
 import { claimChanged } from "@/lib/claims/changed";
 import { refreshPostScore } from "@/lib/claims/refresh";
 import { db } from "@/lib/db";
+import { logTeam, mayEditFor } from "@/lib/accounts/teams";
 import { tellWhoShared } from "@/lib/posts/corrections";
 import { PostError } from "@/lib/posts/create";
 import { LIMITS } from "@/lib/posts/input";
@@ -54,6 +55,7 @@ export async function editPost(userId: string, postId: string, raw: unknown): Pr
       id: true,
       type: true,
       authorId: true,
+      anonymous: true,
       parentId: true,
       rootId: true,
       headline: true,
@@ -74,7 +76,9 @@ export async function editPost(userId: string, postId: string, raw: unknown): Pr
     },
   });
   if (!post || post.removedAt) throw new PostError("That post is no longer there.");
-  if (post.authorId !== userId) throw new PostError("Only the person who wrote a post can edit it.");
+  // (or an editor on the team of the outlet that posted it: lib/accounts/teams.ts)
+  const forOutlet = post.authorId !== userId;
+  if (forOutlet && !(await mayEditFor(userId, post))) throw new PostError("Only the person who wrote a post can edit it.");
   if (!post.parentId && (post.type === "REPORT" || post.type === "LOCAL_ISSUE") && !headline) throw new PostError("Give it a headline.", "headline");
   if (headline === post.headline && body === post.body) return { id: post.id, rootId: post.rootId ?? post.id, droppedClaims: 0 };
 
@@ -113,6 +117,7 @@ export async function editPost(userId: string, postId: string, raw: unknown): Pr
   // (a correction: everyone who shared it is told what was corrected, and the phones that watched it tell their people:
   // lib/posts/corrections.ts)
   if (correction) await tellWhoShared(postId, `corrected: ${note}`);
+  if (forOutlet) await logTeam(post.authorId, userId, "EDITED", post.id);
   return { id: post.id, rootId: post.rootId ?? post.id, droppedClaims: dropped.length };
 }
 
@@ -203,9 +208,9 @@ export async function revisionsOf(postId: string) {
  * `texts`: by file; an empty one takes the description away. Returns how many changed.
  */
 export async function describeFiles(userId: string, postId: string, texts: Record<string, string>): Promise<number> {
-  const post = await db.post.findUnique({ where: { id: postId }, select: { authorId: true, removedAt: true, media: { select: { id: true, kind: true, altText: true } } } });
+  const post = await db.post.findUnique({ where: { id: postId }, select: { authorId: true, anonymous: true, removedAt: true, media: { select: { id: true, kind: true, altText: true } } } });
   if (!post || post.removedAt) throw new PostError("That post is no longer there.");
-  if (post.authorId !== userId) throw new PostError("Only the person who posted it can describe its pictures.");
+  if (post.authorId !== userId && !(await mayEditFor(userId, post))) throw new PostError("Only the person who posted it can describe its pictures.");
   let changed = 0;
   for (const file of post.media) {
     if (!(file.id in texts) || (file.kind !== "IMAGE" && file.kind !== "VIDEO")) continue;

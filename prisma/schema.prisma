@@ -214,6 +214,15 @@ model User {
   passkeys             Passkey[]
   passkeyChallenges    PasskeyChallenge[]
   nearCopiesDecided    NearCopy[]
+  /// As a news outlet: its team, what its reporters sent it, and what was done in its name (lib/accounts/teams.ts).
+  team                 TeamMember[]         @relation("OutletTeam")
+  teamSubmissions      TeamSubmission[]     @relation("OutletSubmissions")
+  teamLog              TeamLog[]            @relation("OutletLog")
+  /// As someone on an outlet's team.
+  teamsJoined          TeamMember[]         @relation("TeamMember")
+  reportsForOutlets    TeamSubmission[]     @relation("ReporterSubmissions")
+  deskDecisions        TeamSubmission[]     @relation("DeskDecisions")
+  doneForOutlets       TeamLog[]            @relation("MemberLog")
 }
 
 /// What kind of reporter someone says they are (lib/accounts/record.ts).
@@ -273,6 +282,77 @@ model Session {
   phones PushSubscription[]
 
   @@index([userId])
+}
+
+/// What someone does on a news outlet's team (lib/accounts/teams.ts): an editor publishes as the outlet and edits its
+/// posts; a reporter writes for it, and an editor decides.
+enum TeamRole {
+  EDITOR
+  REPORTER
+}
+
+/// Someone on a news outlet's team. They work from their own account: nobody is given the outlet's sign-in. Asked, until
+/// they say yes (`acceptedAt`).
+model TeamMember {
+  outletId   String
+  userId     String
+  role       TeamRole
+  acceptedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  outlet User @relation("OutletTeam", fields: [outletId], references: [id], onDelete: Cascade)
+  user   User @relation("TeamMember", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([outletId, userId])
+  @@index([userId])
+}
+
+enum TeamSubmissionStatus {
+  WAITING
+  PUBLISHED
+  SENT_BACK
+}
+
+/// A report a reporter wrote for an outlet, at the desk for an editor. `payload` is the post as the editor sent it, and
+/// `mediaIds` its files, kept while it waits (lib/site/housekeeping.ts).
+model TeamSubmission {
+  id          String               @id @default(cuid())
+  outletId    String
+  reporterId  String
+  payload     Json
+  mediaIds    String[]
+  status      TeamSubmissionStatus @default(WAITING)
+  /// What an editor said it needs, sending it back.
+  note        String?
+  postId      String?
+  decidedById String?
+  decidedAt   DateTime?
+  createdAt   DateTime             @default(now())
+
+  outlet    User  @relation("OutletSubmissions", fields: [outletId], references: [id], onDelete: Cascade)
+  reporter  User  @relation("ReporterSubmissions", fields: [reporterId], references: [id], onDelete: Cascade)
+  decidedBy User? @relation("DeskDecisions", fields: [decidedById], references: [id], onDelete: SetNull)
+  post      Post? @relation(fields: [postId], references: [id], onDelete: SetNull)
+
+  @@index([outletId, status])
+  @@index([reporterId])
+}
+
+/// What a member did in an outlet's name. Its team's to read, never the public's: readers see only the outlet.
+model TeamLog {
+  id        String   @id @default(cuid())
+  outletId  String
+  userId    String?
+  /// "PUBLISHED" or "EDITED".
+  action    String
+  postId    String
+  createdAt DateTime @default(now())
+
+  outlet User  @relation("OutletLog", fields: [outletId], references: [id], onDelete: Cascade)
+  user   User? @relation("MemberLog", fields: [userId], references: [id], onDelete: SetNull)
+  post   Post  @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([outletId, createdAt])
 }
 
 /// A passkey (lib/accounts/passkeys.ts): signs someone in with their phone's fingerprint, face or PIN. Its private key
@@ -530,6 +610,8 @@ model Post {
   slowSeconds     Int?
   notInterested   NotInterested[]
   communityNotes  CommunityNote[]
+  teamLog         TeamLog[]
+  fromSubmission  TeamSubmission[]
   /// The community it was posted in, if any (lib/social/communities.ts): shown on that community's page too.
   communityId     String?
   community       Community? @relation(fields: [communityId], references: [id], onDelete: SetNull)
@@ -1488,6 +1570,11 @@ enum NotificationKind {
   COMMENT_HELPFUL
   /// Their first report is up: a welcome, and tips.
   FIRST_REPORT
+  /// A news outlet asked them onto its team; someone said yes; a reporter sent a report to the desk; an editor decided.
+  TEAM_INVITE
+  TEAM_JOINED
+  TEAM_SUBMITTED
+  TEAM_DECIDED
   /// Footage of theirs was posted again, and a moderator confirmed it: the other post now credits them.
   FOOTAGE_CREDITED
   /// A moderator confirmed that their post's footage was posted first by someone else: their post now says so.

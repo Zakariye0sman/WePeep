@@ -176,6 +176,7 @@ export default async function YouPage() {
           {/* (lib/social: groups, one's broadcast channel, friends from one's contacts) */}
           <Row href="/communities">Communities</Row>
           <Row href="/you/channel">Your channel</Row>
+          <Row href="/you/team">Team</Row>
           <Row href="/you/find-friends">Find friends</Row>
           <Row href="/briefing">Daily briefing</Row>
           <Row href="/you/history">Watch history</Row>

@@ -24,6 +24,8 @@ export async function POST(request: Request) {
   }
   if (!sent || typeof sent !== "object" || !clientIdOk(sent.clientId)) return Response.json({ error: "The post did not arrive whole. Please try again." }, { status: 400 });
   try {
+    // (scheduling is not for an outlet's team: it would go up later in the writer's own name, lib/accounts/teams.ts)
+    if ((sent.post as { team?: unknown } | null | undefined)?.team) return Response.json({ error: "A post for an outlet cannot be scheduled. Publish it now." }, { status: 422 });
     const scheduled = await schedulePost(viewer.id, sent.post, sent.publishAt, sent.clientId);
     return Response.json({ id: scheduled.id, publishAt: scheduled.publishAt.toISOString(), url: "/you/scheduled" }, { status: 201 });
   } catch (error) {

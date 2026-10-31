@@ -31,8 +31,10 @@ export async function housekeeping(now = new Date()): Promise<{ sessions: number
   // (first the stories past their day: their files are then nobody's, and go below)
   const stories = await expireStories(now);
 
+  // (a report at an outlet's desk keeps its files until an editor decides: lib/accounts/teams.ts)
+  const atTheDesk = (await db.teamSubmission.findMany({ where: { status: "WAITING" }, select: { mediaIds: true } })).flatMap((one) => one.mediaIds);
   const stale = await db.mediaAsset.findMany({
-    where: { postId: null, avatarOf: { is: null }, coverOf: { is: null }, scheduledIn: { is: null }, story: { is: null }, evidence: { none: {} }, counterEvidence: { none: {} }, messages: { none: {} }, createdAt: { lt: new Date(now.getTime() - UNPOSTED_UPLOAD_HOURS * 3_600_000) } },
+    where: { id: { notIn: atTheDesk }, postId: null, avatarOf: { is: null }, coverOf: { is: null }, scheduledIn: { is: null }, story: { is: null }, evidence: { none: {} }, counterEvidence: { none: {} }, messages: { none: {} }, createdAt: { lt: new Date(now.getTime() - UNPOSTED_UPLOAD_HOURS * 3_600_000) } },
     select: { id: true, storageKey: true },
     take: 200,
   });

@@ -43,13 +43,13 @@ export class PostError extends Error {
 }
 
 /** Where a piece of evidence comes from, and that the person may attach it. */
-async function resolveEvidence(tx: Tx, evidence: EvidenceInput, authorId: string) {
+async function resolveEvidence(tx: Tx, evidence: EvidenceInput, authorId: string, uploaderId: string) {
   if (evidence.url) {
     return { url: evidence.url, mediaId: null, linkedPostId: null, sourceId: await sourceForUrl(tx, evidence.url, evidence.type) };
   }
   if (evidence.mediaId) {
     const media = await tx.mediaAsset.findUnique({ where: { id: evidence.mediaId }, select: { uploaderId: true, status: true } });
-    if (!media || media.uploaderId !== authorId || media.status !== "READY") throw new PostError("An attached file is not available. Upload it again.", "claims");
+    if (!media || media.uploaderId !== uploaderId || media.status !== "READY") throw new PostError("An attached file is not available. Upload it again.", "claims");
     return { url: null, mediaId: evidence.mediaId, linkedPostId: null, sourceId: await sourceForReporter(tx, authorId) };
   }
   const linked = await tx.post.findUnique({ where: { id: evidence.linkedPostId! }, select: { authorId: true, removedAt: true } });
@@ -75,10 +75,12 @@ async function placeFor(tx: Tx, name: string): Promise<string> {
 /**
  * `clientId`: an identifier the person's device made for this post (lib/outbox). A device with a poor connection can
  * send a post, never hear that it arrived, and send it again: the second time, the post already published is given
- * back and nothing new is made.
+ * back and nothing new is made. `team`: a member of an outlet's team is posting as it (lib/accounts/teams.ts, which checks
+ * that they may): the files are that member's, and the post is never anonymous.
  */
-export async function createPost(authorId: string, raw: unknown, options: { clientId?: string } = {}): Promise<{ id: string; rootId: string; waiting?: boolean }> {
+export async function createPost(authorId: string, raw: unknown, options: { clientId?: string; team?: { uploadedBy: string } } = {}): Promise<{ id: string; rootId: string; waiting?: boolean }> {
   const clientId = options.clientId ?? null;
+  const uploaderId = options.team?.uploadedBy ?? authorId;
   const alreadyPublished = async () => {
     const post = clientId ? await db.post.findUnique({ where: { authorId_clientId: { authorId, clientId } }, select: { id: true, rootId: true } }) : null;
     return post ? { id: post.id, rootId: post.rootId ?? post.id } : null;
@@ -113,7 +115,7 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
     // ("Respond with footage": a post with footage quoting another joins that one's event, as one more angle)
     let respondsInEvent: string | null = null;
     // (a reporter's own additions to their anonymous thread are anonymous too: lib/posts/anonymous.ts)
-    let anonymous = input.parentId ? false : input.anonymous ?? Boolean(author?.anonymousByDefault);
+    let anonymous = input.parentId || options.team ? false : input.anonymous ?? Boolean(author?.anonymousByDefault);
     if (input.parentId) {
       const parent = await tx.post.findUnique({ where: { id: input.parentId }, select: { id: true, rootId: true, removedAt: true, authorId: true, anonymous: true, slowSeconds: true, root: { select: { authorId: true, anonymous: true, slowSeconds: true } } } });
       if (!parent || parent.removedAt) throw new PostError("The post you are replying to is no longer there.", "parentId");
@@ -162,7 +164,7 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
     }
 
     if (input.mediaIds.length) {
-      const owned = await tx.mediaAsset.count({ where: { id: { in: input.mediaIds }, uploaderId: authorId, status: "READY", postId: null } });
+      const owned = await tx.mediaAsset.count({ where: { id: { in: input.mediaIds }, uploaderId, status: "READY", postId: null } });
       if (owned !== new Set(input.mediaIds).size) throw new PostError("An attached file is not available. Upload it again.", "mediaIds");
       // (a sound recording is a report of its own, for when filming is not safe: one, in a post of its own; never in a
       // reply or a clip, where a voice recording belongs in a message)
@@ -221,7 +223,7 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
 
     // (how each file was made: recorded with the app's camera, which says so, or else chosen from the phone; and how far
     // from the place it was recorded, as the phone worked out: lib/posts/capture.ts)
-    if (input.mediaIds.length) await tx.mediaAsset.updateMany({ where: { id: { in: input.mediaIds }, uploaderId: authorId }, data: { postId: post.id, capturedInApp: false } });
+    if (input.mediaIds.length) await tx.mediaAsset.updateMany({ where: { id: { in: input.mediaIds }, uploaderId }, data: { postId: post.id, capturedInApp: false } });
     for (const [mediaId, made] of Object.entries(input.capture ?? {})) {
       if (!made.inApp || !input.mediaIds.includes(mediaId)) continue;
       // (when the camera finished recording it, by the phone's clock: so a video's start, for the angles of an event,
@@ -245,14 +247,14 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
       });
       claimIds.push(row.id);
       for (const evidence of claim.evidence) {
-        const resolved = await resolveEvidence(tx, evidence, authorId);
+        const resolved = await resolveEvidence(tx, evidence, authorId, uploaderId);
         await tx.evidence.create({ data: { claimId: row.id, type: evidence.type, title: evidence.title ?? null, note: evidence.note ?? null, submittedById: authorId, ...resolved } });
       }
     }
 
     if (input.challenge && challengedClaimId) {
       for (const evidence of input.challenge.evidence) {
-        const resolved = await resolveEvidence(tx, evidence, authorId);
+        const resolved = await resolveEvidence(tx, evidence, authorId, uploaderId);
         await tx.counterEvidence.create({
           data: { claimId: challengedClaimId, type: evidence.type, title: evidence.title ?? null, explanation: evidence.note ?? input.challenge.explanation, submittedById: authorId, ...resolved },
         });

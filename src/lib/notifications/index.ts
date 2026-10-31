@@ -37,6 +37,7 @@ export const NOTIFICATION_CHOICES = [
   { key: "THANKS", label: "Thanks for your reports, and comments people found helpful", kinds: ["THANKED", "COMMENT_HELPFUL"] },
   { key: "RECAP", label: "Your week's recap: how your reports were seen", kinds: ["IMPACT_RECAP"] },
   { key: "ASKED_NEARBY", label: "Questions from people near your place", kinds: ["ASKED_NEARBY"] },
+  { key: "TEAM", label: "Your team at a news outlet", kinds: ["TEAM_INVITE", "TEAM_JOINED", "TEAM_SUBMITTED", "TEAM_DECIDED"] },
 ] as const satisfies readonly { key: string; label: string; kinds: readonly NotificationKind[] }[];
 
 export type NotificationChoice = (typeof NOTIFICATION_CHOICES)[number]["key"];
@@ -256,6 +257,14 @@ export function notificationSentence(kind: NotificationKind, who: string, detail
       return `${who} commented on your post: it waits for your approval`;
     case "BLUR_ASKED":
       return "Someone shown in your post asked to be blurred. Please blur them, or take the post down";
+    case "TEAM_INVITE":
+      return `${who} asked you to join their team`;
+    case "TEAM_JOINED":
+      return `${who} joined your team`;
+    case "TEAM_SUBMITTED":
+      return `${who} sent a report to the desk`;
+    case "TEAM_DECIDED":
+      return detail ? `${who} sent your report back: ${detail}` : `${who} published your report`;
     case "FOOTAGE_CREDITED":
       return "Someone posted your footage again. A moderator confirmed it, and their post now says you posted it first";
     case "CREDITED_ORIGINAL":
@@ -296,6 +305,7 @@ export function notificationHref(row: { kind: NotificationKind; claimId: string 
   if (row.kind === "BRIEFING") return "/briefing";
   if (row.kind === "IMPACT_RECAP") return "/you/dashboard";
   if (row.kind === "FIRST_REPORT") return "/learn";
+  if (row.kind === "TEAM_INVITE" || row.kind === "TEAM_JOINED" || row.kind === "TEAM_SUBMITTED" || (row.kind === "TEAM_DECIDED" && !thread)) return "/you/team";
   if (row.kind === "CHECK_IN_MISSED" && row.actor?.username) return `/u/${row.actor.username}`;
   if (thread && row.post) return `/post/${thread}${row.claimId ? `#claim-${row.claimId}` : row.post.rootId ? `#post-${row.post.id}` : ""}`;
   return "/";
