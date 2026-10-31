@@ -50,7 +50,7 @@ export default async function TeamsPage() {
           <ul className="mt-2 divide-y divide-rule">
             {joined.map((one) => (
               <li key={one.outlet.id} className="flex items-center justify-between gap-3 py-2">
-                <Link href={`/you/team/${one.outlet.username}`} className="font-semibold hover:underline">{name(one.outlet)}</Link>
+                <Link href={`/you/team/${one.outlet.username}`} className="min-w-0 break-words font-semibold hover:underline">{name(one.outlet)}</Link>
                 <span className="text-sm text-ink-soft">{one.role === "EDITOR" ? "Editor" : "Reporter"}</span>
               </li>
             ))}

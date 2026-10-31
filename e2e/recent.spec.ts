@@ -71,7 +71,7 @@ test("a news outlet's team: asked, joined, a report through the desk, and taken 
   await page.getByRole("button", { name: "Ask them to join" }).click();
   await expect(page.getByRole("main").getByRole("status")).toContainText("Asked");
   await page.getByLabel("Their username").fill(editor.username);
-  await page.getByLabel("As", { exact: true }).selectOption("EDITOR");
+  await page.locator('select[name="role"]').selectOption("EDITOR");
   await page.getByRole("button", { name: "Ask them to join" }).click();
   await expect(page.locator("[data-team-members]").getByText(editor.username.slice(0, 8))).toBeVisible();
 

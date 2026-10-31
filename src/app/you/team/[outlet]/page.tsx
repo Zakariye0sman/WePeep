@@ -34,7 +34,7 @@ export default async function TeamPage({ params }: PageProps<"/you/team/[outlet]
   return (
     <div className="mx-auto max-w-2xl">
       <p className="text-sm"><Link href="/you/team" className="link">Team</Link></p>
-      <h1 className="headline text-3xl">{name(outlet)}</h1>
+      <h1 className="headline break-words text-3xl">{name(outlet)}</h1>
       <p className="mt-2 text-ink-soft">{canRun ? "Your outlet's team. Nobody on it has this account's sign-in." : role === "EDITOR" ? "You are an editor: choose this outlet under “Post as” to publish in its name." : "You are a reporter: choose this outlet under “Post as”, and your report comes to its editors."}</p>
       {canRun && outlet.reporterType !== "OUTLET" ? <p className="mt-2 text-sm">To have a team, say this account is a news outlet in <Link href="/settings#settings-profile" className="link">Settings</Link>.</p> : null}
 
@@ -95,7 +95,7 @@ export default async function TeamPage({ params }: PageProps<"/you/team/[outlet]
           <ul className="mt-3 divide-y divide-rule">
             {members.map((member) => (
               <li key={member.user.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-                <span><Link href={`/u/${member.user.username}`} className="font-semibold hover:underline">{name(member.user)}</Link> {member.acceptedAt ? (member.role === "EDITOR" ? "Editor" : "Reporter") : "Asked, waiting for them"}</span>
+                <span className="min-w-0 break-words"><Link href={`/u/${member.user.username}`} className="font-semibold hover:underline">{name(member.user)}</Link> {member.acceptedAt ? (member.role === "EDITOR" ? "Editor" : "Reporter") : "Asked, waiting for them"}</span>
                 {canRun ? (
                   <span className="flex gap-2">
                     {member.acceptedAt ? (
