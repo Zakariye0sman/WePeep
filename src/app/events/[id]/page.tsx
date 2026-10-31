@@ -20,6 +20,7 @@ import {
   requestCoverageAction,
   safeAction,
   seriousAction,
+  memorialAction,
 } from "@/app/actions";
 import { NewsMap } from "@/components/maps/news-map";
 import { PostList } from "@/components/posts/post-card";
@@ -70,7 +71,7 @@ function NoteItem({ note, returnTo, editable }: { note: Note; returnTo: string; 
   );
 }
 
-function NoteForm({ incidentId, kind, label }: { incidentId: string; kind: "KNOWN" | "UNKNOWN" | "BACKGROUND"; label: string }) {
+function NoteForm({ incidentId, kind, label }: { incidentId: string; kind: "KNOWN" | "UNKNOWN" | "BACKGROUND" | "SUPPORT" | "OUTCOME"; label: string }) {
   return (
     <details className="mt-2" data-acts>
       <summary className="cursor-pointer text-sm font-semibold text-brand-ink">{label}</summary>
@@ -140,6 +141,19 @@ export default async function EventPageView({ params }: PageProps<"/events/[id]"
       ) : null}
 
       {/* "What we know / What we don't" */}
+      {/* (never ask anyone to go toward it: the spec's danger-zone rules) */}
+      {incident.serious ? <p className="mt-4 rounded-lg border-2 border-[color:var(--breaking)] p-3 font-semibold" data-stay-safe>Stay safe. Do not go toward this to report it: follow what the emergency services say.</p> : null}
+      {incident.memorial ? <p className="mt-4 rounded-lg border border-rule-strong p-3 text-ink-soft" data-memorial>People died in this. This page is kept quiet, out of respect for them and for those who loved them.</p> : null}
+
+      {/* (help for those affected, from curators alone) */}
+      {page.support.length || verifies ? (
+        <section aria-labelledby="support-title" className="card mt-5 p-4" data-support>
+          <h2 id="support-title" className="font-semibold">If you need help</h2>
+          {page.support.length ? <ul className="mt-2 list-disc space-y-1 pl-5">{page.support.map((note) => <NoteItem key={note.id} note={note} returnTo={here} editable={Boolean(verifies)} />)}</ul> : <p className="mt-1 text-sm text-ink-soft">Nothing yet.</p>}
+          {verifies ? <NoteForm incidentId={incident.id} kind="SUPPORT" label="Add where to get help" /> : null}
+        </section>
+      ) : null}
+
       <section aria-labelledby="known-title" className="card mt-5 grid gap-4 p-4 sm:grid-cols-2" data-known>
         <div>
           <h2 id="known-title" className="font-semibold">What we know</h2>
@@ -187,6 +201,15 @@ export default async function EventPageView({ params }: PageProps<"/events/[id]"
           <h2 id="picked-title" className="headline text-2xl">Picked up by</h2>
           <p className="mt-2">{page.pickedUpBy.map((source) => source.name).join(", ")}</p>
           <p className="hint mt-1">The news outlets its reports, and the evidence on them, link to.</p>
+        </section>
+      ) : null}
+
+      {/* (the spec's "What happened next": recoveries and outcomes, as they come) */}
+      {page.outcome.length || mayCard ? (
+        <section aria-labelledby="outcome-title" className="mt-8" data-outcome>
+          <h2 id="outcome-title" className="headline text-2xl">What happened next</h2>
+          {page.outcome.length ? <ul className="mt-2 list-disc space-y-1 pl-5">{page.outcome.map((note) => <NoteItem key={note.id} note={note} returnTo={here} editable={mayCard} />)}</ul> : <p className="mt-1 text-sm text-ink-soft">Nothing yet.</p>}
+          {mayCard ? <NoteForm incidentId={incident.id} kind="OUTCOME" label="Add what happened next" /> : null}
         </section>
       ) : null}
 
@@ -283,7 +306,7 @@ export default async function EventPageView({ params }: PageProps<"/events/[id]"
           {page.safe.friends.length ? <p className="mt-3 text-sm">Marked safe, among people you follow: {page.safe.friends.map(name).join(", ")}.</p> : null}
           {page.safe.count ? <p className="hint mt-1">{plural(page.safe.count, "person has", "people have")} marked themselves safe.</p> : null}
         </section>
-      ) : (
+      ) : incident.memorial ? null : (
         <section aria-labelledby="nearby-title" className="mt-8">
           <h2 id="nearby-title" className="headline text-2xl">Anyone nearby?</h2>
           <p className="hint mt-1">Ask for it to be covered: the request goes on the <Link href="/board" className="link">board</Link>, and to people near it who asked to be told. Never go towards danger for a report.</p>
@@ -330,6 +353,11 @@ export default async function EventPageView({ params }: PageProps<"/events/[id]"
             <input type="hidden" name="incidentId" value={incident.id} />
             <input type="hidden" name="serious" value={incident.serious ? "no" : "yes"} />
             <button type="submit" className="button button-small">{incident.serious ? "It is not serious" : "It is serious: people may be in danger"}</button>
+          </form>
+          <form action={memorialAction} className="mt-2">
+            <input type="hidden" name="incidentId" value={incident.id} />
+            <input type="hidden" name="memorial" value={incident.memorial ? "no" : "yes"} />
+            <button type="submit" className="button button-small">{incident.memorial ? "Take it out of memorial mode" : "Memorial mode: people died"}</button>
           </form>
           {others.length ? (
             <ActionForm action={mergeEventsAction} submitLabel="Merge" className="mt-3 space-y-2" submitClassName="button button-small">

@@ -36,6 +36,7 @@ export async function commentsOn(postId: string, viewerId: string | null): Promi
       authorId: true,
       status: true,
       stance: true,
+      sensitive: true,
       pinnedCommentId: true,
       _count: { select: { claims: true } },
       verifications: { where: { withdrawnAt: null }, orderBy: { createdAt: "desc" }, take: 1, select: { note: true, kind: true, sources: true, verifier: { select: { username: true, displayName: true } } } },
@@ -81,6 +82,8 @@ export async function commentsOn(postId: string, viewerId: string | null): Promi
   const waiting = (row: (typeof shown)[number]) => row.removalReason === "PENDING";
   const kept = shown.filter((row) => !row.removedAt || waiting(row) || answered.has(row.id));
   const quiet = await quietFor(viewerId);
+  // (how many found each helpful, and whether the reader did: lib/posts/appreciation.ts)
+  const helpful = kept.length ? await db.vote.findMany({ where: { kind: "HELPFUL_COMMENT", postId: { in: kept.map((row) => row.id) } }, select: { postId: true, userId: true } }) : [];
   const liked = viewerId && kept.length
     ? new Set((await db.vote.findMany({ where: { userId: viewerId, kind: "LIKE", postId: { in: kept.map((row) => row.id) } }, select: { postId: true } })).map((vote) => vote.postId))
     : new Set<string | null>();
@@ -94,6 +97,8 @@ export async function commentsOn(postId: string, viewerId: string | null): Promi
       challenges: !row.removedAt && row.challengesClaimId !== null,
       author: row.author,
       language: row.language,
+      helpful: helpful.filter((vote) => vote.postId === row.id).length,
+      markedHelpful: helpful.some((vote) => vote.postId === row.id && vote.userId === viewerId),
       likes: row.removedAt ? 0 : row._count.votes,
       liked: !row.removedAt && liked.has(row.id),
       gone: !row.removedAt || waiting(row) ? null : row.removalReason === "BY_REPORTER" ? "Removed by the reporter whose post this is." : row.removalReason ? `Removed by a moderator. Reason: ${REMOVAL_LABEL[row.removalReason as RemovalReason]}.` : "Deleted by its author.",
@@ -107,6 +112,7 @@ export async function commentsOn(postId: string, viewerId: string | null): Promi
     context: {
       status: post.status,
       stance: post.stance,
+      sensitive: post.sensitive,
       meaning: labelWords(post.status, post.stance) === "Opinion" ? STANCE_MEANING.OPINION : STATUS_MEANING[post.status],
       claims: post._count.claims,
       decision: post.verifications[0]

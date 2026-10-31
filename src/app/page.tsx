@@ -22,6 +22,7 @@ import { ListenButton } from "@/components/feed/listen";
 import { DevelopingEvents } from "@/components/events/developing-events";
 import { developingEvents } from "@/lib/events";
 import { LiteracyTip } from "@/components/feed/literacy-tip";
+import { reportersNear } from "@/lib/social/directory";
 import { tipFor } from "@/lib/site/literacy";
 import { CalmNote, CalmToggle } from "@/components/settings/calm";
 import { SignInOrGetApp } from "@/components/shell/app-only";
@@ -34,7 +35,7 @@ import { newsService } from "@/lib/news";
 import { stepHref } from "@/lib/accounts/onboarding";
 import { feed } from "@/lib/posts/queries";
 import { labelWords } from "@/lib/posts/labels";
-import { excerpt, placeWord, postKind } from "@/lib/site/format";
+import { excerpt, placeWord, postKind, plural } from "@/lib/site/format";
 import { knownPlaceNames } from "@/lib/places/home";
 import { savedAmong } from "@/lib/posts/saves";
 import { getViewer } from "@/lib/accounts/session";
@@ -78,6 +79,9 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const each = result.posts.length ? Math.ceil(result.posts.length / STORY_EVERY) : 6;
   const stories = tab === "breaking" ? ((await newsService().headlines(each * (page + 1)).catch(() => ({ headlines: [] }))).headlines.slice(each * page)) : [];
   after(() => newsService().page("top").catch(() => undefined));
+  // (on Nearby: the most trusted reporters around their place)
+  const homePlace = tab === "nearby" && viewer ? (await db.user.findUnique({ where: { id: viewer.id }, select: { homeLocationId: true } }))?.homeLocationId : null;
+  const featured = homePlace ? (await reportersNear(homePlace, viewer?.id ?? null, now)).filter((one) => one.verified > 0).slice(0, 3) : [];
   const between = new Map(stories.map((story, at) => [Math.min(result.posts.length, (at + 1) * STORY_EVERY) - 1, { key: `story-${story.id}`, card: <StoryCard story={story} now={now} /> }]));
   const href = (to: HomeTab, toPage = 0) => `/?tab=${to}${toPage ? `&page=${toPage}` : ""}`;
 
@@ -107,10 +111,21 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           <ListenButton items={result.posts.map((post) => ({ id: post.id, words: [labelWords(post.status, post.stance), `${postKind(post)}${post.location ? ` ${placeWord(post.type)} ${post.location.name}` : ""}`, post.headline, excerpt(post.body, 600)].filter(Boolean).join(". ") }))} />
           <CalmToggle look="button" />
           <Link href="/briefing" className="button button-small">Daily briefing</Link>
+          {tab === "nearby" ? <Link href="/ask" className="button button-small" data-acts>What&apos;s happening?</Link> : null}
+          {tab === "following" ? <Link href="/good-news" className="button button-small">Good news</Link> : null}
       </div>
       <CalmNote />
       {/* (on Breaking: the events still developing, along the top) */}
       {tab === "breaking" && page === 0 ? <DevelopingEvents events={await developingEvents(now)} now={now} /> : null}
+      {/* (the reporters most trusted near them: lib/social/directory.ts, never who posts most) */}
+      {tab === "nearby" && page === 0 && featured.length ? (
+        <aside className="card mb-4 p-3 text-sm" aria-label="Reporters near you" data-featured>
+          <p className="kicker">Reporters near you</p>
+          <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+            {featured.map((one) => <li key={one.id}><Link href={`/u/${one.username}`} className="font-semibold hover:underline">{one.displayName || `@${one.username}`}</Link> <span className="text-ink-soft">{plural(one.verified, "verified report")}</span></li>)}
+          </ul>
+        </aside>
+      ) : null}
       {/* (one a day, put away with a tap: lib/site/literacy.ts) */}
       {page === 0 ? <LiteracyTip {...tipFor(now)} /> : null}
 

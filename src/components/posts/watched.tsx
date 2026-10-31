@@ -83,6 +83,11 @@ export function WatchHistory() {
   );
 }
 
+/** Whether this phone opened a post (the spec: "Read before sharing"): asked on this phone, never sent. */
+export function watchedHere(postId: string): boolean {
+  return postId in read<Record<string, number>>(WATCHED_KEY, {});
+}
+
 /** The changes found to posts this phone watched, the latest first. */
 const found = (): Change[] => read<Change[]>(FOUND_KEY, []);
 

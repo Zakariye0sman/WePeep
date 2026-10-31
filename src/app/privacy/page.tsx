@@ -90,6 +90,10 @@ const sections: PolicySection[] = [
           <li>Your record as your profile and your dashboard show it is counted from the above as it stands: how many reports, how many of those checked were verified, how often people said they saw what you reported, the corrections you marked, and posts a moderator took down. It is not stored apart, and it ranks nobody.</li>
           <li>Whether your account is an official one (a police force, a fire service, a council), as Prosophic confirmed: shown on your posts.</li>
           <li>Your likes, what you repost, the evidence you marked as helpful, the people and places you follow, and the flags you raise.</li>
+          <li>The thanks you give for a report, and the comments you mark helpful. Other readers see how many; the person you thanked or marked helpful is told it was you.</li>
+          <li>Your questions to the people near a place (&ldquo;What&apos;s happening?&rdquo;): public posts like any other, with your name and that place, and without a label.</li>
+          <li>The community notes you write, and how you rate others. A note is public once people find it helpful; your name is not shown with it, and moderators can see who wrote it.</li>
+          <li>The places you watch, to be told of reports from them. Only you see which they are. They are only the places you chose: Prosophic does not use where you are for this.</li>
           <li>The posts you save, to find again, and the names of the folders you keep them in. Only you see them: nobody is told, and nothing anyone sees depends on them.</li>
           <li>The people, words and phrases you mute. Only you see them; nobody is told they were muted.</li>
           <li>How many times each post was opened, or each clip watched (two seconds on the screen), and how many times its card was seen in a feed (a second): numbers only, which its author sees under &ldquo;Insights&rdquo; (a clip&apos;s views are shown to everyone). Who looked is never kept, and an author&apos;s own looking is not counted.</li>
@@ -167,7 +171,8 @@ const sections: PolicySection[] = [
           <li><strong>A post you make as &ldquo;Anonymous source&rdquo;</strong> is kept with your account, like any other. Everyone else sees it without your name, picture or profile; it is left off your profile and out of your record; and what it sends people (a reply, a mention) does not say who. Prosophic&apos;s moderators can see who posted it, and the law can require us to say.</li>
           <li><strong>A delay before your post&apos;s place is shown</strong>, if you choose one: the time it may be shown. Until then the post is on no map, in no place&apos;s list and on no event&apos;s page, and its place is not said.</li>
           <li><strong>The panic button</strong>: what you chose it to do. Used, it hides your posts of the last day (kept, not deleted: you can show them again), tells your emergency contacts, and signs you out everywhere, as you chose.</li>
-          <li><strong>Emergency contacts</strong>: who they are (people on Prosophic), and since when. Each is told when you add them, and when you use the panic button.</li>
+          <li><strong>Emergency contacts</strong>: who they are (people on Prosophic), and since when. Each is told when you add them, when you use the panic button, and when a check-in timer of yours runs out.</li>
+          <li><strong>The check-in timer</strong>: when it is due, what you wrote about where you are going, and whether you checked in. If you do not, your emergency contacts are told, with what you wrote. Only they see it.</li>
           <li><strong>Who you restricted, your Limits</strong> and when they end, whether you approve comments first, and the words you hold. A comment held for your approval is kept, and seen only by you and its writer, until you approve it or decline it; declined, it is deleted.</li>
           <li><strong>Quiet hours</strong>: the hours, and your phone&apos;s time zone.</li>
           <li><strong>Your sign-ins</strong>: when each began and when it was last used, so that Settings can list them. Not the device, the browser or where you were.</li>

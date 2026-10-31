@@ -153,6 +153,7 @@ export async function verificationQueue(now = new Date()) {
       where: {
         parentId: null,
         removedAt: null,
+        asking: false,
         OR: [{ stance: null }, { stance: { not: "OPINION" } }],
         status: { in: ["UNVERIFIED", "DISPUTED"] },
         createdAt: { gte: new Date(now.getTime() - 14 * 86_400_000) },

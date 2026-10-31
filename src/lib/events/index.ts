@@ -146,6 +146,15 @@ export async function mergeEvents(userId: string, fromId: string, intoId: string
 }
 
 /** Says whether people may be hurt or in danger there (a verifier or moderator). */
+/** Memorial mode (the spec: "Memorial mode for event pages about deaths, with quieter design"): a curator's choice. */
+export async function setMemorial(userId: string, incidentId: string, memorial: boolean): Promise<void> {
+  const person = await personOf(userId);
+  if (!curates(person)) throw new EventError("Only a verifier or a moderator can do that.");
+  await liveEvent(incidentId);
+  await db.incident.update({ where: { id: incidentId }, data: { memorial } });
+  if (memorial) await db.coverageRequest.updateMany({ where: { incidentId, closedAt: null }, data: { closedAt: new Date() } });
+}
+
 export async function setSerious(userId: string, incidentId: string, serious: boolean): Promise<void> {
   const person = await personOf(userId);
   if (!curates(person)) throw new EventError("Only a verifier or a moderator can say an event is serious.");
@@ -159,11 +168,12 @@ export async function setSerious(userId: string, incidentId: string, serious: bo
  * A note on the card at the top: what is known, what is not yet (verifiers, moderators and whoever started the event,
  * shown at once), or background (verifiers: shown once a moderator approves it). Its followers are told of a known fact.
  */
-export async function addNote(userId: string, incidentId: string, kind: "KNOWN" | "UNKNOWN" | "BACKGROUND", text: string, sourceUrl?: string | null): Promise<string> {
+export async function addNote(userId: string, incidentId: string, kind: "KNOWN" | "UNKNOWN" | "BACKGROUND" | "SUPPORT" | "OUTCOME", text: string, sourceUrl?: string | null): Promise<string> {
   const person = await personOf(userId);
   const incident = await liveEvent(incidentId);
   const mayCard = curates(person) || incident.startedById === userId;
-  if (kind === "BACKGROUND" ? !curates(person) : !mayCard) throw new EventError("Only verifiers, moderators and whoever started the event can write on its card.");
+  // (help for those affected comes from curators alone: a crisis line must be right)
+  if (kind === "BACKGROUND" || kind === "SUPPORT" ? !curates(person) : !mayCard) throw new EventError("Only verifiers, moderators and whoever started the event can write on its card.");
   let source: string | null = null;
   if (sourceUrl?.trim()) {
     try {

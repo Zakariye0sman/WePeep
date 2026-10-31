@@ -18,6 +18,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { InlineAvatar } from "@/components/people/avatar";
+import { rethinkFor } from "@/lib/posts/rethink";
 import { TranslatePost } from "@/components/posts/translate-post";
 import { StatusLabel } from "@/components/posts/status-label";
 import { useMentions } from "@/components/posts/mentions";
@@ -60,8 +61,16 @@ function OneComment({ comment, to, postId, signedIn, onAnswer, pinned = false, o
   const router = useRouter();
   const [liked, setLiked] = useState(comment.liked);
   const [likes, setLikes] = useState(comment.likes);
+  const [helpful, setHelpful] = useState({ count: comment.helpful ?? 0, mine: comment.markedHelpful ?? false });
   const [shown, setShown] = useState(false);
   const name = nameOf(comment.author);
+
+  /** "Helpful" (lib/posts/appreciation.ts): told apart from a like; the helpful ones come first. */
+  async function markHelpful() {
+    const answer = await fetch(`/api/posts/${encodeURIComponent(comment.id)}/helpful`, { method: "POST" }).catch(() => null);
+    const said = (await answer?.json().catch(() => null)) as { helpful?: boolean } | null;
+    if (answer?.ok && typeof said?.helpful === "boolean") setHelpful((now) => ({ mine: said.helpful!, count: now.count + (said.helpful ? 1 : -1) }));
+  }
 
   async function like() {
     if (!signedIn) return router.push(SIGN_IN);
@@ -132,6 +141,8 @@ function OneComment({ comment, to, postId, signedIn, onAnswer, pinned = false, o
             </button>
             {/* (on the website, where nobody likes anything: how many did) */}
             {likes ? <span className="app:hidden">{likes === 1 ? "1 like" : `${likes} likes`}</span> : null}
+            <button type="button" className={`min-h-9 font-semibold ${helpful.mine ? "text-brand-ink" : ""}`} onClick={() => void markHelpful()} aria-pressed={helpful.mine} data-acts>Helpful{helpful.count ? ` · ${helpful.count}` : ""}</button>
+            {helpful.count ? <span className="app:hidden">{helpful.count === 1 ? "1 found it helpful" : `${helpful.count} found it helpful`}</span> : null}
             <button type="button" className="min-h-9 font-semibold" onClick={() => onAnswer(comment)} data-acts>Reply</button>
             {onPin ? <button type="button" className="min-h-9 font-semibold" onClick={onPin} data-acts>{pinned ? "Unpin" : "Pin"}</button> : null}
           </p>
@@ -228,10 +239,18 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
     };
   }, [postId, show]);
 
+  const rethought = useRef<string | null>(null);
   async function send(event: FormEvent) {
     event.preventDefault();
     const body = words.trim();
     if (!body || sending) return;
+    // (a moment first, once, if it might hurt or only says "wrong": lib/posts/rethink.ts. It can be posted all the same.)
+    const asked = rethinkFor(body);
+    if (asked && rethought.current !== body) {
+      rethought.current = body;
+      setProblem(`${asked} Press Post again to post it as it is.`);
+      return;
+    }
     setSending(true);
     setProblem(null);
     const going = draft.current?.body === body ? draft.current : { id: newClientId(), body };
@@ -354,6 +373,8 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
               Footage
             </Link>
           </div>
+          {/* (the spec: "The people in this video are real. Please comment with care.") */}
+          {list?.context?.sensitive ? <p className="mb-2 text-sm text-ink-soft" data-care>The people in this are real. Please comment with care.</p> : null}
           <div className="relative flex items-end gap-2">
             <label htmlFor="comment-box" className="sr-only">Your comment</label>
             <textarea id="comment-box" ref={box} className="field min-w-0 flex-1" rows={2} maxLength={COMMENT_MAX} placeholder="Add a comment" value={words} {...mention.field} />

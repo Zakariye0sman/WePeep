@@ -115,10 +115,10 @@ describe("notifications", () => {
     await createPost(writer, { type: "DEBATE", body: "Replying in my own thread.", parentId: postId });                                              // their own: nothing
 
     const notes = await notificationsFor(writer);
-    expect(notes.map((note) => note.kind).sort()).toEqual(["CHALLENGE", "EVIDENCE_FOR", "FOLLOW", "REPLY"]);   // the challenge, not also a reply for it
+    expect(notes.map((note) => note.kind).sort()).toEqual(["CHALLENGE", "EVIDENCE_FOR", "FIRST_REPORT", "FOLLOW", "REPLY"]);   // the challenge, not also a reply for it
     expect(notes.find((note) => note.kind === "CHALLENGE")!).toMatchObject({ text: expect.stringContaining("challenged your claim"), detail: FIRST, href: `/post/${postId}#claim-${claim.id}` });
     expect(notes.find((note) => note.kind === "FOLLOW")!.href).toMatch(/^\/u\/replier_/);
-    expect(await unreadNotificationCount(writer)).toBe(4);
+    expect(await unreadNotificationCount(writer)).toBe(5);
     await markAllRead(writer);
     expect(await unreadNotificationCount(writer)).toBe(0);
     expect(await unreadNotificationCount(replier)).toBe(0);
@@ -135,7 +135,7 @@ describe("notifications", () => {
       whatWouldChange: ["A second source."],
     });
     await factCheckClaim(claim.id, { provider: { name: "test", model: "test", complete: async () => answer }, readPage: async () => ({ title: null, text: "It was closed." }) });
-    expect((await notificationsFor(writer)).map((note) => note.kind)).toEqual(["ANALYSIS"]);
+    expect((await notificationsFor(writer)).map((note) => note.kind)).toEqual(["ANALYSIS", "FIRST_REPORT"]);
 
     const flag = await raiseFlag(flagger, { kind: "SPAM", postId, reason: "This is an advert, not a report." });
     await resolveFlag({ id: mod, role: "MODERATOR" }, { flagId: flag.id, upheld: true, resolution: "It advertised a market stall." });

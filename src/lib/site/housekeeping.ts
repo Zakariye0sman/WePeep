@@ -9,6 +9,7 @@
 // Run by the background worker about once an hour (lib/jobs/loop.ts).
 import { db } from "@/lib/db";
 import { sendBriefings } from "@/lib/posts/briefing";
+import { sendRecaps } from "@/lib/accounts/recap";
 import { queueUntoldLanguages } from "@/lib/posts/translation";
 import { forgetOldFeedback } from "@/lib/site/feedback";
 import { sweepDisappearedMessages } from "@/lib/messages";
@@ -45,5 +46,6 @@ export async function housekeeping(now = new Date()): Promise<{ sessions: number
   await queueUnnamedSpots();   // (exact positions not yet put into words, a few an hour)
   await queueUntoldLanguages();   // (posts whose language is not yet told, a few an hour)
   await sendBriefings(now);   // (those whose hour it is: lib/posts/briefing.ts)
+  await sendRecaps(now);   // (a week's reporting, once a week: lib/accounts/recap.ts)
   return { sessions: sessions.count, links: links.count, uploads: stale.length, jobs: jobs.count, feedback, disappeared, stories };
 }

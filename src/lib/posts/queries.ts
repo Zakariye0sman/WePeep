@@ -41,6 +41,9 @@ export const cardSelect = {
   // (posted as "Anonymous source", and when its place may be shown: lib/posts/anonymous.ts, hideWhoAndWhere)
   anonymous: true,
   placeShownAt: true,
+  // (a question to people nearby, /ask, and slow mode: lib/posts/slow-mode.ts)
+  asking: true,
+  slowSeconds: true,
   // (its co-authors, who accepted: lib/posts/collaborators.ts; the community it was posted in)
   collaborators: coAuthorsSelect,
   community: { select: { slug: true, name: true } },
@@ -140,7 +143,7 @@ async function feedOf(request: FeedRequest): Promise<Feed> {
     const posts = await db.post.findMany({
       // (an account made in the last day is not carried here: the spec's "Account age or reporter level required before
       // posting to Breaking". Its post is up, on its page, its place and its profile, and its author sees it here too.)
-      where: { AND: [{ ...live, type: { in: [...REPORTS] }, status: { not: "FALSE" }, OR: [{ author: { createdAt: { lt: oldEnough(now) } } }, ...(request.viewerId ? [{ authorId: request.viewerId }] : [])] }, keep] },
+      where: { AND: [{ ...live, asking: false, type: { in: [...REPORTS] }, status: { not: "FALSE" }, OR: [{ author: { createdAt: { lt: oldEnough(now) } } }, ...(request.viewerId ? [{ authorId: request.viewerId }] : [])] }, keep] },
       orderBy: [{ createdAt: "desc" }, { visibilityScore: "desc" }],
       skip: page * PAGE_SIZE,
       take: PAGE_SIZE + 1,
@@ -317,7 +320,7 @@ const postInclude = {
   claims: { orderBy: { position: "asc" }, include: claimInclude },
   challengesClaim: { select: { id: true, text: true, postId: true } },
   // (the event it is a report of: lib/events)
-  incident: { select: { id: true, title: true, mergedIntoId: true } },
+  incident: { select: { id: true, title: true, mergedIntoId: true, serious: true, memorial: true } },
   poll: { select: { id: true, closesAt: true, options: { orderBy: { position: "asc" }, select: { id: true, text: true, _count: { select: { votes: true } } } } } },
   event: { select: { id: true, startsAt: true, endsAt: true, place: true } },
   quoteOf: { select: { id: true, headline: true, body: true, removedAt: true, clip: true, createdAt: true, anonymous: true, author: { select: { id: true, username: true, displayName: true, avatarId: true } }, media: { where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, altText: true } } } },

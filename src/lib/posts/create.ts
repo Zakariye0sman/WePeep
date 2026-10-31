@@ -5,6 +5,7 @@
 import { Prisma } from "@/generated/prisma/client";
 import { claimChanged } from "@/lib/claims/changed";
 import { placeHeld } from "@/lib/posts/anonymous";
+import { secondsToWait, waitWords } from "@/lib/posts/slow-mode";
 import { CLIP_MAX_SECONDS } from "@/lib/clips/rules";
 import { GENRES, genreSlug } from "@/lib/clips/genres";
 import { EVENT_REMINDER_JOB, REMIND_BEFORE_MS } from "@/lib/posts/events";
@@ -114,7 +115,7 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
     // (a reporter's own additions to their anonymous thread are anonymous too: lib/posts/anonymous.ts)
     let anonymous = input.parentId ? false : input.anonymous ?? Boolean(author?.anonymousByDefault);
     if (input.parentId) {
-      const parent = await tx.post.findUnique({ where: { id: input.parentId }, select: { id: true, rootId: true, removedAt: true, authorId: true, anonymous: true, root: { select: { authorId: true, anonymous: true } } } });
+      const parent = await tx.post.findUnique({ where: { id: input.parentId }, select: { id: true, rootId: true, removedAt: true, authorId: true, anonymous: true, slowSeconds: true, root: { select: { authorId: true, anonymous: true, slowSeconds: true } } } });
       if (!parent || parent.removedAt) throw new PostError("The post you are replying to is no longer there.", "parentId");
       rootId = parent.rootId ?? parent.id;
       parentAuthorId = parent.authorId;
@@ -123,6 +124,13 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
       // (who may reply is the choice of whoever started the thread; a challenge with evidence is never shut out by it)
       const shut = await whyNotReply({ replierId: authorId, parentAuthorId: parent.authorId, rootAuthorId: parent.root?.authorId ?? parent.authorId, challenge: Boolean(input.challenge), anonymous: Boolean(parent.root?.anonymous ?? parent.anonymous) });
       if (shut) throw new PostError(shut, "parentId");
+      // (slow mode on this discussion: its reporter is not slowed, nor a challenge with evidence; lib/posts/slow-mode.ts)
+      const slow = parent.root?.slowSeconds ?? parent.slowSeconds;
+      if (slow && rootAuthorId !== authorId && !input.challenge) {
+        const last = await tx.post.findFirst({ where: { rootId, authorId }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
+        const wait = secondsToWait(slow, last?.createdAt ?? null, new Date());
+        if (wait) throw new PostError(`This discussion is in slow mode, to give everyone a moment. You can comment again in ${waitWords(wait)}.`, "parentId");
+      }
       if (input.challenge) {
         // a claim of the post being answered, or of the post that started the thread
         const claim = await tx.claim.findUnique({ where: { id: input.challenge.claimId }, select: { id: true, postId: true, text: true, post: { select: { authorId: true } } } });
@@ -194,6 +202,7 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
         stance: input.parentId ? null : input.stance ?? "FIRSTHAND",
         anonymous,
         communityId: input.parentId ? null : input.communityId ?? null,
+        asking: !input.parentId && input.asking === true,
         // ("Location delay": its place shown only after a while, so it cannot lead anyone to the reporter at once)
         placeShownAt: !input.parentId && input.place && (input.placeDelay ?? author?.placeDelayMinutes ?? 0) > 0 ? new Date(Date.now() + (input.placeDelay ?? author!.placeDelayMinutes) * 60_000) : null,
         // (a clip's genre: the feed of the clips it is in, lib/clips/genres.ts; its Topic row is made the first time)
@@ -312,6 +321,8 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
   if (input.mediaIds.length) await creditOriginals(created.id);
 
   // A report of an event joins its page (lib/events); an event that is gone, or merged away, leaves it on its own.
+  // (a first report: a welcome, and how to report safely and well, /learn)
+  if (!input.parentId && !input.asking && (await db.post.count({ where: { authorId, parentId: null, asking: false } })) === 1) await notify({ userId: authorId, kind: "FIRST_REPORT" });
   const eventId = input.parentId ? null : input.incidentId ?? created.respondsInEvent;
   if (eventId) {
     const { addToEvent, EventError } = await import("@/lib/events");

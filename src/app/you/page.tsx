@@ -16,6 +16,9 @@ import { AddAccount, SignOutPhone, SwitchAccount } from "@/components/accounts/p
 import { ShareButton } from "@/components/posts/share-button";
 import { PanicButton } from "@/components/safety/panic-button";
 import { panicDoes } from "@/lib/safety/panic";
+import { checkInAction, startCheckInAction } from "@/app/actions";
+import { ActionForm } from "@/components/shell/action-form";
+import { CHECK_IN_MINUTES, CHECK_IN_NOTE_MAX, runningCheckIn } from "@/lib/safety/check-in";
 import { ThemeToggle } from "@/components/settings/theme-toggle";
 import { ACCOUNTS_COOKIE, ACCOUNTS_MAX, keptAccounts, tokensIn } from "@/lib/accounts/on-this-phone";
 import { db } from "@/lib/db";
@@ -70,6 +73,7 @@ export default async function YouPage() {
   // (the other accounts signed in on this phone: lib/accounts/on-this-phone.ts)
   const others = await keptAccounts(tokensIn((await cookies()).get(ACCOUNTS_COOKIE)?.value), viewer?.id ?? null);
   // (what their panic button does, said under it: lib/safety/panic.ts)
+  const timer = viewer ? await runningCheckIn(viewer.id) : null;
   const [panicChoices, contacts] = viewer
     ? await Promise.all([db.user.findUnique({ where: { id: viewer.id }, select: { panicHide: true, panicTell: true, panicSignOut: true } }), db.emergencyContact.count({ where: { userId: viewer.id } })])
     : [null, 0];
@@ -124,6 +128,26 @@ export default async function YouPage() {
           <h2 id="you-safety" className="kicker px-1">Safety</h2>
           <div className="card mt-2 p-4">
             <PanicButton does={panicDoes(panicChoices, contacts)} />
+            {/* (a timer while reporting: if it runs out, their emergency contacts are told; lib/safety/check-in.ts) */}
+            <div className="mt-4 border-t border-rule pt-3" data-check-in>
+              {timer ? (
+                <form action={checkInAction} className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm">Check in before <strong suppressHydrationWarning>{timer.dueAt.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })} UTC</strong>, or your emergency contacts are told.</p>
+                  <button type="submit" className="button button-small button-primary">I&apos;m safe</button>
+                </form>
+              ) : (
+                <ActionForm action={startCheckInAction} submitLabel="Start the timer" submitClassName="button button-small" className="space-y-2">
+                  <label className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <span className="font-semibold">Check-in timer</span>
+                    <select name="minutes" defaultValue="60" className="field w-auto py-1">
+                      {CHECK_IN_MINUTES.map((minutes) => <option key={minutes} value={minutes}>{minutes < 60 ? `${minutes} minutes` : `${minutes / 60} hour${minutes === 60 ? "" : "s"}`}</option>)}
+                    </select>
+                  </label>
+                  <input name="note" maxLength={CHECK_IN_NOTE_MAX} aria-label="Where you are going (optional)" placeholder="Where you are going (optional): your contacts see this" className="field" />
+                  <p className="hint">If you do not check in by then, your emergency contacts on Prosophic are told.</p>
+                </ActionForm>
+              )}
+            </div>
             <Link href="/settings#settings-safety" className="mt-3 flex min-h-11 items-center justify-between gap-3 font-semibold">
               <span>Safety settings: emergency contacts, app lock, anonymous posting, Limits</span>
               <Chevron />
@@ -154,6 +178,7 @@ export default async function YouPage() {
           <Row href="/you/find-friends">Find friends</Row>
           <Row href="/briefing">Daily briefing</Row>
           <Row href="/you/history">Watch history</Row>
+          <Row href="/good-news">Good news</Row>
           {viewer.role === "ADMIN" ? <Row href="/feedback/inbox" count={feedback}>Feedback inbox</Row> : null}
         </Group>
       ) : null}
@@ -171,6 +196,7 @@ export default async function YouPage() {
       <Group title="About Prosophic">
         <Row href="/how-it-works">How it works</Row>
         <Row href="/rules">Rules</Row>
+        <Row href="/learn">How to report</Row>
         <Row href="/flags">Public record</Row>
         <Row href="/transparency">Transparency report</Row>
         <Row href="/feedback">Give feedback</Row>

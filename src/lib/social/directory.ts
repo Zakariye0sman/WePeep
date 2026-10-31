@@ -47,7 +47,7 @@ export async function reportersNear(placeId: string, viewerId: string | null, no
   const since = new Date(now.getTime() - DIRECTORY_DAYS * 86_400_000);
   const reported = await db.post.groupBy({
     by: ["authorId"],
-    where: { parentId: null, removedAt: null, anonymous: false, type: { in: [...REPORTS] }, locationId: { in: places }, createdAt: { gt: since } },
+    where: { parentId: null, removedAt: null, anonymous: false, asking: false, type: { in: [...REPORTS] }, locationId: { in: places }, createdAt: { gt: since } },
     _count: { _all: true },
     _max: { createdAt: true },
   });

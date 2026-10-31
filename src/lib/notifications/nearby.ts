@@ -32,7 +32,7 @@ const DAY = 86_400_000;
 export async function tellNearby(postId: string, now = new Date()): Promise<number> {
   const post = await db.post.findUnique({
     where: { id: postId },
-    select: { id: true, authorId: true, anonymous: true, placeShownAt: true, locationId: true, parentId: true, removedAt: true, headline: true, body: true, author: { select: { createdAt: true } }, location: { select: { latitude: true, longitude: true } } },
+    select: { id: true, authorId: true, anonymous: true, asking: true, placeShownAt: true, locationId: true, parentId: true, removedAt: true, headline: true, body: true, author: { select: { createdAt: true } }, location: { select: { latitude: true, longitude: true } } },
   });
   if (!post || post.removedAt || post.parentId || !post.locationId) return 0;
   // (sent when its place may be shown, the time this is queued for: lib/posts/anonymous.ts, the place's delay)
@@ -48,13 +48,16 @@ export async function tellNearby(postId: string, now = new Date()): Promise<numb
       })
     : [];
   const reached = wider.filter((one) => metresBetween(at!, { latitude: one.homeLocation!.latitude!, longitude: one.homeLocation!.longitude! }) <= one.nearbyRadiusKm! * 1000);
-  const people = [...(await db.user.findMany({ where: { homeLocationId: post.locationId, nearbyAlerts: true, id: { not: post.authorId } }, select: { id: true } })), ...reached];
+  // (and those watching this place, as a place of their own: home, work, a child's school; lib/social/watch.ts)
+  const watching = await db.follow.findMany({ where: { locationId: post.locationId, alerts: true, followerId: { not: post.authorId } }, select: { followerId: true } });
+  const asked = [...(await db.user.findMany({ where: { homeLocationId: post.locationId, nearbyAlerts: true, id: { not: post.authorId } }, select: { id: true } })), ...reached, ...watching.map((one) => ({ id: one.followerId }))];
+  const people = [...new Map(asked.map((one) => [one.id, one])).values()];
   let told = 0;
   for (const person of people) {
-    const today = await db.notification.count({ where: { userId: person.id, kind: "NEARBY", createdAt: { gt: new Date(now.getTime() - DAY) } } });
+    const today = await db.notification.count({ where: { userId: person.id, kind: { in: ["NEARBY", "ASKED_NEARBY"] }, createdAt: { gt: new Date(now.getTime() - DAY) } } });
     if (today >= NEARBY_PER_DAY) continue;
     // (an anonymous report says nobody's name)
-    if (await notify({ userId: person.id, kind: "NEARBY", actorId: post.anonymous ? null : post.authorId, postId: post.id, detail: post.headline || post.body })) told += 1;
+    if (await notify({ userId: person.id, kind: post.asking ? "ASKED_NEARBY" : "NEARBY", actorId: post.anonymous ? null : post.authorId, postId: post.id, detail: post.headline || post.body })) told += 1;
   }
   return told;
 }

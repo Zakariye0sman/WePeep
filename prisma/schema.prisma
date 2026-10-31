@@ -486,7 +486,7 @@ model Post {
   /// Its co-authors ("Collaborative posts that appear on multiple creators' profiles"): asked by its author, there
   /// once they accept (lib/posts/collaborators.ts).
   collaborators   PostCollaborator[]
-  /// A question to the people near a place ("What's happening?": lib/posts/asking.ts), not a report: never labelled.
+  /// A question to the people near a place ("What's happening?": /ask), not a report: never labelled.
   asking          Boolean   @default(false)
   /// Slow mode on its discussion: each person may comment once in this many seconds (lib/posts/slow-mode.ts).
   slowSeconds     Int?
@@ -975,6 +975,8 @@ model Follow {
   userId     String?
   locationId String?
   topicId    String?
+  /// "Watch a place": told of each report from it, as of one's own place (lib/notifications/nearby.ts).
+  alerts     Boolean  @default(false)
   createdAt  DateTime @default(now())
 
   follower User      @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
@@ -1207,8 +1209,6 @@ model ChatPollVote {
   messageId String
   userId    String
   optionId  String
-  /// "Watch a place": told of each report from it, as of one's own place (lib/notifications/nearby.ts).
-  alerts     Boolean  @default(false)
   createdAt DateTime @default(now())
 
   message Message        @relation(fields: [messageId], references: [id], onDelete: Cascade)
@@ -1411,7 +1411,7 @@ enum NotificationKind {
   COMMENT_HELPFUL
   /// Their first report is up: a welcome, and tips.
   FIRST_REPORT
-  /// "What's happening?": someone near them asks (lib/posts/asking.ts).
+  /// "What's happening?": someone near them asks (/ask).
   ASKED_NEARBY
   /// Someone they are an emergency contact for did not check in on time (lib/safety/check-in.ts).
   CHECK_IN_MISSED

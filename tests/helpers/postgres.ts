@@ -33,6 +33,12 @@ function freePort(): Promise<number> {
 }
 
 export default async function setup(project: TestProject) {
+  // (embedded-postgres's exit hook, async-exit-hook, ends the process with 0 when the run finishes, which would hide
+  // the failure vitest has set: a run with a failed test has to exit as failed, here and on GitHub)
+  process.prependOnceListener("beforeExit", () => {
+    const failed = process.exitCode;
+    if (failed) process.once("exit", () => { process.exitCode = failed; });
+  });
   const folder = mkdtempSync(path.join(tmpdir(), "prosophic-tests-pg-"));
   const port = await freePort();
   const server = new EmbeddedPostgres({

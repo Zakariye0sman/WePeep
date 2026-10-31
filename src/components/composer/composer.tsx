@@ -26,6 +26,7 @@ import { useMentions } from "@/components/posts/mentions";
 import { OutboxReceipt, useOutbox } from "@/components/composer/outbox";
 import type { EvidenceType } from "@/lib/claims/status";
 import { PLACE_DELAYS, PLACE_DELAY_WORDS, type PlaceDelay } from "@/lib/posts/anonymous";
+import { rethinkFor } from "@/lib/posts/rethink";
 import { POST_TYPE_LABEL } from "@/lib/site/format";
 import { editHref, mine, newClientId, titleOf, type OutboxFile } from "@/lib/outbox/logic";
 import { EVENT_PLACE_MAX } from "@/lib/posts/event-rules";
@@ -176,6 +177,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   /** The community it is posted in, if any. */
   const [inCommunity, setInCommunity] = useState(community && communities.some((one) => one.id === community) ? community : "");
   const joined = useRef(communities);   // (what a draft opened again may be posted in: read once)
+  const rethought = useRef<string | null>(null);
   /** Whether it is what the reporter saw themselves, an analysis of what others reported, or their opinion. */
   const [stance, setStance] = useState<Stance>("FIRSTHAND");
   /** An event it announces (lib/posts/events.ts): when (the device's own time), until when, where. */
@@ -405,6 +407,13 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
 
   function publish() {
     setResult({});
+    // (a moment first, once, in a reply: lib/posts/rethink.ts. It can be posted all the same.)
+    const asked = isReply ? rethinkFor(body) : null;
+    if (asked && rethought.current !== body) {
+      rethought.current = body;
+      setResult({ error: `${asked} Publish again to post it as it is.` });
+      return;
+    }
     const payload = payloadOf();
     const id = draftId ?? (clientId.current ||= newClientId());
     finished.current = true;   // (nothing kept as a draft meanwhile; again if it is not published)

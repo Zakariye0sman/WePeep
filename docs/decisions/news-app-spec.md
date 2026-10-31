@@ -108,7 +108,7 @@ itself says not to build it).
 | Metadata removed from public versions | built |
 | Originals kept encrypted with keys only the reporter holds | owner (the spec asks for a media lawyer's review first) |
 | Panic button (lock, log out, hide recent posts), app lock (passcode; Face ID or fingerprint through passkeys) | built in B5 (the lock is on the phone only) |
-| Emergency contacts alerted, check-in timer, live location to trusted contacts | built in B5 for contacts on Prosophic; text messages, the timer and live location need a paid service or the store app (owner) |
+| Emergency contacts alerted, check-in timer, live location to trusted contacts | built for contacts on Prosophic (B5; the timer in B8, `docs/features/community.md`); text messages and live location need a paid service or the store app (owner) |
 | Disguised app icon | store |
 | Evidence export (original, time, place, credentials, change record) | built in B5 (the original's fingerprint; Prosophic keeps only the published copy) |
 | Legal rights guide, defamation and privacy complaint flow, removal and right of reply | complaints and the right of reply built in B5; the guide's wording needs a lawyer (owner) |
@@ -158,8 +158,13 @@ itself says not to build it).
 
 ## Wellbeing and community (the spec's last part)
 
-"What's happening?" questions, watching a place, travel mode, map layers (closures, outages, warnings: their sources are
-the owner's to choose), local essentials, reporter training, weekly impact recap, featured reporters, thank-you
-reactions, rethink and read-before-sharing prompts, slow mode, reactions that fit the moment, helpful votes on comments,
-respect reminders, memorial mode, support resources, Calm-mode check-ins, a welcome for first reporters, good news, and
-"what happened next": B8, after the batches above.
+Built in B8 (`docs/features/community.md`): "What's happening?" questions, watching a place, reporter training, weekly
+impact recap, featured reporters, thank-you reactions, rethink and read-before-sharing prompts, slow mode, reactions that
+fit the moment, helpful votes on comments, respect reminders, memorial mode, support resources, a welcome for first
+reporters, good news, and "what happened next". Calm-mode check-ins came in B5.
+
+Travel mode is built only as far as watching a place: alerts come from the places someone chose, never from where they
+are, as the Privacy Policy says.
+
+Still with the owner: map layers (closures, outages, warnings: their sources are the owner's to choose), local essentials
+(the same: who may be listed, and from where), simple language, audio descriptions, and the app in other languages.

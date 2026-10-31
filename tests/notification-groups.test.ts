@@ -104,7 +104,7 @@ describe("the Mentions list", () => {
     const mentions = await notificationsFor(talked.id, { show: "mentions" });
     expect(mentions.map((note) => note.kind).sort()).toEqual(["MENTION", "REPLY"]);
     await markAllRead(talked.id, "mentions");
-    expect(await unreadNotificationCount(talked.id)).toBe(1);   // (the like, not yet seen)
+    expect(await unreadNotificationCount(talked.id)).toBe(2);   // (the welcome to a first report, and the like, not yet seen)
     expect((await notificationsFor(talked.id)).find((note) => note.kind === "LIKE")?.unread).toBe(true);
   });
 });

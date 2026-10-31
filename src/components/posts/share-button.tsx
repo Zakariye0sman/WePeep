@@ -18,6 +18,7 @@ import Link from "next/link";
 import { useId, useRef, useState, useSyncExternalStore } from "react";
 
 import { Avatar } from "@/components/people/avatar";
+import { watchedHere } from "@/components/posts/watched";
 import { useViewer } from "@/components/shell/signed-in";
 import { toast } from "@/components/shell/toasts";
 import { labelWords, type PostStatus, type Stance } from "@/lib/posts/labels";
@@ -211,9 +212,13 @@ export function ShareButton({ path, title, text, message, look = "button", class
                 </Link>
               ) : null}
               {repost && viewer && viewer.id !== repost.authorId ? (
-                <button type="button" className="button w-full" onClick={() => void reposting()} data-acts>
-                  Repost
-                </button>
+                <>
+                  {/* (the spec's "Read before sharing": asked of this phone alone, components/posts/watched.tsx) */}
+                  {watchedHere(repost.postId) ? null : <p className="text-sm text-ink-soft" data-read-first>You have not opened this yet. <Link href={path} className="link" onClick={close}>Want to watch it first?</Link></p>}
+                  <button type="button" className="button w-full" onClick={() => void reposting()} data-acts>
+                    Repost
+                  </button>
+                </>
               ) : null}
               {native ? (
                 <button type="button" className="button w-full" onClick={() => void shareElsewhere()}>

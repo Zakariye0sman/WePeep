@@ -8,8 +8,9 @@ import { notFound, redirect } from "next/navigation";
 import { addToEventAction, startEventAction, takeOutOfEventAction } from "@/app/actions";
 import { eventsFor } from "@/lib/events";
 import { repliesOn } from "@/lib/safety/complaints";
+import { SLOW_CHOICES, waitWords } from "@/lib/posts/slow-mode";
 import { NOTE_TEXT_MAX, NOTE_TEXT_MIN, notesOn } from "@/lib/posts/community-notes";
-import { addNoteAction, answerInvitationAction, approveCommentAction, declineCommentAction, hidePostAction, inviteCollaboratorAction, rateNoteAction, removeCollaboratorAction, removeCommentAction, removeNoteAction, showPostAction } from "@/app/actions";
+import { addNoteAction, answerInvitationAction, approveCommentAction, helpfulCommentAction, slowModeAction, thankAction, declineCommentAction, hidePostAction, inviteCollaboratorAction, rateNoteAction, removeCollaboratorAction, removeCommentAction, removeNoteAction, showPostAction } from "@/app/actions";
 import { COLLABORATORS_MAX, collaboratorsOf } from "@/lib/posts/collaborators";
 import { hideWhoAndWhere, shownAuthor } from "@/lib/posts/anonymous";
 import { aiMadeAction, appealAction, pinCommentAction, decideAppealAction, deletePostAction, likeAction, pinAction, sensitiveAction, verifyAction, withdrawVerdictAction } from "@/app/actions";
@@ -131,6 +132,17 @@ function OwnerTools({ post, pinned = false, asked = [] }: { post: FullPost; pinn
         </form>
       )}
       {post.parentId ? null : <a href={`/post/${post.id}/evidence`} className="button button-small" download title="Everything Prosophic holds about it, with its files' fingerprints">Evidence file</a>}
+      {/* (a heated discussion slowed: lib/posts/slow-mode.ts) */}
+      {post.parentId ? null : (
+        <form action={slowModeAction} className="flex items-center gap-1" data-slow-tools>
+          <input type="hidden" name="postId" value={post.id} />
+          <select name="seconds" defaultValue={post.slowSeconds ?? ""} aria-label="Slow mode" className="field w-auto py-1 text-sm">
+            <option value="">No slow mode</option>
+            {SLOW_CHOICES.map((seconds) => <option key={seconds} value={seconds}>A comment every {waitWords(seconds)}</option>)}
+          </select>
+          <button type="submit" className="button button-small">Set</button>
+        </form>
+      )}
       {/* (co-authors: on their profiles too, once they accept; never on an anonymous post: lib/posts/collaborators.ts) */}
       {post.parentId || post.anonymous ? null : (
         <details className="relative" data-co-author-tools>
@@ -293,7 +305,7 @@ function Claims({ post, viewer, helped, returnTo }: { post: FullPost; viewer: { 
  * One reply, or one part of the thread (`label`: "2/4"). `muted`: by someone the reader muted, or with a word they
  * muted: folded until asked for. `answers`: the part of the thread an answer at the top of the discussion answers.
  */
-function Reply({ post, children, now, viewer, helped, returnTo, revisions, muted = false, label, answers, pin, rootAuthorId }: { post: FullPost; children: React.ReactNode; now: Date; viewer: { id: string } | null; helped: ReadonlySet<string>; returnTo: string; revisions: Revision[]; muted?: boolean; label?: string; answers?: { id: string; label: string } | null; pin?: { postId: string; pinned: boolean; mine: boolean }; rootAuthorId?: string }) {
+function Reply({ post, children, now, viewer, helped, returnTo, revisions, muted = false, label, answers, pin, rootAuthorId, helpful }: { helpful?: { count: number; mine: boolean }; post: FullPost; children: React.ReactNode; now: Date; viewer: { id: string } | null; helped: ReadonlySet<string>; returnTo: string; revisions: Revision[]; muted?: boolean; label?: string; answers?: { id: string; label: string } | null; pin?: { postId: string; pinned: boolean; mine: boolean }; rootAuthorId?: string }) {
   // (a comment waiting for approval: only its writer and the post's author get this far, lib/safety/comments.ts)
   const waiting = post.removalReason === "PENDING";
   const reporterHere = Boolean(viewer && rootAuthorId === viewer.id && post.authorId !== viewer.id);
@@ -348,6 +360,13 @@ function Reply({ post, children, now, viewer, helped, returnTo, revisions, muted
             ) : null}
             <div className="mt-3 flex flex-wrap gap-2" data-acts>
               <Link href={`/new?replyTo=${post.id}`} className="button button-small">Reply</Link>
+              {/* (the helpful ones come first: lib/posts/appreciation.ts) */}
+              {helpful && viewer?.id !== post.authorId ? (
+                <form action={helpfulCommentAction} data-acts>
+                  <input type="hidden" name="commentId" value={post.id} />
+                  <button type="submit" className="button button-small button-quiet" aria-pressed={helpful.mine}>Helpful{helpful.count ? ` · ${helpful.count}` : ""}</button>
+                </form>
+              ) : null}
               {viewer?.id === post.authorId ? <OwnerTools post={post} /> : null}
               {/* (the reporter whose post it is may take down a comment on it: never a challenge with evidence) */}
               {reporterHere && !waiting && !post.challengesClaim ? (
@@ -755,6 +774,12 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
   const known = post.removedAt || post.parentId ? null : await contextOf(post, viewer);
   // its co-authors and the people asked (for its author), or the viewer's own invitation to be one
   const coAuthors = viewer?.id === post.authorId && !post.parentId ? await collaboratorsOf(post.id) : [];
+  // (a tragedy: no like, thanks instead; and whether the reader thanked the reporter: lib/posts/appreciation.ts)
+  const heavy = Boolean(post.sensitive || post.incident?.serious || post.incident?.memorial);
+  const thanked = viewer ? (await db.vote.count({ where: { userId: viewer.id, kind: "THANK", postId: post.id } })) > 0 : false;
+  // (a comment people found helpful: the helpful ones first)
+  const helpfulVotes = replies.length ? await db.vote.findMany({ where: { kind: "HELPFUL_COMMENT", postId: { in: replies.map((reply) => reply.id) } }, select: { postId: true, userId: true } }) : [];
+  const helpfulOf = (id: string) => ({ count: helpfulVotes.filter((vote) => vote.postId === id).length, mine: helpfulVotes.some((vote) => vote.postId === id && vote.userId === viewer?.id) });
   const invitation = viewer && viewer.id !== post.authorId && !post.parentId ? await db.postCollaborator.findUnique({ where: { postId_userId: { postId: post.id, userId: viewer.id } }, select: { acceptedAt: true } }) : null;
   // footage posted in response to it, the earliest first (each its own post, quoting it)
   const responses = post.removedAt || post.parentId
@@ -775,6 +800,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
     const under = reply.parentId && !partIds.has(reply.parentId) ? reply.parentId : post.id;
     childrenOf.set(under, [...(childrenOf.get(under) ?? []), reply]);
   }
+  for (const list of childrenOf.values()) list.sort((one, other) => helpfulOf(other.id).count - helpfulOf(one.id).count);
   // (the comment the reporter pinned, first among those written on the post)
   const pinnedComment = post.pinnedCommentId;
   const tree = (parentId: string, depth: number): React.ReactNode => {
@@ -786,6 +812,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
         {children.map((reply) => (
           <Reply
             rootAuthorId={post.authorId}
+            helpful={helpfulOf(reply.id)}
             key={reply.id}
             post={reply}
             now={now}
@@ -846,7 +873,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
       ) : null}
       <article>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          {post.removedAt ? null : <StatusLabel status={post.status} stance={post.stance} href={known ? "#context" : undefined} />}
+          {post.removedAt || post.asking ? null : <StatusLabel status={post.status} stance={post.stance} href={known ? "#context" : undefined} />}
           {!post.removedAt && !post.parentId && isDeveloping({ ...post, latestPartAt: latestPart(post.authorId, [...replies].reverse().map((reply) => ({ ...reply, parent: { authorId: [post, ...replies].find((one) => one.id === reply.parentId)?.authorId ?? "" } }))) }, now) ? <DevelopingMark /> : null}
           <p className="kicker">
             {postKind(post)}
@@ -947,15 +974,26 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
             {/* (what a person does with a post: in the app only. The website shows the post, how many liked it, and Share.) */}
             {post._count.votes ? <p className="mt-5 text-sm text-ink-soft app:hidden" data-counts>{plural(post._count.votes, "like")}</p> : null}
             <div className="mt-5 flex flex-wrap items-center gap-2 border-y border-rule py-3" data-reading-hide>
-              <form action={likeAction} data-acts>
-                <input type="hidden" name="postId" value={post.id} />
-                <input type="hidden" name="returnTo" value={returnTo} />
-                <button type="submit" className="button button-small" aria-pressed={marks.liked.has(post.id)} title="Likes are shown but never change where a post appears">
-                  Like{post._count.votes ? <span data-counts>{` · ${post._count.votes}`}</span> : null}
-                </button>
-              </form>
+              {/* (on a tragedy, no like: the spec's "Context-aware reactions"; thanks instead) */}
+              {heavy ? null : (
+                <form action={likeAction} data-acts>
+                  <input type="hidden" name="postId" value={post.id} />
+                  <input type="hidden" name="returnTo" value={returnTo} />
+                  <button type="submit" className="button button-small" aria-pressed={marks.liked.has(post.id)} title="Likes are shown but never change where a post appears">
+                    Like{post._count.votes ? <span data-counts>{` · ${post._count.votes}`}</span> : null}
+                  </button>
+                </form>
+              )}
+              {post.parentId || post.asking || viewer?.id === post.authorId ? null : (
+                <form action={thankAction} data-acts>
+                  <input type="hidden" name="postId" value={post.id} />
+                  <button type="submit" className="button button-small" aria-pressed={thanked}>{thanked ? "Thanked" : heavy ? "Thank you for reporting" : "Thank the reporter"}</button>
+                </form>
+              )}
               {/* (its author continues it instead: a reply to its latest part, lib/posts/threads.ts) */}
               {viewer?.id === post.authorId && !post.parentId ? null : <Link href={`/new?replyTo=${post.id}`} className="button button-small" data-acts>Reply</Link>}
+              {/* (the spec: "Reply privately option when a public reply might start a pile-on") */}
+              {viewer?.id === post.authorId || !post.author.username ? null : <Link href={`/messages/new?to=${encodeURIComponent(post.author.username)}`} className="button button-small button-quiet" data-acts>Reply privately</Link>}
               {viewer?.id === post.authorId && !post.parentId ? <Link href={`/new?replyTo=${latest.id}`} className="button button-small" data-acts>Add to thread</Link> : null}
               <SaveButton look="button" postId={post.id} saved={marks.saved.has(post.id)} />
               <ShareButton path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} status={post.status} stance={post.stance} repost={post.parentId ? undefined : { postId: post.id, authorId: post.authorId }} />
@@ -1026,6 +1064,8 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
       ) : null}
 
       <section aria-labelledby="discussion-title" className="mt-8" data-reading-hide>
+        {post.sensitive ? <p className="mb-2 text-sm text-ink-soft" data-care>The people in this are real. Please comment with care.</p> : null}
+        {post.slowSeconds ? <p className="mb-2 text-sm text-ink-soft" data-slow>Slow mode: each person can comment once in {waitWords(post.slowSeconds)}, to give everyone a moment.</p> : null}
         <h2 id="discussion-title" className="headline text-2xl">Discussion{discussion.some((reply) => !reply.removedAt) ? ` (${discussion.filter((reply) => !reply.removedAt).length})` : ""}</h2>
         {/* (no line saying how replies are ordered or that a claim can be challenged: the order shows itself, and each
             claim has its own "Challenge this claim") */}

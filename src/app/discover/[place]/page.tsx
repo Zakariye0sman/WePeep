@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { setHomePlaceAction } from "@/app/actions";
+import { setHomePlaceAction, watchPlaceAction } from "@/app/actions";
 import { EventWhen } from "@/components/posts/event-when";
 import { FollowButton } from "@/components/people/follow-button";
 import { PostList } from "@/components/posts/post-card";
@@ -47,7 +47,7 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/di
   const [all, me, follow] = await Promise.all([
     placePosts(place.id, now, await quietFor(viewer?.id)),
     viewer ? db.user.findUnique({ where: { id: viewer.id }, select: { homeLocationId: true } }) : null,
-    viewer ? db.follow.findFirst({ where: { followerId: viewer.id, locationId: place.id }, select: { id: true } }) : null,
+    viewer ? db.follow.findFirst({ where: { followerId: viewer.id, locationId: place.id }, select: { id: true, alerts: true } }) : null,
   ]);
   const posts = kind.types ? all.filter((post) => (kind.types as readonly string[]).includes(post.type)) : all;
   const here = `/discover/${place.slug}`;
@@ -67,6 +67,15 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/di
         </div>
         <div className="flex flex-wrap gap-2">
           <FollowButton kind="place" id={place.id} following={Boolean(follow)} returnTo={here} what={place.name} />
+          {/* (told of each report from it, as of one's own place: lib/social/watch.ts) */}
+          {viewer ? (
+            <form action={watchPlaceAction} data-acts>
+              <input type="hidden" name="locationId" value={place.id} />
+              <input type="hidden" name="watch" value={follow?.alerts ? "no" : "yes"} />
+              <input type="hidden" name="returnTo" value={here} />
+              <button type="submit" className="button button-small" aria-pressed={Boolean(follow?.alerts)} title="Be told of each report from here, three a day at most">{follow?.alerts ? "Watching" : "Watch this place"}</button>
+            </form>
+          ) : null}
           <ShareButton path={here} title={place.name} />
           {viewer && me?.homeLocationId !== place.id ? (
             <form action={setHomePlaceAction} data-acts>

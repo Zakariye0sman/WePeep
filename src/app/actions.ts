@@ -20,7 +20,7 @@ import { setNearbyAlerts } from "@/lib/notifications/nearby";
 import { NOTIFICATION_CHOICES, setMutedNotifications } from "@/lib/notifications";
 import { nearestPlaceName } from "@/lib/places/geocode";
 import { setHomePlace } from "@/lib/places/home";
-import { PostError } from "@/lib/posts/create";
+import { createPost, PostError } from "@/lib/posts/create";
 import { deletePost, describeFiles, editPost, setAiMade, setSensitive } from "@/lib/posts/manage";
 import { VerificationError, appeal, decide, decideAppeal, withdraw } from "@/lib/posts/verification";
 import { STATUS_WORDS, type Verdict } from "@/lib/posts/status";
@@ -29,6 +29,10 @@ import { hidePost, showPost } from "@/lib/posts/hidden";
 import { approveComment, declineComment, removeComment, setLimits, toggleRestrict } from "@/lib/safety/comments";
 import { endSignIn } from "@/lib/safety/sessions";
 import { setNote } from "@/lib/social/notes";
+import { AppreciationError, toggleHelpfulComment, toggleThanks } from "@/lib/posts/appreciation";
+import { SlowModeError, setSlowMode } from "@/lib/posts/slow-mode";
+import { watchPlace } from "@/lib/social/watch";
+import { checkIn, startCheckIn } from "@/lib/safety/check-in";
 import { resetNotInterested, setNotInterested } from "@/lib/posts/not-interested";
 import { NoteError, addNote as addCommunityNote, rateNote, removeNote as removeCommunityNote } from "@/lib/posts/community-notes";
 import { ChannelError, closeChannel, deleteUpdate, joinChannel, muteChannel, openChannel, postToChannel, reactToUpdate } from "@/lib/social/channels";
@@ -38,7 +42,7 @@ import { CloseFriendsError, setCloseFriend } from "@/lib/social/close-friends";
 import { CollabError, answerInvitation, inviteCollaborator, removeCollaborator } from "@/lib/posts/collaborators";
 import { SafetyError, addContact, panic, removeContact } from "@/lib/safety/panic";
 import { ComplaintError, decideComplaint, fileComplaint } from "@/lib/safety/complaints";
-import { EventError, addNote, addToEvent, answerQuestion, approveNote, askQuestion, claimCoverage, closeRequest, mergeEvents, removeNote, requestCoverage, setSerious, startEvent, takeOutOfEvent, toggleFollowEvent, toggleSafe } from "@/lib/events";
+import { EventError, addNote, addToEvent, answerQuestion, approveNote, askQuestion, claimCoverage, closeRequest, mergeEvents, removeNote, requestCoverage, setMemorial, setSerious, startEvent, takeOutOfEvent, toggleFollowEvent, toggleSafe } from "@/lib/events";
 import { ProfileError, pinPost, removeAvatar, removeCover, setAvatar, setCover, setPrivacy, websiteFrom } from "@/lib/accounts/profile";
 import { getViewer, safeReturnPath, type Viewer } from "@/lib/accounts/session";
 import { ownPostId } from "@/lib/site/text";
@@ -1452,4 +1456,84 @@ export async function removeNoteAction(form: FormData): Promise<void> {
   if (viewer.role !== "MODERATOR" && viewer.role !== "ADMIN") return;
   await removeCommunityNote(text(form, "noteId"));
   refresh();
+}
+
+// ---------------------------------------------------------------- community and wellbeing
+
+/** Thanks the reporter for a post, or takes the thanks back. */
+export async function thankAction(form: FormData): Promise<void> {
+  const postId = text(form, "postId");
+  const viewer = await viewerOrSignIn(`/post/${postId}`);
+  await toggleThanks(viewer.id, postId).catch((error: unknown) => {
+    if (!(error instanceof AppreciationError) && !(error instanceof LimitError)) throw error;
+  });
+  refresh();
+}
+
+/** Marks a comment helpful, or takes that back. */
+export async function helpfulCommentAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn("/");
+  await toggleHelpfulComment(viewer.id, text(form, "commentId")).catch((error: unknown) => {
+    if (!(error instanceof AppreciationError) && !(error instanceof LimitError)) throw error;
+  });
+  refresh();
+}
+
+/** Slows a post's discussion, or stops (`seconds`: empty). */
+export async function slowModeAction(form: FormData): Promise<void> {
+  const postId = text(form, "postId");
+  const viewer = await viewerOrSignIn(`/post/${postId}`);
+  const asked = Number(text(form, "seconds"));
+  await setSlowMode(viewer.id, postId, asked > 0 ? asked : null).catch((error: unknown) => {
+    if (!(error instanceof SlowModeError)) throw error;
+  });
+  refresh();
+}
+
+/** A curator puts an event in memorial mode, or takes it out. */
+export async function memorialAction(form: FormData): Promise<void> {
+  const id = text(form, "incidentId");
+  await onEvent(`/events/${id}`, (viewerId) => setMemorial(viewerId, id, text(form, "memorial") === "yes"), "");
+}
+
+/** Watches a place, or stops (`watch`: "yes" or "no"). */
+export async function watchPlaceAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn(text(form, "returnTo") || "/discover");
+  await watchPlace(viewer.id, text(form, "locationId"), text(form, "watch") === "yes");
+  refresh();
+}
+
+/** Sets the check-in timer. */
+export async function startCheckInAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/you");
+  try {
+    take("settings", viewer.id);
+    await startCheckIn(viewer.id, Number(text(form, "minutes")), text(form, "note"));
+  } catch (error) {
+    if (error instanceof SafetyError || error instanceof LimitError) return { error: error.message };
+    throw error;
+  }
+  refresh();
+  return { ok: "The timer is set. Check in before it runs out." };
+}
+
+/** Checks in: the timer stops, and nobody is told. */
+export async function checkInAction(): Promise<void> {
+  const viewer = await viewerOrSignIn("/you");
+  await checkIn(viewer.id);
+  refresh();
+}
+
+/** "What's happening?": a question to the people near a place (lib/posts/create.ts tells them). */
+export async function askAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/ask");
+  const question = text(form, "question");
+  let id: string;
+  try {
+    ({ id } = await createPost(viewer.id, { type: "LOCAL_ISSUE", headline: question, body: text(form, "details") || question, place: text(form, "place"), asking: true, mediaIds: [], links: [], claims: [] }));
+  } catch (error) {
+    if (error instanceof PostError) return { error: error.message, field: error.field };
+    throw error;
+  }
+  redirect(`/post/${id}`);
 }

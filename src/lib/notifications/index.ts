@@ -275,7 +275,7 @@ export function notificationSentence(kind: NotificationKind, who: string, detail
     case "ASKED_NEARBY":
       return `Someone near you asks: ${detail ?? "what's happening?"}`;
     case "CHECK_IN_MISSED":
-      return `${who} did not check in when they said they would. Check on them if you can`;
+      return `${who} did not check in when they said they would.${detail ? ` They said: ${detail}.` : ""} Check on them if you can`;
   }
 }
 

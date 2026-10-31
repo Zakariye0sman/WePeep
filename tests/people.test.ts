@@ -162,7 +162,7 @@ describe("what a person is told about", () => {
     await setBlocked(ana, pest, true);
     await toggleLike(pest, post.id);
     await toggleFollow(pest, { userId: ana });
-    expect(await db.notification.count({ where: { userId: ana } })).toBe(0);
+    expect(await db.notification.count({ where: { userId: ana, kind: { not: "FIRST_REPORT" } } })).toBe(0);
   });
 
   it("finds the people a text mentions: a name after @, not an email address, each once", () => {

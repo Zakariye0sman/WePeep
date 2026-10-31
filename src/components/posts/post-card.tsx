@@ -83,7 +83,8 @@ export function PostCard({ post, now, saved = false, pinned = false }: { post: C
   // (likes are a count Calm mode leaves out: data-counts, components/settings/calm.tsx)
   const counts = [
     post.threadParts ? { part: <Link href={`/post/${post.id}#thread`} className="font-semibold text-ink hover:underline">Thread of {post.threadParts + 1}</Link>, count: false } : null,
-    replies ? { part: plural(replies, "reply", "replies"), count: false } : null,
+    // (no reply count on a heated thread, to take the heat out of it: disputed, or in slow mode)
+    replies && post.status !== "DISPUTED" && !post.slowSeconds ? { part: plural(replies, "reply", "replies"), count: false } : null,
     post._count.votes ? { part: plural(post._count.votes, "like"), count: true } : null,
   ].filter((one) => one !== null);
   return (
@@ -102,7 +103,8 @@ export function PostCard({ post, now, saved = false, pinned = false }: { post: C
       {/* Its label, then what it is and where it is from, as people say it: "Footage from Mill Street". (A tap on the
           label: what is known about it, on its page.) */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <StatusLabel status={post.status} stance={post.stance} href={`/post/${post.id}#context`} />
+        {/* (a question to people nearby is not a report: it has no label, /ask) */}
+        {post.asking ? <span className="kicker" data-asking>Someone asks</span> : <StatusLabel status={post.status} stance={post.stance} href={`/post/${post.id}#context`} />}
         {isDeveloping({ ...post, latestPartAt: latestPart(post.author.id, post.thread) }, now) ? <DevelopingMark /> : null}
         <p className="kicker">
           {postKind(post)}
