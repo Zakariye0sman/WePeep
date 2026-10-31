@@ -28,8 +28,7 @@ jobs:
             p.devDependencies['eslint-config-next'] = '16.4.3';
             p.overrides['next-auth'].nodemailer = '\$nodemailer';
             p.overrides['@auth/core'].nodemailer = '\$nodemailer';
-            fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '
-');
+            fs.writeFileSync('package.json', JSON.stringify(p, null, 2));
           "
           npm install --package-lock-only --ignore-scripts
           npm audit fix --package-lock-only --ignore-scripts || true
