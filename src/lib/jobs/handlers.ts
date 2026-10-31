@@ -6,6 +6,8 @@ import { BLUR_JOB } from "@/lib/media/blur-video";
 import { EVENT_REMINDER_JOB, remindEvent } from "@/lib/posts/events";
 import { editQueuedVideo } from "@/lib/media/upload";
 import { CHECK_IN_JOB, missedCheckIn } from "@/lib/safety/check-in";
+import { lookForCopies } from "@/lib/media/near-copies";
+import { NEAR_COPY_JOB } from "@/lib/media/originals";
 import { nameTheSpot, SPOT_JOB } from "@/lib/places/spot";
 import { NEARBY_JOB, tellNearby } from "@/lib/notifications/nearby";
 import { deliverMessage, deliverNotification } from "@/lib/notifications/push";
@@ -23,6 +25,10 @@ export function jobHandlers(options: { factCheck?: FactCheckOptions } = {}): Job
     [BLUR_JOB]: async (payload) => {
       if (typeof payload.mediaId !== "string") throw new Error("a blur job needs a video");
       await editQueuedVideo(payload.mediaId, payload);
+    },
+    [NEAR_COPY_JOB]: async (payload) => {
+      if (typeof payload.postId !== "string") throw new Error("a near copy job needs its post");
+      await lookForCopies(payload.postId);
     },
     [CHECK_IN_JOB]: async (payload) => {
       if (typeof payload.checkInId !== "string") throw new Error("a check-in job needs its timer");

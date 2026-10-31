@@ -10,6 +10,7 @@
 import { db } from "@/lib/db";
 import { sendBriefings } from "@/lib/posts/briefing";
 import { sendRecaps } from "@/lib/accounts/recap";
+import { fingerprintDue } from "@/lib/media/near-copies";
 import { queueUntoldLanguages } from "@/lib/posts/translation";
 import { forgetOldFeedback } from "@/lib/site/feedback";
 import { sweepDisappearedMessages } from "@/lib/messages";
@@ -48,5 +49,6 @@ export async function housekeeping(now = new Date()): Promise<{ sessions: number
   await queueUntoldLanguages();   // (posts whose language is not yet told, a few an hour)
   await sendBriefings(now);   // (those whose hour it is: lib/posts/briefing.ts)
   await sendRecaps(now);   // (a week's reporting, once a week: lib/accounts/recap.ts)
+  await fingerprintDue();   // (footage not yet looked at for copies: lib/media/near-copies.ts)
   return { sessions: sessions.count, links: links.count, uploads: stale.length, jobs: jobs.count, feedback, disappeared, stories };
 }

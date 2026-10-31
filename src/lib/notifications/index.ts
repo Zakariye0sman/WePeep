@@ -43,7 +43,7 @@ export type NotificationChoice = (typeof NOTIFICATION_CHOICES)[number]["key"];
 const CHOICE_KEYS = NOTIFICATION_CHOICES.map((choice) => choice.key) as readonly string[];
 
 /** Always told, whatever the person has switched off. */
-export const ALWAYS_TOLD: readonly NotificationKind[] = ["SIGN_IN", "ACCOUNT", "POST_REMOVED", "POST_RESTORED", "FLAG_DECIDED", "SCHEDULED_PUBLISHED", "SCHEDULED_FAILED", "VERDICT", "APPEAL_DECIDED", "PANIC", "EMERGENCY_CONTACT", "BLUR_ASKED", "COLLAB_INVITE", "COLLAB_ACCEPTED", "BRIEFING", "FIRST_REPORT", "CHECK_IN_MISSED"];
+export const ALWAYS_TOLD: readonly NotificationKind[] = ["FOOTAGE_CREDITED", "CREDITED_ORIGINAL", "SIGN_IN", "ACCOUNT", "POST_REMOVED", "POST_RESTORED", "FLAG_DECIDED", "SCHEDULED_PUBLISHED", "SCHEDULED_FAILED", "VERDICT", "APPEAL_DECIDED", "PANIC", "EMERGENCY_CONTACT", "BLUR_ASKED", "COLLAB_INVITE", "COLLAB_ACCEPTED", "BRIEFING", "FIRST_REPORT", "CHECK_IN_MISSED"];
 
 /** The choices a person has switched off, from how they are stored (names separated by commas). */
 export function mutedChoices(stored: string | null | undefined): NotificationChoice[] {
@@ -256,6 +256,10 @@ export function notificationSentence(kind: NotificationKind, who: string, detail
       return `${who} commented on your post: it waits for your approval`;
     case "BLUR_ASKED":
       return "Someone shown in your post asked to be blurred. Please blur them, or take the post down";
+    case "FOOTAGE_CREDITED":
+      return "Someone posted your footage again. A moderator confirmed it, and their post now says you posted it first";
+    case "CREDITED_ORIGINAL":
+      return "A moderator found that someone else posted this footage first. Your post now says so";
     case "COLLAB_INVITE":
       return `${who} asked you to be a co-author of their post`;
     case "COLLAB_ACCEPTED":

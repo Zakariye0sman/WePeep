@@ -34,7 +34,7 @@ itself says not to build it).
 | Correction and edit history on each post | built (every earlier wording is kept); corrections marked since B1 |
 | Correction notices to people who viewed or shared a post | built in B1: people who shared it are notified; posts only watched are kept on the phone, which compares them with the public list of changes, so the server never keeps who watched what |
 | Original source chain | built in B1 (`/post/<id>/source`) |
-| Stolen footage detection, crediting the original | built in B1 for the same file, including a copy downloaded from here; later, near-copies |
+| Stolen footage detection, crediting the original | built: in B1 for the same file, including a copy downloaded from here; near copies, cut or re-encoded, go to moderators, who decide ([labels and verification](../features/verification.md)) |
 | Credit watermark on downloads and shares | built in B1 for the verified card; downloads later |
 | Appeal a label | built in B1 (decided by a verifier who did not make the decision) |
 | Firsthand / analysis / opinion labels | built in B1 (posts from before say none) |

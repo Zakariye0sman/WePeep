@@ -532,7 +532,7 @@ export async function seedDemoData(log: (line: string) => void = console.log): P
   for (const reader of [tobias, lin, watch]) await toggleHelpful(reader, { evidenceId: notice.id });
 
   // Nothing is left for the background worker: every demo claim already has its example analysis.
-  await db.job.deleteMany({ where: { type: "factcheck.claim" } });
+  await db.job.deleteMany({ where: { type: { in: ["factcheck.claim", "media.near-copy"] } } });
 
   const [posts, claimCount, checks] = await Promise.all([db.post.count(), db.claim.count(), db.factCheck.count()]);
   log(`Demo data added: ${posts} posts, ${claimCount} claims, ${checks} analyses. Everything in it is fictional.`);

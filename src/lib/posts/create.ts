@@ -11,7 +11,7 @@ import { GENRES, genreSlug } from "@/lib/clips/genres";
 import { EVENT_REMINDER_JOB, REMIND_BEFORE_MS } from "@/lib/posts/events";
 import { NEARBY_JOB } from "@/lib/notifications/nearby";
 import { refreshPostScore } from "@/lib/claims/refresh";
-import { creditOriginals } from "@/lib/media/originals";
+import { creditOriginals, NEAR_COPY_JOB } from "@/lib/media/originals";
 import { db } from "@/lib/db";
 import { RULES, allowed, limitFor } from "@/lib/moderation/limits";
 import { closesAfter } from "@/lib/posts/poll-rules";
@@ -318,7 +318,10 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
   }
 
   // Footage someone else posted first is credited to them (lib/media/originals.ts).
-  if (input.mediaIds.length) await creditOriginals(created.id);
+  if (input.mediaIds.length) {
+    await creditOriginals(created.id);
+    await enqueue(NEAR_COPY_JOB, { postId: created.id }, { dedupeKey: created.id });
+  }
 
   // A report of an event joins its page (lib/events); an event that is gone, or merged away, leaves it on its own.
   // (a first report: a welcome, and how to report safely and well, /learn)

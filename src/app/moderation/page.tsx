@@ -5,9 +5,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { decideComplaintAction, resolveFlagAction } from "@/app/actions";
+import { decideComplaintAction, decideNearCopyAction, resolveFlagAction } from "@/app/actions";
 import { COMPLAINT_KINDS } from "@/lib/safety/complaints";
 import { CAMPAIGN_HOURS, CAMPAIGN_PEOPLE, coordinatedGroups } from "@/lib/moderation/campaigns";
+import { nearCopiesCredited, nearCopiesToDecide } from "@/lib/media/near-copies";
 import { ActionForm } from "@/components/shell/action-form";
 import { db } from "@/lib/db";
 import { excerpt, fullDate } from "@/lib/site/format";
@@ -16,6 +17,19 @@ import { requireViewer } from "@/lib/accounts/session";
 
 export const metadata: Metadata = { title: "Moderation" };
 export const dynamic = "force-dynamic";
+
+/** One of two files that look alike: its picture and its post. */
+function CopySide({ label, file }: { label: string; file: { id: string; post: { id: string; headline: string | null; body: string; createdAt: Date } | null } }) {
+  if (!file.post) return null;
+  return (
+    <Link href={`/post/${file.post.id}`} className="block hover:underline">
+      <span className="font-semibold">{label}</span>, {fullDate(file.post.createdAt)}
+      {/* eslint-disable-next-line @next/next/no-img-element -- the small picture the site makes of an upload */}
+      <img src={`/media/${file.id}/small`} alt="" loading="lazy" className="mt-1 aspect-video w-full rounded bg-rule object-cover" />
+      <span className="mt-1 block">{excerpt(file.post.headline || file.post.body, 90)}</span>
+    </Link>
+  );
+}
 
 export default async function ModerationPage() {
   const viewer = await requireViewer("/moderation");
@@ -37,6 +51,7 @@ export default async function ModerationPage() {
   });
   // (the same words or link from several accounts: for moderators to look at; nothing happens by itself)
   const campaigns = await coordinatedGroups();
+  const [nearCopies, creditedCopies] = await Promise.all([nearCopiesToDecide(viewer.id), nearCopiesCredited(viewer.id)]);
   const complaints = await db.complaint.findMany({
     where: { status: "OPEN" },
     orderBy: { createdAt: "asc" },
@@ -115,6 +130,50 @@ export default async function ModerationPage() {
           </li>
         ))}
       </ul>
+
+      {/* (a lookalike is only a lookalike: nothing shows on a post until someone here confirms it, lib/media/near-copies.ts) */}
+      <h2 id="copies" className="headline mt-10 scroll-mt-20 text-2xl">Possible copies of footage</h2>
+      <p className="mt-2 text-ink-soft">{nearCopies.length ? `${nearCopies.length} to look at, oldest first.` : "None to look at."} Footage that looks like what someone else posted first, perhaps cut or re-encoded. Two people filming the same thing can look alike, so look at both. Only if you say it is the same does the later post credit the first.</p>
+      <ul className="mt-3 space-y-3" data-near-copies>
+        {nearCopies.map((pair) => (
+          <li key={pair.id} className="card p-4" data-near-copy={pair.id}>
+            <p className="kicker">{pair.frames === 1 ? "The picture looks the same" : `${pair.matched} of ${pair.frames} seconds look the same`}</p>
+            <div className="mt-2 grid grid-cols-2 gap-3 text-sm">
+              <CopySide label="Posted first" file={pair.original} />
+              <CopySide label="Posted later" file={pair.copy} />
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <form action={decideNearCopyAction}>
+                <input type="hidden" name="id" value={pair.id} />
+                <input type="hidden" name="same" value="yes" />
+                <button type="submit" className="button button-small">The same footage</button>
+              </form>
+              <form action={decideNearCopyAction}>
+                <input type="hidden" name="id" value={pair.id} />
+                <input type="hidden" name="same" value="no" />
+                <button type="submit" className="button button-small">Not the same</button>
+              </form>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {creditedCopies.length ? (
+        <>
+          <h3 className="mt-6 font-semibold">Credited lately</h3>
+          <ul className="mt-2 divide-y divide-rule" data-credited-copies>
+            {creditedCopies.map((pair) => (
+              <li key={pair.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <Link href={`/post/${pair.copy.post?.id}`} className="link">{excerpt(pair.copy.post?.headline || pair.copy.post?.body || "A post", 70)}</Link>
+                <form action={decideNearCopyAction}>
+                  <input type="hidden" name="id" value={pair.id} />
+                  <input type="hidden" name="same" value="no" />
+                  <button type="submit" className="button button-small">Not the same after all</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
 
       <h2 id="complaints" className="headline mt-10 scroll-mt-20 text-2xl">Complaints</h2>
       <p className="mt-2 text-ink-soft">

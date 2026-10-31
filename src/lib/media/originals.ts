@@ -5,10 +5,13 @@
 // A file is the same as an earlier one when it arrived as the same file (its fingerprint as it arrived, sourceSha256),
 // or as a copy of the earlier one as published here (downloaded and posted again: its fingerprint as it arrived is the
 // earlier one's as stored, sha256). When a post's file was posted before by someone else, the file is marked a copy of
-// the earliest one, and the post credits that reporter: "First posted by @them". (Near copies, cut or re-encoded, need a
-// fingerprint of the pictures themselves: later, docs/decisions/news-app-spec.md.)
+// the earliest one, and the post credits that reporter: "First posted by @them". Near copies, cut or re-encoded, are
+// looked for after it is posted, and a moderator decides: lib/media/near-copies.ts.
 import { db } from "@/lib/db";
 import { hideWhoAndWhere } from "@/lib/posts/anonymous";
+
+/** Looks for near copies among a post's files (lib/media/near-copies.ts). */
+export const NEAR_COPY_JOB = "media.near-copy";
 
 /** Marks each of a post's files that someone else posted first. Returns how many were. */
 export async function creditOriginals(postId: string): Promise<number> {

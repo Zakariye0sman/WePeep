@@ -20,6 +20,7 @@ import { setNearbyAlerts } from "@/lib/notifications/nearby";
 import { NOTIFICATION_CHOICES, setMutedNotifications } from "@/lib/notifications";
 import { nearestPlaceName } from "@/lib/places/geocode";
 import { setHomePlace } from "@/lib/places/home";
+import { decideNearCopy } from "@/lib/media/near-copies";
 import { createPost, PostError } from "@/lib/posts/create";
 import { deletePost, describeFiles, editPost, setAiMade, setSensitive } from "@/lib/posts/manage";
 import { VerificationError, appeal, decide, decideAppeal, withdraw } from "@/lib/posts/verification";
@@ -1199,6 +1200,13 @@ export async function decideComplaintAction(_previous: ActionResult, form: FormD
 }
 
 /** Ends one sign-in of theirs (Settings, Safety: lib/safety/sessions.ts). Ending the one in use signs them out here. */
+/** A moderator decides whether two files are the same footage, or undoes that (lib/media/near-copies.ts). */
+export async function decideNearCopyAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn("/moderation#copies");
+  await decideNearCopy(viewer.id, text(form, "id"), text(form, "same") === "yes");
+  refresh();
+}
+
 export async function endSignInAction(form: FormData): Promise<void> {
   const viewer = await viewerOrSignIn("/settings#settings-safety");
   await endSignIn(viewer.id, text(form, "mark"));

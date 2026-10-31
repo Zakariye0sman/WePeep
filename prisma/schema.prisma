@@ -210,6 +210,7 @@ model User {
   checkIns             CheckIn[]
   passkeys             Passkey[]
   passkeyChallenges    PasskeyChallenge[]
+  nearCopiesDecided    NearCopy[]
 }
 
 /// What kind of reporter someone says they are (lib/accounts/record.ts).
@@ -740,6 +741,8 @@ model MediaAsset {
   words             Json?
   /// A trimmed video: how long the recording was, in seconds, so that its post can say how much of it is shown.
   trimmedFrom       Float?
+  /// When what it looks like was fingerprinted (lib/media/near-copies.ts). Null: not yet, or it is not on a post.
+  framesAt          DateTime?
   /// Made up by the uploader's device for a file sent from its outbox. A file whose upload was cut short (the app was
   /// closed or loaded again while it was going up, or the answer was lost) is found again by it, and not stored twice.
   clientKey         String?
@@ -759,11 +762,48 @@ model MediaAsset {
   story           Story?
   original        MediaAsset?       @relation("Original", fields: [originalAssetId], references: [id], onDelete: SetNull)
   copies          MediaAsset[]      @relation("Original")
+  frames          MediaFrame[]
+  nearOriginals   NearCopy[]        @relation("NearCopyOf")
+  nearCopies      NearCopy[]        @relation("NearOriginal")
 
   @@index([postId])
   @@index([sha256])
   @@index([sourceSha256])
   @@index([uploaderId, clientKey])
+}
+
+/// What one picture, or one second of a video, looks like, in 64 bits (lib/media/near-copies.ts). Made from the file as
+/// published; it cannot be turned back into a picture, and it goes with the file. `position`: seconds into a video.
+model MediaFrame {
+  mediaId  String
+  position Int
+  hash     BigInt
+
+  media MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@id([mediaId, position])
+}
+
+/// A file that looks like an earlier one by someone else, cut or re-encoded (lib/media/near-copies.ts). Only a moderator
+/// decides that it is the same footage (`same`): until then nothing shows on either post. `matched` of `frames` of the
+/// file's pictures looked the same.
+model NearCopy {
+  id          String    @id @default(cuid())
+  copyId      String
+  originalId  String
+  matched     Int
+  frames      Int
+  createdAt   DateTime  @default(now())
+  same        Boolean?
+  decidedAt   DateTime?
+  decidedById String?
+
+  copy      MediaAsset @relation("NearCopyOf", fields: [copyId], references: [id], onDelete: Cascade)
+  original  MediaAsset @relation("NearOriginal", fields: [originalId], references: [id], onDelete: Cascade)
+  decidedBy User?      @relation(fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@unique([copyId, originalId])
+  @@index([decidedAt])
 }
 
 // ============================================================ claims and evidence
@@ -1445,6 +1485,10 @@ enum NotificationKind {
   COMMENT_HELPFUL
   /// Their first report is up: a welcome, and tips.
   FIRST_REPORT
+  /// Footage of theirs was posted again, and a moderator confirmed it: the other post now credits them.
+  FOOTAGE_CREDITED
+  /// A moderator confirmed that their post's footage was posted first by someone else: their post now says so.
+  CREDITED_ORIGINAL
   /// "What's happening?": someone near them asks (/ask).
   ASKED_NEARBY
   /// Someone they are an emergency contact for did not check in on time (lib/safety/check-in.ts).
