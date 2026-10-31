@@ -228,7 +228,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             {code ? (
               <details className="relative" data-acts>
                 <summary className="button button-small cursor-pointer list-none">QR code</summary>
-                <div className="absolute right-0 z-10 mt-2 w-56 rounded-lg border border-rule bg-raised p-3 shadow-lg">
+                <div className="absolute right-0 z-10 mt-2 w-56 rounded-2xl bg-surface p-3 shadow-lg">
                   {/* eslint-disable-next-line @next/next/no-img-element -- a picture drawn here from this profile's own address */}
                   <img src={`data:image/svg+xml;utf8,${encodeURIComponent(code)}`} alt="A code that opens your profile on another phone" width={200} height={200} className="h-auto w-full rounded border border-rule bg-white" />
                   <p className="hint mt-2">Scan it with a phone&apos;s camera to open your profile.</p>
@@ -364,7 +364,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
       <div className="mt-4">
         {tab === "events" ? (
           events.length === 0 ? (
-            <div className="card p-6 text-ink-soft">No event pages yet.</div>
+            <div className="py-10 text-center text-ink-soft">No event pages yet.</div>
           ) : (
             <ul className="space-y-3">
               {events.map((event) => (
@@ -378,7 +378,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
           )
         ) : tab === "hidden" ? (
           hidden.length === 0 ? (
-            <div className="card p-6 text-ink-soft">Nothing hidden. A post you hide (from its page, or with the panic button) waits here until you show it again. Only you see this list.</div>
+            <div className="py-10 text-center text-ink-soft">Nothing hidden. A post you hide (from its page, or with the panic button) waits here until you show it again. Only you see this list.</div>
           ) : (
             <ul className="space-y-3" data-hidden-list>
               {hidden.map((post) => (
@@ -397,7 +397,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
           )
         ) : tab === "clips" ? (
           clips.length === 0 ? (
-            <div className="card p-6 text-ink-soft">No clips yet.</div>
+            <div className="py-10 text-center text-ink-soft">No clips yet.</div>
           ) : (
             <ul className="grid grid-cols-3 gap-1">
               {clips.map((clip) => (

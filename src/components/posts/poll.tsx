@@ -84,7 +84,7 @@ export function PollBlock({ poll, authorId }: { poll: CardPoll; authorId: string
           const share = view.total ? Math.round((option.votes / view.total) * 100) : 0;
           const chosen = view.mine === option.id;
           return (
-            <li key={option.id} className="relative overflow-hidden rounded-lg border border-rule">
+            <li key={option.id} className="relative overflow-hidden rounded-2xl bg-surface">
               <span className={`absolute inset-y-0 left-0 ${chosen ? "bg-brand/25" : "bg-surface"}`} style={{ width: `${share}%` }} aria-hidden="true" />
               <span className="relative flex items-center justify-between gap-3 px-3 py-2 text-sm">
                 <span className={chosen ? "font-semibold" : ""}>

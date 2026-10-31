@@ -1003,7 +1003,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
           ) : (
             <>
               {answer ? (
-                <p className="flex items-start justify-between gap-3 rounded-lg border border-rule bg-surface p-3 text-sm" data-answering>
+                <p className="flex items-start justify-between gap-3 rounded-2xl bg-surface p-3 text-sm" data-answering>
                   <span>Answering {answer.by}: <strong>{answer.summary}</strong></span>
                   <button type="button" className="link shrink-0" onClick={() => setAnswer(null)}>Remove</button>
                 </p>
@@ -1047,7 +1047,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
               </fieldset>
               {/* (more takes, joined into one video when it is posted: lib/media/join-takes.ts) */}
               {clip.kind === "VIDEO" && clip.inApp && !toStory ? (
-                <div className="rounded-lg border border-rule p-3 text-sm" data-takes={takes.length + 1}>
+                <div className="rounded-2xl bg-surface p-3 text-sm" data-takes={takes.length + 1}>
                   {takes.length ? (
                     <p>
                       Take {takes.length + 1}: joined with the {takes.length === 1 ? "one" : `${takes.length}`} before it into one video when it is posted ({lengthWords(takenSeconds + (clip.seconds ?? 0))} in all).{" "}

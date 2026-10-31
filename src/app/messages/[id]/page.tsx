@@ -35,7 +35,7 @@ function ChatPoll({ message }: { message: ShownMessage & { poll: NonNullable<Sho
         <form key={option.id} action={chatPollAction} data-acts>
           <input type="hidden" name="messageId" value={message.id} />
           <input type="hidden" name="optionId" value={option.id} />
-          <button type="submit" className="relative block w-full overflow-hidden rounded-lg border border-rule bg-paper px-3 py-2 text-left text-sm text-ink" aria-pressed={option.mine}>
+          <button type="submit" className="relative block w-full overflow-hidden rounded-2xl bg-surface bg-paper px-3 py-2 text-left text-sm text-ink" aria-pressed={option.mine}>
             <span className="absolute inset-y-0 left-0 bg-brand/15" style={{ width: `${poll.total ? Math.round((option.count / poll.total) * 100) : 0}%` }} aria-hidden="true" />
             <span className="relative flex justify-between gap-3">
               <span className={option.mine ? "font-semibold" : ""}>{option.mine ? "✓ " : ""}{option.text}</span>
@@ -90,7 +90,7 @@ export default async function ConversationPage({ params, searchParams }: PagePro
                 <circle cx="19" cy="12" r="1.8" />
               </svg>
             </summary>
-            <div className="absolute right-0 z-10 mt-1 w-56 space-y-1 rounded-lg border border-rule bg-raised p-2 shadow-lg">
+            <div className="absolute right-0 z-10 mt-1 w-56 space-y-1 rounded-2xl bg-surface p-2 shadow-lg">
               <form action={muteConversationAction}>
                 <input type="hidden" name="conversationId" value={conversation.id} />
                 <input type="hidden" name="mute" value={conversation.muted ? "no" : "yes"} />
@@ -138,7 +138,7 @@ export default async function ConversationPage({ params, searchParams }: PagePro
       {isGroup && !pending ? (
         <details className="mt-1 text-sm">
           <summary className="cursor-pointer text-ink-soft">A group of {members.length + 1}: you, {members.map(nameOf).join(", ")}</summary>
-          <div className="mt-2 space-y-3 rounded-lg border border-rule p-3">
+          <div className="mt-2 space-y-3 rounded-2xl bg-surface p-3">
             <ul className="flex flex-wrap gap-2">
               {members.map((member) => (
                 <li key={member.id}>{member.username ? <Link href={`/u/${member.username}`} className="link">{nameOf(member)}</Link> : nameOf(member)}</li>
@@ -160,7 +160,7 @@ export default async function ConversationPage({ params, searchParams }: PagePro
       ) : null}
 
       {conversation.disappearing ? (
-        <p className="mt-3 rounded-lg border border-rule bg-surface px-3 py-2 text-sm text-ink-soft" data-disappearing>
+        <p className="mt-3 rounded-2xl bg-surface px-3 py-2 text-sm text-ink-soft" data-disappearing>
           Messages sent since {fullDate(new Date(conversation.disappearing.since))} disappear {DISAPPEAR_LABEL[conversation.disappearing.hours as (typeof DISAPPEAR_HOURS)[number]] ?? `${conversation.disappearing.hours} hours`} after they are sent. Set by {conversation.disappearing.by}.
         </p>
       ) : null}
@@ -234,7 +234,7 @@ export default async function ConversationPage({ params, searchParams }: PagePro
                 {message.editable ? (
                   <details className="text-left" data-acts>
                     <summary className="cursor-pointer underline">Edit</summary>
-                    <div className="mt-2 w-64 rounded-lg border border-rule bg-raised p-3 text-sm text-ink">
+                    <div className="mt-2 w-64 rounded-2xl bg-surface p-3 text-sm text-ink">
                       <ActionForm action={editMessageAction} submitLabel="Save" submitClassName="button button-small" resetOnSuccess={false}>
                         <input type="hidden" name="messageId" value={message.id} />
                         <label htmlFor={`edit-${message.id}`} className="sr-only">The message</label>
@@ -258,7 +258,7 @@ export default async function ConversationPage({ params, searchParams }: PagePro
                 ) : !message.removed ? (
                   <details className="text-left">
                     <summary className="cursor-pointer underline">Report</summary>
-                    <div className="mt-2 w-64 rounded-lg border border-rule bg-raised p-3 text-sm text-ink">
+                    <div className="mt-2 w-64 rounded-2xl bg-surface p-3 text-sm text-ink">
                       <ActionForm action={reportMessageAction} submitLabel="Report this message" submitClassName="button button-small">
                         <input type="hidden" name="messageId" value={message.id} />
                         <label htmlFor={`kind-${message.id}`} className="label">What is wrong with it?</label>

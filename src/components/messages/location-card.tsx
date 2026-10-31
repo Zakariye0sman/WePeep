@@ -19,7 +19,7 @@ export function LocationCard({ latitude, longitude, label }: { latitude: number;
   const tiles = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([dx, dy]) => ({ key: `${dx}-${dy}`, src: `/map/tiles/${ZOOM}/${left + dx}/${top + dy}.png`, dx, dy }));
   const open = `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=17/${latitude}/${longitude}`;
   return (
-    <div className="mb-2 overflow-hidden rounded-lg border border-rule bg-paper text-ink" data-location>
+    <div className="mb-2 overflow-hidden rounded-2xl bg-surface bg-paper text-ink" data-location>
       <div className="relative h-36 w-64 max-w-full overflow-hidden" role="img" aria-label={`A map of ${label ?? "the place shared"}`}>
         <div className="location-tiles absolute" style={{ left: `calc(50% - ${(x - left) * TILE}px)`, top: `calc(50% - ${(y - top) * TILE}px)`, width: TILE * 2, height: TILE * 2 }}>
           {tiles.map((tile) => (

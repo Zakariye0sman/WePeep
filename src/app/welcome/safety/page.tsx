@@ -36,7 +36,7 @@ export default async function WelcomeSafetyPage({ searchParams }: PageProps<"/we
           <input type="checkbox" name="showPlace" defaultChecked={me?.showPlace ?? false} className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" />
           <span>Show my place on my profile <span className="block text-sm text-ink-soft">Leave it off if people could find you by it.</span></span>
         </label>
-        <div className="rounded-lg border border-rule p-3">
+        <div className="rounded-2xl bg-surface p-3">
           <CalmToggle />
         </div>
         <p className="hint">Never put yourself in danger for a report. If something is happening near you, report it from where you are safe.</p>

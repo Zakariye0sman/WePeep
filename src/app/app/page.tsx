@@ -32,7 +32,7 @@ async function ScanWithYourPhone() {
   return (
     <div className="mt-4 flex flex-wrap items-center gap-4">
       {/* eslint-disable-next-line @next/next/no-img-element -- a picture drawn here from this page's own address */}
-      <img src={`data:image/svg+xml;utf8,${encodeURIComponent(code)}`} alt={`A code that opens ${address} on your phone`} width={160} height={160} className="h-40 w-40 rounded-lg border border-rule bg-white" />
+      <img src={`data:image/svg+xml;utf8,${encodeURIComponent(code)}`} alt={`A code that opens ${address} on your phone`} width={160} height={160} className="h-40 w-40 rounded-2xl bg-surface bg-white" />
       <p className="max-w-xs text-sm">
         <strong className="font-semibold">Scan this with your phone&apos;s camera.</strong> It opens this page on your phone, where you can install the app.
         <span className="mt-1 block break-all font-mono text-xs text-ink-soft">{address}</span>

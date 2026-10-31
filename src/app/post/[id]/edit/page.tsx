@@ -56,7 +56,7 @@ export default async function EditPostPage({ params }: PageProps<"/post/[id]/edi
           <label htmlFor="body" className="label">Text</label>
           <textarea id="body" name="body" required rows={10} maxLength={LIMITS.body} defaultValue={post.body} className="field font-display text-lg" />
         </div>
-        <div className="rounded-lg border border-rule p-3">
+        <div className="rounded-2xl bg-surface p-3">
           <label className="flex items-start gap-3">
             <input type="checkbox" name="correction" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" />
             <span>
@@ -68,7 +68,7 @@ export default async function EditPostPage({ params }: PageProps<"/post/[id]/edi
           <input id="note" name="note" maxLength={CORRECTION_NOTE_MAX} className="field" placeholder="It was Mill Street, not Mill Lane." />
         </div>
         {post.media.length ? (
-          <fieldset className="rounded-lg border border-rule p-3">
+          <fieldset className="rounded-2xl bg-surface p-3">
             <legend className="px-1 font-semibold">For people who cannot see them</legend>
             {post.media.map((file, at) => (
               <div key={file.id} className="mt-2 flex items-start gap-3">
@@ -84,7 +84,7 @@ export default async function EditPostPage({ params }: PageProps<"/post/[id]/edi
           </fieldset>
         ) : null}
         {post.claims.length ? (
-          <div className="rounded-lg border border-rule p-3 text-sm">
+          <div className="rounded-2xl bg-surface p-3 text-sm">
             <p className="font-semibold">Your marked claims</p>
             {fixed.length ? (
               <>

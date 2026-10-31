@@ -41,7 +41,7 @@ export default async function SavedPage({ searchParams }: PageProps<"/saved">) {
       ) : null}
       <div className="mt-4 app:mt-2">
         {posts.length === 0 ? (
-          <div className="card p-6 text-ink-soft">Nothing saved yet.</div>
+          <div className="py-10 text-center text-ink-soft">Nothing saved yet.</div>
         ) : (
           <FeedVideos watch={posts.map((post) => post.id).join(" ")}>
             <ol className="space-y-3">

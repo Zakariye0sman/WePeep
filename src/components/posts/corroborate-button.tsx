@@ -58,7 +58,7 @@ export function CorroborateButton({ postId, said, witnesses, onScene, point, sig
           <Link href={`/signin?callbackUrl=${encodeURIComponent(`/post/${postId}#context`)}`} className="link">Sign in</Link> if you saw it too.
         </p>
       ) : asking ? (
-        <div className="mt-2 rounded-lg border border-rule bg-surface p-3 text-sm">
+        <div className="mt-2 rounded-2xl bg-surface p-3 text-sm">
           <p className="font-semibold">Were you there?</p>
           <p className="mt-1 text-ink-soft">Your phone can work out how near you are to where it happened, and only the distance is sent: never where you are.</p>
           <div className="mt-2 flex flex-wrap gap-2">

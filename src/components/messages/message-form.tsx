@@ -190,7 +190,7 @@ export function MessageForm({ conversationId, to, share, replyTo, group = false,
       {share?.postId ? <input type="hidden" name="sharePostId" value={share.postId} /> : null}
       {photo ? <input type="hidden" name="mediaId" value={photo.id} /> : null}
       {replyTo ? (
-        <div className="flex items-center gap-3 rounded-lg border border-rule bg-raised px-3 py-2 text-sm">
+        <div className="flex items-center gap-3 rounded-2xl bg-surface px-3 py-2 text-sm">
           <input type="hidden" name="replyToId" value={replyTo.id} />
           <span className="min-w-0 flex-1 truncate">
             <span className="font-semibold">Answering {replyTo.from}:</span> {replyTo.text}
@@ -199,7 +199,7 @@ export function MessageForm({ conversationId, to, share, replyTo, group = false,
         </div>
       ) : null}
       {photo ? (
-        <div className="flex items-center gap-3 rounded-lg border border-rule bg-raised p-2" data-attached={photo.kind}>
+        <div className="flex items-center gap-3 rounded-2xl bg-surface p-2" data-attached={photo.kind}>
           {photo.kind === "AUDIO" ? (
             <audio src={photo.preview} controls className="min-w-0 flex-1" aria-label="Your voice message" />
           ) : photo.kind === "VIDEO" ? (
@@ -215,7 +215,7 @@ export function MessageForm({ conversationId, to, share, replyTo, group = false,
         </div>
       ) : null}
       {place ? (
-        <div className="flex items-center gap-3 rounded-lg border border-rule bg-raised p-2 text-sm" data-place>
+        <div className="flex items-center gap-3 rounded-2xl bg-surface p-2 text-sm" data-place>
           <input type="hidden" name="latitude" value={place.latitude} />
           <input type="hidden" name="longitude" value={place.longitude} />
           {place.label ? <input type="hidden" name="placeLabel" value={place.label} /> : null}
@@ -225,7 +225,7 @@ export function MessageForm({ conversationId, to, share, replyTo, group = false,
         </div>
       ) : null}
       {poll ? (
-        <fieldset className="space-y-2 rounded-lg border border-rule bg-raised p-3" data-poll>
+        <fieldset className="space-y-2 rounded-2xl bg-surface p-3" data-poll>
           <legend className="sr-only">A poll: the message is its question</legend>
           <input type="hidden" name="poll" value="1" />
           {poll.map((answer, at) => (
@@ -242,7 +242,7 @@ export function MessageForm({ conversationId, to, share, replyTo, group = false,
         </fieldset>
       ) : null}
       {recording ? (
-        <div className="flex items-center gap-3 rounded-lg border border-rule bg-raised p-2" role="status" aria-label="Recording a voice message">
+        <div className="flex items-center gap-3 rounded-2xl bg-surface p-2" role="status" aria-label="Recording a voice message">
           <span className="recording-dot h-2.5 w-2.5 rounded-full bg-red-600" aria-hidden="true" />
           <span className="flex-1 font-mono text-sm tabular-nums">{clock(recording.seconds)}</span>
           <button type="button" className="button button-small button-primary" onClick={() => stopRecording(true)}>Stop</button>

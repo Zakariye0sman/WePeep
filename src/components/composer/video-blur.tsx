@@ -108,7 +108,7 @@ export function VideoBlur({ file, within, onDone, onCancel }: { file: File; with
   }
 
   return (
-    <div className="rounded-lg border border-rule-strong bg-raised p-3">
+    <div className="rounded-2xl bg-surface-strong bg-raised p-3">
       <p className="font-semibold">Blur faces</p>
       <p className="hint">
         Drag a box over each face. A box stays where you draw it for the whole video, so play it through or move the slider and check that every face stays covered; add a box wherever someone moves out of one.

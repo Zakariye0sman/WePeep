@@ -27,7 +27,7 @@ export function QuotedPost({ post, quoted }: { post: QuotedCard | null; quoted: 
   const picture = post.media.find((file) => file.kind === "IMAGE");
   const who = post.author.displayName || (post.author.username ? `@${post.author.username}` : "A reporter");
   return (
-    <Link href={`/post/${post.id}`} className="mt-3 flex gap-3 rounded-lg border border-rule bg-raised p-3 hover:bg-surface" data-quoted={post.id}>
+    <Link href={`/post/${post.id}`} className="mt-3 flex gap-3 rounded-2xl bg-surface p-3 hover:bg-surface" data-quoted={post.id}>
       <span className="min-w-0 flex-1">
         <span className="flex items-center text-sm font-semibold">
           <InlineAvatar person={post.author} />

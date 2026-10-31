@@ -32,7 +32,7 @@ export function SaveFolderPicker({ postId, folder, folders }: { postId: string; 
     );
   }
   return (
-    <div className="mt-2 space-y-3 rounded-lg border border-rule bg-raised p-3 text-sm" data-folder-picker>
+    <div className="mt-2 space-y-3 rounded-2xl bg-surface p-3 text-sm" data-folder-picker>
       {folders.some((name) => name !== folder) || folder ? (
         <div className="flex flex-wrap gap-2">
           {folders

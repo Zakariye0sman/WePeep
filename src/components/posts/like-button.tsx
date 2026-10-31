@@ -4,7 +4,7 @@
 // A like is shown and counted, and never changes where a post appears. Liking is the app's: the website says how many.
 import { useEffect, useState } from "react";
 
-import { LIKED, signInFor } from "@/components/clips/heart-burst";
+import { POST_LIKED, signInFor } from "@/components/clips/heart-burst";
 
 const heart = "M12 20.5s-7.5-4.6-9.2-9.1C1.7 8.3 3.6 5 7 5c2 0 3.7 1.1 5 2.9C13.3 6.1 15 5 17 5c3.4 0 5.3 3.3 4.2 6.4-1.7 4.5-9.2 9.1-9.2 9.1z";
 
@@ -28,8 +28,8 @@ export function LikeButton({ postId, likes: was, liked: wasLiked }: { postId: st
       setLiked(true);
       setLikes(told.likes);
     };
-    window.addEventListener(LIKED, seen);
-    return () => window.removeEventListener(LIKED, seen);
+    window.addEventListener(POST_LIKED, seen);
+    return () => window.removeEventListener(POST_LIKED, seen);
   }, [postId]);
 
   async function flip() {

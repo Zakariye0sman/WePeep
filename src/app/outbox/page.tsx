@@ -15,7 +15,7 @@ export default async function OutboxPage() {
     <div className="max-w-2xl">
       <h1 className="headline text-3xl">On this device</h1>
       {viewer ? null : (
-        <p className="mt-3 rounded-lg border border-rule-strong bg-raised p-3">
+        <p className="mt-3 rounded-2xl bg-surface-strong bg-raised p-3">
           <Link href="/signin?callbackUrl=%2Foutbox" className="link font-semibold">Sign in</Link> to publish what is waiting.
         </p>
       )}

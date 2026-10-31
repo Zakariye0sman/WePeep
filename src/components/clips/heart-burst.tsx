@@ -157,7 +157,7 @@ export function HeartBursts({ bursts, onGone, colour = false }: { bursts: Burst[
  * Likes a post (never takes a like back: a second double tap leaves it liked). Answers how many like it now; "sign in"
  * for someone who is not signed in (to be taken there: `signInFor`); or null when it could not.
  */
-export const LIKED = "prosophic:liked";
+export const POST_LIKED = "prosophic:liked";
 
 export async function likeOnce(postId: string): Promise<number | "sign in" | null> {
   try {
@@ -166,7 +166,7 @@ export async function likeOnce(postId: string): Promise<number | "sign in" | nul
     if (!answer.ok) return null;
     const { likes } = (await answer.json()) as { likes: number };
     // (the heart under the post fills in too: components/posts/like-button.tsx)
-    window.dispatchEvent(new CustomEvent(LIKED, { detail: { postId, likes } }));
+    window.dispatchEvent(new CustomEvent(POST_LIKED, { detail: { postId, likes } }));
     return likes;
   } catch {
     return null;

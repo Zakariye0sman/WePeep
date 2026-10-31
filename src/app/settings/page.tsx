@@ -572,7 +572,7 @@ export default async function SettingsPage() {
 
         <details className="mt-5">
           <summary className="link cursor-pointer">Delete your account</summary>
-          <div className="mt-3 rounded-lg border border-rule-strong p-4">
+          <div className="mt-3 rounded-2xl bg-surface-strong p-4">
             <p className="font-semibold">This cannot be undone.</p>
             <p className="mt-1 text-sm">
               Deleting your account permanently removes your posts and replies and the discussion under them, your claims and their analyses, evidence you attached to anyone&apos;s claims, your uploaded files and profile picture, the private messages you sent, and your likes, follows and flags. Your username becomes free for someone else to take.

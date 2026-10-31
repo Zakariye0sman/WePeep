@@ -151,7 +151,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           </div>
         ) : result.empty === "nothing-followed" ? (
           <>
-            <div className="card p-6 text-ink-soft">You are not following anyone yet. Follow a reporter from their profile, or a place from its page.</div>
+            <div className="py-10 text-center text-ink-soft">You are not following anyone yet. Follow a reporter from their profile, or a place from its page.</div>
             {viewer ? <PeopleToFollow people={await peopleToFollow(viewer.id)} returnTo={href(tab)} /> : null}
           </>
         ) : (

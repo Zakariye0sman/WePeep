@@ -49,7 +49,7 @@ export function Byline({ author, picture = false }: { author: { username: string
 }
 
 /** The author's picture at the head of a post. (An anonymous post has no profile to open.) */
-export function AuthorPicture({ author, size = 40 }: { author: Card["author"]; size?: number }) {
+export function AuthorPicture({ author, size = 40 }: { author: { username: string | null; displayName: string | null; avatarId?: string | null }; size?: number }) {
   if (!author.username) return <Avatar person={author} size={size} />;
   return (
     <Link href={`/u/${author.username}`} tabIndex={-1} aria-hidden="true" className="h-fit shrink-0">
@@ -164,7 +164,7 @@ export function PostCard({ post, now, saved = false, liked = false, pinned = fal
             <MediaCarousel postId={post.id} items={post.media} clip={post.clip} />
             {/* (a report in sound alone, for when filming was not safe: components/camera/sound-report.tsx) */}
             {post.media.filter((file) => file.kind === "AUDIO").map((file) => (
-              <div key={file.id} className="mt-2 rounded-lg border border-rule bg-surface p-3" data-sound-report>
+              <div key={file.id} className="mt-2 rounded-2xl bg-surface p-3" data-sound-report>
                 <p className="mb-2 text-sm font-semibold">Sound only</p>
                 <audio src={`/media/${file.id}`} controls preload="none" className="w-full" aria-label={file.altText ?? "A sound recording"} />
               </div>

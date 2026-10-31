@@ -100,7 +100,7 @@ export function useMentions(value: string, setValue: (next: string) => void, { a
       "aria-activedescendant": open ? `${listId}-${chosen}` : undefined,
     },
     list: open ? (
-      <ul id={listId} role="listbox" aria-label="People to mention" className={`absolute inset-x-0 z-20 max-h-64 overflow-y-auto rounded-lg border border-rule bg-raised py-1 text-ink shadow-lg ${above ? "bottom-full mb-1" : "top-full mt-1"}`}>
+      <ul id={listId} role="listbox" aria-label="People to mention" className={`absolute inset-x-0 z-20 max-h-64 overflow-y-auto rounded-2xl bg-surface py-1 text-ink shadow-lg ${above ? "bottom-full mb-1" : "top-full mt-1"}`}>
         {found.map((person, index) => (
           <li
             key={person.username}

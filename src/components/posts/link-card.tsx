@@ -24,7 +24,7 @@ export function LinkCard({ postId }: { postId: string }) {
 
   if (!card) return null;
   return (
-    <a href={card.url} target="_blank" rel="noopener noreferrer nofollow ugc" className="mt-3 block overflow-hidden rounded-lg border border-rule bg-raised hover:border-rule-strong" data-link-card>
+    <a href={card.url} target="_blank" rel="noopener noreferrer nofollow ugc" className="mt-3 block overflow-hidden rounded-2xl bg-surface hover:border-rule-strong" data-link-card>
       {card.picture && picture ? (
         // eslint-disable-next-line @next/next/no-img-element -- a small copy this site made of the page's picture
         <img src={card.picture} alt="" loading="lazy" className="aspect-[1.91/1] w-full bg-surface object-cover" onError={() => setPicture(false)} />

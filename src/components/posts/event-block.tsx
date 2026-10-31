@@ -53,7 +53,7 @@ export function EventBlock({ event }: { event: CardEvent }) {
 
   const over = view?.over ?? false;
   return (
-    <div className="mt-3 rounded-lg border border-rule bg-raised p-3" data-event={event.id}>
+    <div className="mt-3 rounded-2xl bg-surface p-3" data-event={event.id}>
       <p className="flex items-start gap-2 font-semibold">
         <svg viewBox="0 0 24 24" className="mt-0.5 h-5 w-5 shrink-0 text-brand-ink" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
         <time dateTime={new Date(event.startsAt).toISOString()}>{when || "\u00a0"}</time>

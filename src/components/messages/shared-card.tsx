@@ -11,7 +11,7 @@ export function SharedCard({ article, post }: { article: SharedArticle | null; p
   if (article) {
     const href = outward(article.url);
     return (
-      <div className="rounded-lg border border-rule bg-raised p-3 text-ink">
+      <div className="rounded-2xl bg-surface p-3 text-ink">
         <p className="kicker">Newsroom report{article.source ? ` · ${article.source}` : ""}</p>
         {href ? (
           <a href={href} target="_blank" rel="noopener noreferrer nofollow ugc" className="headline mt-1 block text-base hover:underline">{article.title}</a>
@@ -24,7 +24,7 @@ export function SharedCard({ article, post }: { article: SharedArticle | null; p
   }
   if (post) {
     return (
-      <div className="rounded-lg border border-rule bg-raised p-3 text-ink">
+      <div className="rounded-2xl bg-surface p-3 text-ink">
         <p className="kicker">A post on Prosophic{post.by ? ` · @${post.by}` : ""}</p>
         <Link href={`/post/${post.id}`} className="headline mt-1 block text-base hover:underline">{post.title}</Link>
       </div>

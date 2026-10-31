@@ -17,7 +17,7 @@ function Choices({ title, name, items }: { title: string; name: string; items: S
       <ul className="mt-2 grid gap-2 sm:grid-cols-2">
         {items.map((item) => (
           <li key={item.id}>
-            <label className="flex h-full cursor-pointer items-start gap-3 rounded-lg border border-rule bg-raised p-3 has-[:checked]:border-brand has-[:checked]:bg-surface">
+            <label className="flex h-full cursor-pointer items-start gap-3 rounded-2xl bg-surface p-3 has-[:checked]:border-brand has-[:checked]:bg-surface">
               <input type="checkbox" name={name} value={item.id} defaultChecked={item.following} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--brand)]" />
               <span className="min-w-0">
                 <span className="block truncate font-medium">{item.name}</span>

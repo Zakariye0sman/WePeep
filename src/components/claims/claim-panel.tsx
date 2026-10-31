@@ -23,7 +23,7 @@ function EvidenceItem({ item, side, says, viewer, helped, returnTo }: { item: At
   const href = item.url ?? (item.media ? `/media/${item.media.id}` : item.linkedPost && !item.linkedPost.removedAt ? `/post/${item.linkedPost.id}` : null);
   const own = viewer?.id === item.submittedBy.id;
   return (
-    <li className="rounded-lg border border-rule bg-raised p-3">
+    <li className="rounded-2xl bg-surface p-3">
       <p className="kicker">{EVIDENCE_TYPE_LABEL[item.type]}</p>
       <p className="mt-1 font-semibold">
         {href ? (
@@ -95,7 +95,7 @@ function Analysis({ check, breakdown, stale, viewer, returnTo }: { check: FullCl
   return (
     <div className="mt-3 space-y-5">
       {stale ? (
-        <p className="rounded-lg border border-rule-strong bg-raised p-3 text-sm">
+        <p className="rounded-2xl bg-surface-strong bg-raised p-3 text-sm">
           Evidence has been added since this analysis was written. The badge above already reflects the new evidence; a new analysis is on its way.
         </p>
       ) : null}
@@ -127,7 +127,7 @@ function Analysis({ check, breakdown, stale, viewer, returnTo }: { check: FullCl
           <h4 className="kicker">What each piece of evidence shows</h4>
           <ol className="mt-2 space-y-3">
             {breakdown.evidenceChain.map((item) => (
-              <li key={item.id} className="rounded-lg border border-rule p-3">
+              <li key={item.id} className="rounded-2xl bg-surface p-3">
                 <p className="font-semibold">
                   <span className="font-mono text-sm text-ink-soft">{item.ref}</span> {item.label}
                 </p>
@@ -197,7 +197,7 @@ function Analysis({ check, breakdown, stale, viewer, returnTo }: { check: FullCl
         </ul>
       </section>
 
-      <section aria-label="About this analysis" className="rounded-lg border border-rule-strong bg-raised p-3 text-sm">
+      <section aria-label="About this analysis" className="rounded-2xl bg-surface-strong bg-raised p-3 text-sm">
         {check.provider === "seed" ? (
           <p>
             <strong>This is demo data.</strong> This analysis is an example written by hand to show what a Breakdown looks like; the post, the people and the sources in it are invented. On real posts the Breakdown is written by an AI model, and this box names the model and the date. Version {check.version}.
@@ -218,7 +218,7 @@ function Analysis({ check, breakdown, stale, viewer, returnTo }: { check: FullCl
         {check.flags.length ? (
           <ul className="mt-2 space-y-2 text-sm">
             {check.flags.map((flag) => (
-              <li key={flag.id} className="rounded-lg border border-rule p-3">
+              <li key={flag.id} className="rounded-2xl bg-surface p-3">
                 <p>
                   <strong>{FLAG_STATUS[flag.status]}</strong> · flagged {dayOnly(flag.createdAt)}
                   {flag.raisedBy.username ? ` by @${flag.raisedBy.username}` : ""}
@@ -330,7 +330,7 @@ export function ClaimPanel({ claim, number, postId, viewer, helped, returnTo }: 
         </div>
       </div>
 
-      <details data-breakdown className="mt-4 rounded-lg border border-rule p-3">
+      <details data-breakdown className="mt-4 rounded-2xl bg-surface p-3">
         <summary className="cursor-pointer font-semibold">Breakdown: why it is rated this way</summary>
         {current && breakdown ? (
           <Analysis check={current} breakdown={breakdown} stale={stale} viewer={viewer} returnTo={returnTo} />

@@ -254,7 +254,7 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
         <div ref={box} role="region" aria-label={label} className="h-full w-full" />
 
         {above ? <div className="pointer-events-none absolute inset-x-0 top-0 z-[1000] flex gap-2 overflow-x-auto p-3 [&>*]:pointer-events-auto [&>*]:shrink-0">{above}</div> : null}
-        {broken ? <p role="status" className="absolute inset-x-3 top-16 z-[1000] rounded-lg border border-rule bg-paper p-3 text-sm">The map cannot be shown just now.</p> : null}
+        {broken ? <p role="status" className="absolute inset-x-3 top-16 z-[1000] rounded-2xl bg-surface bg-paper p-3 text-sm">The map cannot be shown just now.</p> : null}
 
         {/* the time the map shows, and the heat on or off: above the radius, and not while a bubble's news is open (what
             is open is that bubble's, and on a phone the map is small then) */}
@@ -381,11 +381,11 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
                       {item.media?.kind === "IMAGE" ? (
                         <Link href={`/post/${item.id}`} className="mt-2 block">
                           {/* eslint-disable-next-line @next/next/no-img-element -- an uploaded file served by this site, already sized and stripped */}
-                          <img src={`/media/${item.media.id}`} alt={item.media.altText ?? ""} loading="lazy" className="max-h-72 w-full rounded-lg border border-rule object-cover" />
+                          <img src={`/media/${item.media.id}`} alt={item.media.altText ?? ""} loading="lazy" className="max-h-72 w-full rounded-2xl bg-surface object-cover" />
                         </Link>
                       ) : null}
                       {item.media?.kind === "VIDEO" ? (
-                        <video data-feed-video src={`/media/${item.media.id}#t=0.1`} poster={`/media/${item.media.id}/small`} controls muted loop playsInline preload="metadata" className="mt-2 h-auto max-h-[50vh] w-full rounded-lg border border-rule bg-black" aria-label={item.media.altText ?? "Video"} />
+                        <video data-feed-video src={`/media/${item.media.id}#t=0.1`} poster={`/media/${item.media.id}/small`} controls muted loop playsInline preload="metadata" className="mt-2 h-auto max-h-[50vh] w-full rounded-2xl bg-surface bg-black" aria-label={item.media.altText ?? "Video"} />
                       ) : null}
                       <p className="mt-2 text-sm text-ink-soft">
                         {item.by} · {timeAgo(new Date(item.at), new Date(open.now))}

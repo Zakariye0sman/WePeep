@@ -33,7 +33,7 @@ export default async function FeedbackPage() {
           <legend className="label">What is it about?</legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {FEEDBACK_KINDS.map((kind, index) => (
-              <label key={kind} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-rule bg-raised px-3 py-2">
+              <label key={kind} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl bg-surface px-3 py-2">
                 <input type="radio" name="kind" value={kind} defaultChecked={index === 0} required />
                 <span>{FEEDBACK_KIND_LABEL[kind]}</span>
               </label>

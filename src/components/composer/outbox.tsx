@@ -59,7 +59,7 @@ export function OutboxReceipt({ id, sendingNow }: { id: string; sendingNow: bool
   }, [sendingNow, published, router]);
 
   return (
-    <div className="mt-4 max-w-2xl rounded-lg border border-rule-strong bg-raised p-4" role="status" data-outbox-receipt={item?.state ?? "waiting"}>
+    <div className="mt-4 max-w-2xl rounded-2xl bg-surface-strong bg-raised p-4" role="status" data-outbox-receipt={item?.state ?? "waiting"}>
       {published ? (
         <>
           <h2 className="font-display text-2xl">Published</h2>
@@ -165,7 +165,7 @@ function Row({ item, signedIn }: { item: OutboxItem; signedIn: boolean }) {
     : "Waiting for a connection. It is published by itself as soon as there is one.";
 
   return (
-    <li className="rounded-lg border border-rule bg-surface p-4" data-outbox-item={item.state === "sent" ? "sent" : item.kind === "draft" ? "draft" : item.state}>
+    <li className="rounded-2xl bg-surface p-4" data-outbox-item={item.state === "sent" ? "sent" : item.kind === "draft" ? "draft" : item.state}>
       <h2 className="font-display text-xl">{titleOf(item)}</h2>
       <p className="mt-1 text-sm text-ink-soft">
         {item.state === "sent" ? `Published ${WHEN.format(item.sentAt ?? item.createdAt)}` : `Written ${WHEN.format(item.createdAt)}, ${files(item.files.length)}`}

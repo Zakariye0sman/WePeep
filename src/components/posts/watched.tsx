@@ -151,7 +151,7 @@ export function WatchedList() {
   }, []);
   if (changes.length === 0) return null;
   return (
-    <section id="watched" aria-labelledby="watched-title" className="mt-4 scroll-mt-20 rounded-lg border border-rule bg-surface p-3">
+    <section id="watched" aria-labelledby="watched-title" className="mt-4 scroll-mt-20 rounded-2xl bg-surface p-3">
       <div className="flex items-center justify-between gap-3">
         <h2 id="watched-title" className="font-semibold">Posts you watched that changed</h2>
         <button type="button" className="link text-sm" onClick={() => { write(FOUND_KEY, []); setChanges([]); }}>Clear</button>

@@ -73,7 +73,7 @@ export function CalmNote() {
   const on = useCalm();
   if (!on) return null;
   return (
-    <p className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rule bg-surface px-3 py-2 text-sm" role="status" data-calm-note>
+    <p className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-surface px-3 py-2 text-sm" role="status" data-calm-note>
       <span className="flex items-center gap-2">{LEAF} Calm mode is on: nothing plays by itself, and upsetting pictures stay covered.</span>
       <button type="button" className="link" onClick={() => setCalm(false)}>Turn it off</button>
     </p>

@@ -39,7 +39,7 @@ export function CoverPicker({ coverId }: { coverId: string | null }) {
     <div className="space-y-2" data-acts>
       {coverId ? (
         // eslint-disable-next-line @next/next/no-img-element -- an uploaded picture served by this site, stripped of its hidden details
-        <img src={`/media/${coverId}`} alt="Your cover" className="aspect-[3/1] w-full rounded-lg border border-rule object-cover" />
+        <img src={`/media/${coverId}`} alt="Your cover" className="aspect-[3/1] w-full rounded-2xl bg-surface object-cover" />
       ) : null}
       <div className="flex flex-wrap gap-2">
         <button type="button" className="button button-small" onClick={() => picker.current?.click()} disabled={busy}>

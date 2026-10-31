@@ -51,7 +51,7 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
 
       {story.picture ? (
         <figure className="mt-4">
-          <NewsPicture id={story.id} className="max-h-96 w-full rounded-lg border border-rule" />
+          <NewsPicture id={story.id} className="max-h-96 w-full rounded-2xl bg-surface" />
           <figcaption className="mt-1 text-xs text-ink-soft">Picture: {source}</figcaption>
         </figure>
       ) : null}

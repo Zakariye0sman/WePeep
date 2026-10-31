@@ -56,7 +56,7 @@ export function EvidenceRows({ rows, onChange, idPrefix, noteLabel = "What does 
       {rows.map((row, index) => {
         const id = `${idPrefix}-${row.key}`;
         return (
-          <fieldset key={row.key} className="rounded-lg border border-rule bg-raised p-3">
+          <fieldset key={row.key} className="rounded-2xl bg-surface p-3">
             <legend className="px-1 text-sm font-semibold">Evidence {index + 1}</legend>
             {row.media ? (
               <p className="text-sm">Uploaded file: <strong>{row.media.name}</strong>. Its location and device details have been removed.</p>

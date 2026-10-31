@@ -72,7 +72,7 @@ export function FaceBlur({ file, onDone, onCancel }: { file: File; onDone: (blur
   }
 
   return (
-    <div className="rounded-lg border border-rule-strong bg-raised p-3">
+    <div className="rounded-2xl bg-surface-strong bg-raised p-3">
       <p className="font-semibold">Blur faces</p>
       <p className="hint">Drag a box over each face. Only the blurred picture is uploaded; the original stays on your device.</p>
       <canvas

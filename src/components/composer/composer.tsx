@@ -535,88 +535,87 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   return (
     <div className="max-w-2xl">
       {left ? (
-        <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-rule-strong bg-raised p-3 text-sm" role="status" data-draft-offer>
+        <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-surface-strong bg-raised p-3 text-sm" role="status" data-draft-offer>
           <span className="min-w-0 flex-1">You were writing “{titleOf(left)}”.</span>
           {/* (a page of its own: the editor reads a draft as it opens) */}
           <a href={editHref(left)} className="link font-semibold">Continue it</a>
         </p>
       ) : null}
       {draftId ? (
-        <p className="mb-3 rounded-lg border border-rule-strong bg-raised p-3 text-sm" role="status">
+        <p className="mb-3 rounded-2xl bg-surface-strong bg-raised p-3 text-sm" role="status">
           This report was saved on this device. Check it over, then publish it: once it is published it is no longer kept here.
         </p>
       ) : null}
       {replyTo ? (
-        <p className="rounded-lg border border-rule bg-surface p-3 text-sm">
+        <p className="rounded-2xl bg-surface p-3 text-sm">
           {replyTo.thread ? "Continuing" : "Replying to"}: <strong>{replyTo.summary}</strong>
         </p>
       ) : null}
       {challenge ? (
-        <p className="mt-3 rounded-lg border border-rule-strong bg-raised p-3 text-sm">
+        <p className="mt-3 rounded-2xl bg-surface-strong bg-raised p-3 text-sm">
           You are challenging this claim: <q className="font-display text-base">{challenge.text}</q>
         </p>
       ) : null}
 
       {about ? (
-        <p className="mt-3 rounded-lg border border-rule bg-surface p-3 text-sm">
+        <p className="mt-3 rounded-2xl bg-surface p-3 text-sm">
           About the news story: <strong>{about.title}</strong>. It will be linked from your post.{" "}
           <button type="button" className="link" onClick={() => setAbout(null)}>Remove</button>
         </p>
       ) : null}
 
-      <ol className="mt-4 flex gap-2 text-sm font-semibold" aria-label="Steps">
+      <ol className="sr-only" aria-label="Steps">
         <li className={step === "write" ? "text-ink" : "text-ink-soft"} aria-current={step === "write" ? "step" : undefined}>1. Write</li>
         <li aria-hidden="true" className="text-ink-soft">→</li>
         <li className={step === "claims" ? "text-ink" : "text-ink-soft"} aria-current={step === "claims" ? "step" : undefined}>2. Mark claims and add evidence</li>
       </ol>
 
       {step === "write" ? (
-        <div className="mt-4 space-y-5">
+        <div className="mt-2 space-y-4">
+          {!isReply ? (
+            <div>
+              <label htmlFor="headline" className="sr-only">Headline{type === "REPORT" || type === "LOCAL_ISSUE" ? "" : " (optional)"}</label>
+              <input id="headline" className="field-plain text-xl font-bold" placeholder={type === "REPORT" || type === "LOCAL_ISSUE" ? "Headline" : "Headline (optional)"} maxLength={LIMITS.headline} value={headline} onChange={(event) => setHeadline(event.target.value)} aria-invalid={result.field === "headline" || undefined} />
+            </div>
+          ) : null}
+
+          <div>
+            <label htmlFor="body" className="sr-only">{isReply ? (replyTo?.thread ? "What comes next" : "Your reply") : type === "FOOTAGE" ? "What does it show?" : "What happened?"}</label>
+            <div className="relative">
+              <textarea id="body" className="field-plain text-[1.0625rem] leading-snug" rows={6} placeholder={`${isReply ? (replyTo?.thread ? "What comes next" : "Your reply") : type === "FOOTAGE" ? "What does it show?" : "What happened?"} Write in full sentences.`} maxLength={LIMITS.body} value={body} {...mention.field} aria-invalid={result.field === "body" || undefined} />
+              {mention.list}
+            </div>
+          </div>
+
           {!isReply ? (
             <fieldset>
-              <legend className="label">What are you posting?</legend>
-              <div className="grid grid-cols-3 gap-2">
+              <legend className="sr-only">What are you posting?</legend>
+              <div className="flex flex-wrap gap-2">
                 {POST_TYPES.map((kind) => (
-                  <button key={kind} type="button" className="button" aria-pressed={type === kind} onClick={() => setType(kind)}>
+                  <button key={kind} type="button" className="button button-small" aria-pressed={type === kind} onClick={() => setType(kind)}>
                     {POST_TYPE_LABEL[kind]}
                   </button>
                 ))}
               </div>
               {/* (a post kept on this device from when there was a fourth kind has none chosen, until one is) */}
-              {type !== REPLY_TYPE ? <p className="hint mt-2">{TYPE_HELP[type]}</p> : null}
+              {type !== REPLY_TYPE ? <p className="hint mt-1.5">{TYPE_HELP[type]}</p> : null}
             </fieldset>
           ) : null}
 
           {/* (said on the post, beside its label: so readers know raw footage from commentary and a personal view) */}
           {!isReply ? (
             <fieldset>
-              <legend className="label">Firsthand, analysis or opinion?</legend>
-              <div className="grid grid-cols-3 gap-2">
+              <legend className="sr-only">Firsthand, analysis or opinion?</legend>
+              <div className="flex flex-wrap gap-2">
                 {(["FIRSTHAND", "ANALYSIS", "OPINION"] as const).map((kind) => (
-                  <button key={kind} type="button" className="button" aria-pressed={stance === kind} onClick={() => setStance(kind)}>
+                  <button key={kind} type="button" className="button button-small" aria-pressed={stance === kind} onClick={() => setStance(kind)}>
                     {STANCE_WORDS[kind]}
                   </button>
                 ))}
               </div>
-              <p className="hint mt-2">{STANCE_MEANING[stance]}</p>
+              <p className="hint mt-1.5">{STANCE_MEANING[stance]}</p>
             </fieldset>
           ) : null}
-
-          {!isReply ? (
-            <div>
-              <label htmlFor="headline" className="label">Headline{type === "REPORT" || type === "LOCAL_ISSUE" ? "" : " (optional)"}</label>
-              <input id="headline" className="field" maxLength={LIMITS.headline} value={headline} onChange={(event) => setHeadline(event.target.value)} aria-invalid={result.field === "headline" || undefined} />
-            </div>
-          ) : null}
-
-          <div>
-            <label htmlFor="body" className="label">{isReply ? (replyTo?.thread ? "What comes next" : "Your reply") : type === "FOOTAGE" ? "What does it show?" : "What happened?"}</label>
-            <div className="relative">
-              <textarea id="body" className="field font-display text-lg" rows={8} maxLength={LIMITS.body} value={body} {...mention.field} aria-invalid={result.field === "body" || undefined} />
-              {mention.list}
-            </div>
-            <p className="hint mt-1">Write in full sentences.</p>
-          </div>
 
           {challenge ? (
             <div>
@@ -759,13 +758,13 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
 
           {/* (from an event's page: the report joins it) */}
           {incident && !isReply ? (
-            <p className="rounded-lg border border-rule bg-raised p-3 text-sm" data-incident={incident.id}>
+            <p className="rounded-2xl bg-surface p-3 text-sm" data-incident={incident.id}>
               A report of the event <strong>{incident.title}</strong>: it is added to its page.
             </p>
           ) : null}
 
           {quote && !isReply ? (
-            <div className="rounded-lg border border-rule bg-raised p-3 text-sm" data-quoting={quote.id}>
+            <div className="rounded-2xl bg-surface p-3 text-sm" data-quoting={quote.id}>
               <p className="font-semibold">Quoting {quote.by}</p>
               <p className="mt-1 text-ink-soft">{quote.summary}</p>
               <button type="button" className="link mt-1" onClick={() => setQuote(null)}>Take the quote out</button>
@@ -774,7 +773,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
 
           {!isReply ? (
             event ? (
-              <fieldset className="rounded-lg border border-rule p-3" aria-invalid={result.field === "event" || undefined}>
+              <fieldset className="rounded-2xl bg-surface p-3" aria-invalid={result.field === "event" || undefined}>
                 <legend className="label px-1">Event</legend>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="block text-sm">
@@ -799,7 +798,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
 
           {!isReply ? (
             poll ? (
-              <fieldset className="rounded-lg border border-rule p-3" aria-invalid={result.field === "poll" || undefined}>
+              <fieldset className="rounded-2xl bg-surface p-3" aria-invalid={result.field === "poll" || undefined}>
                 <legend className="label px-1">Poll</legend>
                 <div className="space-y-2">
                   {poll.options.map((option, at) => (
@@ -854,7 +853,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                 </div>
               </div>
 
-              <div className="rounded-lg border border-rule p-3">
+              <div className="rounded-2xl bg-surface p-3">
                 <p className="font-semibold">Exact position: {exact ? "shared for this post" : "not shared"}</p>
                 <p className="hint">By default a post says only the town or neighbourhood. Share an exact position only if it is safe for you to do so.</p>
                 {exact ? (
@@ -893,7 +892,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
               ) : null}
 
               {/* (protecting the reporter and their sources: lib/posts/anonymous.ts; their defaults are in Settings, Safety) */}
-              <div className="rounded-lg border border-rule p-3" data-source-protection>
+              <div className="rounded-2xl bg-surface p-3" data-source-protection>
                 {team ? <p className="text-sm">A post for an outlet is in its name, and is never anonymous. To protect yourself or a source, post from your own account.</p> : (
                 <label className="flex items-start gap-3">
                   <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={anonymous} onChange={(event) => setAnonymous(event.target.checked)} />

@@ -69,7 +69,7 @@ export default async function NewPostPage({ searchParams }: PageProps<"/new">) {
 
   return (
     <div>
-      <h1 className="headline text-3xl">{challenge ? "Challenge a claim" : replyTo?.thread ? "Add to thread" : replyTo ? "Reply" : "New post"}</h1>
+      <h1 className="sr-only">{challenge ? "Challenge a claim" : replyTo?.thread ? "Add to thread" : replyTo ? "Reply" : "New post"}</h1>
       <Composer
         initialType={POST_TYPES.includes(askedType as PostType) ? (askedType as PostType) : "REPORT"}
         replyTo={replyTo}

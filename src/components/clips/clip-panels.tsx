@@ -155,7 +155,7 @@ function OneComment({ comment, to, postId, signedIn, onAnswer, pinned = false, o
 /** What is known about the post, above its comments. */
 function ContextBox({ context, postId }: { context: CommentContext; postId: string }) {
   return (
-    <section aria-label="Context" className="mb-5 rounded-lg border border-rule bg-surface p-3" data-comments-context>
+    <section aria-label="Context" className="mb-5 rounded-2xl bg-surface p-3" data-comments-context>
       <p className="flex flex-wrap items-center gap-2">
         <StatusLabel status={context.status} stance={context.stance} />
         <span className="text-sm">{context.meaning}</span>

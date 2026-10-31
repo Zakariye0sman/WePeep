@@ -143,7 +143,7 @@ export default async function EventPageView({ params }: PageProps<"/events/[id]"
       {/* "What we know / What we don't" */}
       {/* (never ask anyone to go toward it: the spec's danger-zone rules) */}
       {incident.serious ? <p className="mt-4 rounded-lg border-2 border-[color:var(--breaking)] p-3 font-semibold" data-stay-safe>Stay safe. Do not go toward this to report it: follow what the emergency services say.</p> : null}
-      {incident.memorial ? <p className="mt-4 rounded-lg border border-rule-strong p-3 text-ink-soft" data-memorial>People died in this. This page is kept quiet, out of respect for them and for those who loved them.</p> : null}
+      {incident.memorial ? <p className="mt-4 rounded-2xl bg-surface-strong p-3 text-ink-soft" data-memorial>People died in this. This page is kept quiet, out of respect for them and for those who loved them.</p> : null}
 
       {/* (help for those affected, from curators alone) */}
       {page.support.length || verifies ? (
@@ -223,7 +223,7 @@ export default async function EventPageView({ params }: PageProps<"/events/[id]"
           )}
           <p className="hint mt-1">Added by trusted contributors, and shown once a moderator has checked it.</p>
           {moderates && page.pending.length ? (
-            <div className="mt-3 rounded-lg border border-rule p-3">
+            <div className="mt-3 rounded-2xl bg-surface p-3">
               <p className="text-sm font-semibold">Waiting for a moderator</p>
               <ul className="mt-2 space-y-2">
                 {page.pending.map((note) => (
@@ -264,7 +264,7 @@ export default async function EventPageView({ params }: PageProps<"/events/[id]"
         {page.questions.length ? (
           <ol className="mt-4 space-y-4">
             {page.questions.map((question) => (
-              <li key={question.id} className="rounded-lg border border-rule p-3" data-question={question.id}>
+              <li key={question.id} className="rounded-2xl bg-surface p-3" data-question={question.id}>
                 <p className="font-semibold">{question.text}</p>
                 <p className="text-xs text-ink-soft">{name(question.asker)} · {timeAgo(question.createdAt, now)}</p>
                 {question.answers.length ? (
@@ -313,7 +313,7 @@ export default async function EventPageView({ params }: PageProps<"/events/[id]"
           {page.requests.length ? (
             <ul className="mt-3 space-y-3">
               {page.requests.map((request) => (
-                <li key={request.id} className="rounded-lg border border-rule p-3 text-sm">
+                <li key={request.id} className="rounded-2xl bg-surface p-3 text-sm">
                   <p>{request.text}</p>
                   <p className="text-xs text-ink-soft">{name(request.requester)} · {timeAgo(request.createdAt, now)}{request.claims.length ? ` · ${plural(request.claims.length, "person", "people")} offered to cover it` : ""}</p>
                   {viewer && viewer.id !== request.requesterId && !request.claims.some((claim) => claim.userId === viewer.id) ? (
@@ -347,7 +347,7 @@ export default async function EventPageView({ params }: PageProps<"/events/[id]"
       )}
 
       {verifies ? (
-        <details className="mt-8 rounded-lg border border-rule p-3" data-acts>
+        <details className="mt-8 rounded-2xl bg-surface p-3" data-acts>
           <summary className="cursor-pointer font-semibold">Keep this event in order</summary>
           <form action={seriousAction} className="mt-3">
             <input type="hidden" name="incidentId" value={incident.id} />

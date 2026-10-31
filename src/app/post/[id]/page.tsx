@@ -106,7 +106,7 @@ function Edited({ post, revisions, now }: { post: FullPost; revisions: Revision[
         </summary>
         <ol className="mt-2 space-y-3">
           {revisions.map((revision) => (
-            <li key={revision.id} className="rounded-lg border border-rule p-3 text-ink">
+            <li key={revision.id} className="rounded-2xl bg-surface p-3 text-ink">
               <p className="text-xs text-ink-soft">
                 Until {fullDate(revision.replacedAt)}
                 {revision.correction ? <> · <strong className="font-semibold text-ink">then corrected</strong>{revision.note ? `: ${revision.note}` : ""}</> : null}
@@ -150,7 +150,7 @@ function OwnerTools({ post, pinned = false, asked = [] }: { post: FullPost; pinn
       {post.parentId || post.anonymous ? null : (
         <details className="relative" data-co-author-tools>
           <summary className="button button-small list-none">Co-authors{asked.length ? ` · ${asked.length}` : ""}</summary>
-          <div className="mt-2 w-full max-w-sm rounded-lg border border-rule bg-raised p-3 text-sm sm:absolute sm:left-0 sm:z-10 sm:w-80 sm:shadow-lg">
+          <div className="mt-2 w-full max-w-sm rounded-2xl bg-surface p-3 text-sm sm:absolute sm:left-0 sm:z-10 sm:w-80 sm:shadow-lg">
             {asked.length ? (
               <ul className="mb-2 divide-y divide-rule">
                 {asked.map((one) => (
@@ -185,7 +185,7 @@ function OwnerTools({ post, pinned = false, asked = [] }: { post: FullPost; pinn
       )}
       <details className="relative">
         <summary className="button button-small button-quiet list-none">Delete</summary>
-        <div className="mt-2 w-full max-w-sm rounded-lg border border-rule bg-raised p-3 text-sm sm:absolute sm:left-0 sm:z-10 sm:w-80 sm:shadow-lg">
+        <div className="mt-2 w-full max-w-sm rounded-2xl bg-surface p-3 text-sm sm:absolute sm:left-0 sm:z-10 sm:w-80 sm:shadow-lg">
           <p>
             Delete this {post.parentId ? "reply" : "post"} for good? Its words, claims, files and links go. If people have replied, their replies stay, under a note that you deleted it.
           </p>
@@ -267,13 +267,13 @@ function Media({ post }: { post: FullPost }) {
           {file.kind === "IMAGE" ? (
             <ViewablePicture postId={post.id} pictures={pictures} index={pictures.findIndex((picture) => picture.id === file.id)} width={file.width} height={file.height} />
           ) : file.kind === "VIDEO" ? (
-            <video src={`/media/${file.id}`} controls preload="metadata" className="max-h-[70vh] w-full rounded-lg border border-rule bg-black" aria-label={file.altText ?? "Video"}>
+            <video src={`/media/${file.id}`} controls preload="metadata" className="max-h-[70vh] w-full rounded-2xl bg-surface bg-black" aria-label={file.altText ?? "Video"}>
               {/* (captions and labels its reporter put on it: lib/media/video-words.ts) */}
               {file.words ? <track kind="captions" src={`/media/${file.id}/words`} srcLang="en" label="Words by the reporter" default /> : null}
             </video>
           ) : file.kind === "AUDIO" ? (
             // (a report in sound alone, for when filming was not safe)
-            <div className="rounded-lg border border-rule bg-surface p-3" data-sound-report>
+            <div className="rounded-2xl bg-surface p-3" data-sound-report>
               <p className="mb-2 text-sm font-semibold">Sound only</p>
               <audio src={`/media/${file.id}`} controls preload="metadata" className="w-full" aria-label={file.altText ?? "A sound recording"} />
             </div>
@@ -313,7 +313,7 @@ function Reply({ post, children, now, viewer, helped, returnTo, revisions, muted
   const waiting = post.removalReason === "PENDING";
   const reporterHere = Boolean(viewer && rootAuthorId === viewer.id && post.authorId !== viewer.id);
   const reply = (
-      <article className={`rounded-lg border bg-surface p-4 ${waiting ? "border-dashed border-rule-strong" : "border-rule"}`} data-waiting={waiting || undefined}>
+      <article className={`border-b py-3 ${waiting ? "border-dashed border-rule-strong" : "border-rule"}`} data-waiting={waiting || undefined}>
         {pin?.pinned ? <p className="mb-1 text-xs font-semibold text-ink-soft" data-pinned>Pinned by the reporter</p> : null}
         {waiting ? (
           <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
@@ -342,7 +342,7 @@ function Reply({ post, children, now, viewer, helped, returnTo, revisions, muted
         ) : (
           <>
             {post.challengesClaim ? (
-              <p className="mt-2 rounded-lg border border-rule-strong bg-raised p-2 text-sm">
+              <p className="mt-2 rounded-2xl bg-surface-strong bg-raised p-2 text-sm">
                 Challenges the claim: <a href={`#claim-${post.challengesClaim.id}`} className="link">“{excerpt(post.challengesClaim.text, 140)}”</a>
               </p>
             ) : null}
@@ -375,7 +375,7 @@ function Reply({ post, children, now, viewer, helped, returnTo, revisions, muted
               {reporterHere && !waiting && !post.challengesClaim ? (
                 <details className="relative">
                   <summary className="button button-small button-quiet list-none">Remove</summary>
-                  <form action={removeCommentAction} className="mt-2 rounded-lg border border-rule bg-raised p-3 text-sm sm:absolute sm:z-10 sm:w-72 sm:shadow-lg">
+                  <form action={removeCommentAction} className="mt-2 rounded-2xl bg-surface p-3 text-sm sm:absolute sm:z-10 sm:w-72 sm:shadow-lg">
                     <input type="hidden" name="commentId" value={post.id} />
                     <p>Remove this comment from your post? It will say you removed it.</p>
                     <button type="submit" className="button button-small mt-2">Remove it</button>
@@ -399,7 +399,7 @@ function Reply({ post, children, now, viewer, helped, returnTo, revisions, muted
     <li id={`post-${post.id}`} className="scroll-mt-20">
       {muted && !post.removedAt ? (
         <details>
-          <summary className="cursor-pointer rounded-lg border border-rule bg-surface p-3 text-sm text-ink-soft">A muted reply: show it</summary>
+          <summary className="cursor-pointer rounded-2xl bg-surface p-3 text-sm text-ink-soft">A muted reply: show it</summary>
           <div className="mt-2">{reply}</div>
         </details>
       ) : (
@@ -526,7 +526,7 @@ function Context({ post, known, viewer }: { post: FullPost; known: Known; viewer
                 <summary className="cursor-pointer font-semibold">Rate {known.notes.waiting.length === 1 ? "a note" : `${known.notes.waiting.length} notes`} waiting to be shown</summary>
                 <ul className="mt-2 space-y-2">
                   {known.notes.waiting.map((note) => (
-                    <li key={note.id} className="rounded-lg border border-rule p-2">
+                    <li key={note.id} className="rounded-2xl bg-surface p-2">
                       <p className="whitespace-pre-wrap">{note.text}</p>
                       {note.sourceUrl ? <a href={note.sourceUrl} target="_blank" rel="noopener noreferrer nofollow ugc" className="link">{hostOf(note.sourceUrl) || "Source"}</a> : null}
                       <form action={rateNoteAction} className="mt-1 flex gap-2">
@@ -659,7 +659,7 @@ function Context({ post, known, viewer }: { post: FullPost; known: Known; viewer
         ) : null}
 
         {known.verifies ? (
-          <details className="rounded-lg border border-rule p-3" data-verifier-tools>
+          <details className="rounded-2xl bg-surface p-3" data-verifier-tools>
             <summary className="cursor-pointer font-semibold">Label it: you verify as {/^[aeiou]/i.test(verifierPhrase(known.verifies)) ? "an" : "a"} {verifierPhrase(known.verifies)}</summary>
             <ActionForm action={verifyAction} submitLabel="Save the decision" className="mt-3 space-y-3">
               <input type="hidden" name="postId" value={post.id} />
@@ -934,7 +934,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
               </p>
             ) : null}
             {post.challengesClaim ? (
-              <p className="mt-3 rounded-lg border border-rule-strong bg-raised p-2 text-sm">
+              <p className="mt-3 rounded-2xl bg-surface-strong bg-raised p-2 text-sm">
                 Challenges the claim: <Link href={`/post/${post.challengesClaim.postId}#claim-${post.challengesClaim.id}`} className="link">“{excerpt(post.challengesClaim.text, 140)}”</Link>
               </p>
             ) : null}
@@ -1030,7 +1030,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
               ) : (
                 <details id="report" className="relative scroll-mt-24" open={reporting} data-acts>
                   <summary className="button button-small button-quiet list-none">Report this post</summary>
-                  <div className="mt-2 w-full max-w-md rounded-lg border border-rule bg-raised p-3 sm:absolute sm:left-0 sm:z-10 sm:w-96 sm:shadow-lg">
+                  <div className="mt-2 w-full max-w-md rounded-2xl bg-surface p-3 sm:absolute sm:left-0 sm:z-10 sm:w-96 sm:shadow-lg">
                     {viewer ? (
                       <ReportForm postId={post.id} returnTo={returnTo} kind={asked === "misleading" ? "MISLEADING" : undefined} />
                     ) : (

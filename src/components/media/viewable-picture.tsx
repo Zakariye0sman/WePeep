@@ -36,7 +36,7 @@ export function ViewablePicture({ postId, pictures, index, width, height }: { po
         onClick={(event) => event.detail === 0 && setViewing(true)}
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- an uploaded picture served by this site, stripped of its hidden details */}
-        <img src={`/media/${picture.id}`} alt={picture.altText ?? ""} width={width ?? undefined} height={height ?? undefined} draggable={false} className="h-auto max-h-[70vh] w-auto max-w-full rounded-lg border border-rule" />
+        <img src={`/media/${picture.id}`} alt={picture.altText ?? ""} width={width ?? undefined} height={height ?? undefined} draggable={false} className="h-auto max-h-[70vh] w-auto max-w-full rounded-2xl bg-surface" />
       </button>
       <HeartBursts bursts={bursts} onGone={gone} />
       {viewing ? <PhotoViewer pictures={pictures} start={index} onClose={() => setViewing(false)} /> : null}

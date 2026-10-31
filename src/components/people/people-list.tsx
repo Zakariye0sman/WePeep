@@ -5,7 +5,7 @@ import { Avatar } from "@/components/people/avatar";
 import type { Listed } from "@/lib/accounts/profile";
 
 export function PeopleList({ people, empty }: { people: Listed[]; empty: string }) {
-  if (people.length === 0) return <p className="card p-6 text-ink-soft">{empty}</p>;
+  if (people.length === 0) return <p className="py-10 text-center text-ink-soft">{empty}</p>;
   return (
     <ul className="card divide-y divide-rule overflow-hidden">
       {people.map((person) => (
