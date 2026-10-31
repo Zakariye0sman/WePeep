@@ -17,7 +17,7 @@ import type { Viewer } from "@/lib/accounts/session";
 
 export function SiteHeader({ viewer }: { viewer: Viewer | null }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-rule bg-paper/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-rule bg-paper/95 backdrop-blur app:border-transparent">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-raised focus:px-3 focus:py-2">
         Skip to content
       </a>

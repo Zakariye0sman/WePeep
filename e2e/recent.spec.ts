@@ -145,6 +145,32 @@ test("a dead link is still the app: its tabs, the chosen look, and the app lock"
   await expect(reopened.getByRole("heading", { name: "Nothing at this address" })).toBeHidden();
 });
 
+test("comments open over the feed in a sheet, with the post in sight above it, and go to nearly full height", async ({ page }) => {
+  const { username } = await signInAsNewPerson(page, "neighbour");
+  const headline = "The bakery on Mill Street opened again";
+  await write(page, headline);
+  await expect(page.getByRole("heading", { level: 1, name: headline })).toBeVisible();
+  await page.goto(`/u/${username}`);
+  const card = page.getByRole("main").locator("article").filter({ hasText: headline }).first();
+  await card.getByRole("link", { name: "Comments", exact: true }).click();
+
+  // the feed stays, with the post above the sheet
+  const sheet = page.getByRole("dialog", { name: /^Comments/ });
+  await expect(sheet).toHaveAttribute("data-sheet", "part");
+  await expect(page).toHaveURL(new RegExp(`/u/${username}$`));
+  await expect.poll(async () => ((await card.boundingBox())?.y ?? 9999) + 40 < ((await sheet.boundingBox())?.y ?? 0)).toBe(true);
+
+  // written in the sheet, as on a clip, and it goes up
+  await sheet.getByLabel("Your comment").fill("Is it open on Sundays?");
+  await sheet.getByRole("button", { name: "Post", exact: true }).click();
+  await expect(sheet.locator("[data-comment]").filter({ hasText: "Is it open on Sundays?" })).toBeVisible();
+  await sheet.getByRole("button", { name: "Show the comments full height" }).click();
+  await expect(sheet).toHaveAttribute("data-sheet", "full");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(page).toHaveURL(new RegExp(`/u/${username}$`));
+});
+
 test("saving a copy: the reporter always can, others when allowed, with the credit burnt in", async ({ page, browser }) => {
   test.setTimeout(480_000);
   const reporter = await signInAsNewPerson(page, "keeper");

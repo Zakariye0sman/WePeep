@@ -91,6 +91,18 @@ test("every screen opens, at phone width, without anything breaking", async ({ p
     }
   }
 
+  // the comments' sheet over the feed, which has no address of its own
+  at = "/ (the comments' sheet)";
+  try {
+    await page.goto("/");
+    await page.getByRole("main").getByRole("link", { name: "Comments", exact: true }).first().click();
+    await expect(page.getByRole("dialog", { name: /^Comments/ })).toBeVisible();
+    await page.waitForTimeout(800);   // (the sheet has risen and the post come up above it)
+    await page.screenshot({ path: path.join(SHOTS, `${addresses.length + 1}-home-comments.png`), timeout: 60_000 });
+  } catch (error) {
+    problems.push(`${at}: could not be opened: ${error instanceof Error ? error.message.split("\n")[0] : error}`);
+  }
+
   writeFileSync(path.join(SHOTS, "console.txt"), noted.join("\n"));
   writeFileSync(path.join(SHOTS, "problems.txt"), problems.join("\n"));
   expect(problems, problems.join("\n")).toEqual([]);

@@ -6,6 +6,7 @@ import { Fragment } from "react";
 
 import { InlineAvatar } from "@/components/people/avatar";
 import { ClaimSummary } from "@/components/claims/badge";
+import { CommentsButton } from "@/components/posts/comments-button";
 import { FirstPosted, SourceLabels } from "@/components/posts/credibility";
 import { StatusLabel } from "@/components/posts/status-label";
 import { DevelopingMark } from "@/components/posts/developing-mark";
@@ -88,7 +89,7 @@ export function PostCard({ post, now, saved = false, pinned = false }: { post: C
     post._count.votes ? { part: plural(post._count.votes, "like"), count: true } : null,
   ].filter((one) => one !== null);
   return (
-    <article className="card p-4" data-hold-menu data-seen={post.id}>
+    <article className="card scroll-mt-20 p-4" data-hold-menu data-seen={post.id}>
       {pinned ? (
         <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-ink-soft">
           <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7" /></svg>
@@ -175,6 +176,7 @@ export function PostCard({ post, now, saved = false, pinned = false }: { post: C
           ))}
         </p>
         <span className="-my-2 -mr-2 flex items-center">
+          {post.parentId ? null : <CommentsButton postId={post.id} />}
           <SaveButton postId={post.id} saved={saved} />
           <ShareButton look="icon" path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} status={post.status} stance={post.stance} repost={post.parentId ? undefined : { postId: post.id, authorId: post.author.id }} />
           {/* (and the rest, also opened by a finger held on the card: components/posts/post-menu.tsx) */}

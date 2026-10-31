@@ -12,28 +12,31 @@ import { BackButton } from "@/components/shell/back-button";
 import { REFRESH } from "@/components/shell/pull-to-refresh";
 import { APP_TABS, appTabFor, barTitle, CAPTURE, INBOX, isAppRoot } from "@/lib/site/app";
 
-const ICONS: Record<string, React.ReactNode> = {
-  "/": <path d="M4 10.2 10.7 4.5a2 2 0 0 1 2.6 0L20 10.2a2 2 0 0 1 .7 1.5v6.8a2 2 0 0 1-2 2H15v-5a1.5 1.5 0 0 0-1.5-1.5h-3A1.5 1.5 0 0 0 9 15.5v5H5.3a2 2 0 0 1-2-2v-6.8a2 2 0 0 1 .7-1.5z" />,
-  "/discover": (
+/** What is inside an icon once it is filled in: the colour of the screen, showing through. */
+const through = (here: boolean) => (here ? "var(--paper)" : undefined);
+
+const ICONS: Record<string, (here: boolean) => React.ReactNode> = {
+  "/": () => <path d="M4 10.2 10.7 4.5a2 2 0 0 1 2.6 0L20 10.2a2 2 0 0 1 .7 1.5v6.8a2 2 0 0 1-2 2H15v-5a1.5 1.5 0 0 0-1.5-1.5h-3A1.5 1.5 0 0 0 9 15.5v5H5.3a2 2 0 0 1-2-2v-6.8a2 2 0 0 1 .7-1.5z" />,
+  "/discover": (here) => (
     <>
       <circle cx="12" cy="12" r="9" />
-      <path d="m15.7 8.3-1.8 5a1 1 0 0 1-.6.6l-5 1.8 1.8-5a1 1 0 0 1 .6-.6z" />
+      <path d="m15.7 8.3-1.8 5a1 1 0 0 1-.6.6l-5 1.8 1.8-5a1 1 0 0 1 .6-.6z" fill={through(here)} stroke={through(here)} />
     </>
   ),
   // (the camera: the owner, 23 October 2026, "change the create button to a camera icon")
-  [CAPTURE]: (
+  [CAPTURE]: (here) => (
     <>
       <path d="M8.4 6.5 9.6 4.9a2 2 0 0 1 1.6-.9h1.6a2 2 0 0 1 1.6.9l1.2 1.6h2.3a2.6 2.6 0 0 1 2.6 2.6v8.3a2.6 2.6 0 0 1-2.6 2.6H6.1a2.6 2.6 0 0 1-2.6-2.6V9.1a2.6 2.6 0 0 1 2.6-2.6z" />
-      <circle cx="12" cy="13" r="3.5" />
+      <circle cx="12" cy="13" r="3.5" fill={through(here)} stroke={through(here)} />
     </>
   ),
-  [INBOX]: (
+  [INBOX]: (here) => (
     <>
       <path d="M5.6 5.4 3.2 12.3a2 2 0 0 0-.1.6V18a2 2 0 0 0 2 2h13.8a2 2 0 0 0 2-2v-5.1a2 2 0 0 0-.1-.6l-2.4-6.9A2 2 0 0 0 16.5 4h-9a2 2 0 0 0-1.9 1.4z" />
-      <path d="M3.2 12.5h4.3a1 1 0 0 1 .9.6l.4.9a1 1 0 0 0 .9.6h4.4a1 1 0 0 0 .9-.6l.4-.9a1 1 0 0 1 .9-.6h4.3" />
+      <path d="M3.2 12.5h4.3a1 1 0 0 1 .9.6l.4.9a1 1 0 0 0 .9.6h4.4a1 1 0 0 0 .9-.6l.4-.9a1 1 0 0 1 .9-.6h4.3" fill="none" stroke={through(here)} />
     </>
   ),
-  "/you": (
+  "/you": () => (
     <>
       <circle cx="12" cy="8" r="4" />
       <path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" />
@@ -41,11 +44,11 @@ const ICONS: Record<string, React.ReactNode> = {
   ),
 };
 
-/** A tab's icon: thin, rounded lines, a little heavier for the tab one is on. */
+/** A tab's icon: thin, rounded lines, filled in for the tab one is on, so that it shows by its shape as well as its colour. */
 function TabIcon({ href, here }: { href: string; here: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" className="h-[1.625rem] w-[1.625rem]" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={here ? 2.25 : 1.75} strokeLinecap="round" strokeLinejoin="round">
-      {ICONS[href]}
+    <svg viewBox="0 0 24 24" className="h-[1.625rem] w-[1.625rem]" aria-hidden="true" fill={here ? "currentColor" : "none"} stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
+      {ICONS[href](here)}
     </svg>
   );
 }
@@ -106,7 +109,7 @@ export function AppTabs({ waiting = 0, me = null }: { waiting?: number; me?: { a
                   <span className="relative">
                     <TabIcon href={tab.href} here={here} />
                     {tab.href === INBOX && waiting ? (
-                      <span className="absolute -right-2.5 -top-1.5 min-w-5 rounded-full bg-ink px-1 text-center text-[0.6875rem] font-bold leading-5 text-paper" aria-hidden="true">
+                      <span className="absolute -right-2.5 -top-1.5 min-w-5 rounded-full bg-[var(--breaking)] px-1 text-center text-[0.6875rem] font-bold leading-5 text-paper" aria-hidden="true">
                         {waiting > 99 ? "99+" : waiting}
                       </span>
                     ) : null}

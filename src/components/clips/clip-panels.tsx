@@ -3,7 +3,7 @@
 // What opens beside a clip in the feed: its comments, and the form for reporting it. On a phone the comments are a sheet
 // from the foot of the screen (the owner's spec, 29 October 2026): it stops at two-thirds of the screen with the video
 // shrunk into the space above it, still playing; dragged by its handle it goes to full height, or down and away. On a
-// wide screen they are a column beside the clip.
+// wide screen they are a column beside the clip. A card in a feed opens the same sheet (components/posts/comments-button.tsx).
 //
 // Above the comments, what is known about the post: its label, what it means, and a verifier's decision (the spec:
 // "Context / fact-check section pinned above regular comments"). The reporter can pin one comment over the rest. The
@@ -200,7 +200,7 @@ function Thread({ thread, postId, signedIn, onAnswer, pinned, onPin }: { thread:
   );
 }
 
-type PanelProps = { postId: string; signedIn: boolean; onClose: () => void; onCount: (postId: string, total: number) => void };
+type PanelProps = { postId: string; signedIn: boolean; onClose: () => void; onCount?: (postId: string, total: number) => void };
 
 /**
  * The comments on a post: read, written, answered, liked. `onCount` is told how many there are, each time they are
@@ -225,7 +225,7 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
       setFailed(got === null);
       if (!got) return;
       setList(got);
-      onCount(postId, got.total);
+      onCount?.(postId, got.total);
     },
     [postId, onCount],
   );
@@ -417,7 +417,7 @@ function useKeyboard(): number {
  * The comments in a sheet from the foot of the screen: how a phone shows them. Its handle drags it: up to full height,
  * down to two-thirds, and from there down and away. A tap above it (on the shrunk video) closes it too.
  */
-export function ClipComments({ postId, signedIn, onClose, onCount }: PanelProps) {
+export function CommentsSheet({ postId, signedIn, onClose, onCount }: PanelProps) {
   const dialog = useOpened();
   const [full, setFull] = useState(false);
   const [drag, setDrag] = useState<{ from: number; by: number } | null>(null);
@@ -441,7 +441,7 @@ export function ClipComments({ postId, signedIn, onClose, onCount }: PanelProps)
       aria-labelledby="comments-title"
       onClose={onClose}
       onClick={(event) => event.target === dialog.current && dialog.current?.close()}
-      className="sheet-in m-0 mt-auto max-h-none w-full max-w-none overflow-hidden rounded-t-2xl border-t border-rule bg-paper p-0 text-ink shadow-2xl backdrop:bg-transparent"
+      className="sheet-in m-0 mt-auto max-h-none w-full max-w-none overflow-hidden rounded-t-2xl bg-paper p-0 text-ink shadow-2xl backdrop:bg-transparent"
       style={{ height, bottom: keyboard, transform: drag && drag.by > 0 ? `translateY(${drag.by}px)` : undefined, transition: drag ? "none" : "height 220ms ease, transform 220ms ease" }}
       data-sheet={full ? "full" : "part"}
     >

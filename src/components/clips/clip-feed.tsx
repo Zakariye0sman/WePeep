@@ -32,7 +32,7 @@ import { Avatar } from "@/components/people/avatar";
 import { notInterestedAction } from "@/app/actions";
 import { saveCopy } from "@/components/posts/save-copy";
 import { setCaptions, useCaptions } from "@/components/media/captions";
-import { ClipComments, ClipCommentsBeside, ClipReport, SHEET_PART } from "@/components/clips/clip-panels";
+import { ClipCommentsBeside, ClipReport, CommentsSheet, SHEET_PART } from "@/components/clips/clip-panels";
 import { SourceLabels } from "@/components/posts/credibility";
 import { watchFeedKeys } from "@/components/clips/feed-keys";
 import { autoplayOn } from "@/components/feed/autoplay";
@@ -1027,7 +1027,7 @@ export function ClipFeed({ sections, at: first, initial, signedIn, place = null 
         </div>
         {beside && shown ? <ClipCommentsBeside postId={shown.id} signedIn={signedIn} onClose={close} onCount={commentsCounted} height="100%" /> : null}
       </div>
-      {!wide && opened?.what === "comments" ? <ClipComments key={opened.id} postId={opened.id} signedIn={signedIn} onClose={close} onCount={commentsCounted} /> : null}
+      {!wide && opened?.what === "comments" ? <CommentsSheet key={opened.id} postId={opened.id} signedIn={signedIn} onClose={close} onCount={commentsCounted} /> : null}
       {opened?.what === "report" ? <ClipReport key={opened.id} postId={opened.id} onClose={close} kind={opened.misleading ? "MISLEADING" : undefined} /> : null}
     </div>
   );

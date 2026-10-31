@@ -152,7 +152,7 @@ body {
    is put away there, so there is one bar, not two. */
 :root[data-app] body:has([data-own-bar]) > header { display: none; }
 /* The tabs are the colour of the screen: on the black clips they are black, with their own colours set over for them. */
-:root[data-app] body:has([data-black-screen]) [data-app-tabs] { --paper: #000000; --ink: #ffffff; --ink-soft: rgba(255, 255, 255, 0.72); --brand-ink: #ffffff; }
+:root[data-app] body:has([data-black-screen]) [data-app-tabs] { --paper: #000000; --ink: #ffffff; --ink-soft: rgba(255, 255, 255, 0.72); --brand-ink: #ffffff; --breaking: #ff5a52; }
 
 /* The website is for looking around: a control that acts (Like, Reply, Follow, attach evidence) is in the app only
    (components/shell/app-only.tsx). */
@@ -511,11 +511,13 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
   }
   .hint { color: var(--ink-soft); font-size: 0.875rem; }
   .error { color: var(--danger); font-size: 0.9rem; font-weight: 600; }
+  /* (set apart by its shade, not by a line; a card inside a card is the same shade, so that one keeps its line) */
   .card {
-    border: 1px solid var(--rule);
+    border: 1px solid transparent;
     border-radius: 0.75rem;
     background: var(--surface);
   }
+  .card .card { border-color: var(--rule); }
   .link { color: var(--brand-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
   .link:hover { text-decoration-thickness: 2px; }
   .button-small { min-height: 2.25rem; padding: 0 0.75rem; font-size: 0.875rem; }
