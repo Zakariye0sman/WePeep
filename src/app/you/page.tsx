@@ -17,6 +17,7 @@ import { ShareButton } from "@/components/posts/share-button";
 import { PanicButton } from "@/components/safety/panic-button";
 import { panicDoes } from "@/lib/safety/panic";
 import { checkInAction, startCheckInAction } from "@/app/actions";
+import { CheckInTime } from "@/components/safety/check-in-time";
 import { ActionForm } from "@/components/shell/action-form";
 import { CHECK_IN_MINUTES, CHECK_IN_NOTE_MAX, runningCheckIn } from "@/lib/safety/check-in";
 import { ThemeToggle } from "@/components/settings/theme-toggle";
@@ -132,7 +133,7 @@ export default async function YouPage() {
             <div className="mt-4 border-t border-rule pt-3" data-check-in>
               {timer ? (
                 <form action={checkInAction} className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm">Check in before <strong suppressHydrationWarning>{timer.dueAt.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })} UTC</strong>, or your emergency contacts are told.</p>
+                  <p className="text-sm">Check in before <CheckInTime at={timer.dueAt.toISOString()} />, or your emergency contacts are told.</p>
                   <button type="submit" className="button button-small button-primary">I&apos;m safe</button>
                 </form>
               ) : (
