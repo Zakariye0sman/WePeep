@@ -19,7 +19,7 @@ const { toggleFollow, toggleLike, toggleRepost } = await import("@/lib/posts/vot
 
 let ana: string, ben: string, cara: string, dev: string;
 beforeAll(async () => {
-  const make = (name: string) => db.user.create({ data: { email: `${name}@example.test`, username: name }, select: { id: true } });
+  const make = (name: string) => db.user.create({ data: { createdAt: new Date(Date.now() - 7 * 86_400_000), email: `${name}@example.test`, username: name }, select: { id: true } });
   [ana, ben, cara, dev] = (await Promise.all([make("ana_films"), make("ben_comments"), make("cara_reposts"), make("dev_follows")])).map((user) => user.id);
 });
 
@@ -128,7 +128,7 @@ describe("the comments on a post", () => {
 
   it("show the first few hundred of a very long discussion, and say there is more", async () => {
     const clip = await post(ana, "A long discussion.");
-    const talker = (await db.user.create({ data: { email: "talker@example.test", username: "talks_a_lot" }, select: { id: true } })).id;
+    const talker = (await db.user.create({ data: { createdAt: new Date(Date.now() - 7 * 86_400_000), email: "talker@example.test", username: "talks_a_lot" }, select: { id: true } })).id;
     const at = Date.UTC(2032, 0, 1);
     await db.post.createMany({ data: Array.from({ length: COMMENTS_SHOWN + 5 }, (_, index) => ({ type: "DEBATE" as const, authorId: talker, body: `Comment ${index + 1}`, parentId: clip, rootId: clip, createdAt: new Date(at + index * 1000) })) });
     const list = (await commentsOn(clip, null))!;
@@ -181,7 +181,7 @@ describe("a repost", () => {
   });
 
   it("is on the reposter's profile with what they posted, newest first, saying it is a repost", async () => {
-    const reposter = (await db.user.create({ data: { email: "erin@example.test", username: "erin_passes_on" }, select: { id: true } })).id;
+    const reposter = (await db.user.create({ data: { createdAt: new Date(Date.now() - 7 * 86_400_000), email: "erin@example.test", username: "erin_passes_on" }, select: { id: true } })).id;
     const older = await post(reposter, "Erin's first post.");
     const theirs = await post(ana, "Ana's post, which Erin reposts.");
     const newer = await post(reposter, "Erin's second post.");
@@ -199,8 +199,8 @@ describe("a repost", () => {
   });
 
   it("reaches the people who follow the reposter, in Following, once, and no other feed", async () => {
-    const reader = (await db.user.create({ data: { email: "finn@example.test", username: "finn_reads" }, select: { id: true } })).id;
-    const stranger = (await db.user.create({ data: { email: "gia@example.test", username: "gia_reports" }, select: { id: true } })).id;
+    const reader = (await db.user.create({ data: { createdAt: new Date(Date.now() - 7 * 86_400_000), email: "finn@example.test", username: "finn_reads" }, select: { id: true } })).id;
+    const stranger = (await db.user.create({ data: { createdAt: new Date(Date.now() - 7 * 86_400_000), email: "gia@example.test", username: "gia_reports" }, select: { id: true } })).id;
     await toggleFollow(reader, { userId: cara });
     const own = await post(cara, "Cara's own post.");
     const passedOn = await post(stranger, "A stranger's post, which Cara reposts.");
@@ -230,15 +230,15 @@ describe("a repost", () => {
   });
 
   it("is still found when many people someone follows reposted the same thing since", async () => {
-    const reader = (await db.user.create({ data: { email: "hal@example.test", username: "hal_reads" }, select: { id: true } })).id;
+    const reader = (await db.user.create({ data: { createdAt: new Date(Date.now() - 7 * 86_400_000), email: "hal@example.test", username: "hal_reads" }, select: { id: true } })).id;
     const quiet = await post(ana, "Reposted by one person, a while ago.");
     const loud = await post(ana, "Reposted by a crowd, just now.");
-    const first = (await db.user.create({ data: { email: "crowd-0@example.test", username: "crowd_0" }, select: { id: true } })).id;
+    const first = (await db.user.create({ data: { createdAt: new Date(Date.now() - 7 * 86_400_000), email: "crowd-0@example.test", username: "crowd_0" }, select: { id: true } })).id;
     await toggleFollow(reader, { userId: first });
     await repost(first, quiet);
     // more of them than a page holds, all reposting the same post afterwards
     for (let number = 1; number <= PAGE_SIZE + 5; number += 1) {
-      const one = (await db.user.create({ data: { email: `crowd-${number}@example.test`, username: `crowd_${number}` }, select: { id: true } })).id;
+      const one = (await db.user.create({ data: { createdAt: new Date(Date.now() - 7 * 86_400_000), email: `crowd-${number}@example.test`, username: `crowd_${number}` }, select: { id: true } })).id;
       await toggleFollow(reader, { userId: one });
       await repost(one, loud);
     }

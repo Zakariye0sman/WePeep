@@ -128,6 +128,8 @@ export async function clipFeed(request: { after?: string | null; placeSlug?: str
         within,
         keep,
         checkedOnly ? { status: { not: "UNVERIFIED" } } : {},
+        // (what they said they are not interested in: lib/posts/not-interested.ts)
+        request.viewerId ? { notInterested: { none: { userId: request.viewerId } } } : {},
       ],
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],

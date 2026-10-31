@@ -29,6 +29,8 @@ import { hidePost, showPost } from "@/lib/posts/hidden";
 import { approveComment, declineComment, removeComment, setLimits, toggleRestrict } from "@/lib/safety/comments";
 import { endSignIn } from "@/lib/safety/sessions";
 import { setNote } from "@/lib/social/notes";
+import { resetNotInterested, setNotInterested } from "@/lib/posts/not-interested";
+import { NoteError, addNote as addCommunityNote, rateNote, removeNote as removeCommunityNote } from "@/lib/posts/community-notes";
 import { ChannelError, closeChannel, deleteUpdate, joinChannel, muteChannel, openChannel, postToChannel, reactToUpdate } from "@/lib/social/channels";
 import { CommunityError, joinCommunity, manageMember, startCommunity, takeOutOfCommunity } from "@/lib/social/communities";
 import { setFindable } from "@/lib/social/find";
@@ -1387,4 +1389,67 @@ export async function findableAction(_previous: ActionResult, form: FormData): P
   await setFindable(viewer.id, form.has("findable"));
   refresh();
   return { ok: "Saved." };
+}
+
+// ---------------------------------------------------------------- discovery and integrity
+
+/** "Not interested": left out of one's feeds from now on (`on`: false takes it back). */
+export async function notInterestedAction(postId: string, on = true): Promise<void> {
+  const viewer = await viewerOrSignIn("/");
+  await setNotInterested(viewer.id, String(postId), on);
+  refresh();
+}
+
+/** Clears everything one said one is not interested in. */
+export async function resetNotInterestedAction(): Promise<void> {
+  const viewer = await viewerOrSignIn("/settings#settings-feed");
+  await resetNotInterested(viewer.id);
+  refresh();
+}
+
+/** The hour one's daily briefing comes, in one's own time, or none. */
+export async function briefingAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/settings#settings-notifications");
+  try {
+    take("settings", viewer.id);
+  } catch (error) {
+    return { error: (error as Error).message };
+  }
+  const asked = text(form, "briefingHour");
+  const hour = Number(asked);
+  const on = asked !== "" && Number.isInteger(hour) && hour >= 0 && hour <= 23;
+  await db.user.update({ where: { id: viewer.id }, data: on ? { briefingHour: hour, briefingZone: text(form, "briefingZone").slice(0, 64) || "UTC" } : { briefingHour: null, briefingZone: null } });
+  refresh();
+  return { ok: on ? "Saved: it comes at that hour each day." : "No daily briefing." };
+}
+
+/** Proposes a community note on a post. */
+export async function addNoteAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const postId = text(form, "postId");
+  const viewer = await viewerOrSignIn(`/post/${postId}`);
+  try {
+    await addCommunityNote(viewer.id, postId, { text: text(form, "text"), sourceUrl: text(form, "sourceUrl") });
+  } catch (error) {
+    if (error instanceof NoteError) return { error: error.message };
+    throw error;
+  }
+  refresh();
+  return { ok: "Thank you. It is shown once enough other people find it helpful." };
+}
+
+/** Rates a community note (`helpful`: "yes" or "no"). */
+export async function rateNoteAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn(`/post/${text(form, "postId")}`);
+  await rateNote(viewer.id, text(form, "noteId"), text(form, "helpful") === "yes").catch((error: unknown) => {
+    if (!(error instanceof NoteError)) throw error;
+  });
+  refresh();
+}
+
+/** A moderator takes a community note away. */
+export async function removeNoteAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn(`/post/${text(form, "postId")}`);
+  if (viewer.role !== "MODERATOR" && viewer.role !== "ADMIN") return;
+  await removeCommunityNote(text(form, "noteId"));
+  refresh();
 }

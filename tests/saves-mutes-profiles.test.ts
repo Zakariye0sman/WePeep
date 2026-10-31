@@ -17,7 +17,7 @@ const { notify } = await import("@/lib/notifications");
 const { commentsOn } = await import("@/lib/posts/comments");
 
 let made = 0;
-const person = async (name: string) => (await db.user.create({ data: { email: `${name}-${(made += 1)}@example.test`, username: `${name}_${made}` }, select: { id: true } })).id;
+const person = async (name: string) => (await db.user.create({ data: { createdAt: new Date(Date.now() - 7 * 86_400_000), email: `${name}-${(made += 1)}@example.test`, username: `${name}_${made}` }, select: { id: true } })).id;
 const report = async (author: string, headline: string, body = "Something happened on Kelso Street.") => (await createPost(author, { type: "REPORT", headline, body, place: "Kelso Street" })).id;
 const breaking = async (viewerId: string) => (await feed({ tab: "breaking", viewerId })).posts.map((post) => post.id);
 

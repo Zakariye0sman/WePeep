@@ -45,7 +45,10 @@ export const CALM_KEY = "prosophic.calm";
 /** The size of the words in reading mode on a post (components/posts/reading-mode.tsx). */
 export const READING_SIZE_KEY = "prosophic.reading-size";
 /** The posts this device watched, and the changes to them it found (components/posts/watched.tsx). */
-export const WATCHED_KEYS = ["prosophic.watched", "prosophic.watched.checked", "prosophic.watched.changes"] as const;
+export const WATCHED_KEYS = ["prosophic.watched", "prosophic.watched.checked", "prosophic.watched.changes", "prosophic.watched.titles"] as const;
+/** Using less data on this device (components/feed/low-data.ts), and the day a literacy tip was put away (lib/site/literacy.ts). */
+export const LOW_DATA_KEY = "prosophic.low-data";
+export const TIP_KEY = "prosophic.tip-away";
 /**
  * The app lock, on this device only (components/safety/app-lock.tsx): its passcode's salted hash, and, for this visit
  * (sessionStorage), when the app was last unlocked or left. Away longer than LOCK_AFTER_MS, it locks again.

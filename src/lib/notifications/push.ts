@@ -110,7 +110,8 @@ export async function deliverNotification(notificationId: string): Promise<numbe
   const words = await phoneWords(notificationId);
   if (!words) return 0;   // (seen already, on another screen: nothing to say)
   // (someone's panic button: through quiet hours too)
-  const urgent = (await db.notification.findUnique({ where: { id: notificationId }, select: { kind: true } }))?.kind === "PANIC";
+  const kind = (await db.notification.findUnique({ where: { id: notificationId }, select: { kind: true } }))?.kind;
+  const urgent = kind === "PANIC" || kind === "CHECK_IN_MISSED";
   return deliver(words.userId, { body: words.body, url: words.url, tag: words.tag }, { urgent });
 }
 

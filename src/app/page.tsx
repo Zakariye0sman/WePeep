@@ -21,6 +21,8 @@ import { PlaceField } from "@/components/accounts/place-field";
 import { ListenButton } from "@/components/feed/listen";
 import { DevelopingEvents } from "@/components/events/developing-events";
 import { developingEvents } from "@/lib/events";
+import { LiteracyTip } from "@/components/feed/literacy-tip";
+import { tipFor } from "@/lib/site/literacy";
 import { CalmNote, CalmToggle } from "@/components/settings/calm";
 import { SignInOrGetApp } from "@/components/shell/app-only";
 import { NewPosts } from "@/components/feed/new-posts";
@@ -104,10 +106,13 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       <div className="mt-2 flex justify-end gap-1">
           <ListenButton items={result.posts.map((post) => ({ id: post.id, words: [labelWords(post.status, post.stance), `${postKind(post)}${post.location ? ` ${placeWord(post.type)} ${post.location.name}` : ""}`, post.headline, excerpt(post.body, 600)].filter(Boolean).join(". ") }))} />
           <CalmToggle look="button" />
+          <Link href="/briefing" className="button button-small">Daily briefing</Link>
       </div>
       <CalmNote />
       {/* (on Breaking: the events still developing, along the top) */}
       {tab === "breaking" && page === 0 ? <DevelopingEvents events={await developingEvents(now)} now={now} /> : null}
+      {/* (one a day, put away with a tap: lib/site/literacy.ts) */}
+      {page === 0 ? <LiteracyTip {...tipFor(now)} /> : null}
 
       {/* (a new post comes into Breaking and Following at the top: a button says so, on the first page of them) */}
       {page === 0 && !result.empty && (tab === "breaking" || tab === "following") ? <NewPosts key={now.toISOString()} tab={tab} since={now.toISOString()} /> : null}

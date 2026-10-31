@@ -10,7 +10,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 
-import { blockAction, closeFriendAction, deleteAccountAction, emergencyContactAction, endSignInAction, feedSettingsAction, genresAction, messagesFromAction, muteAction, mutedWordAction, notificationChoicesAction, privacyAction, quietHoursAction, restrictAction, safetySettingsAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
+import { blockAction, briefingAction, closeFriendAction, deleteAccountAction, emergencyContactAction, endSignInAction, feedSettingsAction, genresAction, messagesFromAction, muteAction, mutedWordAction, notificationChoicesAction, privacyAction, quietHoursAction, resetNotInterestedAction, restrictAction, safetySettingsAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
 import { AppLockSetup } from "@/components/safety/app-lock";
 import { PanicButton, PanicWipeChoice } from "@/components/safety/panic-button";
 import { WellbeingSettings } from "@/components/safety/wellbeing";
@@ -106,7 +106,8 @@ export default async function SettingsPage() {
       where: { id: viewer.id },
       select: {
         email: true, username: true, displayName: true, bio: true, avatarId: true, coverId: true, website: true, verifiedAs: true, messagesFrom: true, mutedNotifications: true, nearbyAlerts: true, nearbyRadiusKm: true, coverageAlerts: true, reporterType: true, homeLocation: { select: { name: true } }, ...privacySelect,
-        anonymousByDefault: true, placeDelayMinutes: true, panicHide: true, panicTell: true, panicSignOut: true, limitsUntil: true, approveComments: true, hiddenCommentWords: true, hideUnverified: true, defaultFeed: true, quietFrom: true, quietTo: true, quietZone: true,
+        anonymousByDefault: true, placeDelayMinutes: true, panicHide: true, panicTell: true, panicSignOut: true, limitsUntil: true, approveComments: true, hiddenCommentWords: true, hideUnverified: true, defaultFeed: true, quietFrom: true, quietTo: true, quietZone: true, briefingHour: true, briefingZone: true,
+        _count: { select: { notInterested: true } },
       },
     }),
     knownPlaceNames(),
@@ -317,6 +318,12 @@ export default async function SettingsPage() {
           </label>
         </ActionForm>
         <p className="hint mt-3">Calm mode (summaries, no autoplay, upsetting pictures covered) is under <a href="#settings-look" className="link">Appearance</a>.</p>
+        {me._count.notInterested ? (
+          <form action={resetNotInterestedAction} className="mt-3 flex items-center justify-between gap-3 text-sm" data-acts>
+            <span>You said you are not interested in {me._count.notInterested === 1 ? "1 post" : `${me._count.notInterested} posts`}.</span>
+            <button type="submit" className="button button-small">Clear them</button>
+          </form>
+        ) : null}
       </Part>
 
       <Part id="settings-genres" title="What you watch">
@@ -402,6 +409,19 @@ export default async function SettingsPage() {
           <p className="hint mt-1">You are always told of a sign-in to your account, a change to it, and a moderator&apos;s decision about your post or your flag.</p>
         </ActionForm>
         <PhoneNotifications publicKey={pushPublicKey()} />
+
+        <h3 className="mt-5 font-semibold">Daily briefing</h3>
+        <ActionForm action={briefingAction} submitLabel="Save" submitClassName="button button-small" className="mt-2 flex flex-wrap items-end gap-3" resetOnSuccess={false}>
+          <label className="text-sm">
+            <span className="block">Tell me when it is ready</span>
+            <select name="briefingHour" defaultValue={me.briefingHour === null ? "" : String(me.briefingHour)} className="field w-auto py-1">
+              <option value="">Never</option>
+              {HOURS.map((hour) => <option key={hour} value={hour}>{String(hour).padStart(2, "0")}:00</option>)}
+            </select>
+          </label>
+          <QuietZone saved={me.briefingZone} name="briefingZone" />
+        </ActionForm>
+        <p className="hint mt-1"><Link href="/briefing" className="link">Read today&apos;s</Link>: the last day from your place and what you follow.</p>
 
         <h3 className="mt-5 font-semibold">Quiet hours</h3>
         <ActionForm action={quietHoursAction} submitLabel="Save quiet hours" submitClassName="button button-small" className="mt-2 space-y-2" resetOnSuccess={false}>

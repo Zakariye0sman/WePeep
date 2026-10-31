@@ -4,7 +4,7 @@
 // reads the hours in it).
 import { useEffect, useState } from "react";
 
-export function QuietZone({ saved }: { saved: string | null }) {
+export function QuietZone({ saved, name = "quietZone" }: { saved: string | null; name?: string }) {
   const [zone, setZone] = useState(saved ?? "");
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the phone's own time zone is known only in the browser
@@ -12,7 +12,7 @@ export function QuietZone({ saved }: { saved: string | null }) {
   }, [saved]);
   return (
     <>
-      <input type="hidden" name="quietZone" value={zone} />
+      <input type="hidden" name={name} value={zone} />
       {zone ? <span className="text-ink-soft">({zone.replace(/_/g, " ")})</span> : null}
     </>
   );

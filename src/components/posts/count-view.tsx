@@ -7,14 +7,14 @@ import { useEffect } from "react";
 
 import { noteWatched } from "@/components/posts/watched";
 
-export function CountView({ postId }: { postId: string }) {
+export function CountView({ postId, title }: { postId: string; title?: string }) {
   useEffect(() => {
     const timer = setTimeout(() => {
       if (document.visibilityState !== "visible") return;
-      noteWatched(postId);
+      noteWatched(postId, title);
       void fetch(`/api/posts/${postId}/view`, { method: "POST" }).catch(() => undefined);
     }, 2_000);
     return () => clearTimeout(timer);
-  }, [postId]);
+  }, [postId, title]);
   return null;
 }

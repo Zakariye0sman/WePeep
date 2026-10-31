@@ -14,6 +14,8 @@ import { changeKey, changeWords, changesToTell, keptWatched, type Change } from 
 const WATCHED_KEY = "prosophic.watched";
 const CHECKED_KEY = "prosophic.watched.checked";
 const FOUND_KEY = "prosophic.watched.changes";
+/** What each was called, for the phone's own watch history (/you/history). */
+const TITLES_KEY = "prosophic.watched.titles";
 /** The list is asked for again at most this often. */
 const CHECK_EVERY_MS = 30 * 60_000;
 /** The most changes kept to show. */
@@ -36,10 +38,49 @@ function write(key: string, value: unknown): void {
 }
 
 /** Notes that this phone watched a post. */
-export function noteWatched(postId: string, now = Date.now()): void {
+export function noteWatched(postId: string, title?: string, now = Date.now()): void {
   const watched = read<Record<string, number>>(WATCHED_KEY, {});
   watched[postId] = now;
-  write(WATCHED_KEY, keptWatched(watched, now));
+  const kept = keptWatched(watched, now);
+  write(WATCHED_KEY, kept);
+  const titles = read<Record<string, string>>(TITLES_KEY, {});
+  if (title) titles[postId] = title.slice(0, 120);
+  write(TITLES_KEY, Object.fromEntries(Object.entries(titles).filter(([id]) => id in kept)));
+}
+
+/** Watch history (the spec: "Watch history"): what this phone watched, the latest first. Nothing of it is on the site. */
+export function WatchHistory() {
+  const [rows, setRows] = useState<{ id: string; title: string; at: number }[] | null>(null);
+  useEffect(() => {
+    const titles = read<Record<string, string>>(TITLES_KEY, {});
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- kept on this phone only: read once after mounting
+    setRows(Object.entries(keptWatched(read<Record<string, number>>(WATCHED_KEY, {}), Date.now())).map(([id, at]) => ({ id, at, title: titles[id] ?? "A post" })));
+  }, []);
+  if (rows === null) return null;
+  if (rows.length === 0) return <div className="card mt-3 p-6 text-ink-soft">Nothing yet. Posts you open and clips you watch are listed here, on this phone only.</div>;
+  return (
+    <>
+      <ul className="card mt-3 divide-y divide-rule" data-watch-history>
+        {rows.map((row) => (
+          <li key={row.id} className="p-3">
+            <Link href={`/post/${row.id}`} className="font-semibold hover:underline">{row.title}</Link>
+            <span className="block text-sm text-ink-soft" suppressHydrationWarning>{new Date(row.at).toLocaleString()}</span>
+          </li>
+        ))}
+      </ul>
+      <button
+        type="button"
+        className="button button-small mt-3"
+        onClick={() => {
+          write(WATCHED_KEY, {});
+          write(TITLES_KEY, {});
+          setRows([]);
+        }}
+      >
+        Clear it
+      </button>
+    </>
+  );
 }
 
 /** The changes found to posts this phone watched, the latest first. */

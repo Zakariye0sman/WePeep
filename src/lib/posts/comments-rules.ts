@@ -29,6 +29,8 @@ export type Comment = {
   muted: boolean;
   /** Waiting for the reporter's approval (lib/safety/comments.ts): only its writer and the reporter see it meanwhile. */
   waiting?: boolean;
+  /** The language it is in, as told (lib/posts/translation.ts): a reader in another is offered a translation. */
+  language?: string | null;
 };
 
 /**

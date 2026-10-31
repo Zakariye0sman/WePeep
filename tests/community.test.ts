@@ -18,7 +18,7 @@ const { MAX_HELPFUL_BOOST, WIDE_FEED_THRESHOLD } = await import("@/lib/posts/ran
 let ana: string, ben: string, cara: string, dev: string;
 let moderator: { id: string; role: string };
 beforeAll(async () => {
-  const make = (name: string, role: "USER" | "MODERATOR" = "USER") => db.user.create({ data: { email: `${name}@example.test`, username: name, role }, select: { id: true } });
+  const make = (name: string, role: "USER" | "MODERATOR" = "USER") => db.user.create({ data: { createdAt: new Date(Date.now() - 7 * 86_400_000), email: `${name}@example.test`, username: name, role }, select: { id: true } });
   [ana, ben, cara, dev] = (await Promise.all([make("ana_reports"), make("ben_watches"), make("cara_checks"), make("dev_reads")])).map((user) => user.id);
   moderator = { id: (await make("desk", "MODERATOR")).id, role: "MODERATOR" };
 });
@@ -186,7 +186,7 @@ describe("flags and removal", () => {
 
 describe("a person's record", () => {
   it("counts their claims by badge, and what they attached to other people's", async () => {
-    const eve = (await db.user.create({ data: { email: "eve@example.test", username: "eve_files" }, select: { id: true } })).id;
+    const eve = (await db.user.create({ data: { createdAt: new Date(Date.now() - 7 * 86_400_000), email: "eve@example.test", username: "eve_files" }, select: { id: true } })).id;
     await report(["https://paper-g.example/1", "https://paper-h.example/1"], eve);
     await report([], eve);
     const other = await report([outlet("tribune")]);

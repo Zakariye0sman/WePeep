@@ -9,6 +9,7 @@ export const SEARCH_MAX = 100;
 
 export type SearchResults = {
   query: string;
+  events: { id: string; title: string; serious: boolean; updatedAt: Date; place: string | null }[];
   people: { id: string; username: string; displayName: string | null; bio: string | null; avatarId: string | null }[];
   posts: PostCard[];
   places: { slug: string; name: string; posts: number }[];
@@ -45,7 +46,7 @@ export async function peopleStartingWith(typed: string, viewerId: string): Promi
 }
 
 /** What a search looks among (the search page's filters). */
-export const SEARCH_KINDS = ["all", "posts", "people", "places"] as const;
+export const SEARCH_KINDS = ["all", "posts", "people", "places", "events"] as const;
 export type SearchKind = (typeof SEARCH_KINDS)[number];
 /** How far back posts are looked for. */
 export const SEARCH_WHEN = { any: null, day: 1, week: 7, month: 31 } as const;
@@ -55,13 +56,13 @@ export type SearchWhen = keyof typeof SEARCH_WHEN;
 export async function search(raw: string, filters: { kind?: SearchKind; when?: SearchWhen } = {}): Promise<SearchResults> {
   const query = raw.replace(/\s+/g, " ").trim().slice(0, SEARCH_MAX);
   const words = query.split(" ").filter((word) => word.length > 0).slice(0, 8);
-  if (words.length === 0) return { query, people: [], posts: [], places: [] };
+  if (words.length === 0) return { query, people: [], posts: [], places: [], events: [] };
   const kind = filters.kind ?? "all";
   const days = SEARCH_WHEN[filters.when ?? "any"];
   const nothing = Promise.resolve([]);
   const handle = query.replace(/^@/, "").toLowerCase();
 
-  const [people, posts, places] = await Promise.all([
+  const [people, posts, places, events] = await Promise.all([
     kind !== "all" && kind !== "people" ? nothing : db.user.findMany({
       where: { username: { not: null }, searchable: true, OR: [{ username: { contains: handle, mode: "insensitive" as const } }, ...words.map((word) => ({ displayName: { contains: word, mode: "insensitive" as const } }))] },
       orderBy: { createdAt: "asc" },
@@ -79,6 +80,13 @@ export async function search(raw: string, filters: { kind?: SearchKind; when?: S
       take: 10,
       select: { slug: true, name: true, _count: { select: { posts: { where: { removedAt: null, parentId: null, ...placeShown() } } } } },
     }),
+    // (events, by their titles: lib/events)
+    kind !== "all" && kind !== "events" ? nothing : db.incident.findMany({
+      where: { mergedIntoId: null, AND: words.map((word) => ({ title: { contains: word, mode: "insensitive" as const } })) },
+      orderBy: { updatedAt: "desc" },
+      take: 10,
+      select: { id: true, title: true, serious: true, updatedAt: true, location: { select: { name: true } } },
+    }),
   ]);
   return {
     query,
@@ -86,5 +94,6 @@ export async function search(raw: string, filters: { kind?: SearchKind; when?: S
     // (an anonymous post shows nobody in particular, and a place still held back is not said: lib/posts/anonymous.ts)
     posts: hideWhoAndWhere(posts, null),
     places: places.map((place) => ({ slug: place.slug, name: place.name, posts: place._count.posts })),
+    events: events.map((event) => ({ id: event.id, title: event.title, serious: event.serious, updatedAt: event.updatedAt, place: event.location?.name ?? null })),
   };
 }

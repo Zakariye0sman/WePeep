@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 
 import { autoplayChosen, savingData } from "@/components/feed/autoplay";
 import { setCaptions, useCaptions } from "@/components/media/captions";
+import { lowDataChosen, setLowData } from "@/components/feed/low-data";
 import { CalmToggle } from "@/components/settings/calm";
 import { AUTOPLAY_KEY, CAMERA_TIPS_KEY, TEXT_SIZE_KEY, TEXT_SIZES, type TextSize } from "@/lib/site";
 
@@ -27,10 +28,12 @@ export function DeviceSettings() {
   const [autoplay, setAutoplay] = useState(true);
   const [saving, setSaving] = useState(false);
   const [tips, setTips] = useState(true);
+  const [low, setLow] = useState(false);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the choices live outside React (in the browser's storage): read once after mounting
     setAutoplay(autoplayChosen());
     setSaving(savingData());
+    setLow(lowDataChosen());
     try {
       const kept = localStorage.getItem(TEXT_SIZE_KEY) as TextSize | null;
       if (kept && kept in TEXT_SIZES) setSize(kept);
@@ -71,6 +74,18 @@ export function DeviceSettings() {
           onChange={(event) => {
             setAutoplay(event.target.checked);
             keep(AUTOPLAY_KEY, event.target.checked ? null : "off");
+          }}
+        />
+      </label>
+      <label className="mt-3 flex items-center justify-between gap-3">
+        <span>Use less data <span className="block text-sm text-ink-soft">Smaller pictures in the feeds, and no video plays by itself.</span></span>
+        <input
+          type="checkbox"
+          className="h-5 w-5 shrink-0 accent-[var(--brand)]"
+          checked={low}
+          onChange={(event) => {
+            setLow(event.target.checked);
+            setLowData(event.target.checked);
           }}
         />
       </label>

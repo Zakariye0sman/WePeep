@@ -107,7 +107,7 @@ export default async function EventPageView({ params }: PageProps<"/events/[id]"
     <div className="max-w-3xl">
       <p className="kicker flex flex-wrap items-center gap-2">
         Event
-        {incident.serious ? <span className="rounded-full bg-[color:var(--breaking)] px-2 py-0.5 text-xs font-bold normal-case tracking-normal text-white">Serious: people may be in danger</span> : null}
+        {incident.serious ? <span data-heavy className="rounded-full bg-[color:var(--breaking)] px-2 py-0.5 text-xs font-bold normal-case tracking-normal text-white">Serious: people may be in danger</span> : null}
       </p>
       <h1 className="headline mt-2 text-3xl sm:text-4xl">{incident.title}</h1>
       <p className="mt-2 text-sm text-ink-soft">

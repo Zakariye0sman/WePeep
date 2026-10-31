@@ -20,6 +20,7 @@ Each document holds one subject, under a title of its own. The words in them are
 | [Moderation and safety](features/moderation-and-safety.md) | Flags and removals, the brakes on floods, feedback. |
 | [Safety and source protection](features/safety.md) | Posting anonymously, the place's delay, the panic button, the app lock, comments and Limits, complaints, the evidence file, quiet hours, wellbeing. |
 | [The app](features/the-app.md) | Prosophic installed on a phone. |
+| [Discovery and integrity](features/integrity.md) | Search, watch history, Not interested, the daily briefing, less data, community notes, coordinated posting, the transparency report, tips. |
 | [Terms, privacy and cookies](features/legal-pages.md) | The policy pages. |
 
 ## Running it (`running/`)

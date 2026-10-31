@@ -4,7 +4,7 @@
 // as the reader chose in Settings, "Appearance" (kept on this device), and never where the phone asks to save data
 // (its own Data Saver). Off, a video waits to be tapped: on Home's cards and in the clips.
 import { calmOn } from "@/components/settings/calm";
-import { AUTOPLAY_KEY } from "@/lib/site";
+import { AUTOPLAY_KEY, LOW_DATA_KEY } from "@/lib/site";
 
 export function autoplayChosen(): boolean {
   try {
@@ -19,7 +19,15 @@ export function savingData(): boolean {
   return typeof navigator !== "undefined" && Boolean((navigator as { connection?: { saveData?: boolean } }).connection?.saveData);
 }
 
-/** And never in Calm mode (components/settings/calm.tsx). */
+function usingLessData(): boolean {
+  try {
+    return localStorage.getItem(LOW_DATA_KEY) === "on";
+  } catch {
+    return false;
+  }
+}
+
+/** And never in Calm mode (components/settings/calm.tsx), or using less data (components/feed/low-data.ts). */
 export function autoplayOn(): boolean {
-  return autoplayChosen() && !savingData() && !calmOn();
+  return autoplayChosen() && !savingData() && !calmOn() && !usingLessData();
 }

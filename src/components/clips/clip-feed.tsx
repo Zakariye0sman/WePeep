@@ -29,6 +29,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 
 import { Avatar } from "@/components/people/avatar";
+import { notInterestedAction } from "@/app/actions";
 import { setCaptions, useCaptions } from "@/components/media/captions";
 import { ClipComments, ClipCommentsBeside, ClipReport, SHEET_PART } from "@/components/clips/clip-panels";
 import { SourceLabels } from "@/components/posts/credibility";
@@ -164,6 +165,14 @@ function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: 
                   Respond with footage
                 </Link>
               </li>
+              {clip.mine || !signedIn ? null : (
+                <li data-acts>
+                  <button type="button" className={row} onClick={then(() => void notInterestedAction(clip.id).then(() => toast({ text: "You will not see this clip again" })))}>
+                    <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><circle cx="12" cy="12" r="9" /><path d="M6 6l12 12" /></svg>
+                    Not interested
+                  </button>
+                </li>
+              )}
               {clip.media.words ? (
                 <li>
                   <button type="button" className={row} onClick={() => setCaptions(!captions)} aria-pressed={captions}>
@@ -282,7 +291,7 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked =
     const timer = setTimeout(() => {
       if (watched.has(clip.id) || (kind === "VIDEO" && (video.current?.paused ?? true))) return;
       watched.add(clip.id);
-      noteWatched(clip.id);   // (for this phone alone: components/posts/watched.tsx)
+      noteWatched(clip.id, clip.caption);   // (for this phone alone: components/posts/watched.tsx)
       void fetch(`/api/posts/${encodeURIComponent(clip.id)}/view`, { method: "POST" })
         .then((answer) => (answer.ok ? (answer.json() as Promise<{ views: number }>) : null))
         .then((now) => {
@@ -291,7 +300,7 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked =
         .catch(() => undefined);
     }, WATCHED_MS);
     return () => clearTimeout(timer);
-  }, [active, clip.id, kind]);
+  }, [active, clip.id, clip.caption, kind]);
 
   /** Moves the video to where the bar was touched. */
   function seek(event: PointerEvent<HTMLDivElement>) {

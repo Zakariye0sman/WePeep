@@ -39,7 +39,7 @@ itself says not to build it).
 | Appeal a label | built in B1 (decided by a verifier who did not make the decision) |
 | Firsthand / analysis / opinion labels | built in B1 (posts from before say none) |
 | AI-generated labels | built (said by the author, or read from Content Credentials) |
-| "Context" above comments (community notes, sources) | built in B1 (sources, verdicts, witnesses, where it came from); community notes B8 |
+| "Context" above comments (community notes, sources) | built in B1 (sources, verdicts, witnesses, where it came from); community notes in B8 |
 | "This hasn't been confirmed yet. Share anyway?" | built in B1 (sharing and reposting) |
 | Shareable verified cards (status and credit stay attached) | built in B1 (`/post/<id>/card`, also the link's picture) |
 | Popularity never changes a status | built, and tested in B1 |
@@ -52,7 +52,7 @@ itself says not to build it).
 | Full-screen vertical pager | built (clips) |
 | Ranking by accuracy, relevance, recency, track record; chronological in breaking news | built in B2: Breaking is in time order (False left out); Nearby is ranked by label, evidence, distance, recency and the reporter's labelled posts; never likes or watch time |
 | Developing stories instead of trending sounds | built in B3 (along the top of Breaking) |
-| Calm mode, Listen mode, Reading mode, Daily briefing | built in B2: Calm mode (Settings and Home: no autoplay, upsetting pictures covered, no counts), Listen (the phone's own voice reads the reports), Reading mode on long posts; briefing B8 |
+| Calm mode, Listen mode, Reading mode, Daily briefing | built in B2: Calm mode (Settings and Home: no autoplay, upsetting pictures covered, no counts), Listen (the phone's own voice reads the reports), Reading mode on long posts; the daily briefing in B8 |
 | Overlay controls; right rail: avatar, corroborate, sources, comments, share, save, a small like | built in B2, with the rail kept on the LEFT, where the owner put it on 22 October 2026 |
 | Caption area: name, caption, place, time recorded, status | built (the label under the name since B1) |
 | Double-tap to like, tap to pause, long press for options, a thin progress bar | built; a held finger pauses (the owner's choice), the options are under "…" |
@@ -134,8 +134,8 @@ itself says not to build it).
 | Item | Status |
 | --- | --- |
 | Recommendations on accuracy, relevance, recency, place, track record | built in part; B2 |
-| Search across people, reports, events, tags, places; history; suggestions | built in part; B8 |
-| Watch history, "Not interested", reset, topics, keyword filters, hide unverified | built in part (muted words, topics; hide unverified and the tab Home opens on in B5); B8 |
+| Search across people, reports, events, tags, places; history; suggestions | built (events in search in B8; suggestions are what is being reported now) |
+| Watch history, "Not interested", reset, topics, keyword filters, hide unverified | built in part (muted words, topics; hide unverified and the tab Home opens on in B5; watch history on the phone and Not interested in B8) |
 | Profile header with reporter type, stats (reports, followers, accuracy, corroborations), trust card, badges, levels | built in B4 (accuracy is of checked reports; badges for verified reports, witnesses and corrections; levels wait for something to unlock: live is the owner's decision (a), licensing is left out) |
 | Profile tabs (reports, articles, live, events, corroborated, highlights, saved), grid with status | built in B4: Posts, Clips, Articles, Events, Reposts, and Corroborated for its owner alone (who witnessed what is not put on show); saved is its own page; highlights a row of their own since B7; live waits |
 | Pinned posts, saved folders | built |
@@ -148,11 +148,11 @@ itself says not to build it).
 | --- | --- |
 | Ads with all of the spec's rules | owner (an ad network account; the rules are written down for when there is one) |
 | AI and human review, report flows, bot brakes | built |
-| Coordinated campaigns, account age before Breaking, transparency reports, media literacy tips | B8 |
+| Coordinated campaigns, account age before Breaking, transparency reports, media literacy tips | built in B8 (`docs/features/integrity.md`); requests from authorities are not counted yet: owner, with a lawyer |
 | Onboarding: sign-up (Apple, Google, email), place, topics | built; B4 added "Staying safe" and "How labels work"; the age check waits for the owner (17+ or teens) |
 | Phone number sign-in or checks | owner (text messages cost money) |
-| Preloading, adaptive streaming, resumable uploads, low-bandwidth mode | B8 in part |
-| Translation of posts | built; comments B8 |
+| Preloading, adaptive streaming, resumable uploads, low-bandwidth mode | less data built in B8; adaptive streaming and resuming part-way are not (too heavy for this server) |
+| Translation of posts | built, comments too (B8) |
 | Deep links to the store | store |
 | Status colours everywhere: green verified, amber unverified, grey disputed, red breaking | built in B1 (the claims' badges follow them; tested for contrast) |
 

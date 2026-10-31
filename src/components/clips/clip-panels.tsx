@@ -18,6 +18,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { InlineAvatar } from "@/components/people/avatar";
+import { TranslatePost } from "@/components/posts/translate-post";
 import { StatusLabel } from "@/components/posts/status-label";
 import { useMentions } from "@/components/posts/mentions";
 import { ReportForm } from "@/components/posts/report-form";
@@ -116,6 +117,7 @@ function OneComment({ comment, to, postId, signedIn, onAnswer, pinned = false, o
       ) : (
         <>
           <p className="mt-1 whitespace-pre-wrap break-words">{comment.body}</p>
+          <TranslatePost postId={comment.id} language={comment.language ?? null} short />
           {comment.challenges ? (
             <p className="mt-1 text-sm">
               <Link href={`/post/${postId}#post-${comment.id}`} className="link">Challenges a claim: see the evidence</Link>

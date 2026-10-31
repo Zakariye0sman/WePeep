@@ -73,6 +73,8 @@ const sections: PolicySection[] = [
           <li>The words you put on a video (captions and labels) and the descriptions you give your pictures and videos for people who cannot see them: shown with them.</li>
           <li>If you ask someone to be a co-author of your post, or are asked: who, and whether they accepted. A co-authored post says so and is on each co-author&apos;s profile.</li>
           <li>If you respond to someone&apos;s post with footage: your post quotes theirs, and joins its event.</li>
+          <li>A note you propose on a post, and how you rated others&apos; notes. A note that is shown says it comes from people on Prosophic, without your name; moderators can see whose it is.</li>
+          <li>The posts you said you are not interested in, and the hour you chose for your daily briefing. Only you see them; you can clear them in Settings.</li>
           <li>The communities you start or join, and whether you are an admin of one. What you post in a community is public, as every post is.</li>
           <li>Your broadcast channel and its updates, the channels you join and mute, and your reactions to their updates. Channels are open to read; reactions are shown as numbers, and who made them is not.</li>
           <li>A note you leave above the Inbox: the latest one, for {NOTE_HOURS} hours, seen by the people you follow who follow you back.</li>
@@ -157,6 +159,7 @@ const sections: PolicySection[] = [
           <li>The posts you open or watch, for {WATCHED_DAYS} days, so that your phone can tell you if one is later corrected, or found disputed or false. This list never leaves your phone: it asks us for every post corrected or found disputed or false lately, which is the same list for everyone, and compares the two itself. We never know what you watched.</li>
           <li>An app lock, if you set one: a fingerprint of your passcode that the passcode cannot be worked out from, and, if you unlock with your fingerprint or face, the name of a key your phone made for it. Your fingerprint or face is checked by your phone; neither it nor the key is ever sent to us.</li>
           <li>Your wellbeing choices, and how long the app was on your screen today, for its reminders. We never see how long you spend here.</li>
+          <li>Your watch history: what you opened and watched there, with what each was called, listed for you under You. It is the same list as above, and it never leaves your phone.</li>
           <li>Clearing this site&apos;s data in your browser removes it, for good.</li>
         </Points>
         <h3 className="pt-2 font-semibold">Safety and protecting your sources</h3>

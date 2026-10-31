@@ -108,7 +108,7 @@ export async function seedDemoData(log: (line: string) => void = console.log): P
 
   // ---------------------------------------------------------------- people (pseudonyms are normal here)
   const person = (username: string, displayName: string | null, bio: string, role: "USER" | "MODERATOR" = "USER") =>
-    db.user.create({ data: { email: `${username}@${SEED_DOMAIN}`, emailVerified: new Date(), username, displayName, bio, role }, select: { id: true } });
+    db.user.create({ data: { email: `${username}@${SEED_DOMAIN}`, emailVerified: new Date(), createdAt: new Date(Date.now() - 30 * 86_400_000), username, displayName, bio, role }, select: { id: true } });
   const mara = (await person("mara_k", "Mara K.", "Ashby Vale. I walk to work over the Marlow Road bridge.")).id;
   const tobias = (await person("tobias_reed", "Tobias Reed", "Port Merrin and Ashby Vale. Mostly photos.")).id;
   const nurse = (await person("nightshift_nurse", null, "Port Merrin. Writing under a pseudonym.")).id;

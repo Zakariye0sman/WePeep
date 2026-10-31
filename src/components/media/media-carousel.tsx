@@ -15,6 +15,7 @@ import { useRef, useState } from "react";
 
 import { HeartBursts, inTheApp, likeOnce, signInFor, useBursts } from "@/components/clips/heart-burst";
 import { useCaptions } from "@/components/media/captions";
+import { useLowData } from "@/components/feed/low-data";
 import { PhotoViewer, type Picture } from "@/components/media/photo-viewer";
 import { useTaps, type Spot } from "@/components/media/taps";
 
@@ -28,6 +29,7 @@ function shapeOf(first: CardMedia): number {
 
 function PictureSlide({ item, onOpen, onLike }: { item: CardMedia; onOpen: () => void; onLike: (spot: Spot) => void }) {
   const taps = useTaps({ onTap: onOpen, onDoubleTap: onLike });
+  const low = useLowData();   // (the small picture, using less data: components/feed/low-data.ts)
   return (
     <button
       type="button"
@@ -38,7 +40,7 @@ function PictureSlide({ item, onOpen, onLike }: { item: CardMedia; onOpen: () =>
       onClick={(event) => event.detail === 0 && onOpen()}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- an uploaded picture served by this site, stripped of its hidden details */}
-      <img src={`/media/${item.id}`} alt={item.altText ?? ""} loading="lazy" draggable={false} className="h-full w-full object-cover" />
+      <img src={low ? `/media/${item.id}/small` : `/media/${item.id}`} alt={item.altText ?? ""} loading="lazy" draggable={false} className="h-full w-full object-cover" />
       {/* (edited before it was posted: words, a drawing, a filter. It always says so: lib/media/picture-edits.ts) */}
       {item.edits ? <span className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-black/60 px-2 py-0.5 text-xs font-semibold text-white">Edited</span> : null}
     </button>

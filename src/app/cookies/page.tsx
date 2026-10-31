@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 
 import { ContactLink, Points, Policy, type PolicySection } from "@/components/shell/policy";
 import { OUTBOX_DB, OUTBOX_OWNER_KEY } from "@/lib/outbox/logic";
-import { AUTOPLAY_KEY, CALM_KEY, CAMERA_TIPS_KEY, CAPTIONS_KEY, COOKIE_NOTICE_KEY, HAPTICS_KEY, LOCK_KEY, PANIC_WIPE_KEY, READING_SIZE_KEY, SEARCHES_KEY, SESSION_DAYS, TEXT_SIZE_KEY, THEME_KEY, UNLOCKED_KEY, WATCHED_KEYS, WELLBEING_KEY, WELLBEING_TODAY_KEY } from "@/lib/site";
+import { AUTOPLAY_KEY, CALM_KEY, CAMERA_TIPS_KEY, CAPTIONS_KEY, LOW_DATA_KEY, TIP_KEY, COOKIE_NOTICE_KEY, HAPTICS_KEY, LOCK_KEY, PANIC_WIPE_KEY, READING_SIZE_KEY, SEARCHES_KEY, SESSION_DAYS, TEXT_SIZE_KEY, THEME_KEY, UNLOCKED_KEY, WATCHED_KEYS, WELLBEING_KEY, WELLBEING_TODAY_KEY } from "@/lib/site";
 import { googleMaps, mapboxMaps } from "@/lib/places/map-provider";
 import { OPENING_KEY } from "@/lib/site/app";
 
@@ -84,10 +84,12 @@ const sections: PolicySection[] = [
             [<Name key="n">{TEXT_SIZE_KEY}</Name>, "The text size you chose (Settings, Appearance)."],
             [<Name key="n">{AUTOPLAY_KEY}</Name>, "That you switched off videos playing by themselves (Settings, Appearance)."],
             [<Name key="n">{CALM_KEY}</Name>, "That you turned Calm mode on (Settings, Appearance, or on Home)."],
+            [<Name key="n">{LOW_DATA_KEY}</Name>, "That you chose to use less data (Settings, Appearance)."],
+            [<Name key="n">{TIP_KEY}</Name>, "The day you put away a tip on Home, so it is not shown again that day."],
             [<Name key="n">{CAPTIONS_KEY}</Name>, "That you switched off the captions and labels reporters put on their videos (Settings, Appearance, or a clip's menu)."],
             [<Name key="n">{CAMERA_TIPS_KEY}</Name>, "That you switched off the tips the camera shows while it records (Settings, Appearance)."],
             [<Name key="n">{READING_SIZE_KEY}</Name>, "The size of the words you chose in reading mode on a post."],
-            [<Name key="n">{WATCHED_KEYS.join(", ")}</Name>, "The posts you opened or watched on this device in the last 60 days, when it last asked us which posts were corrected or found disputed or false, and the ones among them that were, so that it can tell you. Prosophic never sees the list."],
+            [<Name key="n">{WATCHED_KEYS.join(", ")}</Name>, "The posts you opened or watched on this device in the last 60 days and what they were called (your Watch history), when it last asked us which posts were corrected or found disputed or false, and the ones among them that were, so that it can tell you. Prosophic never sees the list."],
             [<Name key="n">{LOCK_KEY}</Name>, "If you set an app lock (Settings, Safety): a fingerprint of your passcode, made so that the passcode cannot be worked out from it, and, if you chose to unlock with your fingerprint or face, the name of the key your phone made for that (the key itself never leaves your phone)."],
             [<Name key="n">{PANIC_WIPE_KEY}</Name>, "That you chose for the panic button to clear this phone too (Settings, Safety)."],
             [<Name key="n">{WELLBEING_KEY}, {WELLBEING_TODAY_KEY}</Name>, "Your wellbeing choices (a daily limit, break reminders, the check-in after a lot of hard news), and how long the app was on your screen today, for them. Prosophic never sees how long you spend here."],

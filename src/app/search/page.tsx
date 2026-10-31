@@ -11,7 +11,7 @@ import { PeopleToFollow } from "@/components/search/people-to-follow";
 import { PostList } from "@/components/posts/post-card";
 import { RecentSearches, RememberSearch } from "@/components/search/recent-searches";
 import { peopleToFollow, trendingNow } from "@/lib/search/discovery";
-import { plural } from "@/lib/site/format";
+import { plural, timeAgo } from "@/lib/site/format";
 import { savedAmong } from "@/lib/posts/saves";
 import { search, SEARCH_KINDS, SEARCH_MAX, SEARCH_WHEN, type SearchKind, type SearchWhen } from "@/lib/search";
 import { getViewer } from "@/lib/accounts/session";
@@ -20,7 +20,7 @@ import { tagHref } from "@/lib/posts/tags";
 export const metadata: Metadata = { title: "Search" };
 export const dynamic = "force-dynamic";
 
-const KIND_LABEL: Record<SearchKind, string> = { all: "All", posts: "Posts", people: "People", places: "Places" };
+const KIND_LABEL: Record<SearchKind, string> = { all: "All", posts: "Posts", people: "People", places: "Places", events: "Events" };
 const WHEN_LABEL: Record<SearchWhen, string> = { any: "Any time", day: "Past day", week: "Past week", month: "Past month" };
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
 
@@ -36,7 +36,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const results = await search(asked, { kind, when });
   const saved = await savedAmong(viewer?.id, results.posts.map((post) => post.id));
   const now = new Date();
-  const nothing = results.query && !results.people.length && !results.posts.length && !results.places.length;
+  const nothing = results.query && !results.people.length && !results.posts.length && !results.places.length && !results.events.length;
   const narrowed = (to: { kind?: SearchKind; when?: SearchWhen }) => {
     const next = { kind, when, ...to };
     return `/search?${new URLSearchParams({ q: results.query, ...(next.kind !== "all" ? { kind: next.kind } : {}), ...(next.when !== "any" && (next.kind === "all" || next.kind === "posts") ? { when: next.when } : {}) })}`;
@@ -98,6 +98,20 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           <ul className="mt-3 flex flex-wrap gap-2">
             {results.places.map((place) => (
               <li key={`place-${place.slug}`}><Link href={`/discover/${place.slug}`} className="button button-small">{place.name} · {plural(place.posts, "post")}</Link></li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {results.events.length ? (
+        <section className="mt-6" aria-labelledby="events-found" data-events-found>
+          <h2 id="events-found" className="kicker border-b-2 border-ink pb-2">Events</h2>
+          <ul className="mt-3 space-y-2">
+            {results.events.map((event) => (
+              <li key={event.id}>
+                <Link href={`/events/${event.id}`} className="font-semibold hover:underline">{event.title}</Link>
+                <span className="block text-sm text-ink-soft">{event.place ? `${event.place} · ` : ""}last added {timeAgo(event.updatedAt, now)}</span>
+              </li>
             ))}
           </ul>
         </section>

@@ -8,7 +8,8 @@ import { notFound, redirect } from "next/navigation";
 import { addToEventAction, startEventAction, takeOutOfEventAction } from "@/app/actions";
 import { eventsFor } from "@/lib/events";
 import { repliesOn } from "@/lib/safety/complaints";
-import { answerInvitationAction, approveCommentAction, declineCommentAction, hidePostAction, inviteCollaboratorAction, removeCollaboratorAction, removeCommentAction, showPostAction } from "@/app/actions";
+import { NOTE_TEXT_MAX, NOTE_TEXT_MIN, notesOn } from "@/lib/posts/community-notes";
+import { addNoteAction, answerInvitationAction, approveCommentAction, declineCommentAction, hidePostAction, inviteCollaboratorAction, rateNoteAction, removeCollaboratorAction, removeCommentAction, removeNoteAction, showPostAction } from "@/app/actions";
 import { COLLABORATORS_MAX, collaboratorsOf } from "@/lib/posts/collaborators";
 import { hideWhoAndWhere, shownAuthor } from "@/lib/posts/anonymous";
 import { aiMadeAction, appealAction, pinCommentAction, decideAppealAction, deletePostAction, likeAction, pinAction, sensitiveAction, verifyAction, withdrawVerdictAction } from "@/app/actions";
@@ -392,7 +393,7 @@ type Known = Awaited<ReturnType<typeof contextOf>>;
 
 /** What is known about a post, for its Context section. */
 async function contextOf(post: FullPost, viewer: Viewer | null) {
-  const [confidence, decisions, witnesses, said, openAppeal, lastAppeal, verifies, replies] = await Promise.all([
+  const [confidence, decisions, witnesses, said, openAppeal, lastAppeal, verifies, replies, notes] = await Promise.all([
     confidenceOf(post.id),
     decisionsOn(post.id),
     witnessesOf(post.id),
@@ -402,6 +403,8 @@ async function contextOf(post: FullPost, viewer: Viewer | null) {
     viewer?.id === post.authorId ? null : viewerVerifies(viewer),
     // (rights of reply a moderator published: lib/safety/complaints.ts)
     repliesOn(post.id),
+    // (notes from people on Prosophic: lib/posts/community-notes.ts)
+    notesOn(post.id, viewer?.id ?? null),
   ]);
   // (its reporter, or a verifier: the events it could be added to, if it is in none)
   const mayEvent = Boolean(viewer) && (viewer?.id === post.authorId || Boolean(verifies));
@@ -412,7 +415,7 @@ async function contextOf(post: FullPost, viewer: Viewer | null) {
     : post.location?.latitude != null && post.location.longitude != null
       ? { latitude: post.location.latitude, longitude: post.location.longitude }
       : null;
-  return { confidence, decisions, witnesses, said: said > 0, openAppeal, lastAppeal, verifies, point, mayEvent, events, replies };
+  return { confidence, decisions, witnesses, said: said > 0, openAppeal, lastAppeal, verifies, point, mayEvent, events, replies, notes };
 }
 
 /**
@@ -471,6 +474,62 @@ function Context({ post, known, viewer }: { post: FullPost; known: Known; viewer
             </p>
           )}
         </div>
+
+        {/* (context from people on Prosophic, shown once others found it helpful: never the post's label) */}
+        {known.notes.shown.length || known.notes.waiting.length || (viewer && !mine) ? (
+          <div data-community-notes>
+            <h3 className="kicker">Notes from people on Prosophic</h3>
+            {known.notes.shown.length ? (
+              <ul className="mt-2 space-y-3">
+                {known.notes.shown.map((note) => (
+                  <li key={note.id} className="border-l-2 border-ink pl-3">
+                    <p className="whitespace-pre-wrap">{note.text}</p>
+                    <p className="hint mt-1">
+                      {note.sourceUrl ? <><a href={note.sourceUrl} target="_blank" rel="noopener noreferrer nofollow ugc" className="link">{hostOf(note.sourceUrl) || "Source"}</a> · </> : null}
+                      {note.helpful === 1 ? "1 person" : `${note.helpful} people`} found this helpful
+                    </p>
+                    {viewer?.role === "MODERATOR" || viewer?.role === "ADMIN" ? (
+                      <form action={removeNoteAction} data-acts>
+                        <input type="hidden" name="postId" value={post.id} />
+                        <input type="hidden" name="noteId" value={note.id} />
+                        <button type="submit" className="link text-sm">Take it away</button>
+                      </form>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {known.notes.waiting.length && !mine ? (
+              <details className="mt-2 text-sm" data-acts>
+                <summary className="cursor-pointer font-semibold">Rate {known.notes.waiting.length === 1 ? "a note" : `${known.notes.waiting.length} notes`} waiting to be shown</summary>
+                <ul className="mt-2 space-y-2">
+                  {known.notes.waiting.map((note) => (
+                    <li key={note.id} className="rounded-lg border border-rule p-2">
+                      <p className="whitespace-pre-wrap">{note.text}</p>
+                      {note.sourceUrl ? <a href={note.sourceUrl} target="_blank" rel="noopener noreferrer nofollow ugc" className="link">{hostOf(note.sourceUrl) || "Source"}</a> : null}
+                      <form action={rateNoteAction} className="mt-1 flex gap-2">
+                        <input type="hidden" name="postId" value={post.id} />
+                        <input type="hidden" name="noteId" value={note.id} />
+                        <button type="submit" name="helpful" value="yes" className="button button-small">Helpful</button>
+                        <button type="submit" name="helpful" value="no" className="button button-small button-quiet">Not helpful</button>
+                      </form>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+            {viewer && !mine ? (
+              <details className="mt-2 text-sm" data-acts>
+                <summary className="cursor-pointer font-semibold">{known.notes.mine ? "Change your note" : "Add a note"}</summary>
+                <ActionForm action={addNoteAction} submitLabel="Send it" submitClassName="button button-small" className="mt-2 space-y-2">
+                  <input type="hidden" name="postId" value={post.id} />
+                  <textarea name="text" required minLength={NOTE_TEXT_MIN} maxLength={NOTE_TEXT_MAX} rows={3} aria-label="What readers should know" placeholder="What should readers know?" className="field" />
+                  <input name="sourceUrl" inputMode="url" aria-label="A source" placeholder="A source (a link, optional)" className="field" />
+                </ActionForm>
+              </details>
+            ) : null}
+          </div>
+        ) : null}
 
         {/* (what someone it names asked to have said with it, published by a moderator: a right of reply) */}
         {known.replies.length ? (
@@ -749,7 +808,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
     <div className="max-w-3xl">
       <BreakdownOpener />
       {/* (opened: counted for its author's Insights, lib/posts/insights.ts) */}
-      {post.removedAt ? null : <CountView postId={post.id} />}
+      {post.removedAt ? null : <CountView postId={post.id} title={post.headline || excerpt(post.body, 90)} />}
       {root ? (
         <p className="mb-3 text-sm">
           <Link href={`/post/${root.id}`} className="link">← In reply to: {root.headline || excerpt(root.body, 80)}</Link>

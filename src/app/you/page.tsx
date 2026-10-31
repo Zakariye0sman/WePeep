@@ -152,6 +152,8 @@ export default async function YouPage() {
           <Row href="/communities">Communities</Row>
           <Row href="/you/channel">Your channel</Row>
           <Row href="/you/find-friends">Find friends</Row>
+          <Row href="/briefing">Daily briefing</Row>
+          <Row href="/you/history">Watch history</Row>
           {viewer.role === "ADMIN" ? <Row href="/feedback/inbox" count={feedback}>Feedback inbox</Row> : null}
         </Group>
       ) : null}
@@ -170,6 +172,7 @@ export default async function YouPage() {
         <Row href="/how-it-works">How it works</Row>
         <Row href="/rules">Rules</Row>
         <Row href="/flags">Public record</Row>
+        <Row href="/transparency">Transparency report</Row>
         <Row href="/feedback">Give feedback</Row>
       </Group>
 

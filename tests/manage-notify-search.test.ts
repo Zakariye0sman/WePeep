@@ -18,7 +18,7 @@ const { newPostsSince } = await import("@/lib/posts/queries");
 
 let made = 0;
 const person = async (name: string, role: "USER" | "MODERATOR" = "USER") =>
-  (await db.user.create({ data: { email: `${name}-${(made += 1)}@example.test`, username: `${name}_${made}`, displayName: `${name[0].toUpperCase()}${name.slice(1)} Example`, role }, select: { id: true } })).id;
+  (await db.user.create({ data: { createdAt: new Date(Date.now() - 7 * 86_400_000), email: `${name}-${(made += 1)}@example.test`, username: `${name}_${made}`, displayName: `${name[0].toUpperCase()}${name.slice(1)} Example`, role }, select: { id: true } })).id;
 let ana: string, ben: string, cara: string, mod: string;
 beforeAll(async () => {
   [ana, ben, cara, mod] = await Promise.all([person("ana"), person("ben"), person("cara"), person("desk", "MODERATOR")]);
@@ -158,7 +158,7 @@ describe("search", () => {
     expect((await search("Kelso Street")).places.map((place) => place.slug)).toEqual(["kelso-street"]);
     expect((await search("@searcher")).people.map((person) => person.id)).toContain(searcher);
     expect((await search("Searcher Example")).people.map((person) => person.id)).toContain(searcher);
-    expect(await search("   ")).toEqual({ query: "", people: [], posts: [], places: [] });
+    expect(await search("   ")).toEqual({ query: "", people: [], posts: [], places: [], events: [] });
     expect((await search("example.test")).people).toEqual([]);   // email addresses are never searched
   });
 });

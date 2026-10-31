@@ -10,9 +10,10 @@
 // phone's own menu for a held link, and choosing the words under the finger, are left out of the app's cards (globals.css,
 // [data-hold-menu]) so that only this one opens.
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef } from "react";
 
+import { notInterestedAction } from "@/app/actions";
 import { buzz } from "@/components/shell/haptics";
 import { mutedNote, setMuted } from "@/components/people/mute-button";
 import { toast } from "@/components/shell/toasts";
@@ -34,6 +35,7 @@ const ROW = "flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left hover
 export function PostMenu({ postId, title, author, reply = false }: { postId: string; title: string; author: Author; reply?: boolean }) {
   const viewer = useViewer();
   const path = usePathname();
+  const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const more = useRef<HTMLButtonElement>(null);
   const heading = useId();
@@ -108,6 +110,18 @@ export function PostMenu({ postId, title, author, reply = false }: { postId: str
     dialog.current?.close();
   }
 
+  /** Left out of their feeds from now on (lib/posts/not-interested.ts). Only they know. */
+  async function notInterested() {
+    close();
+    try {
+      await notInterestedAction(postId);
+      toast({ text: "You will not see this post again" });
+      router.refresh();
+    } catch {
+      toast({ text: "That could not be done just now. Please try again." });
+    }
+  }
+
   async function mute() {
     close();
     try {
@@ -164,6 +178,14 @@ export function PostMenu({ postId, title, author, reply = false }: { postId: str
               </li>
             ) : (
               <>
+                {viewer ? (
+                  <li>
+                    <button type="button" className={ROW} onClick={() => void notInterested()}>
+                      <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><circle cx="12" cy="12" r="9" /><path d="M6 6l12 12" /></svg>
+                      Not interested
+                    </button>
+                  </li>
+                ) : null}
                 {/* (an anonymous post has nobody in particular to mute) */}
                 {viewer && author.id ? (
                   <li>

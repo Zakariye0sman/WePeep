@@ -34,13 +34,16 @@ export const NOTIFICATION_CHOICES = [
   { key: "COVERAGE", label: "Requests to cover events near you, and offers to cover yours", kinds: ["COVERAGE_REQUEST", "COVERAGE_CLAIMED"] },
   { key: "COMMENT_WAITING", label: "Comments waiting for your approval", kinds: ["COMMENT_WAITING"] },
   { key: "CHANNEL_POST", label: "Updates in broadcast channels you joined", kinds: ["CHANNEL_POST"] },
+  { key: "THANKS", label: "Thanks for your reports, and comments people found helpful", kinds: ["THANKED", "COMMENT_HELPFUL"] },
+  { key: "RECAP", label: "Your week's recap: how your reports were seen", kinds: ["IMPACT_RECAP"] },
+  { key: "ASKED_NEARBY", label: "Questions from people near your place", kinds: ["ASKED_NEARBY"] },
 ] as const satisfies readonly { key: string; label: string; kinds: readonly NotificationKind[] }[];
 
 export type NotificationChoice = (typeof NOTIFICATION_CHOICES)[number]["key"];
 const CHOICE_KEYS = NOTIFICATION_CHOICES.map((choice) => choice.key) as readonly string[];
 
 /** Always told, whatever the person has switched off. */
-export const ALWAYS_TOLD: readonly NotificationKind[] = ["SIGN_IN", "ACCOUNT", "POST_REMOVED", "POST_RESTORED", "FLAG_DECIDED", "SCHEDULED_PUBLISHED", "SCHEDULED_FAILED", "VERDICT", "APPEAL_DECIDED", "PANIC", "EMERGENCY_CONTACT", "BLUR_ASKED", "COLLAB_INVITE", "COLLAB_ACCEPTED"];
+export const ALWAYS_TOLD: readonly NotificationKind[] = ["SIGN_IN", "ACCOUNT", "POST_REMOVED", "POST_RESTORED", "FLAG_DECIDED", "SCHEDULED_PUBLISHED", "SCHEDULED_FAILED", "VERDICT", "APPEAL_DECIDED", "PANIC", "EMERGENCY_CONTACT", "BLUR_ASKED", "COLLAB_INVITE", "COLLAB_ACCEPTED", "BRIEFING", "FIRST_REPORT", "CHECK_IN_MISSED"];
 
 /** The choices a person has switched off, from how they are stored (names separated by commas). */
 export function mutedChoices(stored: string | null | undefined): NotificationChoice[] {
@@ -259,6 +262,20 @@ export function notificationSentence(kind: NotificationKind, who: string, detail
       return `${who} is now a co-author of your post`;
     case "CHANNEL_POST":
       return `${who} posted in their channel${detail ? `: ${detail}` : ""}`;
+    case "BRIEFING":
+      return "Your daily briefing is ready";
+    case "IMPACT_RECAP":
+      return `Your week: ${detail ?? "see how your reports did"}`;
+    case "THANKED":
+      return `${who} thanked you for your report`;
+    case "COMMENT_HELPFUL":
+      return `${who} found your comment helpful`;
+    case "FIRST_REPORT":
+      return "Your first report is up. Thank you for reporting: here is how to report safely and well";
+    case "ASKED_NEARBY":
+      return `Someone near you asks: ${detail ?? "what's happening?"}`;
+    case "CHECK_IN_MISSED":
+      return `${who} did not check in when they said they would. Check on them if you can`;
   }
 }
 
@@ -272,6 +289,10 @@ export function notificationHref(row: { kind: NotificationKind; claimId: string 
   if (row.kind === "SCHEDULED_FAILED") return "/you/scheduled";
   if (row.kind === "STORY_LIKE") return "/stories/me";   // (their own stories, while they are up)
   if (row.kind === "CHANNEL_POST" && row.actor?.username) return `/u/${row.actor.username}/channel`;
+  if (row.kind === "BRIEFING") return "/briefing";
+  if (row.kind === "IMPACT_RECAP") return "/you/dashboard";
+  if (row.kind === "FIRST_REPORT") return "/learn";
+  if (row.kind === "CHECK_IN_MISSED" && row.actor?.username) return `/u/${row.actor.username}`;
   if (thread && row.post) return `/post/${thread}${row.claimId ? `#claim-${row.claimId}` : row.post.rootId ? `#post-${row.post.id}` : ""}`;
   return "/";
 }

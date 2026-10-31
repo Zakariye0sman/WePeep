@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 
 import { decideComplaintAction, resolveFlagAction } from "@/app/actions";
 import { COMPLAINT_KINDS } from "@/lib/safety/complaints";
+import { CAMPAIGN_HOURS, CAMPAIGN_PEOPLE, coordinatedGroups } from "@/lib/moderation/campaigns";
 import { ActionForm } from "@/components/shell/action-form";
 import { db } from "@/lib/db";
 import { excerpt, fullDate } from "@/lib/site/format";
@@ -34,6 +35,8 @@ export default async function ModerationPage() {
       factCheck: { select: { version: true, claim: { select: { id: true, text: true, postId: true } } } },
     },
   });
+  // (the same words or link from several accounts: for moderators to look at; nothing happens by itself)
+  const campaigns = await coordinatedGroups();
   const complaints = await db.complaint.findMany({
     where: { status: "OPEN" },
     orderBy: { createdAt: "asc" },
@@ -98,6 +101,20 @@ export default async function ModerationPage() {
           </li>
         ))}
       </ol>
+
+      <h2 id="campaigns" className="headline mt-10 scroll-mt-20 text-2xl">Possible coordinated posting</h2>
+      <p className="mt-2 text-ink-soft">{campaigns.length ? `${campaigns.length} found in the last ${CAMPAIGN_HOURS} hours.` : "None found in the last two days."} The same words or the same link from {CAMPAIGN_PEOPLE} or more accounts. People often share the same news: this is only where to look, and nothing happens by itself.</p>
+      <ul className="mt-3 space-y-3" data-campaigns>
+        {campaigns.map((group) => (
+          <li key={group.key} className="card p-4">
+            <p className="kicker">{group.kind === "link" ? "The same link" : "The same words"} · {group.people} accounts{group.newAccounts ? `, ${group.newAccounts} new this week` : ""}</p>
+            <p className="mt-1">{group.sample}</p>
+            <p className="mt-1 flex flex-wrap gap-x-3 text-sm">
+              {group.posts.map((post) => <Link key={post.id} href={`/post/${post.id}`} className="link">@{post.username ?? "someone"}</Link>)}
+            </p>
+          </li>
+        ))}
+      </ul>
 
       <h2 id="complaints" className="headline mt-10 scroll-mt-20 text-2xl">Complaints</h2>
       <p className="mt-2 text-ink-soft">

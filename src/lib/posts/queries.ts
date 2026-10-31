@@ -16,6 +16,9 @@ export const FEED_TABS = ["breaking", "nearby", "local", "corroborated", "follow
 export type FeedTab = (typeof FEED_TABS)[number];
 
 export const PAGE_SIZE = 20;
+/** How old an account must be before its reports are carried in Breaking. */
+export const BREAKING_ACCOUNT_HOURS = 24;
+const oldEnough = (now: Date) => new Date(now.getTime() - BREAKING_ACCOUNT_HOURS * 3_600_000);
 /** How many recent posts a time-ordered feed looks at before ordering them. */
 const WINDOW = 300;
 
@@ -126,14 +129,18 @@ async function feedOf(request: FeedRequest): Promise<Feed> {
   const quiet = await quietFor(request.viewerId);
   const checkedOnly = request.viewerId ? Boolean((await db.user.findUnique({ where: { id: request.viewerId }, select: { hideUnverified: true } }))?.hideUnverified) : false;
   const unchecked: Prisma.PostWhereInput = checkedOnly ? { status: { not: "UNVERIFIED" } } : {};
-  const keep: Prisma.PostWhereInput = { AND: [quietWhere(quiet), unchecked] };
+  // (and what they said they are not interested in: lib/posts/not-interested.ts)
+  const unwanted: Prisma.PostWhereInput = request.viewerId ? { notInterested: { none: { userId: request.viewerId } } } : {};
+  const keep: Prisma.PostWhereInput = { AND: [quietWhere(quiet), unchecked, unwanted] };
 
   if (request.tab === "breaking") {
     // The newest reports first, in the order they came (the owner's spec, 29 October 2026: "During breaking events,
     // switch to chronological order"); of two posted at the same moment, the better evidenced first. A report shown to
     // be false is not carried here, where news spreads fastest: it stays on its page, its place and its author's profile.
     const posts = await db.post.findMany({
-      where: { AND: [{ ...live, type: { in: [...REPORTS] }, status: { not: "FALSE" } }, keep] },
+      // (an account made in the last day is not carried here: the spec's "Account age or reporter level required before
+      // posting to Breaking". Its post is up, on its page, its place and its profile, and its author sees it here too.)
+      where: { AND: [{ ...live, type: { in: [...REPORTS] }, status: { not: "FALSE" }, OR: [{ author: { createdAt: { lt: oldEnough(now) } } }, ...(request.viewerId ? [{ authorId: request.viewerId }] : [])] }, keep] },
       orderBy: [{ createdAt: "desc" }, { visibilityScore: "desc" }],
       skip: page * PAGE_SIZE,
       take: PAGE_SIZE + 1,
@@ -189,7 +196,7 @@ async function feedOf(request: FeedRequest): Promise<Feed> {
  */
 export async function newPostsSince(request: { tab: FeedTab; viewerId?: string | null; since: Date }): Promise<number> {
   const recent: Prisma.PostWhereInput = { AND: [{ ...live, createdAt: { gt: request.since }, ...(request.viewerId ? { authorId: { not: request.viewerId } } : {}) }, quietWhere(await quietFor(request.viewerId))] };
-  if (request.tab === "breaking") return db.post.count({ where: { ...recent, type: { in: [...REPORTS] }, status: { not: "FALSE" } } });
+  if (request.tab === "breaking") return db.post.count({ where: { ...recent, type: { in: [...REPORTS] }, status: { not: "FALSE" }, author: { createdAt: { lt: oldEnough(new Date()) } } } });
   if (request.tab !== "following" || !request.viewerId) return 0;
   const follows = await db.follow.findMany({ where: { followerId: request.viewerId, OR: [{ userId: { not: null } }, { locationId: { not: null } }] }, select: { userId: true, locationId: true } });
   const pick = (key: "userId" | "locationId") => follows.map((follow) => follow[key]).filter((id): id is string => Boolean(id));
