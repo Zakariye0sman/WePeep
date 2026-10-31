@@ -166,6 +166,10 @@ body {
    there, and what is under them is the page), with their own colours set over for them. */
 :root[data-app] body:has([data-black-screen]) [data-app-tabs] { --paper: #000000; --ink: #ffffff; --ink-soft: rgba(255, 255, 255, 0.72); --brand-ink: #ffffff; --breaking: #ff5a52; background-color: #000000; backdrop-filter: none; }
 
+/* While a feed's comments are open: room under the page, so that on a short one too the post can come up above the sheet
+   (components/posts/comments-button.tsx). */
+:root[data-comments-open] main { padding-bottom: 70dvh; }
+
 /* The website is for looking around: a control that acts (Like, Reply, Follow, attach evidence) is in the app only
    (components/shell/app-only.tsx). */
 html:not([data-app]) [data-acts] { display: none !important; }

@@ -21,6 +21,10 @@ export function CommentsButton({ postId }: { postId: string }) {
   const viewer = useViewer();
   const link = useRef<HTMLAnchorElement>(null);
   const [open, setOpen] = useState(false);
+  const closed = () => {
+    delete document.documentElement.dataset.commentsOpen;
+    setOpen(false);
+  };
   return (
     <>
       <Link
@@ -33,6 +37,7 @@ export function CommentsButton({ postId }: { postId: string }) {
           if (window.matchMedia(WIDE).matches) return;
           event.preventDefault();
           event.stopPropagation();   // (no new screen is coming: components/shell/navigation-skeleton.tsx is not told)
+          document.documentElement.dataset.commentsOpen = "1";   // (room under a short page: globals.css)
           const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
           link.current?.closest("article")?.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
           setOpen(true);
@@ -43,7 +48,7 @@ export function CommentsButton({ postId }: { postId: string }) {
         </svg>
       </Link>
       {/* (in <body>, not in the card: a finger held on a comment is not one held on the card, components/posts/post-menu.tsx) */}
-      {open ? createPortal(<CommentsSheet postId={postId} signedIn={viewer !== null} onClose={() => setOpen(false)} />, document.body) : null}
+      {open ? createPortal(<CommentsSheet postId={postId} signedIn={viewer !== null} onClose={closed} />, document.body) : null}
     </>
   );
 }
