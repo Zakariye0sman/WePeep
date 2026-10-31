@@ -174,7 +174,8 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             <Avatar person={person} size={72} />
           )}
           <div className="min-w-0">
-            <h1 className="headline text-3xl">
+            {/* (a long name with no spaces in it goes onto a second line, not off the side of a phone) */}
+            <h1 className="headline break-words text-3xl">
               {person.displayName || `@${person.username}`}
               {person.verifiedAs ? <VerifiedMark as={person.verifiedAs} className="h-6 w-6 text-brand" /> : null}
             </h1>

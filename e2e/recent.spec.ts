@@ -1,0 +1,278 @@
+// What was built lately and had only been through unit tests, end to end in a real browser, against the real server and
+// its background worker: the things that can only go wrong between the parts. Run on GitHub's machines
+// (.github/workflows/screens.yml). People are fictional.
+import { readFile } from "node:fs/promises";
+
+import type { Browser, Page } from "@playwright/test";
+import pg from "pg";
+import sharp from "sharp";
+
+import { E2E_DATABASE_URL, expect, openedAsTheApp, signInAsNewPerson, test } from "./helpers";
+
+/** Someone else, on their own phone. */
+async function someoneElse(browser: Browser, page: Page, prefix: string) {
+  const origin = new URL(page.url()).origin;
+  const context = await browser.newContext({ baseURL: origin, viewport: { width: 390, height: 800 }, storageState: { cookies: [], origins: [{ origin, localStorage: [{ name: "prosophic.cookie-notice", value: "2026-01-01" }] }] } });
+  await openedAsTheApp(context);
+  const other = await context.newPage();
+  return { page: other, ...(await signInAsNewPerson(other, prefix)) };
+}
+
+async function database<T>(work: (client: pg.Client) => Promise<T>): Promise<T> {
+  const client = new pg.Client({ connectionString: E2E_DATABASE_URL });
+  await client.connect();
+  try {
+    return await work(client);
+  } finally {
+    await client.end();
+  }
+}
+
+/** A picture with broad patches of light and dark, a different pattern for each seed. */
+function picture(seed: number, width = 640) {
+  let state = seed * 7919 + 17;
+  const patches = Buffer.from(Array.from({ length: 18 * 16 }, () => {
+    state = (state * 1103515245 + 12345) % 2147483648;
+    return (state >> 16) % 256;
+  }));
+  return sharp(patches, { raw: { width: 18, height: 16, channels: 1 } }).resize(width, Math.round((width * 3) / 4), { fit: "fill", kernel: "cubic" });
+}
+const asFile = async (image: sharp.Sharp, name = "picture.jpg") => ({ name, mimeType: "image/jpeg", buffer: await image.jpeg({ quality: 88 }).toBuffer() });
+
+type Upload = { name: string; mimeType: string; buffer: Buffer };
+
+/** Writes a report in the editor. `as`: who it is for, as the editor's "Post as" says; `send`: its last button. */
+async function write(page: Page, headline: string, options: { file?: Upload; as?: string; send?: string } = {}) {
+  await page.goto("/new");
+  await page.getByLabel("Headline").fill(headline);
+  await page.getByLabel("What happened?").fill(`${headline}. It happened this morning.`);
+  await page.getByLabel(/Where\?/).fill("Harbour Row");
+  if (options.file) {
+    await page.locator('input[type="file"]').setInputFiles(options.file);
+    await page.getByRole("button", { name: "Upload without blurring" }).click();
+    await expect(page.getByRole("button", { name: "Add a photo, video or PDF" })).toBeEnabled({ timeout: 120_000 });
+  }
+  if (options.as) await page.getByLabel("Post as").selectOption({ label: options.as });
+  await page.getByRole("button", { name: "Next: mark claims" }).click();
+  await page.getByRole("button", { name: options.send ?? "Publish", exact: true }).click();
+}
+
+test("a news outlet's team: asked, joined, a report through the desk, and taken off", async ({ page, browser }) => {
+  test.setTimeout(600_000);
+  const outlet = await signInAsNewPerson(page, "gazette");
+  await database((client) => client.query(`UPDATE "User" SET "reporterType" = 'OUTLET' WHERE username = $1`, [outlet.username]));
+  const reporter = await someoneElse(browser, page, "stringer");
+  const editor = await someoneElse(browser, page, "subeditor");
+  const desk = `/you/team/${outlet.username}`;
+
+  // the outlet asks them
+  await page.goto(desk);
+  await page.getByLabel("Their username").fill(reporter.username);
+  await page.getByRole("button", { name: "Ask them to join" }).click();
+  await expect(page.getByRole("main").getByRole("status")).toContainText("Asked");
+  await page.getByLabel("Their username").fill(editor.username);
+  await page.getByLabel("As", { exact: true }).selectOption("EDITOR");
+  await page.getByRole("button", { name: "Ask them to join" }).click();
+  await expect(page.locator("[data-team-members]").getByText(editor.username.slice(0, 8))).toBeVisible();
+
+  // nothing until they say yes
+  await reporter.page.goto(desk);
+  await expect(reporter.page.getByRole("heading", { name: "Nothing at this address" })).toBeVisible();
+  for (const person of [reporter, editor]) {
+    await person.page.goto("/you/team");
+    await person.page.getByRole("button", { name: "Join" }).click();
+    await expect(person.page.getByRole("link", { name: new RegExp(outlet.username) })).toBeVisible();
+  }
+
+  // a reporter's report goes to the desk, and is not published
+  const headline = "The harbour wall gave way at dawn";
+  await write(reporter.page, headline, { as: `@${outlet.username}, for its editors`, send: "Send to the editors" });
+  await expect(reporter.page.getByRole("heading", { name: "Your reports" })).toBeVisible();
+  await expect(reporter.page.getByText("Waiting for an editor")).toBeVisible();
+  await page.goto(`/u/${outlet.username}`);
+  await expect(page.getByRole("main").getByText(headline)).toHaveCount(0);
+
+  // an editor publishes it, in the outlet's name
+  await editor.page.goto(desk);
+  await expect(editor.page.locator("[data-team-desk]").getByText(headline)).toBeVisible();
+  await editor.page.getByRole("button", { name: "Publish in the outlet's name" }).click();
+  await expect(editor.page.locator("[data-team-desk]").getByText("Nothing waiting.")).toBeVisible();
+  await page.goto(`/u/${outlet.username}`);
+  await expect(page.getByRole("main").getByText(headline).first()).toBeVisible();
+  await expect(page.getByRole("main").getByText(editor.username)).toHaveCount(0);   // (readers see only the outlet)
+
+  // and the team can see who did it, though a reporter cannot
+  await editor.page.goto(desk);
+  await expect(editor.page.locator("[data-team-log]").getByText("published")).toBeVisible();
+  await reporter.page.goto(desk);
+  await expect(reporter.page.locator("[data-team-log]")).toHaveCount(0);
+  await expect(reporter.page.getByText("Published")).toBeVisible();
+
+  // an editor can choose the outlet in the editor, where it is never anonymous
+  await editor.page.goto("/new");
+  await editor.page.getByLabel("What happened?").fill("A note for the outlet.");
+  await editor.page.getByLabel("Post as").selectOption({ label: `@${outlet.username}` });
+  await expect(editor.page.getByText("A post for an outlet is in its name, and is never anonymous.")).toBeVisible();
+  await expect(editor.page.getByRole("checkbox", { name: /Anonymous source/ })).toHaveCount(0);
+
+  // taken off the team, it ends at once
+  await page.goto(desk);
+  await page.locator("[data-team-members] li").filter({ hasText: editor.username.slice(0, 8) }).getByRole("button", { name: "Take off the team" }).click();
+  await expect(page.locator("[data-team-members] li").filter({ hasText: editor.username.slice(0, 8) })).toHaveCount(0);
+  await editor.page.goto(desk);
+  await expect(editor.page.getByRole("heading", { name: "Nothing at this address" })).toBeVisible();
+});
+
+test("saving a copy: the reporter always can, others when allowed, with the credit burnt in", async ({ page, browser }) => {
+  test.setTimeout(480_000);
+  const reporter = await signInAsNewPerson(page, "keeper");
+  await write(page, "The tide came over the sea wall", { file: await asFile(picture(3)) });
+  await expect(page.getByRole("heading", { level: 1, name: "The tide came over the sea wall" })).toBeVisible();
+  const post = new URL(page.url()).pathname;
+  const id = post.split("/").pop();
+
+  const saving = page.waitForEvent("download", { timeout: 120_000 });
+  await page.getByRole("button", { name: "Save a copy" }).click();
+  const saved = await saving;
+  expect(saved.suggestedFilename()).toBe(`prosophic-${id}.jpg`);
+  const copy = await readFile(await saved.path());
+  const seen = await sharp(copy).metadata();
+  expect(seen.format).toBe("jpeg");
+  expect(seen.exif).toBeUndefined();
+  // (the strip along its foot: darker than the same stretch of the picture posted)
+  const foot = async (file: Buffer) => {
+    const { width, height } = await sharp(file).metadata();
+    const cut = await sharp(file).extract({ left: 0, top: height! - 24, width: width!, height: 24 }).greyscale().png().toBuffer();
+    return (await sharp(cut).stats()).channels[0];
+  };
+  expect((await foot(copy)).max).toBeGreaterThan(200);   // (white letters)
+  expect((await foot(copy)).mean).toBeLessThan(90);      // (on a dark strip)
+
+  // someone else cannot, until the reporter says so
+  const reader = await someoneElse(browser, page, "reader");
+  await reader.page.goto(post);
+  await expect(reader.page.getByRole("button", { name: "Save a copy" })).toHaveCount(0);
+  expect((await reader.page.request.get(`${post}/copy`)).status()).toBe(403);
+  await page.goto("/settings#settings-privacy");
+  await page.getByRole("checkbox", { name: "Let people save a copy of my footage" }).check();
+  await page.getByRole("button", { name: "Save privacy" }).click();
+  await expect(page.locator("#settings-privacy").locator("..").getByRole("status")).toContainText(/Saved/);
+  await reader.page.reload();
+  await expect(reader.page.getByRole("button", { name: "Save a copy" })).toBeVisible();
+  const answer = await reader.page.request.get(`${post}/copy`);
+  expect([answer.status(), answer.headers()["content-type"]]).toEqual([200, "image/jpeg"]);
+  expect(reporter.username).toBeTruthy();
+});
+
+test("a large file goes up in parts, rides out a lost part, and arrives whole", async ({ page }) => {
+  test.setTimeout(480_000);
+  const me = await signInAsNewPerson(page, "uploader");
+  // (noise does not shrink: a real picture over the size that goes in parts)
+  const buffer = await sharp({ create: { width: 2000, height: 2000, channels: 3, background: "#808080", noise: { type: "gaussian", mean: 128, sigma: 60 } } }).png({ compressionLevel: 0 }).toBuffer();
+  expect(buffer.length).toBeGreaterThan(8 * 1024 * 1024);
+  const sent: string[] = [];
+  let lost = 0;
+  await page.route("**/api/media/parts?*", async (route) => {
+    const asked = new URL(route.request().url());
+    if (route.request().method() === "PUT") {
+      // (the signal goes as the second part leaves, and comes back)
+      if (asked.searchParams.get("n") === "1" && lost < 2) {
+        lost += 1;
+        return route.abort("internetdisconnected");
+      }
+      sent.push(asked.searchParams.get("n")!);
+    }
+    return route.continue();
+  });
+  await write(page, "The whole of the flood line, in one picture", { file: { name: "flood-line.png", mimeType: "image/png", buffer } });
+  await expect(page.getByRole("heading", { level: 1, name: "The whole of the flood line, in one picture" })).toBeVisible({ timeout: 120_000 });
+  expect(lost).toBe(2);
+  expect(sent).toEqual(["0", "1", "2"].slice(0, sent.length));
+  expect(sent.length).toBeGreaterThanOrEqual(3);
+  await expect(page.getByRole("main").locator("img").first()).toBeVisible();
+  // (its parts have gone, and it is stored once)
+  const { parts, files } = await database(async (client) => {
+    const where = `(SELECT id FROM "User" WHERE username = $1)`;
+    return {
+      parts: Number((await client.query(`SELECT count(*) FROM "PartialUpload" WHERE "uploaderId" = ${where}`, [me.username])).rows[0].count),
+      files: Number((await client.query(`SELECT count(*) FROM "MediaAsset" WHERE "uploaderId" = ${where} AND status = 'READY'`, [me.username])).rows[0].count),
+    };
+  });
+  expect({ parts, files }).toEqual({ parts: 0, files: 1 });
+});
+
+test("a near copy waits for a moderator, and only then does the post credit the first", async ({ page, browser }) => {
+  test.setTimeout(480_000);
+  const first = await signInAsNewPerson(page, "original");
+  await write(page, "Smoke over the old mill", { file: await asFile(picture(11)) });
+  await expect(page.getByRole("heading", { level: 1, name: "Smoke over the old mill" })).toBeVisible();
+
+  const later = await someoneElse(browser, page, "reposter");
+  await write(later.page, "Look at this smoke", { file: await asFile(picture(11, 420).blur(0.4)) });
+  await expect(later.page.getByRole("heading", { level: 1, name: "Look at this smoke" })).toBeVisible();
+  const copied = new URL(later.page.url()).pathname;
+  // (nothing shows on the post from a likeness alone)
+  await expect(later.page.getByText("Footage first posted by")).toHaveCount(0);
+
+  const moderator = await someoneElse(browser, page, "moderator");
+  await database((client) => client.query(`UPDATE "User" SET role = 'MODERATOR' WHERE username = $1`, [moderator.username]));
+  // (the background worker gets to it shortly)
+  await expect(async () => {
+    await moderator.page.goto("/moderation");
+    await expect(moderator.page.locator("[data-near-copy]")).toHaveCount(1, { timeout: 2_000 });
+  }).toPass({ timeout: 120_000 });
+  const pair = moderator.page.locator("[data-near-copy]");
+  await expect(pair.getByText("Smoke over the old mill")).toBeVisible();
+  await expect(pair.getByText(first.username)).toHaveCount(0);   // (who posted them does not decide this)
+  await pair.getByRole("button", { name: "The same footage" }).click();
+  await expect(moderator.page.locator("[data-near-copy]")).toHaveCount(0);
+
+  await later.page.goto(copied);
+  await expect(later.page.getByText("Footage first posted by").first()).toContainText(first.username);
+  await later.page.goto("/notifications");
+  await expect(later.page.getByRole("main").getByText(/posted this footage first/)).toBeVisible();
+});
+
+test("asking the people nearby, and the check-in timer", async ({ page, browser }) => {
+  test.setTimeout(360_000);
+  const me = await signInAsNewPerson(page, "asker", { place: "Harbour Row" });
+
+  await page.goto("/ask");
+  await page.getByLabel("Your question").fill("Why are there so many sirens on the high street?");
+  await page.getByRole("button", { name: "Ask" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Why are there so many sirens on the high street?" })).toBeVisible();
+  await page.goto("/?tab=nearby");
+  await expect(page.locator("[data-asking]").first()).toHaveText("Someone asks");
+  await page.goto("/?tab=breaking");
+  await expect(page.getByRole("main").getByText("Why are there so many sirens")).toHaveCount(0);
+
+  // the timer needs someone to tell
+  await page.goto("/you");
+  await page.getByRole("button", { name: "Start the timer" }).click();
+  await expect(page.locator("[data-check-in]").getByRole("alert")).toContainText("Add an emergency contact first");
+
+  const friend = await someoneElse(browser, page, "friend");
+  await database((client) => client.query(`INSERT INTO "EmergencyContact" ("userId", "contactId") SELECT a.id, b.id FROM "User" a, "User" b WHERE a.username = $1 AND b.username = $2`, [me.username, friend.username]));
+  await page.goto("/you");
+  await page.locator("[data-check-in]").getByRole("combobox").selectOption("30");
+  await page.getByLabel("Where you are going (optional)").fill("the old mill on Quay Road");
+  await page.getByRole("button", { name: "Start the timer" }).click();
+  await expect(page.locator("[data-check-in]").getByText(/Check in before/)).toBeVisible();
+  await expect(page.locator("[data-check-in]").getByText(/UTC/)).toHaveCount(0);   // (by the phone's own clock)
+  await page.getByRole("button", { name: "I'm safe" }).click();
+  await expect(page.getByRole("button", { name: "Start the timer" })).toBeVisible();
+});
+
+test("thanking a reporter tells them, without a word being written", async ({ page, browser }) => {
+  test.setTimeout(240_000);
+  await signInAsNewPerson(page, "thanked");
+  await write(page, "The ferry is running again");
+  await expect(page.getByRole("heading", { level: 1, name: "The ferry is running again" })).toBeVisible();
+  const post = new URL(page.url()).pathname;
+  const reader = await someoneElse(browser, page, "grateful");
+  await reader.page.goto(post);
+  await reader.page.getByRole("button", { name: "Thank the reporter" }).click();
+  await expect(reader.page.getByRole("button", { name: "Thanked" })).toBeVisible();
+  await page.goto("/notifications");
+  await expect(page.getByRole("main").getByText(/thanked/i).first()).toBeVisible();
+});

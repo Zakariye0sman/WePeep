@@ -15,7 +15,7 @@ const LESSONS = [
       "No report is worth getting hurt. Never go toward a fire, a flood, a fight or a crowd that is turning.",
       "Stay behind police lines and out of the way of the emergency services.",
       "Before you film, know how you would leave. If it starts to feel wrong, leave.",
-      "Tell someone where you are going. A check-in timer in Settings, Safety alerts your emergency contacts if you do not check in.",
+      "Tell someone where you are going. The check-in timer, on your You screen, alerts your emergency contacts if you do not check in.",
       "If your report could put you at risk, post as Anonymous source, delay when your place is shown, and blur faces.",
     ],
   },
