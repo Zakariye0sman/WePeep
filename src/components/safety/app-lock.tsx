@@ -14,9 +14,12 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import { signOutPhoneAction } from "@/app/actions";
-import { LOCK_AFTER_MS, LOCK_KEY, UNLOCKED_KEY } from "@/lib/site";
+import { LOCK_AFTER_MS, LOCK_KEY, LOCK_TRIES_KEY, UNLOCKED_KEY } from "@/lib/site";
 
 const ITERATIONS = 150_000;
+/** Half a minute after this many wrong tries, twice as long after each one more, to a quarter of an hour. */
+const FREE_TRIES = 5;
+const LONGEST_WAIT_MS = 15 * 60_000;
 
 type Kept = { salt: string; hash: string; credential?: string };
 
@@ -57,6 +60,26 @@ function stamp(): void {
   }
 }
 
+type Tries = { wrong: number; until: number };
+
+function triesSoFar(): Tries {
+  try {
+    const seen = JSON.parse(localStorage.getItem(LOCK_TRIES_KEY) ?? "null") as Partial<Tries> | null;
+    return { wrong: Number(seen?.wrong) || 0, until: Number(seen?.until) || 0 };
+  } catch {
+    return { wrong: 0, until: 0 };
+  }
+}
+
+function noteTries(tries: Tries | null): void {
+  try {
+    if (tries) localStorage.setItem(LOCK_TRIES_KEY, JSON.stringify(tries));
+    else localStorage.removeItem(LOCK_TRIES_KEY);
+  } catch {
+    /* (nowhere to keep them: the lock itself still holds) */
+  }
+}
+
 const lockedNow = () => typeof document !== "undefined" && document.documentElement.dataset.locked === "1";
 function subscribeLocked(changed: () => void) {
   const observer = new MutationObserver(changed);
@@ -69,15 +92,13 @@ export function AppLock() {
   const locked = useSyncExternalStore(subscribeLocked, lockedNow, () => false);
   const [code, setCode] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
-  const [wrong, setWrong] = useState(0);
-  const [waitUntil, setWaitUntil] = useState(0);
 
   const unlock = useCallback(() => {
     stamp();
     delete document.documentElement.dataset.locked;
     setCode("");
     setProblem(null);
-    setWrong(0);
+    noteTries(null);
   }, []);
 
   // (away from the app for a while: locked again when it comes back. Left unlocked, the time it was left is kept, so a
@@ -106,15 +127,14 @@ export function AppLock() {
     event.preventDefault();
     const lock = kept();
     if (!lock) return unlock();
-    if (Date.now() < waitUntil) return setProblem("Too many tries. Wait half a minute.");
+    const before = triesSoFar();
+    if (Date.now() < before.until) return setProblem("Too many tries. Please wait a while, and try again.");
     if ((await hashOf(code, bytes(lock.salt))) === lock.hash) return unlock();
-    const tries = wrong + 1;
-    setWrong(tries);
+    const wrong = before.wrong + 1;
+    const until = wrong < FREE_TRIES ? 0 : Date.now() + Math.min(30_000 * 2 ** (wrong - FREE_TRIES), LONGEST_WAIT_MS);
+    noteTries({ wrong, until });
     setCode("");
-    if (tries >= 5) {
-      setWaitUntil(Date.now() + 30_000);
-      setProblem("Too many tries. Wait half a minute.");
-    } else setProblem("That is not the passcode.");
+    setProblem(until ? "Too many tries. Please wait a while, and try again." : "That is not the passcode.");
   }
 
   async function tryPhone() {

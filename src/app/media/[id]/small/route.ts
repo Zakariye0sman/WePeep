@@ -18,8 +18,8 @@ export async function GET(_request: Request, context: RouteContext<"/media/[id]/
       "Content-Type": "image/jpeg",
       "Content-Length": String(small.length),
       "X-Content-Type-Options": "nosniff",
-      // (a day, not for good: it is made again from the file, and an unpublished one must not be kept by shared caches)
-      "Cache-Control": asset.published ? "public, max-age=86400" : "private, no-store",
+      // (minutes, as for the file itself: app/media/[id]/route.ts)
+      "Cache-Control": asset.published ? "public, max-age=600" : "private, no-store",
     },
   });
 }

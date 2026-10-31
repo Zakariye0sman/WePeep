@@ -8,6 +8,7 @@ import { Fragment } from "react";
 import { Avatar, InlineAvatar } from "@/components/people/avatar";
 import { ClaimSummary } from "@/components/claims/badge";
 import { getViewer } from "@/lib/accounts/session";
+import { hideWhoAndWhere } from "@/lib/posts/anonymous";
 import { CommentsButton } from "@/components/posts/comments-button";
 import { LikeButton } from "@/components/posts/like-button";
 import { likedAmong } from "@/lib/posts/votes";
@@ -207,9 +208,11 @@ export function PostCard({ post, now, saved = false, liked = false, pinned = fal
  * `saved`: which of the posts the reader saved (lib/posts/saves.ts). `pinnedId`: the post its author pinned, said so. The
  * cards seen are counted for their authors' Insights (components/feed/seen-in-feed.tsx).
  */
-export async function PostList({ posts, now, empty, saved, pinnedId, between }: { posts: Card[]; now: Date; empty: React.ReactNode; saved?: ReadonlySet<string>; pinnedId?: string | null; between?: ReadonlyMap<number, { key: string; card: React.ReactNode }> }) {
-  if (posts.length === 0) return <div className="py-12 text-center text-ink-soft">{empty}</div>;
+export async function PostList({ posts: read, now, empty, saved, pinnedId, between }: { posts: Card[]; now: Date; empty: React.ReactNode; saved?: ReadonlySet<string>; pinnedId?: string | null; between?: ReadonlyMap<number, { key: string; card: React.ReactNode }> }) {
+  if (read.length === 0) return <div className="py-12 text-center text-ink-soft">{empty}</div>;
   const viewer = await getViewer();
+  // (whatever list this is, and whatever its query did: the last line before a name reaches a page, lib/posts/anonymous.ts)
+  const posts = hideWhoAndWhere(read, viewer?.id, now);
   const liked = await likedAmong(viewer?.id, posts.map((post) => post.id));
   return (
     <SeenInFeed>

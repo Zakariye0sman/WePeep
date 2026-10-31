@@ -47,6 +47,20 @@ export async function maySee(viewerId: string, authorId: string): Promise<boolea
   return follows > 0 && blocked === 0;
 }
 
+/**
+ * May this person open a story's picture or video? Exactly those the story is for: kept in a highlight, whoever may see
+ * its owner's profile; otherwise, until its day is up, whoever may see their stories, and for close friends alone, those.
+ */
+export async function mayViewStoryFile(viewerId: string | null, mediaId: string, now = new Date()): Promise<boolean> {
+  const story = await db.story.findUnique({ where: { mediaId }, select: { authorId: true, closeFriends: true, expiresAt: true, highlightId: true } });
+  if (!story) return false;
+  if (viewerId === story.authorId) return true;
+  if (story.highlightId && !story.closeFriends) return !viewerId || !(await blockedEitherWay(viewerId)).has(story.authorId);
+  if (!viewerId || story.expiresAt <= now) return false;
+  if (story.closeFriends && !(await db.closeFriend.count({ where: { userId: story.authorId, friendId: viewerId } }))) return false;
+  return maySee(viewerId, story.authorId);
+}
+
 /** `closeFriends`: something new of theirs is for their close friends (the ring says so). */
 export type StoryPerson = { id: string; username: string; displayName: string | null; avatarId: string | null; unseen: boolean; closeFriends?: boolean };
 

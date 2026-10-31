@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
   // No development badge in the corner of the page: it sits on top of the notice about cookies (bottom left) and takes
   // the press meant for its button. Errors are still shown.
   devIndicators: false,
+  // (what the site is built with is nobody's business)
+  poweredByHeader: false,
   // Loaded as they are, not bundled: ffmpeg-static finds its ffmpeg program next to its own files, which bundling
   // moves (without this every video upload fails), and the Content Credentials library is a compiled program.
   serverExternalPackages: ["ffmpeg-static", "@contentauth/c2pa-node", "@simplewebauthn/server"],
@@ -37,6 +39,9 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(self), microphone=(self), payment=(), usb=()" },
+          // (another site cannot reach into a window of this one it opened, or load this site's files into its own pages)
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+          { key: "Cross-Origin-Resource-Policy", value: "same-site" },
           ...(siteName() ? [{ key: "Strict-Transport-Security", value: "max-age=31536000" }] : []),
         ],
       },

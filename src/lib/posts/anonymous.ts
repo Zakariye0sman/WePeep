@@ -10,7 +10,13 @@
 // Nothing here reads a database. What reads posts to show them passes its results through hideWhoAndWhere (feeds,
 // a post's page, clips, comments, an event's page, search): for anyone but the author, an anonymous post's author (and
 // its authorId) become nobody in particular, and a post whose place is still delayed has no place, at any depth (a
-// quoted post, a thread's parts). The pages that show an author call shownAuthor besides.
+// quoted post, a thread's parts). The pages that show an author call shownAuthor besides. components/posts/post-card.tsx
+// passes every list through it once more, as nothing else stops a new query that forgets.
+//
+// Nothing anyone does may turn on who wrote an anonymous post, or it can be asked: mute a suspect and see whether a post
+// goes, block them and see whether a quote is refused. So an anonymous post is never left out for its author's sake
+// (lib/moderation/mutes.ts), and neither a block nor a follow between its author and a reader changes what it allows:
+// a reply, a quote, a poll, an event (e2e/security-probe.mjs tries each from outside).
 
 export const ANONYMOUS_NAME = "Anonymous source";
 

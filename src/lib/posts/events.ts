@@ -33,8 +33,9 @@ export async function answerEvent(userId: string, eventId: string, answer: "goin
   const event = await eventFor(eventId, userId);
   if (!event) throw new EventError("This event is no longer there.");
   if (event.over) throw new EventError("This event is over.");
-  const author = await db.event.findUnique({ where: { id: eventId }, select: { post: { select: { authorId: true } } } });
-  const blocked = author ? await db.block.count({ where: { OR: [{ blockerId: userId, blockedId: author.post.authorId }, { blockerId: author.post.authorId, blockedId: userId }] } }) : 0;
+  const author = await db.event.findUnique({ where: { id: eventId }, select: { post: { select: { authorId: true, anonymous: true } } } });
+  // (not on an anonymous post: a refusal would say who wrote it, lib/posts/anonymous.ts)
+  const blocked = author && !author.post.anonymous ? await db.block.count({ where: { OR: [{ blockerId: userId, blockedId: author.post.authorId }, { blockerId: author.post.authorId, blockedId: userId }] } }) : 0;
   if (blocked) throw new EventError("This event is not open to you.");
   const key = { eventId_userId: { eventId, userId } };
   if (answer === "none") await db.eventAnswer.deleteMany({ where: { eventId, userId } });

@@ -12,6 +12,7 @@ import { createTransport } from "nodemailer";
 
 import { appleIsConfigured as appleSettingsAreThere, currentAppleSecret } from "@/lib/accounts/apple";
 import { authAdapter } from "@/lib/accounts/auth-adapter";
+import { emailWasChecked } from "@/lib/accounts/checked-email";
 import { db } from "@/lib/db";
 import { mailIsConfigured, writeDevMail } from "@/lib/accounts/dev-mail";
 import { notify } from "@/lib/notifications";
@@ -119,6 +120,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
   callbacks: {
+    signIn({ account, profile }) {
+      return account?.provider === "google" || account?.provider === "apple" ? emailWasChecked(profile) : true;
+    },
     session({ session, user }) {
       const row = user as typeof user & { username?: string | null; displayName?: string | null; avatarId?: string | null; role?: "USER" | "MODERATOR" | "ADMIN" };
       session.user.id = user.id;

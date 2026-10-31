@@ -39,7 +39,7 @@ export function pageOf(value: string | null | undefined, origin?: string): strin
   if (!value) return null;
   let path = value.trim();
   if (origin && path.startsWith(`${origin}/`)) path = path.slice(origin.length);
-  if (!path.startsWith("/") || path.startsWith("//") || path.includes("\\")) return null;
+  if (!path.startsWith("/") || path.startsWith("//") || path.includes("\\") || /\p{Cc}/u.test(path)) return null;
   // (the address alone: what comes after "?" can hold what someone searched for, or a sign-in link's code)
   path = path.split(/[?#]/)[0];
   return path === "/feedback" ? null : path.slice(0, 200);

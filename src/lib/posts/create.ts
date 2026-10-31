@@ -112,6 +112,7 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
     let parentAuthorId: string | null = null;
     let challenged: { authorId: string; text: string } | null = null;
     let rootAuthorId: string | null = null;
+    let rootAnonymous = false;
     // ("Respond with footage": a post with footage quoting another joins that one's event, as one more angle)
     let respondsInEvent: string | null = null;
     // (a reporter's own additions to their anonymous thread are anonymous too: lib/posts/anonymous.ts)
@@ -122,7 +123,8 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
       rootId = parent.rootId ?? parent.id;
       parentAuthorId = parent.authorId;
       rootAuthorId = parent.root?.authorId ?? parent.authorId;
-      anonymous = rootAuthorId === authorId && Boolean(parent.root?.anonymous ?? parent.anonymous);
+      rootAnonymous = Boolean(parent.root?.anonymous ?? parent.anonymous);
+      anonymous = rootAuthorId === authorId && rootAnonymous;
       // (who may reply is the choice of whoever started the thread; a challenge with evidence is never shut out by it)
       const shut = await whyNotReply({ replierId: authorId, parentAuthorId: parent.authorId, rootAuthorId: parent.root?.authorId ?? parent.authorId, challenge: Boolean(input.challenge), anonymous: Boolean(parent.root?.anonymous ?? parent.anonymous) });
       if (shut) throw new PostError(shut, "parentId");
@@ -146,14 +148,15 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
     if (input.quoteOfId) {
       const quoted = await tx.post.findUnique({ where: { id: input.quoteOfId }, select: { authorId: true, removedAt: true, parentId: true, anonymous: true, incidentId: true, placeShownAt: true, author: { select: { username: true, footageFrom: true } } } });
       if (!quoted || quoted.removedAt || quoted.parentId) throw new PostError("The post you are quoting is no longer there.", "quoteOfId");
-      const blocked = await tx.block.count({ where: { OR: [{ blockerId: authorId, blockedId: quoted.authorId }, { blockerId: quoted.authorId, blockedId: authorId }] } });
+      // (not for an anonymous post: a refusal would say who wrote it, lib/posts/anonymous.ts)
+      const blocked = quoted.anonymous ? 0 : await tx.block.count({ where: { OR: [{ blockerId: authorId, blockedId: quoted.authorId }, { blockerId: quoted.authorId, blockedId: authorId }] } });
       if (blocked) throw new PostError("That post cannot be quoted.", "quoteOfId");
       quotedAuthorId = quoted.authorId;
       // (footage in response: as its reporter allows, Settings, Privacy; an anonymous one's reporter is not named)
       if (input.mediaIds.length && quoted.authorId !== authorId) {
         const who = quoted.anonymous || !quoted.author.username ? "The person who posted it" : `@${quoted.author.username}`;
         if (quoted.author.footageFrom === "NOBODY") throw new PostError(`${who} does not take footage in response.`, "quoteOfId");
-        if (quoted.author.footageFrom === "FOLLOWING" && !(await tx.follow.count({ where: { followerId: quoted.authorId, userId: authorId } }))) throw new PostError(`${who} takes footage in response only from people they follow.`, "quoteOfId");
+        if (quoted.author.footageFrom === "FOLLOWING" && (quoted.anonymous || !(await tx.follow.count({ where: { followerId: quoted.authorId, userId: authorId } })))) throw new PostError(`${who} takes footage in response only from people they follow.`, "quoteOfId");
         if (quoted.incidentId && !placeHeld(quoted)) respondsInEvent = quoted.incidentId;
       }
     }
@@ -260,20 +263,20 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
         });
       }
     }
-    return { id: post.id, rootId: rootId ?? post.id, claimIds, challengedClaimId, parentAuthorId, challenged, quotedAuthorId, rootAuthorId, anonymous, respondsInEvent };
+    return { id: post.id, rootId: rootId ?? post.id, claimIds, challengedClaimId, parentAuthorId, challenged, quotedAuthorId, rootAuthorId, rootAnonymous, anonymous, respondsInEvent };
     })
     .catch(async (error: unknown) => {
       // the same post sent twice at the same moment: the second finds the first's identifier taken
       if (clientId && error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
         const first = await alreadyPublished();
-        if (first) return { ...first, claimIds: [] as string[], challengedClaimId: null, parentAuthorId: null, challenged: null, quotedAuthorId: null, rootAuthorId: null, anonymous: false, respondsInEvent: null, again: true };
+        if (first) return { ...first, claimIds: [] as string[], challengedClaimId: null, parentAuthorId: null, challenged: null, quotedAuthorId: null, rootAuthorId: null, rootAnonymous: false, anonymous: false, respondsInEvent: null, again: true };
       }
       throw error;
     });
   if ("again" in created) return { id: created.id, rootId: created.rootId };
   // A comment the post's author has asked to see first waits for them (approval, restrict, Limits, a word they hide:
   // lib/safety/comments.ts): only its writer and they see it, and nobody else is told of it until it is approved.
-  const held = created.rootAuthorId ? await holdFor(created.rootAuthorId, authorId, [input.headline ?? "", input.body].join(" "), { challenge: Boolean(input.challenge) }) : null;
+  const held = created.rootAuthorId ? await holdFor(created.rootAuthorId, authorId, [input.headline ?? "", input.body].join(" "), { challenge: Boolean(input.challenge), anonymous: created.rootAnonymous }) : null;
   if (held && created.rootAuthorId) {
     await db.post.update({ where: { id: created.id }, data: { removedAt: new Date(), removedById: authorId, removalReason: "PENDING" } });
     await notify({ userId: created.rootAuthorId, kind: "COMMENT_WAITING", actorId: authorId, postId: created.id, detail: input.body });

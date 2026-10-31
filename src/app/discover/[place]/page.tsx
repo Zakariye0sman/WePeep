@@ -10,6 +10,7 @@ import { PostList } from "@/components/posts/post-card";
 import { PlacesMap } from "@/components/maps/places-map";
 import { ShareButton } from "@/components/posts/share-button";
 import { db } from "@/lib/db";
+import { hideWhoAndWhere, placeShown } from "@/lib/posts/anonymous";
 import { upcomingIn } from "@/lib/posts/events";
 import { quietFor } from "@/lib/moderation/mutes";
 import { placePosts } from "@/lib/posts/queries";
@@ -44,11 +45,13 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/di
   const asked = Array.isArray(query.show) ? query.show[0] : query.show;
   const kind = KINDS.find((item) => item.key === asked) ?? KINDS[0];
 
-  const [all, me, follow] = await Promise.all([
+  const [found, me, follow] = await Promise.all([
     placePosts(place.id, now, await quietFor(viewer?.id)),
     viewer ? db.user.findUnique({ where: { id: viewer.id }, select: { homeLocationId: true } }) : null,
     viewer ? db.follow.findFirst({ where: { followerId: viewer.id, locationId: place.id }, select: { id: true, alerts: true } }) : null,
   ]);
+  // (anyone may read this page: an anonymous post on it says nobody's name, lib/posts/anonymous.ts)
+  const all = hideWhoAndWhere(found, viewer?.id, now);
   const posts = kind.types ? all.filter((post) => (kind.types as readonly string[]).includes(post.type)) : all;
   const here = `/discover/${place.slug}`;
   const upcoming = await upcomingIn(place.id);
@@ -110,7 +113,8 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/di
             className="h-64"
             places={[{ slug: place.slug, name: place.name, latitude: place.latitude, longitude: place.longitude, posts: all.length }]}
             points={(await db.post.findMany({
-              where: { locationId: place.id, removedAt: null, preciseLocationOptIn: true, preciseLatitude: { not: null }, preciseLongitude: { not: null } },
+              // (never while the place is held back: that delay is for someone who has not left yet)
+              where: { AND: [{ locationId: place.id, removedAt: null, preciseLocationOptIn: true, preciseLatitude: { not: null }, preciseLongitude: { not: null } }, placeShown(now)] },
               orderBy: { createdAt: "desc" },
               take: 100,
               select: { id: true, headline: true, body: true, preciseLatitude: true, preciseLongitude: true },

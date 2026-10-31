@@ -5,7 +5,7 @@
 // in the people reporting it (one person posting the same tag ten times is one), over the last two days; the people
 // suggested are those near the reader who report, and those whose claims stand up, never the most followed.
 import { db } from "@/lib/db";
-import { placeShown } from "@/lib/posts/anonymous";
+import { hideWhoAndWhere, placeShown } from "@/lib/posts/anonymous";
 import { quietFor, quietWhere } from "@/lib/moderation/mutes";
 import { cardSelect, type PostCard } from "@/lib/posts/queries";
 import { hashtagsIn, normalTag } from "@/lib/posts/tags";
@@ -24,7 +24,8 @@ export async function postsTagged(raw: string, viewerId: string | null | undefin
     take: 300,
     select: cardSelect,
   });
-  return candidates.filter((post) => hashtagsIn(`${post.headline ?? ""} ${post.body}`).includes(tag)).slice(0, limit);
+  // (anyone may read a tag: an anonymous post says nobody's name, and a place held back is not said: lib/posts/anonymous.ts)
+  return hideWhoAndWhere(candidates.filter((post) => hashtagsIn(`${post.headline ?? ""} ${post.body}`).includes(tag)).slice(0, limit), viewerId);
 }
 
 /** How far back "now" reaches, and how many people must be reporting something for it to be named. */

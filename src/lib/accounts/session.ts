@@ -31,5 +31,6 @@ export async function requireViewer(returnTo: string): Promise<Viewer> {
 /** Only a path on this site may be returned to: never another site's address. */
 export function safeReturnPath(value: string | string[] | undefined, fallback = "/"): string {
   const path = Array.isArray(value) ? value[0] : value;
-  return path && path.startsWith("/") && !path.startsWith("//") && !path.includes("\\") ? path : fallback;
+  // (a browser drops a tab or a line break from an address before reading it, so "/<tab>/evil.example" is "//evil.example")
+  return path && path.startsWith("/") && !path.startsWith("//") && !path.includes("\\") && !/\p{Cc}/u.test(path) ? path : fallback;
 }

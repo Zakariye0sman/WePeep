@@ -19,8 +19,9 @@ export async function GET(request: Request, context: RouteContext<"/media/[id]">
     "Accept-Ranges": "bytes",
     "X-Content-Type-Options": "nosniff",
     "Content-Disposition": "inline",
-    // (a file never changes once stored; an unpublished one must not be kept by shared caches)
-    "Cache-Control": published ? "public, max-age=31536000, immutable" : "private, no-store",
+    // (minutes, though a file never changes: it can be taken down, or hidden by the panic button, and a copy kept by a
+    // cache for a year would outlive that. An unpublished one must not be kept by shared caches at all)
+    "Cache-Control": published ? "public, max-age=600" : "private, no-store",
     // an uploaded document is shown as a document and nothing more: it may not run scripts or reach this site
     "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
   });

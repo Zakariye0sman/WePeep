@@ -16,8 +16,8 @@ export async function GET(_request: Request, context: RouteContext<"/media/[id]/
     headers: {
       "Content-Type": "text/vtt; charset=utf-8",
       "X-Content-Type-Options": "nosniff",
-      // (changed only with the video: a day, and never in a shared cache for an unpublished one)
-      "Cache-Control": asset.published ? "public, max-age=86400" : "private, no-store",
+      // (minutes, as for the video itself: app/media/[id]/route.ts)
+      "Cache-Control": asset.published ? "public, max-age=600" : "private, no-store",
     },
   });
 }

@@ -19,7 +19,7 @@ export const DATA_LOCATION: string | null = "the United States";
  * The Terms of Service and Privacy Policy in force, by the date they took effect. A person's account records which
  * version they agreed to. Change this date whenever either document changes in a way that matters.
  */
-export const TERMS_VERSION = "2026-10-30";
+export const TERMS_VERSION = "2026-10-31";
 
 /** How long someone stays signed in (src/auth.ts uses the same number). */
 export const SESSION_DAYS = 30;
@@ -55,6 +55,8 @@ export const TIP_KEY = "prosophic.tip-away";
  */
 export const LOCK_KEY = "prosophic.lock";
 export const UNLOCKED_KEY = "prosophic.unlocked";
+/** Wrong passcodes in a row, and when the next try is allowed: kept, so that opening the page again does not start them over. */
+export const LOCK_TRIES_KEY = "prosophic.lock-tries";
 export const LOCK_AFTER_MS = 60_000;
 /** Whether words on videos (captions and labels) are shown on this device: "off" when not (components/media/captions.ts). */
 export const CAPTIONS_KEY = "prosophic.captions";

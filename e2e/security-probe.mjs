@@ -231,12 +231,15 @@ const storyPage = await ask(`/stories/${source.username}`, { who: attacker });
 check("access", !storyPage.text.includes("PROBE close friends only"), "a story for close friends is not shown to others", `status ${storyPage.status}`);
 const storyPicture = (await upload(source, picture, "image/jpeg", "story.jpg")).sent;
 await insert("Story", { authorId: source.id, mediaId: storyPicture?.id, expiresAt: new Date(Date.now() + 3_600_000) });
-const storyFile = await ask(`/media/${storyPicture?.id}`, { who: attacker });
-say("access", storyFile.status === 200 ? "PASS" : "NOTE", "the picture of an ordinary story opens for someone allowed to see the story", `status ${storyFile.status}${storyFile.status === 200 ? "" : " (it fails closed, so it is a fault, not a leak)"}`);
+await insert("Follow", { followerId: control.id, userId: source.id });
+check("access", (await ask(`/media/${storyPicture?.id}`, { who: control })).status === 200, "the picture of a story opens for someone who may see the story");
+check("access", (await ask(`/media/${storyPicture?.id}`, { who: attacker })).status === 404, "the picture of a story stays closed to someone who may not");
+const friendPicture = (await upload(source, picture, "image/jpeg", "friends.jpg")).sent;
+await insert("Story", { authorId: source.id, mediaId: friendPicture?.id, closeFriends: true, expiresAt: new Date(Date.now() + 3_600_000) });
+check("access", (await ask(`/media/${friendPicture?.id}`, { who: control })).status === 404, "the picture of a story for close friends stays closed to a follower who is not one");
 const coverPicture = (await upload(source, picture, "image/jpeg", "cover.jpg")).sent;
 await db.query(`UPDATE "User" SET "coverId" = $1 WHERE id = $2`, [coverPicture?.id, source.id]);
-const coverFile = await ask(`/media/${coverPicture?.id}`, { who: attacker });
-say("access", coverFile.status === 200 ? "PASS" : "NOTE", "someone's cover picture opens for other people", `status ${coverFile.status}${coverFile.status === 200 ? "" : " (it fails closed, so it is a fault, not a leak)"}`);
+check("access", (await ask(`/media/${coverPicture?.id}`, { who: attacker })).status === 200, "someone's cover picture opens for other people");
 
 for (const [name, url] of [["a post's evidence file", `/post/${open}/evidence`], ["a post's insights", `/post/${open}/insights`], ["editing a post", `/post/${open}/edit`]]) {
   const answer = await ask(url, { who: attacker });
@@ -308,7 +311,7 @@ for (const [name, build] of [["sign-in, once signed in", (to) => `/signin?callba
       leaves = false;
     }
     const seen = `status ${status}, location ${location ? JSON.stringify(location.slice(0, 80)) : "none"}`;
-    if (status >= 500) say("redirects", "NOTE", `${name} fails on ${JSON.stringify(to)}`, seen);
+    if (status >= 500) say("redirects", "FAIL", `${name} fails on ${JSON.stringify(to)}`, seen);
     else check("redirects", !leaves, `${name} does not send anyone away for ${JSON.stringify(to)}`, seen);
   }
 }
@@ -320,7 +323,7 @@ for (const [name, url, how] of [["a like", `/api/posts/${open}/like`, { method: 
 }
 for (const [name, url, method] of [["an upload", "/api/media", "POST"], ["a part of an upload", `/api/media/parts?key=${randomUUID()}&part=0&bytes=1`, "PUT"]]) {
   const answer = await ask(url, { who: attacker, method, body: new FormData(), headers: { "sec-fetch-site": "cross-site" } });
-  say("other sites", answer.status === 403 ? "PASS" : "NOTE", `${name} from another site is refused by name`, `status ${answer.status}: no check of its own (the sign-in cookie's SameSite=Lax is what stops it)`);
+  check("other sites", answer.status === 403, `${name} from another site is refused`, `status ${answer.status}`);
 }
 const settings = await ask("/settings", { who: attacker });
 const action = /\$ACTION_ID_([0-9a-f]{20,})/.exec(settings.text)?.[1] ?? /name="\$ACTION_REF_(\d+)"/.exec(settings.text)?.[1];
@@ -400,8 +403,8 @@ const tries = [];
 for (let at = 0; at < 8; at += 1) tries.push((await ask("/api/people/find", { who: attacker, ...json({ fingerprints: ["a".repeat(64)] }) })).status);
 check("limits", tries.includes(429), "going through email addresses with Find friends is stopped", tries.join(" "));
 const leavesTrace = [];
-for (let at = 0; at < 80; at += 1) leavesTrace.push((await ask(`/api/posts/${open}/like`, { who: attacker, method: "POST" })).status);
-say("limits", leavesTrace.includes(429) ? "PASS" : "NOTE", "pressing like eighty times in a row meets a limit", [...new Set(leavesTrace)].join(" "));
+for (let at = 0; at < 320; at += 1) leavesTrace.push((await ask(`/api/posts/${open}/like`, { who: attacker, method: "POST" })).status);
+check("limits", leavesTrace.includes(429), "pressing like over and over meets a limit", [...new Set(leavesTrace)].join(" "));
 const home = await ask("/");
 const header = (name) => home.headers.get(name);
 check("headers", header("x-frame-options") === "DENY", "the site cannot be shown inside another site's frame");
@@ -414,7 +417,7 @@ check("headers", /no-store/.test(privatePage.headers.get("cache-control") ?? "")
 const takenDown = (await ask(`/media/${photo?.id}`, { who: attacker })).headers.get("cache-control");
 const published = await publish(attacker, { type: "FOOTAGE", body: "A photo for the test.", mediaIds: photo ? [photo.id] : [] }).catch(() => null);
 const publicFile = published ? await ask(`/media/${photo?.id}`) : null;
-say("headers", /immutable/.test(publicFile?.headers.get("cache-control") ?? "") ? "NOTE" : "PASS", "a file taken down does not live on in caches", `before publishing: ${takenDown}; once published: ${publicFile?.headers.get("cache-control")} (a shared cache may keep a removed file for up to a year)`);
+check("headers", /max-age=\d{1,3}\b/.test(publicFile?.headers.get("cache-control") ?? "") && !/immutable/.test(publicFile?.headers.get("cache-control") ?? ""), "a file taken down does not live on in caches", `before publishing: ${takenDown}; once published: ${publicFile?.headers.get("cache-control")}`);
 
 const optimiser = await ask("/_next/image?url=%2Flogo.png&w=64&q=75");
 say("headers", "NOTE", "the image optimiser (the door of the Next.js advisory GHSA-2464-fhr4-w9xw) answers", `status ${optimiser.status}; sharp ${sharp.versions.sharp}, libvips ${sharp.versions.vips}`);

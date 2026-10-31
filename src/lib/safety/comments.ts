@@ -28,13 +28,14 @@ export const hiddenWordsOf = (stored: string | null | undefined): string[] =>
   (stored ?? "").split(",").map((word) => word.trim().toLowerCase()).filter((word) => word.length > 0).slice(0, 100);
 
 /** Whether a comment by `writerId` on `rootAuthorId`'s post waits for their approval, and why; null: it goes up at once. */
-export async function holdFor(rootAuthorId: string, writerId: string, text: string, { challenge = false, now = new Date() } = {}): Promise<Held | null> {
+export async function holdFor(rootAuthorId: string, writerId: string, text: string, { challenge = false, anonymous = false, now = new Date() } = {}): Promise<Held | null> {
   if (writerId === rootAuthorId || challenge) return null;
   const author = await db.user.findUnique({ where: { id: rootAuthorId }, select: { approveComments: true, limitsUntil: true, hiddenCommentWords: true } });
   if (!author) return null;
   if (author.approveComments) return "approval";
-  if (await db.restrict.count({ where: { restricterId: rootAuthorId, restrictedId: writerId } })) return "restricted";
-  if (author.limitsUntil && author.limitsUntil > now && !(await db.follow.count({ where: { followerId: writerId, userId: rootAuthorId } }))) return "limits";
+  // (on an anonymous post, nothing that turns on who the writer is to its author: being held would say who wrote it)
+  if (!anonymous && (await db.restrict.count({ where: { restricterId: rootAuthorId, restrictedId: writerId } }))) return "restricted";
+  if (!anonymous && author.limitsUntil && author.limitsUntil > now && !(await db.follow.count({ where: { followerId: writerId, userId: rootAuthorId } }))) return "limits";
   if (hasMutedWord(text, hiddenWordsOf(author.hiddenCommentWords))) return "words";
   return null;
 }

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import ffmpegPath from "ffmpeg-static";
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, PDFName } from "pdf-lib";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -137,6 +137,18 @@ describe("documents", () => {
     expect(reread.getPageCount()).toBe(1);
     const plain = Buffer.from(await reread.save({ useObjectStreams: false }));
     for (const secret of secrets) expect(holds(plain, secret), secret).toBe(false);
+  });
+
+  it("lose the XMP block that says the same things again", async () => {
+    const document = await PDFDocument.create();
+    document.addPage([200, 200]);
+    const xmp = "<x:xmpmeta xmlns:x='adobe:ns:meta/'><dc:creator>A Named Person</dc:creator></x:xmpmeta>";
+    document.catalog.set(PDFName.of("Metadata"), document.context.register(document.context.stream(xmp, { Type: "Metadata", Subtype: "XML" })));
+    const original = Buffer.from(await document.save({ useObjectStreams: false }));
+    expect(original.includes("A Named Person"), "the test PDF really carries it").toBe(true);
+    const processed = await processUpload(original);
+    expect(processed.data.includes("A Named Person")).toBe(false);
+    expect((await PDFDocument.load(processed.data, { updateMetadata: false })).getPageCount()).toBe(1);
   });
 });
 

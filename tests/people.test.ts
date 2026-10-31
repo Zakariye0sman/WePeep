@@ -83,7 +83,8 @@ describe("how much one person may do in a stretch of time", () => {
     expect(from("203.0.113.7")).not.toBe(from("203.0.113.8"));
     expect(from("203.0.113.7")).not.toContain("203");
     expect(addressKey({ get: () => null })).toBeNull();
-    expect(addressKey({ get: (name) => (name === "x-forwarded-for" ? "198.51.100.4, 10.0.0.1" : null) })).toBe(addressKey({ get: (name) => (name === "x-real-ip" ? "198.51.100.4" : null) }));
+    // (the last address: those before it are whatever the sender wrote)
+    expect(addressKey({ get: (name) => (name === "x-forwarded-for" ? "198.51.100.4, 10.0.0.1" : null) })).toBe(addressKey({ get: (name) => (name === "x-real-ip" ? "10.0.0.1" : null) }));
   });
 });
 

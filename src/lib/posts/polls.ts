@@ -35,12 +35,13 @@ export function pollFor(pollId: string, viewerId: string | null | undefined): Pr
 /** Answers a poll, once. Gives back the poll as it now stands. */
 export async function answerPoll(userId: string, pollId: string, optionId: string): Promise<PollView> {
   take("vote", userId);
-  const poll = await db.poll.findUnique({ where: { id: pollId }, select: { closesAt: true, post: { select: { authorId: true, removedAt: true } }, options: { where: { id: optionId }, select: { id: true } } } });
+  const poll = await db.poll.findUnique({ where: { id: pollId }, select: { closesAt: true, post: { select: { authorId: true, removedAt: true, anonymous: true } }, options: { where: { id: optionId }, select: { id: true } } } });
   if (!poll || poll.post.removedAt) throw new PollError("This poll is no longer there.");
   if (poll.closesAt.getTime() <= Date.now()) throw new PollError("This poll has closed.");
   if (poll.options.length === 0) throw new PollError("That is not one of this poll's answers.");
   if (poll.post.authorId === userId) throw new PollError("This is your own poll: you see how people answer.");
-  const blocked = await db.block.count({ where: { OR: [{ blockerId: userId, blockedId: poll.post.authorId }, { blockerId: poll.post.authorId, blockedId: userId }] } });
+  // (not on an anonymous post: a refusal would say who wrote it, lib/posts/anonymous.ts)
+  const blocked = poll.post.anonymous ? 0 : await db.block.count({ where: { OR: [{ blockerId: userId, blockedId: poll.post.authorId }, { blockerId: poll.post.authorId, blockedId: userId }] } });
   if (blocked) throw new PollError("This poll is not open to you.");
   await db.pollVote.create({ data: { pollId, optionId, userId } }).catch((error: unknown) => {
     // (answered already, in another tab or a moment ago: the answer given first stands)

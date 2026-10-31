@@ -26,7 +26,6 @@ export default async function FlagsPage() {
         resolution: true,
         createdAt: true,
         resolvedAt: true,
-        raisedBy: { select: { username: true } },
         factCheck: { select: { version: true, claim: { select: { id: true, text: true, postId: true } } } },
       },
     }),
@@ -63,7 +62,6 @@ export default async function FlagsPage() {
                 <p className="mt-2">“{flag.reason}”</p>
                 <p className="mt-1 text-sm text-ink-soft">
                   Flagged {fullDate(flag.createdAt)}
-                  {flag.raisedBy.username ? ` by @${flag.raisedBy.username}` : ""}
                 </p>
                 {flag.resolution ? (
                   <p className="mt-2 text-sm">

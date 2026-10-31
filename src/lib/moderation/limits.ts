@@ -120,9 +120,12 @@ export function take(rule: RuleName, who: string, options: { createdAt?: Date | 
 /**
  * A key standing for a connection's address, for counting before anyone is signed in. The address itself is not
  * kept: the key cannot be turned back into it, and is different after every restart. Null when no address came.
+ * Cloudflare's header first, which nobody can send past it; otherwise the last address in x-forwarded-for, the one the
+ * nearest server added: those before it are whatever the sender wrote. (The counts live in memory, for that reason:
+ * kept anywhere else they would be a list of who asked for what. A restart clears them, and nobody outside can restart it.)
  */
 export function addressKey(headers: { get(name: string): string | null }): string | null {
-  const address = (headers.get("cf-connecting-ip") ?? headers.get("x-forwarded-for")?.split(",")[0] ?? headers.get("x-real-ip") ?? "").trim();
+  const address = (headers.get("cf-connecting-ip") ?? headers.get("x-forwarded-for")?.split(",").at(-1) ?? headers.get("x-real-ip") ?? "").trim();
   return address ? createHash("sha256").update(state.secret).update(address).digest("base64url").slice(0, 22) : null;
 }
 

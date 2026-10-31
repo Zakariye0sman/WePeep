@@ -4,6 +4,7 @@
 // by their owner: a folder is made by putting something in it, and is there while something is.
 import { db } from "@/lib/db";
 import { take } from "@/lib/moderation/limits";
+import { hideWhoAndWhere } from "@/lib/posts/anonymous";
 import { cardSelect, PAGE_SIZE, type PostCard } from "@/lib/posts/queries";
 
 /** Folders one person may keep saved posts in, and how long a folder's name may be. */
@@ -80,5 +81,6 @@ export async function savedPosts(userId: string, page = 0, folder?: string | nul
     select: { folder: true, post: { select: cardSelect } },
   });
   const shown = saves.slice(0, PAGE_SIZE);
-  return { posts: shown.map((save) => save.post), folderOf: Object.fromEntries(shown.map((save) => [save.post.id, save.folder])), hasMore: saves.length > PAGE_SIZE };
+  // (saving an anonymous post says no more of it than reading it did: lib/posts/anonymous.ts)
+  return { posts: hideWhoAndWhere(shown.map((save) => save.post), userId), folderOf: Object.fromEntries(shown.map((save) => [save.post.id, save.folder])), hasMore: saves.length > PAGE_SIZE };
 }

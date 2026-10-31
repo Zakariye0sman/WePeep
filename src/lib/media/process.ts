@@ -17,7 +17,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import ffmpegPath from "ffmpeg-static";
-import { PDFDocument } from "pdf-lib";
+import { PDFDict, PDFDocument, PDFName, PDFStream } from "pdf-lib";
 import sharp from "sharp";
 
 export type MediaKind = "IMAGE" | "VIDEO" | "DOCUMENT" | "AUDIO";
@@ -192,9 +192,33 @@ async function processAudio(input: Buffer, sniffed: Sniffed): Promise<Processed>
   }
 }
 
+/**
+ * What a PDF says of itself apart from those fields: its XMP blocks, on a page or a picture as well as on the document,
+ * which repeat them and more (an author's name, the program, the dates), what programs leave for themselves, and whose
+ * a comment on a page is. (A form's field keeps its "T", which is the field's name, not a person's.)
+ */
+function withoutHiddenDetails(document: PDFDocument): void {
+  const [METADATA, PIECES, TYPE, RECT, SUBTYPE, WIDGET, TITLE] = ["Metadata", "PieceInfo", "Type", "Rect", "Subtype", "Widget", "T"].map((name) => PDFName.of(name));
+  for (const [ref, object] of document.context.enumerateIndirectObjects()) {
+    const details = object instanceof PDFStream ? object.dict : object instanceof PDFDict ? object : null;
+    if (!details) continue;
+    if (details.get(TYPE) === METADATA) {
+      document.context.delete(ref);
+      continue;
+    }
+    details.delete(METADATA);
+    details.delete(PIECES);
+    if (details.has(RECT) && details.has(SUBTYPE) && details.get(SUBTYPE) !== WIDGET) details.delete(TITLE);
+  }
+}
+
 async function processPdf(input: Buffer, sniffed: Sniffed): Promise<Processed> {
   try {
-    const document = await PDFDocument.load(input, { updateMetadata: false });
+    const original = await PDFDocument.load(input, { updateMetadata: false });
+    // (its pages, into a new document: what the old one holds besides stays behind, earlier versions of its details,
+    // files attached to it, its scripts, and anything left over that nothing points to any more)
+    const document = await PDFDocument.create({ updateMetadata: false });
+    for (const page of await document.copyPages(original, original.getPageIndices())) document.addPage(page);
     document.setTitle("");
     document.setAuthor("");
     document.setSubject("");
@@ -204,6 +228,7 @@ async function processPdf(input: Buffer, sniffed: Sniffed): Promise<Processed> {
     const epoch = new Date(0);
     document.setCreationDate(epoch);
     document.setModificationDate(epoch);
+    withoutHiddenDetails(document);
     const data = Buffer.from(await document.save({ useObjectStreams: true }));
     return { ...sniffed, data, width: null, height: null, durationSeconds: null, metadataStripped: true };
   } catch {

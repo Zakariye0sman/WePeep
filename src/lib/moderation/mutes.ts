@@ -61,7 +61,8 @@ export async function quietFor(userId: string | null | undefined): Promise<Quiet
 /** The posts left out for someone who muted these people and words (an empty condition when nothing is muted). */
 export function quietWhere(quiet: Quiet): Prisma.PostWhereInput {
   return {
-    ...(quiet.people.length ? { authorId: { notIn: quiet.people } } : {}),
+    // (never an anonymous post for who wrote it: muting someone and seeing a post go would say whose it is)
+    ...(quiet.people.length ? { OR: [{ anonymous: true }, { authorId: { notIn: quiet.people } }] } : {}),
     ...(quiet.words.length ? { NOT: quiet.words.flatMap((word) => [{ body: { contains: word, mode: "insensitive" as const } }, { headline: { contains: word, mode: "insensitive" as const } }]) } : {}),
   };
 }
