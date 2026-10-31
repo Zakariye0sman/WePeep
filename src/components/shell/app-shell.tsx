@@ -156,6 +156,18 @@ export function AppBarTitle() {
  * The start of the top bar. In a browser, always what it is given (the logo). In the app, the logo on the main
  * screens and a back arrow on every other.
  */
+/** On Home, at the end of the bar, where the apps people know have it. */
+export function AppBarSearch() {
+  if (usePathname() !== "/") return null;
+  return (
+    <Link href="/search" aria-label="Search" title="Search" className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink hover:bg-surface app:flex">
+      <svg viewBox="0 0 24 24" className="h-[1.625rem] w-[1.625rem]" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="11" cy="11" r="7.25" />
+        <path d="m20.5 20.5-4.3-4.3" />
+      </svg>
+    </Link>
+  );
+}
 export function AppBarLead({ children }: { children: React.ReactNode }) {
   const inner = !isAppRoot(usePathname());
   return (

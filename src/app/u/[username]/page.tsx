@@ -227,7 +227,9 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             <ShareButton look="icon" path={here} title={person.displayName || `@${person.username}`} />
             {code ? (
               <details className="relative" data-acts>
-                <summary className="button button-small cursor-pointer list-none">QR code</summary>
+                <summary className="action cursor-pointer list-none" aria-label="QR code" title="QR code">
+                  <svg viewBox="0 0 24 24" className="h-[1.375rem] w-[1.375rem]" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><path d="M14 14h2.5v2.5M20.5 14v6.5H14" /></svg>
+                </summary>
                 <div className="absolute right-0 z-10 mt-2 w-56 rounded-2xl bg-surface p-3 shadow-lg">
                   {/* eslint-disable-next-line @next/next/no-img-element -- a picture drawn here from this profile's own address */}
                   <img src={`data:image/svg+xml;utf8,${encodeURIComponent(code)}`} alt="A code that opens your profile on another phone" width={200} height={200} className="h-auto w-full rounded border border-rule bg-white" />

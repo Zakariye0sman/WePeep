@@ -113,12 +113,16 @@ export function PostCard({ post, now, saved = false, liked = false, pinned = fal
         <div className="min-w-0 flex-1">
           {/* Who wrote it, and when; what else can be done with it, at the end of the line */}
           <div className="flex items-start">
-            <p className="min-w-0 flex-1 text-[0.9375rem] leading-snug text-ink-soft">
-              <Byline author={post.author} />
-              <CoAuthors people={post.collaborators} />
-              {post.community ? <> in <Link href={`/c/${post.community.slug}`} className="font-semibold text-ink hover:underline" data-community>{post.community.name}</Link></> : null}
-              {" · "}
-              <time dateTime={post.createdAt.toISOString()} title={fullDate(post.createdAt)}>{shortAgo(post.createdAt, now)}</time>
+            <p className="flex min-w-0 flex-1 items-baseline gap-1 text-[0.9375rem] leading-snug text-ink-soft">
+              <span className="min-w-0 truncate">
+                <Byline author={post.author} />
+                <CoAuthors people={post.collaborators} />
+                {post.community ? <> in <Link href={`/c/${post.community.slug}`} className="font-semibold text-ink hover:underline" data-community>{post.community.name}</Link></> : null}
+              </span>
+              <span className="shrink-0">
+                {"· "}
+                <time dateTime={post.createdAt.toISOString()} title={fullDate(post.createdAt)}>{shortAgo(post.createdAt, now)}</time>
+              </span>
             </p>
             {/* (also opened by a finger held on the post: components/posts/post-menu.tsx) */}
             <span className="-mr-3 -mt-2.5 shrink-0">

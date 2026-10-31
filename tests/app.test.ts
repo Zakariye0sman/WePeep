@@ -141,7 +141,7 @@ describe("the manifest", () => {
     expect(manifest().icons?.map((icon) => icon.purpose)).toEqual(["any", "any", "maskable", "monochrome"]);
     // and the store apps' icons, light and dark (docs/decisions/app-plan.md)
     const dark = await read(path.join(process.cwd(), "assets", "app-icons", "dark-1024.png"));
-    expect(hex(dark.corner)).toBe("#14120f");
+    expect(hex(dark.corner)).toBe("#0f1110");
     expect(paper((await read(path.join(process.cwd(), "assets", "app-icons", "light-1024.png"))).corner)).toBe(true);
   });
 
@@ -369,9 +369,9 @@ describe("the website is for looking around", () => {
       [["components", "people", "mute-button.tsx"], "<form action={muteAction} onSubmit={offerUndo} data-acts>"],
       [["components", "claims", "claim-panel.tsx"], '<form action={helpfulAction} className="mt-2" data-acts>'],
       // (a post's row: what acts is put away one by one; Share stays, on the website too)
-      [["app", "post", "[id]", "page.tsx"], "<form action={likeAction} data-acts>"],
-      [["app", "post", "[id]", "page.tsx"], 'href={`/new?replyTo=${post.id}`} className="button button-small" data-acts>Reply</Link>'],
-      [["app", "post", "[id]", "page.tsx"], '<span className="contents" data-acts><OwnerTools post={post} pinned={pinnedId === post.id} asked={coAuthors} /></span>'],
+      [["components", "posts", "like-button.tsx"], 'title="Likes are shown but never change where a post appears" data-acts>'],
+      [["app", "post", "[id]", "page.tsx"], 'href={`/new?replyTo=${post.id}`} className="action" aria-label="Reply" title="Reply" data-acts>'],
+      [["app", "post", "[id]", "page.tsx"], '<details className="w-full" data-acts>'],
       [["app", "post", "[id]", "page.tsx"], '<details id="report" className="relative scroll-mt-24" open={reporting} data-acts>'],
       [["app", "post", "[id]", "page.tsx"], 'href={`/new?quote=${post.id}`} className="button button-small" data-acts>Quote</Link>'],
       [["app", "discover", "[place]", "page.tsx"], "<form action={setHomePlaceAction} data-acts>"],

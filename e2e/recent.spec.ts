@@ -99,7 +99,7 @@ test("a news outlet's team: asked, joined, a report through the desk, and taken 
   await editor.page.getByRole("button", { name: "Publish in the outlet's name" }).click();
   await expect(editor.page.locator("[data-team-desk]").getByText("Nothing waiting.")).toBeVisible();
   await page.goto(`/u/${outlet.username}`);
-  await expect(page.getByRole("main").getByText(headline).first()).toBeVisible();
+  await expect(page.getByRole("main").getByRole("heading", { name: headline }).first()).toBeVisible();
   await expect(page.getByRole("main").getByText(editor.username)).toHaveCount(0);   // (readers see only the outlet)
 
   // and the team can see who did it, though a reporter cannot

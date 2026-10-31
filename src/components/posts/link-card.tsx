@@ -30,7 +30,7 @@ export function LinkCard({ postId }: { postId: string }) {
         <img src={card.picture} alt="" loading="lazy" className="aspect-[1.91/1] w-full bg-surface object-cover" onError={() => setPicture(false)} />
       ) : null}
       <span className="block p-3">
-        <span className="block truncate text-xs font-semibold uppercase tracking-wide text-ink-soft">{card.siteName || card.host}</span>
+        <span className="block truncate text-xs font-semibold text-ink-soft">{card.siteName || card.host}</span>
         <span className="mt-0.5 block font-semibold leading-snug">{card.title}</span>
         {card.description ? <span className="mt-0.5 line-clamp-2 block text-sm text-ink-soft">{card.description}</span> : null}
       </span>

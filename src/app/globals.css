@@ -166,6 +166,9 @@ body {
    there, and what is under them is the page), with their own colours set over for them. */
 :root[data-app] body:has([data-black-screen]) [data-app-tabs] { --paper: #000000; --ink: #ffffff; --ink-soft: rgba(255, 255, 255, 0.72); --brand-ink: #ffffff; --breaking: #ff5a52; background-color: #000000; backdrop-filter: none; }
 
+/* Writing a post has the screen to itself, as in the apps people know, with its next step always in reach. */
+:root[data-app] body:has([data-composer]) [data-app-tabs] { display: none; }
+
 /* While a feed's comments are open: room under the page, so that on a short one too the post can come up above the sheet
    (components/posts/comments-button.tsx). */
 :root[data-comments-open] main { padding-bottom: 70dvh; }

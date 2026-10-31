@@ -2,14 +2,14 @@
 // app". The website is for looking around, so it has no way in and nothing to do (the owner's decision, 4 October 2026).
 //
 // Opened as the installed app (lib/site/app.ts) it is an app's top bar instead: the logo or a back arrow, and the screen's
-// name (and "Sign in" for someone who is not). Since 22 October 2026 (the owner) nothing else: search is at the top of
+// name (and "Sign in" for someone who is not). Since 22 October 2026 (the owner) nothing else but search on Home: it is also at the top of
 // the Inbox and of the clips, messages and notifications are in the Inbox, and "You" is the tab at the lower right
 // (components/shell/app-shell.tsx). A screen with a bar of its own (the Inbox, the clips) has this one put away
 // (globals.css, [data-own-bar]). Which it is, is decided by CSS (the `app:` classes), not here.
 //
 import Link from "next/link";
 
-import { AppBarLead, AppBarTitle } from "@/components/shell/app-shell";
+import { AppBarLead, AppBarTitle, AppBarSearch } from "@/components/shell/app-shell";
 import { Logo } from "@/components/shell/logo";
 import { MainNav } from "@/components/shell/main-nav";
 import { ThemeToggle } from "@/components/settings/theme-toggle";
@@ -29,6 +29,7 @@ export function SiteHeader({ viewer }: { viewer: Viewer | null }) {
           </Link>
         </AppBarLead>
         <AppBarTitle />
+        <AppBarSearch />
         <span className="flex-1 app:hidden sm:hidden" />
         <MainNav />
         {/* (the light-or-dark switch: in the bar on the website, on the "You" screen in the app) */}

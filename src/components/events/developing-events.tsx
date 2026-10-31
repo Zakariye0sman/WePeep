@@ -11,7 +11,7 @@ export function DevelopingEvents({ events, now }: { events: Developing[]; now: D
   if (events.length === 0) return null;
   return (
     <section aria-labelledby="developing-title" className="mt-4">
-      <h2 id="developing-title" className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-[color:var(--breaking)]">
+      <h2 id="developing-title" className="flex items-center gap-2 text-sm font-bold text-[color:var(--breaking)]">
         <span className="developing-dot" aria-hidden="true" />
         Developing stories
       </h2>

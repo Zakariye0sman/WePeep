@@ -564,7 +564,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
         </p>
       ) : null}
 
-      <ol className="sr-only" aria-label="Steps">
+      <ol className="sr-only" aria-label="Steps" data-composer>
         <li className={step === "write" ? "text-ink" : "text-ink-soft"} aria-current={step === "write" ? "step" : undefined}>1. Write</li>
         <li aria-hidden="true" className="text-ink-soft">→</li>
         <li className={step === "claims" ? "text-ink" : "text-ink-soft"} aria-current={step === "claims" ? "step" : undefined}>2. Mark claims and add evidence</li>
@@ -912,9 +912,11 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
           ) : null}
 
           {result.error ? <p role="alert" className="error">{result.error}</p> : null}
-          <button type="button" className="button button-primary w-full sm:w-auto" disabled={!canContinue} onClick={() => setStep("claims")}>
-            Next: mark claims
-          </button>
+          <div className="sticky bottom-0 -mx-4 bg-paper/80 px-4 py-2 backdrop-blur-xl" style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}>
+            <button type="button" className="button button-primary w-full sm:w-auto" disabled={!canContinue} onClick={() => setStep("claims")}>
+              Next: mark claims
+            </button>
+          </div>
         </div>
       ) : (
         <div className="mt-4 space-y-5">

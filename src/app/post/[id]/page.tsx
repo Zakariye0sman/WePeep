@@ -1026,7 +1026,10 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
               ) : null}
               {/* (its author has their own tools in its place: nobody reports their own post) */}
               {viewer?.id === post.authorId ? (
-                <span className="contents" data-acts><OwnerTools post={post} pinned={pinnedId === post.id} asked={coAuthors} /></span>
+                <details className="w-full" data-acts>
+                  <summary className="button button-small button-quiet cursor-pointer list-none">Manage post</summary>
+                  <div className="mt-2 flex flex-wrap items-center gap-2"><OwnerTools post={post} pinned={pinnedId === post.id} asked={coAuthors} /></div>
+                </details>
               ) : (
                 <details id="report" className="relative scroll-mt-24" open={reporting} data-acts>
                   <summary className="button button-small button-quiet list-none">Report this post</summary>
