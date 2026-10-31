@@ -491,11 +491,18 @@ describe("the scripts that run before the page is drawn", () => {
     expect(run(LOCK_BOOT, { stored: lock, visit: null })).toEqual({ locked: "1" });
   });
 
+  it("can run twice, as they do on every page (components/shell/boot-again.tsx): the second time adds nothing new", () => {
+    const visit = {};
+    expect(run(APP_BOOT, { standalone: true, visit })).toEqual({ app: "1", opening: "1" });
+    expect(run(APP_BOOT, { standalone: true, visit })).toEqual({ app: "1" });
+  });
+
   it("come from files the server can read: one exported from a browser-only file reaches the page as broken code", async () => {
     // (that happened: the look's script came from the button's own "use client" file, never ran, and the chosen
     // look was forgotten at every page load)
     const layout = await readFile(path.join(process.cwd(), "src", "app", "layout.tsx"), "utf8");
-    const inline = /__html:\s*([A-Z_+\s]+)\}\}/.exec(layout)?.[1].split("+").map((name) => name.trim()) ?? [];
+    expect(layout).toContain("__html: BOOT }}");
+    const inline = /const BOOT =\s*([A-Z_+\s]+);/.exec(layout)?.[1].split("+").map((name) => name.trim()) ?? [];
     expect(inline).toEqual(["LOCK_BOOT", "THEME_BOOT", "TEXT_BOOT", "APP_BOOT"]);
     for (const name of inline) {
       const from = layout.split("\n").find((line) => line.startsWith("import {") && line.split(/[{},\s]+/).includes(name))?.match(/from "@\/([^"]+)"/)?.[1];

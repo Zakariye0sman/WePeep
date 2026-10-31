@@ -136,11 +136,13 @@ test("a dead link is still the app: its tabs, the chosen look, and the app lock"
     localStorage.setItem(lock, JSON.stringify({ salt: "", hash: "" }));
     localStorage.setItem(theme, "dark");
   }, { lock: LOCK_KEY, theme: THEME_KEY });
-  await page.goto(gone);
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(page.locator("html")).toHaveAttribute("data-locked", "1");
-  await expect(page.locator("[data-lock-screen]")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Nothing at this address" })).toBeHidden();
+  // (opened afresh: a page read again straight after, in the same visit, is left unlocked on purpose)
+  const reopened = await page.context().newPage();
+  await reopened.goto(gone);
+  await expect(reopened.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(reopened.locator("html")).toHaveAttribute("data-locked", "1");
+  await expect(reopened.locator("[data-lock-screen]")).toBeVisible();
+  await expect(reopened.getByRole("heading", { name: "Nothing at this address" })).toBeHidden();
 });
 
 test("saving a copy: the reporter always can, others when allowed, with the credit burnt in", async ({ page, browser }) => {
