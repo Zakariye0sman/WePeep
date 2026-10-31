@@ -1,0 +1,41 @@
+# The production build, then every screen in a real browser, on GitHub's machines (the owner, 30 October 2026: "operate
+# while lowering the stress of my device"): this computer has too little memory for either. Only for a commit with
+# [screens] in its message, as a run takes a good part of an hour of the free monthly minutes (GitHub starts a workflow by
+# hand only from the default branch, main, which waits). The pictures it takes are kept for a week, as "screens".
+name: Screens
+
+on:
+  push:
+    branches: [build, "try/**"]
+
+jobs:
+  screens:
+    if: contains(github.event.head_commit.message, '[screens]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CI: "true"
+      E2E_SEED: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
+      PROSOPHIC_TYPES_CHECKED: "1"   # (the Checks workflow does the types)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx playwright install --with-deps chromium
+      - name: Production build
+        run: node scripts/e2e-server.mjs
+        env:
+          E2E_BUILD_ONLY: "1"
+      - name: Every screen, and passkeys, in a real browser
+        run: npx playwright test e2e/screens.spec.ts e2e/passkey.spec.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: test-results/
+          retention-days: 7

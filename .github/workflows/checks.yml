@@ -1,0 +1,37 @@
+# The full checks, on GitHub's machines rather than the owner's computer (the owner, 30 October 2026: "find a way to
+# operate while lowering the stress of my device"): the types, lint, and every unit test (each test file has its own
+# Postgres, started by the tests themselves). Run on every push to build or main, and by hand from the Actions tab.
+# Within GitHub's free monthly minutes for a private repository; with no payment method on the account, GitHub stops
+# the jobs rather than charging for more.
+name: Checks
+
+on:
+  push:
+    branches: [build, main, "try/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - name: Types
+        run: npx next typegen && npx tsc --noEmit
+      - name: Lint
+        run: npx eslint
+      - name: Unit tests
+        run: npx vitest run
