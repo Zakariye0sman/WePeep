@@ -11,6 +11,7 @@ import { db } from "@/lib/db";
 import { sendBriefings } from "@/lib/posts/briefing";
 import { sendRecaps } from "@/lib/accounts/recap";
 import { fingerprintDue } from "@/lib/media/near-copies";
+import { discardOldParts } from "@/lib/media/parts";
 import { queueUntoldLanguages } from "@/lib/posts/translation";
 import { forgetOldFeedback } from "@/lib/site/feedback";
 import { sweepDisappearedMessages } from "@/lib/messages";
@@ -28,6 +29,7 @@ export async function housekeeping(now = new Date()): Promise<{ sessions: number
   const sessions = await db.session.deleteMany({ where: { expires: { lt: now } } });
   const links = await db.verificationToken.deleteMany({ where: { expires: { lt: now } } });
   await db.passkeyChallenge.deleteMany({ where: { expires: { lt: now } } });
+  await discardOldParts(now);   // (large files that never finished arriving: lib/media/parts.ts)
   // (first the stories past their day: their files are then nobody's, and go below)
   const stories = await expireStories(now);
 

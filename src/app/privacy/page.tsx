@@ -9,6 +9,7 @@ import { ContactLink, Points, Policy, type PolicySection } from "@/components/sh
 import { BACKUP_KEPT_DAYS } from "@/lib/site/backups";
 import { FEEDBACK_KEPT_DAYS, HANDLED_FEEDBACK_KEPT_DAYS } from "@/lib/site/feedback";
 import { UNPOSTED_UPLOAD_HOURS } from "@/lib/site/housekeeping";
+import { PARTS_KEPT_HOURS } from "@/lib/media/part-rules";
 import { DATA_LOCATION, OPERATOR_COUNTRY, SESSION_DAYS, SIGNIN_LINK_MINUTES } from "@/lib/site";
 import { databaseHolder } from "@/lib/site/database-holder";
 
@@ -139,7 +140,7 @@ const sections: PolicySection[] = [
         <h3 className="pt-2 font-semibold">Files you upload</h3>
         <Points>
           <li>Photos, video and PDF documents. Before a file is stored it is rewritten so that the details hidden inside it are removed: where it was taken (GPS), with which device, and any name embedded in it.</li>
-          <li>The file as you sent it, and its original file name, are not kept.</li>
+          <li>The file as you sent it, and its original file name, are not kept. The one exception is a large file on its way, which arrives in pieces as you sent it, hidden details included. The pieces are deleted as soon as the file is whole; after {PARTS_KEPT_HOURS} hours if it never is; and at once if you use the panic button or delete your account.</li>
           <li>A fingerprint of what your posted pictures and videos look like: 64 bits for a picture, and for each second of a video&apos;s first two minutes, made from the published copy. It is used to find footage posted again by someone else, cannot be turned back into a picture, is not used to recognise anyone, and goes when the file goes. Your files are compared only with other people&apos;s, so your anonymous and public posts are not tied together. If it looks like an earlier post, a moderator looks at the two posts, and only if they decide it is the same footage does the later post say who posted it first.</li>
           <li>One thing is read from a photo before that: the time it says it was taken, because a report states when its footage was taken. It is shown with the post.</li>
           <li>

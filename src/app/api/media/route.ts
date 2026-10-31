@@ -2,8 +2,10 @@
 // metadata (lib/media/process.ts).
 //
 // A device sending a file from its outbox gives it a key. Sent again under that key, the file is not stored twice; and
-// the device can ask (GET ?key=) whether a file it sent has arrived, before it sends it again.
+// the device can ask (GET ?key=) whether a file it sent has arrived, before it sends it again. A large file has come up
+// in parts already (./parts/route.ts), and is asked for here by the same key, with all that goes with it.
 import { readBlurBoxes } from "@/lib/media/blur-video";
+import { discardParts, PartsMissingError, wholeFile } from "@/lib/media/parts";
 import { MediaError, MAX_BYTES } from "@/lib/media/process";
 import { saveUpload, uploadByKey } from "@/lib/media/upload";
 import { clientIdOk } from "@/lib/outbox/logic";
@@ -35,9 +37,14 @@ export async function POST(request: Request) {
   } catch {
     return Response.json({ error: "The upload did not arrive whole. Please try again." }, { status: 400 });
   }
+  const sentInParts = form.get("parts");
+  const inParts = clientIdOk(sentInParts) ? sentInParts : null;
+  // (the answer to the last step was lost, and it is asked again: the file is here, and its parts have gone)
+  const already = inParts ? await uploadByKey(viewer.id, inParts) : null;
+  if (already) return Response.json({ ...already, url: `/media/${already.id}` }, { status: 201 });
   const file = form.get("file");
-  if (!(file instanceof File) || file.size === 0) return Response.json({ error: "Choose a file to upload." }, { status: 400 });
-  if (file.size > LARGEST) return Response.json({ error: "That file is too large." }, { status: 413 });
+  if (!inParts && (!(file instanceof File) || file.size === 0)) return Response.json({ error: "Choose a file to upload." }, { status: 400 });
+  if (file instanceof File && file.size > LARGEST) return Response.json({ error: "That file is too large." }, { status: 413 });
   // the areas of a video to blur: if they were sent but cannot be read, nothing is stored (never a video unblurred by mistake)
   const sentBoxes = form.get("blurBoxes");
   const blurBoxes = typeof sentBoxes === "string" && sentBoxes ? readBlurBoxes(sentBoxes) : undefined;
@@ -51,7 +58,8 @@ export async function POST(request: Request) {
   if (takes.some((take) => take.size > LARGEST)) return Response.json({ error: "A take is too large." }, { status: 413 });
   const key = form.get("clientKey");
   try {
-    const saved = await saveUpload(viewer.id, Buffer.from(await file.arrayBuffer()), {
+    const input = inParts ? await wholeFile(viewer.id, inParts) : Buffer.from(await (file as File).arrayBuffer());
+    const saved = await saveUpload(viewer.id, input, {
       altText: String(form.get("altText") ?? ""),
       faceBlurApplied: form.get("faceBlurApplied") === "1",
       blurBoxes,
@@ -61,8 +69,10 @@ export async function POST(request: Request) {
       words: readWords(form.get("words")),
       takes: await Promise.all(takes.map(async (take) => Buffer.from(await take.arrayBuffer()))),
     });
+    if (inParts) await discardParts(viewer.id, inParts);
     return Response.json({ ...saved, url: `/media/${saved.id}` }, { status: 201 });
   } catch (error) {
+    if (error instanceof PartsMissingError) return Response.json({ error: error.message }, { status: 409 });
     if (error instanceof MediaError) return Response.json({ error: error.message }, { status: 422 });
     console.error("upload failed", error);
     return Response.json({ error: "The upload could not be saved. Please try again." }, { status: 500 });

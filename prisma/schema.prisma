@@ -214,6 +214,7 @@ model User {
   passkeys             Passkey[]
   passkeyChallenges    PasskeyChallenge[]
   nearCopiesDecided    NearCopy[]
+  partialUploads       PartialUpload[]
   /// As a news outlet: its team, what its reporters sent it, and what was done in its name (lib/accounts/teams.ts).
   team                 TeamMember[]         @relation("OutletTeam")
   teamSubmissions      TeamSubmission[]     @relation("OutletSubmissions")
@@ -855,6 +856,22 @@ model MediaAsset {
   @@index([sha256])
   @@index([sourceSha256])
   @@index([uploaderId, clientKey])
+}
+
+/// A large file on its way, in parts (lib/media/parts.ts). `have`: the parts that have arrived; the parts themselves are in
+/// storage. It lasts until the file is whole, and a few hours at most: they are the file as sent, metadata and all.
+model PartialUpload {
+  id         String   @id @default(cuid())
+  uploaderId String
+  clientKey  String
+  bytes      Int
+  have       Int[]
+  createdAt  DateTime @default(now())
+
+  uploader User @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+
+  @@unique([uploaderId, clientKey])
+  @@index([createdAt])
 }
 
 /// What one picture, or one second of a video, looks like, in 64 bits (lib/media/near-copies.ts). Made from the file as

@@ -8,6 +8,7 @@
 // Other people's claims that lose evidence this way get their badge and their post's place worked out again.
 import { claimChanged } from "@/lib/claims/changed";
 import { db } from "@/lib/db";
+import { discardPartsOf } from "@/lib/media/parts";
 import { getStorage } from "@/lib/storage";
 
 export async function deleteAccount(userId: string): Promise<boolean> {
@@ -22,6 +23,9 @@ export async function deleteAccount(userId: string): Promise<boolean> {
     db.mediaAsset.findMany({ where: { uploaderId: userId }, select: { storageKey: true } }),
   ]);
   const affected = [...new Set([...supported, ...countered].map((row) => row.claimId))];
+
+  // (what is known of them goes with the person below, so the files of what was still on its way go first)
+  await discardPartsOf(userId).catch((error: unknown) => console.error("a deleted account's parts could not be removed from storage", error));
 
   // (the database removes everything that belongs to the person along with them: see `onDelete: Cascade` in the schema)
   await db.user.delete({ where: { id: userId } });

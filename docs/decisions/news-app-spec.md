@@ -151,7 +151,7 @@ itself says not to build it).
 | Coordinated campaigns, account age before Breaking, transparency reports, media literacy tips | built in B8 (`docs/features/integrity.md`); requests from authorities are not counted yet: owner, with a lawyer |
 | Onboarding: sign-up (Apple, Google, email), place, topics | built; B4 added "Staying safe" and "How labels work"; the age check waits for the owner (17+ or teens) |
 | Phone number sign-in or checks | owner (text messages cost money) |
-| Preloading, adaptive streaming, resumable uploads, low-bandwidth mode | less data built in B8; adaptive streaming and resuming part-way are not (too heavy for this server) |
+| Preloading, adaptive streaming, resumable uploads, low-bandwidth mode | less data built in B8; uploads resume from the part that was lost (`docs/features/integrity.md`); adaptive streaming is not built (too heavy for this server) |
 | Translation of posts | built, comments too (B8) |
 | Deep links to the store | store |
 | Status colours everywhere: green verified, amber unverified, grey disputed, red breaking | built in B1 (the claims' badges follow them; tested for contrast) |

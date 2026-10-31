@@ -12,7 +12,9 @@ What the owner's spec of 29 October 2026 asked for under discovery, moderation a
 
 ## Using less data
 
-Settings, Appearance, "Use less data" (or the phone's own data saver): smaller pictures in the feeds, and no video plays by itself (`components/feed/low-data.ts`). Not built: adaptive video streaming (it needs every video encoded several times, which this server is too small for), and uploads that resume part-way (a file that fails is sent again whole, once).
+Settings, Appearance, "Use less data" (or the phone's own data saver): smaller pictures in the feeds, and no video plays by itself (`components/feed/low-data.ts`). Not built: adaptive video streaming (it needs every video encoded several times, which this server is too small for).
+
+**Uploads that resume** (`PartialUpload`, `src/lib/media/parts.ts`, `/api/media/parts`, `src/components/composer/upload.ts`): a file of 8 MB or more goes up in parts of 4 MB, each fingerprinted, and the phone asks which have arrived before it goes on, so a signal lost at 90% costs one part and not the whole video. It also keeps each request under the 100 MB a Cloudflare tunnel lets through. The parts are the file as sent, metadata included, which nothing else here keeps, so they last until the file is whole, 6 hours at most otherwise, and the panic button and deleting the account take them at once. A file with takes to join goes whole, as before.
 
 ## Integrity
 

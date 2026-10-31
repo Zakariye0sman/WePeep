@@ -305,12 +305,14 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
 
   async function send(file: Blob, name: string, blurred: boolean, blurAreas?: BlurArea[], video?: VideoEdits | null) {
     // no connection: the file stays on this device, and is sent with the post when there is one
-    const hold = () => setHeld((current) => [...current, { key: newClientId(), blob: file, name, blurred, blurAreas, ...(video ? { videoEdits: video } : {}) }]);
+    // (the same key if it goes on from the outbox: what reached the site of a large file is not sent again)
+    const key = newClientId();
+    const hold = () => setHeld((current) => [...current, { key, blob: file, name, blurred, blurAreas, ...(video ? { videoEdits: video } : {}) }]);
     setUploadProblem(null);
     if (navigator.onLine === false) return hold();
     setUploading(true);
     try {
-      const saved = await uploadFile(file, { name, faceBlurApplied: blurred && !blurAreas, blurAreas, videoEdits: video });
+      const saved = await uploadFile(file, { name, key, faceBlurApplied: blurred && !blurAreas, blurAreas, videoEdits: video });
       setMedia((current) => [...current, { ...saved, name, blurred, video }]);
     } catch (error) {
       if (error instanceof UploadError && error.kind === "network") hold();

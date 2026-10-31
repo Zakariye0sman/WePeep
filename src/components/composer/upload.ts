@@ -1,5 +1,7 @@
 // Sending a file to the site from the browser.
+import { PART_BYTES, PARTS_FROM_BYTES, partsIn } from "@/lib/media/part-rules";
 import type { VideoEdits } from "@/lib/media/video-edits";
+import { newClientId } from "@/lib/outbox/logic";
 
 /** PROCESSING: a video the site is still blurring, trimming or taking the sound off (it cannot be published until it is READY). */
 export type Uploaded = { id: string; kind: "IMAGE" | "VIDEO" | "DOCUMENT" | "AUDIO"; status: "READY" | "PROCESSING"; mimeType: string; url: string };
@@ -21,14 +23,64 @@ export class UploadError extends Error {
   }
 }
 
+/** How many times a part is tried at once before the connection is called lost, and how long between. */
+const PART_TRIES = 3;
+const PART_RETRY_MS = 1500;
+
+/** Why the site would not take something, from its answer. */
+function refusal(response: Response, said: string | undefined, fallback: string): UploadError {
+  const kind = response.status === 401 ? "signed-out" : response.status >= 400 && response.status < 500 && response.status !== 409 && said ? "refused" : "server";
+  return new UploadError(said ?? fallback, kind);
+}
+
+/** One part, with a few tries: a poor signal comes and goes. */
+async function sendPart(key: string, n: number, part: ArrayBuffer): Promise<void> {
+  const fingerprint = [...new Uint8Array(await crypto.subtle.digest("SHA-256", part))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  for (let tried = 1; ; tried += 1) {
+    let response: Response;
+    try {
+      response = await fetch(`/api/media/parts?key=${encodeURIComponent(key)}&n=${n}`, { method: "PUT", headers: { "x-part-sha256": fingerprint }, body: part });
+    } catch {
+      if (tried >= PART_TRIES) throw new UploadError("The upload did not go through. Check your connection and try again.", "network");
+      await new Promise((resolve) => setTimeout(resolve, PART_RETRY_MS * tried));
+      continue;
+    }
+    if (response.ok) return;
+    if (response.status === 409 && tried < PART_TRIES) continue;   // (it did not arrive whole)
+    throw refusal(response, ((await response.json().catch(() => null)) as { error?: string } | null)?.error, "The upload could not be saved. Please try again.");
+  }
+}
+
+/** Sends what the site does not already have of a large file (lib/media/parts.ts). A lost connection costs one part. */
+async function sendParts(file: Blob, key: string): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch(`/api/media/parts?key=${encodeURIComponent(key)}&bytes=${file.size}`, { cache: "no-store" });
+  } catch {
+    throw new UploadError("The upload did not go through. Check your connection and try again.", "network");
+  }
+  const data = (await response.json().catch(() => null)) as { have?: number[]; error?: string } | null;
+  if (!response.ok || !data?.have) throw refusal(response, data?.error, "The upload could not be saved. Please try again.");
+  const here = new Set(data.have);
+  for (let n = 0; n < partsIn(file.size); n += 1) {
+    if (here.has(n)) continue;
+    await sendPart(key, n, await file.slice(n * PART_BYTES, (n + 1) * PART_BYTES).arrayBuffer());
+  }
+}
+
 /**
  * `key`: an identifier this device made for the file (the outbox's). Sent again under the same key, the site gives
- * back the upload it already has.
+ * back the upload it already has, and a large file goes on from the parts that arrived. (Not one with takes to join,
+ * which go together; nor where the browser cannot fingerprint a part, which it cannot on a plain http address.)
  */
 export async function uploadFile(file: Blob, options: { altText?: string; faceBlurApplied?: boolean; blurAreas?: BlurArea[]; name?: string; key?: string; edits?: readonly string[]; videoEdits?: VideoEdits | null; words?: readonly { at: number; until: number; text: string; top: boolean }[]; takes?: readonly Blob[] } = {}): Promise<Uploaded> {
+  const inParts = file.size >= PARTS_FROM_BYTES && !options.takes?.length && Boolean(globalThis.crypto?.subtle);
+  const key = options.key ?? (inParts ? newClientId() : undefined);
+  if (inParts) await sendParts(file, key!);
   const form = new FormData();
-  form.set("file", file, options.name ?? "upload");
-  if (options.key) form.set("clientKey", options.key);
+  if (inParts) form.set("parts", key!);
+  else form.set("file", file, options.name ?? "upload");
+  if (key) form.set("clientKey", key);
   if (options.altText) form.set("altText", options.altText);
   if (options.faceBlurApplied) form.set("faceBlurApplied", "1");
   if (options.blurAreas?.length) form.set("blurBoxes", JSON.stringify(options.blurAreas));
@@ -43,10 +95,7 @@ export async function uploadFile(file: Blob, options: { altText?: string; faceBl
     throw new UploadError("The upload did not go through. Check your connection and try again.", "network");
   }
   const data = (await response.json().catch(() => null)) as (Uploaded & { error?: string }) | null;
-  if (!response.ok || !data || data.error) {
-    const kind = response.status === 401 ? "signed-out" : response.status >= 400 && response.status < 500 && data?.error ? "refused" : "server";
-    throw new UploadError(data?.error ?? "The upload could not be saved. Please try again.", kind);
-  }
+  if (!response.ok || !data || data.error) throw refusal(response, data?.error, "The upload could not be saved. Please try again.");
   return data;
 }
 

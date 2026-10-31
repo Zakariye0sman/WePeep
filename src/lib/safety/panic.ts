@@ -10,6 +10,7 @@
 // Emergency contacts are up to EMERGENCY_CONTACTS_MAX people on Prosophic, each told when they are made one. Sending a
 // text message to a phone number would need a paid service: the owner's to decide (docs/decisions/news-app-spec.md).
 import { db } from "@/lib/db";
+import { discardPartsOf } from "@/lib/media/parts";
 import { notify } from "@/lib/notifications";
 import { hideRecent } from "@/lib/posts/hidden";
 
@@ -37,6 +38,8 @@ export function panicDoes(choices: PanicChoices, contacts: number): string {
 /** Does what the person chose their panic button to do. */
 export async function panic(userId: string, now = new Date()): Promise<PanicDone> {
   const person = await db.user.findUnique({ where: { id: userId }, select: { panicHide: true, panicTell: true, panicSignOut: true } });
+  // (always: a large file still on its way is the file as sent, with where it was made: lib/media/parts.ts)
+  await discardPartsOf(userId).catch((error: unknown) => console.error("parts of an upload could not be removed", error));
   if (!person) throw new SafetyError("Sign in first.");
   const hidden = person.panicHide ? await hideRecent(userId, new Date(now.getTime() - PANIC_HIDES_HOURS * 3_600_000)) : 0;
   let told = 0;
