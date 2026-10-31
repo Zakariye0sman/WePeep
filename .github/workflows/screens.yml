@@ -32,7 +32,7 @@ jobs:
         env:
           E2E_BUILD_ONLY: "1"
       - name: Every screen, and passkeys, in a real browser
-        run: npx playwright test e2e/screens.spec.ts e2e/passkey.spec.ts
+        run: npx playwright test e2e/screens.spec.ts e2e/passkey.spec.ts e2e/recent.spec.ts
       - uses: actions/upload-artifact@v4
         if: always()
         with:

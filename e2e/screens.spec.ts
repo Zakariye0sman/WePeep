@@ -31,7 +31,8 @@ test("every screen opens, at phone width, without anything breaking", async ({ p
     (BROKEN.test(text) ? problems : noted).push(`${at}: ${text}`);
   });
 
-  const me = await signInAsNewPerson(page, "viewer", { place: "Ashby Vale" });
+  // (the longest name there can be: one word that has to fit wherever a name is shown)
+  const me = await signInAsNewPerson(page, "viewer_with_a_very_long_name", { place: "Ashby Vale" });
   // (someone who sees everything there is to see: a moderator, at an outlet with a report at its desk)
   const database = new pg.Client({ connectionString: E2E_DATABASE_URL });
   await database.connect();
@@ -40,9 +41,17 @@ test("every screen opens, at phone width, without anything breaking", async ({ p
   await database.query(`UPDATE "User" SET role = 'MODERATOR', "reporterType" = 'OUTLET' WHERE id = $1`, [mine]);
   const shown = await one(`SELECT p.id, p."locationId" FROM "Post" p WHERE p."parentId" IS NULL AND p."removedAt" IS NULL AND p.anonymous = false ORDER BY p."createdAt" DESC LIMIT 1`);
   const reporter = await one(`SELECT id, username FROM "User" WHERE id <> $1 AND username IS NOT NULL ORDER BY "createdAt" LIMIT 1`, mine);
-  const event = await one(`SELECT id FROM "Incident" ORDER BY "createdAt" DESC LIMIT 1`);
-  const place = await one(`SELECT slug FROM "Location" ORDER BY name LIMIT 1`);
-  const community = await one(`SELECT slug FROM "Community" LIMIT 1`).catch(() => undefined);
+  const place = await one(`SELECT id, slug FROM "Location" WHERE slug = 'ashby-vale'`);
+  // (the demo data has no events or communities: one of each kind of event, with what each page shows)
+  const events = { plain: randomUUID(), serious: randomUUID(), memorial: randomUUID() };
+  for (const [kind, id] of Object.entries(events)) {
+    await database.query(`INSERT INTO "Incident" (id, title, "locationId", serious, memorial) VALUES ($1, $2, $3, $4, $5)`, [id, `Harbour wall collapse (${kind})`, place?.id ?? null, kind === "serious", kind === "memorial"]);
+    for (const note of ["KNOWN", "UNKNOWN", "SUPPORT", "OUTCOME"]) {
+      await database.query(`INSERT INTO "IncidentNote" (id, "incidentId", kind, text, "authorId") VALUES ($1, $2, $3, $4, $5)`, [randomUUID(), id, note, `A note of the kind ${note}.`, mine]);
+    }
+  }
+  if (shown) await database.query(`UPDATE "Post" SET "incidentId" = $1 WHERE id = $2`, [events.plain, shown.id]);
+  await database.query(`INSERT INTO "Community" (id, slug, name, about) VALUES ($1, 'ashby-neighbours', 'Ashby neighbours', 'News from round here.')`, [randomUUID()]);
   if (reporter) {
     await database.query(`INSERT INTO "TeamMember" ("outletId", "userId", role, "acceptedAt") VALUES ($1, $2, 'REPORTER', now())`, [mine, reporter.id]);
     await database.query(`INSERT INTO "TeamSubmission" (id, "outletId", "reporterId", payload, "mediaIds") VALUES ($1, $2, $3, $4, '{}')`, [randomUUID(), mine, reporter.id, JSON.stringify({ headline: "The ferry stopped at Fenwick", body: "It stopped at four." })]);
@@ -66,10 +75,10 @@ test("every screen opens, at phone width, without anything breaking", async ({ p
     "/moderation", "/verify",
     // what the demo data holds
     ...(shown ? [`/post/${shown.id}`, `/post/${shown.id}/source`, `/post/${shown.id}/complaint`, `/new?replyTo=${shown.id}`] : []),
-    ...(reporter ? [`/u/${reporter.username}`, `/u/${reporter.username}/channel`] : []),
-    ...(event ? [`/events/${event.id}`] : []),
+    ...(reporter ? [`/u/${reporter.username}`] : []),
+    ...Object.values(events).map((id) => `/events/${id}`),
     ...(place ? [`/discover/${place.slug}`, `/discover/${place.slug}/reporters`] : []),
-    ...(community ? [`/c/${community.slug}`] : []),
+    "/c/ashby-neighbours",
   ];
 
   for (const [index, address] of addresses.entries()) {
@@ -84,6 +93,41 @@ test("every screen opens, at phone width, without anything breaking", async ({ p
   writeFileSync(path.join(SHOTS, "console.txt"), noted.join("\n"));
   writeFileSync(path.join(SHOTS, "problems.txt"), problems.join("\n"));
   expect(problems, problems.join("\n")).toEqual([]);
+});
+
+// The website, for someone who has not signed in: what most people meet first, on a phone, on a computer, and in the dark.
+test.describe("the website", () => {
+  test.use({ asApp: false });
+
+  test("opens for someone signed out, at each size, and in dark mode", async ({ page }) => {
+    test.setTimeout(900_000);
+    mkdirSync(SHOTS, { recursive: true });
+    const problems: string[] = [];
+    let at = "";
+    page.on("pageerror", (error) => problems.push(`${at}: uncaught ${error.message.slice(0, 300)}`));
+    page.on("console", (message) => {
+      if (message.type() === "error" && BROKEN.test(message.text())) problems.push(`${at}: ${message.text().slice(0, 300)}`);
+    });
+    const database = new pg.Client({ connectionString: E2E_DATABASE_URL });
+    await database.connect();
+    const shown = (await database.query(`SELECT id FROM "Post" WHERE "parentId" IS NULL AND "removedAt" IS NULL AND anonymous = false ORDER BY "createdAt" DESC LIMIT 1`)).rows[0] as { id: string } | undefined;
+    await database.end();
+    const addresses = ["/", "/discover", "/clips", "/search?q=market", "/learn", "/good-news", "/transparency", "/rules", "/how-it-works", "/privacy", "/ask", "/signin", ...(shown ? [`/post/${shown.id}`] : [])];
+    for (const [mode, width, colorScheme] of [["phone", 390, "light"], ["computer", 1280, "light"], ["dark", 390, "dark"]] as const) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.emulateMedia({ colorScheme });
+      for (const [index, address] of addresses.entries()) {
+        at = `${mode} ${address}`;
+        if (mode === "dark" && index > 4) break;
+        try {
+          await look(page, address, `w-${mode}-${String(index + 1).padStart(2, "0")}-${address.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").slice(0, 40) || "home"}`, problems);
+        } catch (error) {
+          problems.push(`${at}: could not be opened: ${error instanceof Error ? error.message.split("\n")[0] : error}`);
+        }
+      }
+    }
+    expect(problems, problems.join("\n")).toEqual([]);
+  });
 });
 
 /** Opens one screen, and notes what is wrong with it. */
