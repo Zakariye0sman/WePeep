@@ -9,6 +9,7 @@ import { Interactions } from "@/components/shell/interactions";
 import { RegisterApp } from "@/components/shell/app-install";
 import { AppTabs } from "@/components/shell/app-shell";
 import { BackButton } from "@/components/shell/back-button";
+import { BootAgain } from "@/components/shell/boot-again";
 import { CookieNotice } from "@/components/shell/cookie-notice";
 import { ExceptOn } from "@/components/shell/except-on";
 import { LiveRefresh } from "@/components/shell/live-updates";
@@ -57,6 +58,9 @@ export const viewport: Viewport = {
   viewportFit: "cover",   // (the page reaches the edges of a phone's screen; globals.css keeps it clear of the notch)
 };
 
+/** Before anything is drawn: the app lock, the chosen look and text size, and whether this is the installed app. */
+const BOOT = LOCK_BOOT + THEME_BOOT + TEXT_BOOT + APP_BOOT;
+
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const viewer = await getViewer();
   const [unread, notices] = viewer ? await Promise.all([unreadCount(viewer.id), unreadNotificationCount(viewer.id)]) : [0, 0];
@@ -69,12 +73,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Before anything is drawn: the chosen look (cream or dark), and whether this is the installed app. */}
-        <script dangerouslySetInnerHTML={{ __html: LOCK_BOOT + THEME_BOOT + TEXT_BOOT + APP_BOOT }} />
+        <script dangerouslySetInnerHTML={{ __html: BOOT }} />
       </head>
       {/* (suppressHydrationWarning: browser extensions, Grammarly for one, add attributes of their own to <body>
           before the page starts; they are not a fault in the page and must not be reported as one) */}
       <body className="bg-paper text-ink antialiased" suppressHydrationWarning>
+        {/* (a page that calls notFound() or fails reaches the browser without that script) */}
+        <BootAgain script={BOOT} />
         <ViewerProvider viewer={viewer ? { id: viewer.id, username: viewer.username ?? null, quiet, coverSensitive } : null}>
         {/* As the installed app is opened: the logo and the name, over everything, for a moment (it shows nothing anywhere else). */}
         <AppOpening />

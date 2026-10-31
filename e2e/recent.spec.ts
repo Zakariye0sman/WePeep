@@ -7,6 +7,7 @@ import type { Browser, Page } from "@playwright/test";
 import pg from "pg";
 import sharp from "sharp";
 
+import { LOCK_KEY, THEME_KEY } from "../src/lib/site";
 import { E2E_DATABASE_URL, expect, openedAsTheApp, signInAsNewPerson, test } from "./helpers";
 
 /** Someone else, on their own phone. */
@@ -52,7 +53,7 @@ async function write(page: Page, headline: string, options: { file?: Upload; as?
     await page.getByRole("button", { name: "Upload without blurring" }).click();
     await expect(page.getByRole("button", { name: "Add a photo, video or PDF" })).toBeEnabled({ timeout: 120_000 });
   }
-  if (options.as) await page.getByLabel("Post as").selectOption({ label: options.as });
+  if (options.as) await page.locator("[data-post-as] select").selectOption({ label: options.as });
   await page.getByRole("button", { name: "Next: mark claims" }).click();
   await page.getByRole("button", { name: options.send ?? "Publish", exact: true }).click();
 }
@@ -111,7 +112,7 @@ test("a news outlet's team: asked, joined, a report through the desk, and taken 
   // an editor can choose the outlet in the editor, where it is never anonymous
   await editor.page.goto("/new");
   await editor.page.getByLabel("What happened?").fill("A note for the outlet.");
-  await editor.page.getByLabel("Post as").selectOption({ label: `@${outlet.username}` });
+  await editor.page.locator("[data-post-as] select").selectOption({ label: `@${outlet.username}` });
   await expect(editor.page.getByText("A post for an outlet is in its name, and is never anonymous.")).toBeVisible();
   await expect(editor.page.getByRole("checkbox", { name: /Anonymous source/ })).toHaveCount(0);
 
@@ -121,6 +122,25 @@ test("a news outlet's team: asked, joined, a report through the desk, and taken 
   await expect(page.locator("[data-team-members] li").filter({ hasText: editor.username.slice(0, 8) })).toHaveCount(0);
   await editor.page.goto(desk);
   await expect(editor.page.getByRole("heading", { name: "Nothing at this address" })).toBeVisible();
+});
+
+// (a page that calls notFound() reaches the browser without what runs before a page is drawn: components/shell/boot-again.tsx)
+test("a dead link is still the app: its tabs, the chosen look, and the app lock", async ({ page }) => {
+  const gone = "/post/there-was-a-report-here";
+  expect((await page.goto(gone))?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "Nothing at this address" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-app", "1");
+  await expect(page.getByRole("navigation", { name: "App" })).toBeVisible();
+
+  await page.evaluate(({ lock, theme }) => {
+    localStorage.setItem(lock, JSON.stringify({ salt: "", hash: "" }));
+    localStorage.setItem(theme, "dark");
+  }, { lock: LOCK_KEY, theme: THEME_KEY });
+  await page.goto(gone);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("html")).toHaveAttribute("data-locked", "1");
+  await expect(page.locator("[data-lock-screen]")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Nothing at this address" })).toBeHidden();
 });
 
 test("saving a copy: the reporter always can, others when allowed, with the credit burnt in", async ({ page, browser }) => {

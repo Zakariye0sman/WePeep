@@ -26,7 +26,7 @@ Held for a moment (a tap never sets it off). It does what the person chose in Se
 
 ## The app lock
 
-On the phone only: a passcode of 4 to 8 numbers, kept as a salted PBKDF2 fingerprint (150,000 rounds), and, if the person wants, their fingerprint or face, through a passkey the phone makes for the purpose (WebAuthn, checked by the phone; nothing is sent to Prosophic). It locks when the app is opened and after a minute away; a script before the page is drawn marks it locked, so nothing shows until it is unlocked. Five wrong tries wait half a minute. "Forgot it? Sign out of this phone" ends every account on it and takes the lock away. It keeps the app from whoever picks up the phone; the phone's own lock is the stronger one, and Settings says so.
+On the phone only: a passcode of 4 to 8 numbers, kept as a salted PBKDF2 fingerprint (150,000 rounds), and, if the person wants, their fingerprint or face, through a passkey the phone makes for the purpose (WebAuthn, checked by the phone; nothing is sent to Prosophic). It locks when the app is opened and after a minute away; a script before the page is drawn marks it locked, so nothing shows until it is unlocked, and it runs again once a page is drawn, because a dead link reaches the phone without it. Five wrong tries wait half a minute. "Forgot it? Sign out of this phone" ends every account on it and takes the lock away. It keeps the app from whoever picks up the phone; the phone's own lock is the stronger one, and Settings says so.
 
 ## Comments, restrict and Limits
 
