@@ -148,6 +148,10 @@ export default async function YouPage() {
           {verifies ? <Row href="/verify">Verification queue</Row> : null}
           {/* ("Anyone nearby?": the events people asked to be covered) */}
           <Row href="/board">Coverage requests</Row>
+          {/* (lib/social: groups, one's broadcast channel, friends from one's contacts) */}
+          <Row href="/communities">Communities</Row>
+          <Row href="/you/channel">Your channel</Row>
+          <Row href="/you/find-friends">Find friends</Row>
           {viewer.role === "ADMIN" ? <Row href="/feedback/inbox" count={feedback}>Feedback inbox</Row> : null}
         </Group>
       ) : null}

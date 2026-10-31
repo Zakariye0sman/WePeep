@@ -10,6 +10,10 @@
 // Along the foot: a message to its author (a private message, saying which story it answers), the heart (as in the
 // clips: white, then red), share, and "Duet" (the camera, with this story beside it). For one's own: how many saw each
 // one and liked it (numbers, never who), and taking it down. A duet plays beside the story it answers.
+//
+// Since batch 7: a story for close friends says so; a poll is answered with a tap (then how it stands is shown, never
+// who chose what), a question in a line that goes to its author as a message; and its author keeps a story in a
+// highlight on their profile (or takes it out) from here. A highlight's stories are watched here too (`path`).
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
@@ -22,6 +26,7 @@ import { toast } from "@/components/shell/toasts";
 import { timeAgo } from "@/lib/site/format";
 import type { ShownStory } from "@/lib/stories";
 import { STORY_SECONDS } from "@/lib/stories/rules";
+import { ANSWER_MAX } from "@/lib/stories/stickers";
 
 /** A finger held this long pauses the story; let go sooner, it is a tap. */
 const HOLD_MS = 220;
@@ -29,7 +34,7 @@ const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLin
 
 type Person = { username: string; displayName: string | null; avatarId: string | null };
 
-export function StoryViewer({ author, stories: first, mine, next, before }: { author: Person; stories: ShownStory[]; mine: boolean; next: string | null; before: string | null }) {
+export function StoryViewer({ author, stories: first, mine, next, before, highlights = [], path, heading }: { author: Person; stories: ShownStory[]; mine: boolean; next: string | null; before: string | null; highlights?: { id: string; title: string }[]; path?: string; heading?: string }) {
   const router = useRouter();
   const [stories, setStories] = useState(first);
   const [at, setAt] = useState(0);
@@ -39,12 +44,15 @@ export function StoryViewer({ author, stories: first, mine, next, before }: { au
   const [muted, setMuted] = useState(false);
   const [fresh, setFresh] = useState(0);
   const [reply, setReply] = useState("");
+  const [answer, setAnswer] = useState("");
+  const [highlighting, setHighlighting] = useState(false);
+  const [title, setTitle] = useState("");
   const bar = useRef<HTMLSpanElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const spent = useRef(0);
   const press = useRef<{ x: number; timer: ReturnType<typeof setTimeout> | null; held: boolean } | null>(null);
   const story = stories[Math.min(at, stories.length - 1)];
-  const paused = held || typing || asking;
+  const paused = held || typing || asking || highlighting;
   const name = author.displayName || `@${author.username}`;
 
   const leave = useCallback(() => router.push("/inbox"), [router]);
@@ -174,6 +182,47 @@ export function StoryViewer({ author, stories: first, mine, next, before }: { au
     }
   }
 
+  /** A poll's answer: how it then stands comes back (never who chose what). */
+  async function vote(option: number) {
+    try {
+      const answered = await fetch(`/api/stories/${encodeURIComponent(story.id)}/vote`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ option }) });
+      const said = (await answered.json().catch(() => null)) as { shares?: number[]; error?: string } | null;
+      if (!answered.ok || !said?.shares) throw new Error(said?.error ?? "That answer could not be sent.");
+      setStories((all) => all.map((one) => (one.id === story.id && one.poll ? { ...one, poll: { ...one.poll, chosen: option, shares: said.shares ?? null } } : one)));
+    } catch (error) {
+      toast({ text: error instanceof Error ? error.message : "That answer could not be sent." });
+    }
+  }
+
+  /** An answer to its question: a private message to its author. */
+  async function sendAnswer(event: React.FormEvent) {
+    event.preventDefault();
+    const words = answer.trim();
+    if (!words) return;
+    try {
+      const answered = await fetch(`/api/stories/${encodeURIComponent(story.id)}/answer`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ answer: words }) });
+      const said = (await answered.json().catch(() => null)) as { error?: string } | null;
+      if (!answered.ok) throw new Error(said?.error ?? "That answer could not be sent.");
+      setAnswer("");
+      (document.activeElement as HTMLElement | null)?.blur();
+      toast({ text: `Sent to ${name}` });
+    } catch (error) {
+      toast({ text: error instanceof Error ? error.message : "That answer could not be sent." });
+    }
+  }
+
+  /** One's own story into a highlight (one already made, or a new one), or out of it. */
+  async function keepIn(into: { highlightId?: string; title?: string } | null) {
+    const done = await fetch(`/api/stories/${encodeURIComponent(story.id)}/highlight`, into ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(into) } : { method: "DELETE" }).catch(() => null);
+    const said = (await done?.json().catch(() => null)) as { highlightId?: string; error?: string } | null;
+    if (!done?.ok) return toast({ text: said?.error ?? "That could not be done just now. Please try again." });
+    const kept = into ? { id: said?.highlightId ?? "", title: into.title ?? highlights.find((one) => one.id === into.highlightId)?.title ?? "" } : null;
+    setStories((all) => all.map((one) => (one.id === story.id ? { ...one, highlight: kept } : one)));
+    setHighlighting(false);
+    setTitle("");
+    toast({ text: kept ? `Kept in "${kept.title}" on your profile` : "Taken out of the highlight" });
+  }
+
   async function takeDown() {
     setAsking(false);
     const answer = await fetch(`/api/stories/${encodeURIComponent(story.id)}`, { method: "DELETE" }).catch(() => null);
@@ -216,22 +265,60 @@ export function StoryViewer({ author, stories: first, mine, next, before }: { au
           </button>
           <Link href={`/u/${author.username}`} className="flex min-w-0 items-center gap-2">
             <Avatar person={author} size={32} />
-            <span className="truncate font-semibold">{mine ? "Your story" : name}</span>
+            <span className="truncate font-semibold">{heading ?? (mine ? "Your story" : name)}</span>
           </Link>
+          {story.closeFriends ? <span className="shrink-0 rounded-full bg-[#038245] px-2 py-0.5 text-xs font-semibold">Close friends</span> : null}
           <span className="shrink-0 text-sm text-white/75" suppressHydrationWarning>{timeAgo(new Date(story.createdAt))}</span>
           {muted && story.media?.kind === "VIDEO" ? (
             <button type="button" className="ml-auto flex h-10 w-10 items-center justify-center rounded-full bg-black/40" onClick={() => { setMuted(false); if (video.current) video.current.muted = false; }} aria-label="Turn the sound on" title="Sound on">
               <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" {...stroke}><path d="M4 10v4h4l5 4V6L8 10zM17 9l5 6M22 9l-5 6" /></svg>
             </button>
           ) : null}
+          {/* (one's own, not for close friends: kept in a highlight on one's profile, after its day) */}
+          {mine && !story.closeFriends ? (
+            <button type="button" className={`${muted && story.media?.kind === "VIDEO" ? "" : "ml-auto"} flex h-10 w-10 items-center justify-center rounded-full hover:bg-white/10 ${story.highlight ? "text-yellow-300" : ""}`} onClick={() => setHighlighting(true)} aria-label={story.highlight ? `In your highlight: ${story.highlight.title}` : "Keep it in a highlight"} title="Highlight">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" {...stroke} fill={story.highlight ? "currentColor" : "none"}><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6-4.5-4.1 6-.7z" /></svg>
+            </button>
+          ) : null}
           {mine ? (
-            <button type="button" className={`${muted && story.media?.kind === "VIDEO" ? "" : "ml-auto"} flex h-10 w-10 items-center justify-center rounded-full hover:bg-white/10`} onClick={() => setAsking(true)} aria-label="Take this story down" title="Take it down">
+            <button type="button" className={`${muted && story.media?.kind === "VIDEO" ? "" : mine && !story.closeFriends ? "" : "ml-auto"} flex h-10 w-10 items-center justify-center rounded-full hover:bg-white/10`} onClick={() => setAsking(true)} aria-label="Take this story down" title="Take it down">
               <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" {...stroke}><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
             </button>
           ) : null}
         </div>
         {story.duetOf ? <p className="mt-1 pl-12 text-xs font-semibold text-white/85">A duet with {story.duetOf.by}&apos;s story</p> : story.duetGone ? <p className="mt-1 pl-12 text-xs text-white/75">Answered a story that is no longer up</p> : null}
       </div>
+
+      {/* a poll: a tap chooses; then how it stands (its author sees it all along, never who chose what) */}
+      {story.poll ? (
+        <div className={`absolute inset-x-6 bottom-28 rounded-2xl bg-white/95 p-4 text-ink shadow-lg transition-opacity ${held ? "opacity-0" : ""}`} data-story-poll>
+          <p className="text-center font-semibold">{story.poll.question}</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {story.poll.options.map((option, index) => (
+              <button key={option} type="button" disabled={mine || story.poll!.chosen !== null} onClick={() => void vote(index)} aria-pressed={story.poll!.chosen === index} className="relative overflow-hidden rounded-xl border border-rule px-3 py-2 font-semibold disabled:cursor-default">
+                {story.poll!.shares ? <span className="absolute inset-y-0 left-0 bg-[#038245]/20" style={{ width: `${story.poll!.shares[index]}%` }} aria-hidden="true" /> : null}
+                <span className="relative">{option}{story.poll!.shares ? ` · ${story.poll!.shares[index]}%` : ""}</span>
+              </button>
+            ))}
+          </div>
+          {mine && story.poll.votes !== null ? <p className="mt-2 text-center text-sm text-ink-soft">{story.poll.votes === 1 ? "1 answer" : `${story.poll.votes} answers`}</p> : null}
+        </div>
+      ) : null}
+      {/* a question: answered in a line, as a private message to its author */}
+      {story.question ? (
+        <form onSubmit={(event) => void sendAnswer(event)} className={`absolute inset-x-6 bottom-28 rounded-2xl bg-white/95 p-4 text-ink shadow-lg transition-opacity ${held ? "opacity-0" : ""}`} data-story-question>
+          <p className="text-center font-semibold">{story.question}</p>
+          {mine ? (
+            <p className="mt-2 text-center text-sm text-ink-soft">Answers come to you as messages.</p>
+          ) : (
+            <div className="mt-3 flex gap-2">
+              <label htmlFor="story-answer" className="sr-only">Your answer</label>
+              <input id="story-answer" value={answer} onChange={(event) => setAnswer(event.target.value)} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} maxLength={ANSWER_MAX} placeholder="Your answer" className="field min-w-0 flex-1" />
+              <button type="submit" className="button button-primary" disabled={!answer.trim()}>Send</button>
+            </div>
+          )}
+        </form>
+      ) : null}
 
       {/* along the foot: a message, the heart, share, a duet; for one's own, how it was seen */}
       <div className={`absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-black/65 to-transparent px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-8 transition-opacity ${held ? "pointer-events-none opacity-0" : ""}`}>
@@ -251,7 +338,7 @@ export function StoryViewer({ author, stories: first, mine, next, before }: { au
             </button>
           </>
         )}
-        <ShareButton look="clip" path={`/stories/${author.username}`} title={mine ? "My story" : `${name}'s story`} />
+        <ShareButton look="clip" path={path ?? `/stories/${author.username}`} title={heading ?? (mine ? "My story" : `${name}'s story`)} />
         {mine ? (
           <Link href="/capture?story=1" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full" aria-label="Add to your story" title="Add to your story">
             <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden="true" {...stroke}><circle cx="12" cy="12" r="9" /><path d="M12 8v8M8 12h8" /></svg>
@@ -262,6 +349,40 @@ export function StoryViewer({ author, stories: first, mine, next, before }: { au
           </Link>
         )}
       </div>
+
+      {/* keeping one's own story in a highlight, or taking it out */}
+      {highlighting ? (
+        <div className="absolute inset-0 z-30 flex items-end justify-center bg-black/50 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:items-center" role="dialog" aria-modal="true" aria-label="Keep it in a highlight">
+          <div className="w-full max-w-sm rounded-2xl bg-raised p-4 text-ink">
+            {story.highlight ? (
+              <>
+                <p className="font-semibold">In your highlight &ldquo;{story.highlight.title}&rdquo;</p>
+                <p className="mt-1 text-sm text-ink-soft">It stays on your profile after its day, until you take it out.</p>
+                <div className="mt-4 flex gap-2">
+                  <button type="button" className="button flex-1" onClick={() => setHighlighting(false)}>Keep it there</button>
+                  <button type="button" className="button button-primary flex-1" onClick={() => void keepIn(null)}>Take it out</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="font-semibold">Keep it in a highlight on your profile</p>
+                <p className="mt-1 text-sm text-ink-soft">Anyone who can see your profile can see it, after its day too.</p>
+                {highlights.length ? (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {highlights.map((one) => <button key={one.id} type="button" className="button button-small" onClick={() => void keepIn({ highlightId: one.id })}>{one.title}</button>)}
+                  </div>
+                ) : null}
+                <form className="mt-3 flex gap-2" onSubmit={(event) => { event.preventDefault(); if (title.trim()) void keepIn({ title }); }}>
+                  <label htmlFor="highlight-title" className="sr-only">A new highlight&apos;s title</label>
+                  <input id="highlight-title" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={30} placeholder="A new highlight: its title" className="field min-w-0 flex-1" />
+                  <button type="submit" className="button button-primary" disabled={!title.trim()}>Add</button>
+                </form>
+                <button type="button" className="button button-quiet mt-3 w-full" onClick={() => setHighlighting(false)}>Not now</button>
+              </>
+            )}
+          </div>
+        </div>
+      ) : null}
 
       {/* taking one's own story down: asked first */}
       {asking ? (

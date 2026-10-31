@@ -148,6 +148,11 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
       }
     }
 
+    // (in a community: its author must be in it, lib/social/communities.ts)
+    if (input.communityId && !input.parentId && !(await tx.communityMember.count({ where: { communityId: input.communityId, userId: authorId } }))) {
+      throw new PostError("Join the community to post in it.", "communityId");
+    }
+
     if (input.mediaIds.length) {
       const owned = await tx.mediaAsset.count({ where: { id: { in: input.mediaIds }, uploaderId: authorId, status: "READY", postId: null } });
       if (owned !== new Set(input.mediaIds).size) throw new PostError("An attached file is not available. Upload it again.", "mediaIds");
@@ -188,6 +193,7 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
         aiMade: Boolean(input.aiMade),
         stance: input.parentId ? null : input.stance ?? "FIRSTHAND",
         anonymous,
+        communityId: input.parentId ? null : input.communityId ?? null,
         // ("Location delay": its place shown only after a while, so it cannot lead anyone to the reporter at once)
         placeShownAt: !input.parentId && input.place && (input.placeDelay ?? author?.placeDelayMinutes ?? 0) > 0 ? new Date(Date.now() + (input.placeDelay ?? author!.placeDelayMinutes) * 60_000) : null,
         // (a clip's genre: the feed of the clips it is in, lib/clips/genres.ts; its Topic row is made the first time)

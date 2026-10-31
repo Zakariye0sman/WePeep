@@ -102,6 +102,8 @@ export const postInput = z
     stance: z.enum(["FIRSTHAND", "ANALYSIS", "OPINION"]).optional(),
     /** The event it is a report of (lib/events): it joins its page. */
     incidentId: z.string().min(1).max(64).optional(),
+    /** The community it is posted in (lib/social/communities.ts): its author is a member. */
+    communityId: z.string().min(1).max(64).optional(),
     /** Posted anonymously (lib/posts/anonymous.ts); not said: as the author's Settings say. */
     anonymous: z.boolean().optional(),
     /** Its place shown only this many minutes after it is posted ("Location delay"); not said: as Settings say. */

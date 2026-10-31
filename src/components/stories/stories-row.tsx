@@ -42,10 +42,12 @@ export function StoriesRow({ me, mine, people, now }: { me: Me; mine: number; pe
           const name = person.displayName || `@${person.username}`;
           return (
             <li key={person.id} className="flex w-[4.75rem] shrink-0 flex-col items-center">
-              <Link href={`/stories/${person.username}`} aria-label={`${name}'s story${person.unseen ? ", new" : ""}`}>
+              <Link href={`/stories/${person.username}`} aria-label={`${name}'s story${person.unseen ? ", new" : ""}${person.closeFriends ? ", for close friends" : ""}`} className="relative">
                 <StoryRing state={person.unseen ? "new" : "seen"}>
                   <Avatar person={person} size={64} />
                 </StoryRing>
+                {/* (something new of theirs is for their close friends: lib/social/close-friends.ts) */}
+                {person.closeFriends ? <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-paper bg-[#038245] text-xs text-white" aria-hidden="true">★</span> : null}
               </Link>
               <span className={`mt-2 w-full truncate text-center text-xs ${person.unseen ? "font-semibold" : "text-ink-soft"}`}>{name}</span>
             </li>

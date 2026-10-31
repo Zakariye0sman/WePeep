@@ -76,6 +76,14 @@ model User {
   mentionsFrom       Audience     @default(EVERYONE)
   /// Who may respond to their posts with footage of their own ("Respond with footage": a clip or footage quoting it).
   footageFrom        Audience     @default(EVERYONE)
+  /// A note above the Inbox ("Notes or status text above the inbox"): a line, seen by the people they follow who follow
+  /// them back, for NOTE_HOURS from `noteAt` (lib/social/notes.ts).
+  note               String?
+  noteAt             DateTime?
+  /// May be found by someone who has their email address in their contacts ("Find friends through contacts"): off
+  /// unless they switch it on. `emailHash`: a fingerprint of the address, kept only while it is on (lib/social/find.ts).
+  findableByEmail    Boolean      @default(false)
+  emailHash          String?      @unique
   readReceipts       Boolean      @default(true)
   showActive         Boolean      @default(true)
   showFollows        Boolean      @default(true)
@@ -181,6 +189,15 @@ model User {
   restrictedBy         Restrict[]           @relation("Restricted")
   complaintsDecided    Complaint[]          @relation("ComplaintDecider")
   coAuthored           PostCollaborator[]
+  closeFriends         CloseFriend[]        @relation("CloseFriendsOf")
+  closeFriendOf        CloseFriend[]        @relation("CloseFriendTo")
+  highlights           Highlight[]
+  storyVotes           StoryVote[]
+  channel              Channel?
+  channelsJoined       ChannelMember[]
+  channelReactions     ChannelReaction[]
+  communitiesStarted   Community[]          @relation("CommunityStarter")
+  communities          CommunityMember[]
 }
 
 /// What kind of reporter someone says they are (lib/accounts/record.ts).
@@ -295,6 +312,7 @@ model Location {
   incidents Incident[]
 
   @@index([parentId])
+  communities Community[]
 }
 
 /// What a debate is about: /debate is organised by these.
@@ -458,6 +476,9 @@ model Post {
   /// Its co-authors ("Collaborative posts that appear on multiple creators' profiles"): asked by its author, there
   /// once they accept (lib/posts/collaborators.ts).
   collaborators   PostCollaborator[]
+  /// The community it was posted in, if any (lib/social/communities.ts): shown on that community's page too.
+  communityId     String?
+  community       Community? @relation(fields: [communityId], references: [id], onDelete: SetNull)
   /// Firsthand, analysis or opinion, as its author said (lib/posts/labels.ts). Null: a reply, or a post from before it
   /// was asked, which says none (it is not guessed).
   stance      Stance?
@@ -1358,6 +1379,8 @@ enum NotificationKind {
   /// Someone asked them to be a co-author of a post, or accepted being one of theirs (lib/posts/collaborators.ts).
   COLLAB_INVITE
   COLLAB_ACCEPTED
+  /// Something new in a broadcast channel they joined (lib/social/channels.ts).
+  CHANNEL_POST
 }
 
 /// Something a person is told about. Private to them.
@@ -1488,6 +1511,15 @@ model Story {
   views      Int      @default(0)
   createdAt  DateTime @default(now())
   expiresAt  DateTime
+  /// For their close friends alone (lib/social/close-friends.ts): the ring is green with a star for them.
+  closeFriends Boolean  @default(false)
+  /// A poll on it: its question and two answers ({ question, options: [a, b] }), or a question for viewers to answer
+  /// (their answers come to its author as messages): lib/stories/stickers.ts.
+  poll       Json?
+  question   String?
+  /// In a highlight on its author's profile: kept there after its day is up, with its file, until taken out.
+  highlightId String?
+  highlight  Highlight?  @relation(fields: [highlightId], references: [id], onDelete: SetNull)
 
   author User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
   media  MediaAsset? @relation(fields: [mediaId], references: [id], onDelete: SetNull)
@@ -1495,6 +1527,7 @@ model Story {
   duets  Story[]     @relation("Duets")
   likes  StoryLike[]
   seen   StorySeen[]
+  votes  StoryVote[]
 
   @@index([authorId, expiresAt])
   @@index([expiresAt])
@@ -1801,4 +1834,138 @@ model PostCollaborator {
 
   @@id([postId, userId])
   @@index([userId, acceptedAt])
+}
+
+// ============================================================ batch 7: social (docs/features/social.md)
+
+/// Someone on their "close friends" list: their close-friends stories are for these people alone. Nobody is told.
+model CloseFriend {
+  userId    String
+  friendId  String
+  createdAt DateTime @default(now())
+
+  user   User @relation("CloseFriendsOf", fields: [userId], references: [id], onDelete: Cascade)
+  friend User @relation("CloseFriendTo", fields: [friendId], references: [id], onDelete: Cascade)
+
+  @@id([userId, friendId])
+  @@index([friendId])
+}
+
+/// An answer to a story's poll: counted, never shown as whose (its author sees how many chose each).
+model StoryVote {
+  storyId   String
+  userId    String
+  option    Int
+  createdAt DateTime @default(now())
+
+  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([storyId, userId])
+  @@index([userId])
+}
+
+/// A highlight on a profile ("Highlights saved to the profile"): stories kept there after their day, under a title.
+model Highlight {
+  id        String   @id @default(cuid())
+  ownerId   String
+  title     String
+  createdAt DateTime @default(now())
+
+  owner   User    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  stories Story[]
+
+  @@index([ownerId])
+}
+
+/// A broadcast channel: one-to-many updates from a reporter or an outlet to the people who joined it. One to an account.
+model Channel {
+  id        String   @id @default(cuid())
+  ownerId   String   @unique
+  name      String
+  about     String?
+  createdAt DateTime @default(now())
+
+  owner    User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  members  ChannelMember[]
+  messages ChannelMessage[]
+}
+
+/// Someone who joined a channel; `muted`: they are not told of what is new in it.
+model ChannelMember {
+  channelId String
+  userId    String
+  muted     Boolean  @default(false)
+  joinedAt  DateTime @default(now())
+
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([channelId, userId])
+  @@index([userId])
+}
+
+/// An update in a channel, from its owner: words, and a post it shares, if any.
+model ChannelMessage {
+  id        String   @id @default(cuid())
+  channelId String
+  body      String
+  postId    String?
+  createdAt DateTime @default(now())
+
+  channel   Channel           @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  reactions ChannelReaction[]
+
+  @@index([channelId, createdAt])
+}
+
+/// A reaction to a channel's update (one to a person): counted by emoji, never shown as whose.
+model ChannelReaction {
+  messageId String
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+
+  message ChannelMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId])
+}
+
+/// A community: a group for a place or a topic, like a neighbourhood news group (lib/social/communities.ts). Its page is
+/// public; its members post in it.
+model Community {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  about       String?
+  locationId  String?
+  startedById String?
+  createdAt   DateTime @default(now())
+
+  location  Location?         @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  startedBy User?             @relation("CommunityStarter", fields: [startedById], references: [id], onDelete: SetNull)
+  members   CommunityMember[]
+  posts     Post[]
+
+  @@index([locationId])
+}
+
+enum CommunityRole {
+  MEMBER
+  /// Looks after it: takes a post out of it, or a member out.
+  ADMIN
+}
+
+model CommunityMember {
+  communityId String
+  userId      String
+  role        CommunityRole @default(MEMBER)
+  joinedAt    DateTime      @default(now())
+
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([communityId, userId])
+  @@index([userId])
 }

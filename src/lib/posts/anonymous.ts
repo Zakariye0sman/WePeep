@@ -63,8 +63,8 @@ export function hideWhoAndWhere<T>(result: T, viewerId: string | null | undefine
       for (const key of PERSON_ID_KEYS) if (typeof copy[key] === "string" && inner.has(copy[key] as string)) copy[key] = "";
     }
     if (copy.placeShownAt instanceof Date && copy.placeShownAt > now && !theirs) {
-      // (its event too: an event's page says where it is)
-      for (const key of ["location", "locationId", "preciseLatitude", "preciseLongitude", "preciseLabel", "incident", "incidentId"]) if (key in copy) copy[key] = null;
+      // (its event and its community too: an event's page says where it is, and a local community's name)
+      for (const key of ["location", "locationId", "preciseLatitude", "preciseLongitude", "preciseLabel", "incident", "incidentId", "community", "communityId"]) if (key in copy) copy[key] = null;
       if ("preciseLocationOptIn" in copy) copy.preciseLocationOptIn = false;
     }
     return copy;

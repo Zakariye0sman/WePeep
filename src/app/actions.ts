@@ -28,6 +28,11 @@ import { CommentError, pinComment } from "@/lib/posts/comments";
 import { hidePost, showPost } from "@/lib/posts/hidden";
 import { approveComment, declineComment, removeComment, setLimits, toggleRestrict } from "@/lib/safety/comments";
 import { endSignIn } from "@/lib/safety/sessions";
+import { setNote } from "@/lib/social/notes";
+import { ChannelError, closeChannel, deleteUpdate, joinChannel, muteChannel, openChannel, postToChannel, reactToUpdate } from "@/lib/social/channels";
+import { CommunityError, joinCommunity, manageMember, startCommunity, takeOutOfCommunity } from "@/lib/social/communities";
+import { setFindable } from "@/lib/social/find";
+import { CloseFriendsError, setCloseFriend } from "@/lib/social/close-friends";
 import { CollabError, answerInvitation, inviteCollaborator, removeCollaborator } from "@/lib/posts/collaborators";
 import { SafetyError, addContact, panic, removeContact } from "@/lib/safety/panic";
 import { ComplaintError, decideComplaint, fileComplaint } from "@/lib/safety/complaints";
@@ -341,7 +346,15 @@ export async function activityStatusAction(form: FormData): Promise<void> {
 export async function addWordsStoryAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
   const viewer = await viewerOrSignIn("/stories/new");
   try {
-    await createStory(viewer.id, { text: text(form, "text"), background: text(form, "background") });
+    // (for close friends alone, and a poll or a question on it: lib/stories/stickers.ts)
+    const sticker = text(form, "sticker");
+    await createStory(viewer.id, {
+      text: text(form, "text"),
+      background: text(form, "background"),
+      closeFriends: form.has("closeFriends"),
+      ...(sticker === "poll" ? { poll: { question: text(form, "pollQuestion"), options: [text(form, "pollOne"), text(form, "pollTwo")] } } : {}),
+      ...(sticker === "question" ? { question: text(form, "question") } : {}),
+    });
   } catch (error) {
     if (error instanceof StoryError) return { error: error.message, field: "text" };
     throw error;
@@ -1221,4 +1234,157 @@ export async function removeCollaboratorAction(form: FormData): Promise<void> {
     if (!(error instanceof CollabError)) throw error;
   });
   refresh();
+}
+
+// ---------------------------------------------------------------- notes, close friends (lib/social)
+
+/** Leaves a note above the Inbox, or takes it away (empty). */
+export async function setNoteAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/inbox");
+  try {
+    take("settings", viewer.id);
+  } catch (error) {
+    return { error: (error as Error).message };
+  }
+  const note = text(form, "note");
+  await setNote(viewer.id, form.has("remove") ? "" : note);
+  refresh();
+  return { ok: note && !form.has("remove") ? "Your note is up for a day." : "Your note is taken away." };
+}
+
+/** Puts someone on one's close friends, or takes them off (`on`: "yes" or "no"). */
+export async function closeFriendAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/settings#settings-privacy");
+  const on = text(form, "on") !== "no";
+  try {
+    take("settings", viewer.id);
+    await setCloseFriend(viewer.id, text(form, "username"), on);
+  } catch (error) {
+    if (error instanceof CloseFriendsError || error instanceof LimitError) return { error: error.message };
+    throw error;
+  }
+  refresh();
+  return { ok: on ? "Added to your close friends." : "Taken off your close friends." };
+}
+
+// ---------------------------------------------------------------- communities and channels (lib/social)
+
+/** Starts a community, and opens its page. */
+export async function startCommunityAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/communities");
+  let slug: string;
+  try {
+    slug = await startCommunity(viewer.id, { name: text(form, "name"), about: text(form, "about"), place: text(form, "place") });
+  } catch (error) {
+    if (error instanceof CommunityError) return { error: error.message };
+    throw error;
+  }
+  redirect(`/c/${slug}`);
+}
+
+/** Joins a community, or leaves it (`join`: "yes" or "no"). */
+export async function joinCommunityAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn(text(form, "returnTo") || "/communities");
+  await joinCommunity(viewer.id, text(form, "communityId"), text(form, "join") === "yes").catch((error: unknown) => {
+    if (!(error instanceof CommunityError)) throw error;
+  });
+  refresh();
+}
+
+/** Takes a post out of its community: an admin, or its author. It stays up. */
+export async function takeOutOfCommunityAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn("/communities");
+  await takeOutOfCommunity(viewer.id, text(form, "postId")).catch((error: unknown) => {
+    if (!(error instanceof CommunityError)) throw error;
+  });
+  refresh();
+}
+
+/** An admin takes a member out, or makes them an admin (`to`: "out" or "admin"). */
+export async function manageMemberAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn("/communities");
+  await manageMember(viewer.id, text(form, "communityId"), text(form, "userId"), text(form, "to") === "admin" ? "admin" : "out").catch((error: unknown) => {
+    if (!(error instanceof CommunityError)) throw error;
+  });
+  refresh();
+}
+
+/** Opens one's broadcast channel, or renames it. */
+export async function openChannelAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/you/channel");
+  try {
+    take("settings", viewer.id);
+    await openChannel(viewer.id, text(form, "name"), text(form, "about"));
+  } catch (error) {
+    if (error instanceof ChannelError || error instanceof LimitError) return { error: error.message };
+    throw error;
+  }
+  refresh();
+  return { ok: "Saved." };
+}
+
+/** Closes one's channel, with its updates. */
+export async function closeChannelAction(): Promise<void> {
+  const viewer = await viewerOrSignIn("/you/channel");
+  await closeChannel(viewer.id);
+  refresh();
+}
+
+/** Joins a channel, or leaves it (`join`: "yes" or "no"). */
+export async function joinChannelAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn(text(form, "returnTo") || "/");
+  await joinChannel(viewer.id, text(form, "channelId"), text(form, "join") === "yes").catch((error: unknown) => {
+    if (!(error instanceof ChannelError)) throw error;
+  });
+  refresh();
+}
+
+/** Mutes a channel one joined, or unmutes it (`mute`: "yes" or "no"). */
+export async function muteChannelAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn(text(form, "returnTo") || "/");
+  await muteChannel(viewer.id, text(form, "channelId"), text(form, "mute") === "yes");
+  refresh();
+}
+
+/** Its owner posts an update, with a post of Prosophic's to point to if a link to one is given. */
+export async function postToChannelAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/you/channel");
+  const pointed = /\/post\/([A-Za-z0-9_-]{1,64})/.exec(text(form, "link"))?.[1] ?? null;
+  try {
+    await postToChannel(viewer.id, text(form, "body"), pointed);
+  } catch (error) {
+    if (error instanceof ChannelError) return { error: error.message };
+    throw error;
+  }
+  refresh();
+  return { ok: "Sent to your channel." };
+}
+
+/** Its owner takes an update down. */
+export async function deleteUpdateAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn("/you/channel");
+  await deleteUpdate(viewer.id, text(form, "updateId"));
+  refresh();
+}
+
+/** A member reacts to an update (`emoji`; empty: takes the reaction back). */
+export async function reactToUpdateAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn(text(form, "returnTo") || "/");
+  await reactToUpdate(viewer.id, text(form, "updateId"), text(form, "emoji") || null).catch((error: unknown) => {
+    if (!(error instanceof ChannelError)) throw error;
+  });
+  refresh();
+}
+
+/** Lets people who have one's email address find one, or stops it (lib/social/find.ts). */
+export async function findableAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/you/find-friends");
+  try {
+    take("settings", viewer.id);
+  } catch (error) {
+    return { error: (error as Error).message };
+  }
+  await setFindable(viewer.id, form.has("findable"));
+  refresh();
+  return { ok: "Saved." };
 }

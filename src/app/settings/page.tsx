@@ -10,7 +10,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 
-import { blockAction, deleteAccountAction, emergencyContactAction, endSignInAction, feedSettingsAction, genresAction, messagesFromAction, muteAction, mutedWordAction, notificationChoicesAction, privacyAction, quietHoursAction, restrictAction, safetySettingsAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
+import { blockAction, closeFriendAction, deleteAccountAction, emergencyContactAction, endSignInAction, feedSettingsAction, genresAction, messagesFromAction, muteAction, mutedWordAction, notificationChoicesAction, privacyAction, quietHoursAction, restrictAction, safetySettingsAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
 import { AppLockSetup } from "@/components/safety/app-lock";
 import { PanicButton, PanicWipeChoice } from "@/components/safety/panic-button";
 import { WellbeingSettings } from "@/components/safety/wellbeing";
@@ -21,6 +21,7 @@ import { PLACE_DELAYS, PLACE_DELAY_WORDS } from "@/lib/posts/anonymous";
 import { waitingComments } from "@/lib/safety/comments";
 import { EMERGENCY_CONTACTS_MAX, PANIC_HIDES_HOURS, contactsOf, panicDoes } from "@/lib/safety/panic";
 import { signInsOf } from "@/lib/safety/sessions";
+import { closeFriendsOf } from "@/lib/social/close-friends";
 import { ActionForm } from "@/components/shell/action-form";
 import { NEARBY_RADII } from "@/lib/notifications/nearby";
 import { REPORTER_TYPE_WORDS } from "@/lib/accounts/record";
@@ -52,6 +53,7 @@ const PARTS = [
   { id: "settings-feed", title: "Content and feed" },
   { id: "settings-genres", title: "What you watch" },
   { id: "settings-privacy", title: "Privacy" },
+  { id: "settings-close-friends", title: "Close friends" },
   { id: "settings-notifications", title: "Notifications" },
   { id: "settings-messages", title: "Messages" },
   { id: "settings-muted", title: "Muted" },
@@ -117,6 +119,7 @@ export default async function SettingsPage() {
     waitingComments(viewer.id),
     signInsOf(viewer.id, signedInWith),
   ]);
+  const friends = await closeFriendsOf(viewer.id);
   if (!me) return null;
   const muted = mutedChoices(me.mutedNotifications);
   const now = new Date();
@@ -348,6 +351,29 @@ export default async function SettingsPage() {
             <legend className="label">What you see</legend>
             <Tick name="coverSensitive" on={me.coverSensitive}>Cover pictures and videos that show injury, violence or death until I choose to see them</Tick>
           </fieldset>
+        </ActionForm>
+      </Part>
+
+      <Part id="settings-close-friends" title="Close friends">
+        <p className="text-sm">A story can be for these people alone: they see a star on its ring. Nobody is told they were added or taken off.</p>
+        {friends.length ? (
+          <ul className="mt-2 divide-y divide-rule" data-close-friends>
+            {friends.map(({ friend }) => (
+              <li key={friend.id} className="flex items-center justify-between gap-3 py-2">
+                <span className="min-w-0 truncate">{nameOf(friend)}</span>
+                <ActionForm action={closeFriendAction} submitLabel="Take off" submitClassName="button button-small" resetOnSuccess={false}>
+                  <input type="hidden" name="username" value={friend.username ?? ""} />
+                  <input type="hidden" name="on" value="no" />
+                </ActionForm>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-1 text-ink-soft">Nobody yet.</p>
+        )}
+        <ActionForm action={closeFriendAction} submitLabel="Add" submitClassName="button button-small" className="mt-2 space-y-2">
+          <label htmlFor="close-friend" className="sr-only">Their username</label>
+          <input id="close-friend" name="username" required maxLength={40} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="@username" className="field" />
         </ActionForm>
       </Part>
 

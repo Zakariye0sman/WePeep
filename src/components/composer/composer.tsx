@@ -75,6 +75,8 @@ type StoredPost = {
   /** As "Anonymous source", and when its place is shown (lib/posts/anonymous.ts). */
   anonymous?: boolean;
   placeDelay?: PlaceDelay;
+  /** The community it is posted in (lib/social/communities.ts). */
+  communityId?: string;
 };
 
 type PollDays = (typeof POLL_DAYS)[number];
@@ -127,6 +129,9 @@ export type ComposerProps = {
   incident?: { id: string; title: string } | null;
   /** The writer's own defaults for protecting themselves (Settings, Safety): posting anonymously, the place's delay. */
   safety?: { anonymous: boolean; placeDelay: PlaceDelay };
+  /** The communities the writer is in, to post in one; and the one it starts in (/new?community=<id>). */
+  communities?: { id: string; name: string }[];
+  community?: string | null;
 };
 
 const TYPE_HELP: Record<PostType, string> = {
@@ -135,7 +140,7 @@ const TYPE_HELP: Record<PostType, string> = {
   LOCAL_ISSUE: "Something in your town or neighbourhood that people there should know about.",
 };
 
-export function Composer({ initialType, replyTo, challenge, places, homePlace, about: aboutStory, viewerId, quote: quoting = null, incident = null, safety = { anonymous: false, placeDelay: 0 } }: ComposerProps) {
+export function Composer({ initialType, replyTo, challenge, places, homePlace, about: aboutStory, viewerId, quote: quoting = null, incident = null, safety = { anonymous: false, placeDelay: 0 }, communities = [], community = null }: ComposerProps) {
   const router = useRouter();
   const isReply = Boolean(replyTo);
   const [type, setType] = useState<PostType | typeof REPLY_TYPE>(isReply ? REPLY_TYPE : initialType);
@@ -168,6 +173,9 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   /** As "Anonymous source", and how long before its place is shown: the writer's defaults at first (lib/posts/anonymous.ts). */
   const [anonymous, setAnonymous] = useState(safety.anonymous);
   const [placeDelay, setPlaceDelay] = useState<PlaceDelay>(safety.placeDelay);
+  /** The community it is posted in, if any. */
+  const [inCommunity, setInCommunity] = useState(community && communities.some((one) => one.id === community) ? community : "");
+  const joined = useRef(communities);   // (what a draft opened again may be posted in: read once)
   /** Whether it is what the reporter saw themselves, an analysis of what others reported, or their opinion. */
   const [stance, setStance] = useState<Stance>("FIRSTHAND");
   /** An event it announces (lib/posts/events.ts): when (the device's own time), until when, where. */
@@ -260,6 +268,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
         if (post.sensitive) setSensitive(true);
         if (post.aiMade) setAiMade(true);
         if (typeof post.anonymous === "boolean") setAnonymous(post.anonymous);
+        if (post.communityId && joined.current.some((one) => one.id === post.communityId)) setInCommunity(post.communityId);
         if (post.placeDelay !== undefined && (PLACE_DELAYS as readonly number[]).includes(post.placeDelay)) setPlaceDelay(post.placeDelay);
         if (post.event) setEvent({ startsAt: asLocalInput(post.event.startsAt), endsAt: post.event.endsAt ? asLocalInput(post.event.endsAt) : "", place: post.event.place });
         // (its files are as the reporter left them, blurred or not: they go with the post when it is published)
@@ -389,6 +398,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
       // (a reply follows its thread: lib/posts/create.ts)
       anonymous: isReply ? undefined : anonymous,
       placeDelay: !isReply && place.trim() ? placeDelay : undefined,
+      communityId: !isReply && inCommunity ? inCommunity : undefined,
     };
     return payload;
   }
@@ -491,7 +501,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   useEffect(() => {
     const timer = setTimeout(() => keepDraft(), 1000);
     return () => clearTimeout(timer);
-  }, [headline, body, place, type, stance, marked, media, held, poll, event, sensitive, aiMade, quote, eventAt, exact, about, anonymous, placeDelay]);
+  }, [headline, body, place, type, stance, marked, media, held, poll, event, sensitive, aiMade, quote, eventAt, exact, about, anonymous, placeDelay, inCommunity]);
   // Opened afresh: the newest draft the editor kept, offered to be finished.
   const items = useOutbox();
   const afresh = keeps && !draftId && !aboutStory && !quoting && !headline && !body && media.length === 0 && held.length === 0;
@@ -837,6 +847,17 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                 )}
                 {exactProblem ? <p role="alert" className="error mt-2">{exactProblem}</p> : null}
               </div>
+
+              {/* (in one of the communities the writer is in: lib/social/communities.ts) */}
+              {communities.length ? (
+                <label className="flex flex-wrap items-center justify-between gap-2" data-post-in>
+                  <span className="font-semibold">Post in</span>
+                  <select value={inCommunity} onChange={(event) => setInCommunity(event.target.value)} className="field w-auto py-1">
+                    <option value="">Your profile and feeds only</option>
+                    {communities.map((one) => <option key={one.id} value={one.id}>{one.name} too</option>)}
+                  </select>
+                </label>
+              ) : null}
 
               {/* (protecting the reporter and their sources: lib/posts/anonymous.ts; their defaults are in Settings, Safety) */}
               <div className="rounded-lg border border-rule p-3" data-source-protection>

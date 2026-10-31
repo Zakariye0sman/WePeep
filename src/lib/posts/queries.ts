@@ -38,8 +38,9 @@ export const cardSelect = {
   // (posted as "Anonymous source", and when its place may be shown: lib/posts/anonymous.ts, hideWhoAndWhere)
   anonymous: true,
   placeShownAt: true,
-  // (its co-authors, who accepted: lib/posts/collaborators.ts)
+  // (its co-authors, who accepted: lib/posts/collaborators.ts; the community it was posted in)
   collaborators: coAuthorsSelect,
+  community: { select: { slug: true, name: true } },
   locationId: true,
   location: { select: { slug: true, name: true } },
   claims: { select: { status: true } },
@@ -168,12 +169,16 @@ async function feedOf(request: FeedRequest): Promise<Feed> {
   // Following: everything from the people and places someone chose, and what those people reposted, newest first.
   // What they chose to follow is shown whatever its score; this is the one feed that is not weighted.
   if (!request.viewerId) return { posts: [], hasMore: false, empty: "sign-in" };
-  const follows = await db.follow.findMany({ where: { followerId: request.viewerId, OR: [{ userId: { not: null } }, { locationId: { not: null } }] }, select: { userId: true, locationId: true } });
+  const [follows, joined] = await Promise.all([
+    db.follow.findMany({ where: { followerId: request.viewerId, OR: [{ userId: { not: null } }, { locationId: { not: null } }] }, select: { userId: true, locationId: true } }),
+    // (and what is posted in the communities they joined: lib/social/communities.ts)
+    db.communityMember.findMany({ where: { userId: request.viewerId }, select: { communityId: true } }),
+  ]);
   const pick = (key: "userId" | "locationId") => follows.map((follow) => follow[key]).filter((id): id is string => Boolean(id));
-  if (follows.length === 0) return { posts: [], hasMore: false, empty: "nothing-followed" };
+  if (follows.length === 0 && joined.length === 0) return { posts: [], hasMore: false, empty: "nothing-followed" };
   const reposters = pick("userId").filter((id) => !quiet.people.includes(id));
   // (never an anonymous post for whom it is by, nor one from a place whose place is still held back: either would say)
-  const posts = await withReposts({ ...live, OR: [{ authorId: { in: pick("userId") }, anonymous: false }, { AND: [{ locationId: { in: pick("locationId") } }, placeShown(now)] }] }, reposters, page, keep);
+  const posts = await withReposts({ ...live, OR: [{ authorId: { in: pick("userId") }, anonymous: false }, { AND: [{ OR: [{ locationId: { in: pick("locationId") } }, { communityId: { in: joined.map((row) => row.communityId) } }] }, placeShown(now)] }] }, reposters, page, keep);
   return { posts: posts.slice(0, PAGE_SIZE), hasMore: posts.length > PAGE_SIZE, empty: null };
 }
 
@@ -294,6 +299,7 @@ const claimInclude = {
 const postInclude = {
   author: { select: { id: true, username: true, displayName: true, avatarId: true, verifiedAs: true, officialAs: true } },
   collaborators: coAuthorsSelect,
+  community: { select: { slug: true, name: true } },
   location: { select: { id: true, slug: true, name: true, latitude: true, longitude: true } },
   media: {
     where: { status: "READY" },

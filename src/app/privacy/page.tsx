@@ -16,6 +16,7 @@ import { databaseHolder } from "@/lib/site/database-holder";
 const holder = databaseHolder();
 import { googleMaps, mapboxMaps } from "@/lib/places/map-provider";
 import { STORY_HOURS } from "@/lib/stories/rules";
+import { NOTE_HOURS } from "@/lib/social/notes";
 import { WATCHED_DAYS } from "@/lib/posts/changes";
 
 export const metadata: Metadata = { title: "Privacy Policy", description: "What Prosophic collects, why, who else sees it, how long it is kept, and what you can do about it." };
@@ -72,6 +73,13 @@ const sections: PolicySection[] = [
           <li>The words you put on a video (captions and labels) and the descriptions you give your pictures and videos for people who cannot see them: shown with them.</li>
           <li>If you ask someone to be a co-author of your post, or are asked: who, and whether they accepted. A co-authored post says so and is on each co-author&apos;s profile.</li>
           <li>If you respond to someone&apos;s post with footage: your post quotes theirs, and joins its event.</li>
+          <li>The communities you start or join, and whether you are an admin of one. What you post in a community is public, as every post is.</li>
+          <li>Your broadcast channel and its updates, the channels you join and mute, and your reactions to their updates. Channels are open to read; reactions are shown as numbers, and who made them is not.</li>
+          <li>A note you leave above the Inbox: the latest one, for {NOTE_HOURS} hours, seen by the people you follow who follow you back.</li>
+          <li>Your close friends list. Only you see it, and nobody is told they are on it or taken off it.</li>
+          <li>Your answer to a poll on a story: how many chose each is shown; who chose what is not. An answer to a story&apos;s question is a private message to its author.</li>
+          <li>Stories you keep in a highlight: they stay on your profile after their day, with their files, until you take them out, and anyone who can see your profile can watch them.</li>
+          <li>If you switch on &ldquo;Let people who have my email address find me&rdquo;: a fingerprint of your address, kept only while it is on. When you look for friends, your phone sends fingerprints of the addresses you chose, never the addresses, and we keep nothing of what it sends.</li>
           <li>If you say &ldquo;I saw this too&rdquo; on a post: that you did, and, only if you let your phone work it out, how far you were from the post&apos;s place, in metres (again, your position is not sent). The post&apos;s reporter is told who said it; everyone else sees how many people did.</li>
           <li>If you appeal your post&apos;s label: what you wrote, and the decision on it. If you are a verifier, your decisions on posts are shown on them with your name, what you checked and your sources.</li>
           <li>On an event&apos;s page (every report of one incident): the events you start or add a report to; the notes you add to its card; the questions you ask and the answers you give, shown with your name; the requests you make for it to be covered and your offers to cover one, shown on the board with your name. If you mark yourself safe near a serious event, that you did: the people who follow you see it, and those you follow back are told.</li>
@@ -221,6 +229,7 @@ const sections: PolicySection[] = [
         <li><strong>Shown as a number only:</strong> likes, how many times a clip was watched, and “this evidence helped” marks. Who gave them is not shown.</li>
         <li><strong>Private messages</strong> are shown only to the people in the conversation. They are not public, they are not ranked or fact-checked, and they are never sent to the AI provider. Moderators cannot open a conversation. If someone in it reports a message, the moderators see that one message (and its photo, if it has one), and nothing else of the conversation.</li>
         <li><strong>Shown without your name:</strong> a post you make as &ldquo;Anonymous source&rdquo;. Moderators can see who made it.</li>
+        <li><strong>Public, if you can be found by a search:</strong> that you reported from a place lately, with your record, in that place&apos;s list of reporters. Anonymous posts are never counted there.</li>
         <li><strong>Not shown to other members:</strong> who you restricted, your emergency contacts (each knows only that they are one), your safety settings, your email address, the people and places you follow, who you have blocked, that you declined someone&apos;s request or muted or deleted a conversation, and that it was you who reported a post. Moderators see who reported a post while the report is open.</li>
         <li><strong>The person who runs Prosophic</strong> has access to the database and so to everything stored in it, including email addresses.</li>
       </Points>
@@ -269,7 +278,8 @@ const sections: PolicySection[] = [
         <li>A sign-in session: {SESSION_DAYS} days, or until you sign out. Expired sessions are deleted automatically.</li>
         <li>A sign-in link: it works once, for {SIGNIN_LINK_MINUTES} minutes, and is stored only as a one-way fingerprint. Used and expired links are deleted automatically.</li>
         <li>A file you uploaded but did not post: {UNPOSTED_UPLOAD_HOURS} hours.</li>
-        <li>A story: {STORY_HOURS} hours, or until you take it down; its file goes with it.</li>
+        <li>A story: {STORY_HOURS} hours, or until you take it down; its file goes with it. Kept in a highlight, until you take it out.</li>
+        <li>A note above the Inbox: until you replace it or take it away (it is shown for {NOTE_HOURS} hours).</li>
         <li>A notification you have seen: 90 days.</li>
         <li>Feedback you sent: {HANDLED_FEEDBACK_KEPT_DAYS} days after it has been dealt with, and never more than {FEEDBACK_KEPT_DAYS} days. Deleting your account deletes the feedback you sent while signed in.</li>
         <li>A post you hide: until you show it again or delete it. A comment held for your approval: until you approve it or decline it (declined, it is deleted at once).</li>

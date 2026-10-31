@@ -33,6 +33,7 @@ export const NOTIFICATION_CHOICES = [
   { key: "MARKED_SAFE", label: "Friends marking themselves safe", kinds: ["MARKED_SAFE"] },
   { key: "COVERAGE", label: "Requests to cover events near you, and offers to cover yours", kinds: ["COVERAGE_REQUEST", "COVERAGE_CLAIMED"] },
   { key: "COMMENT_WAITING", label: "Comments waiting for your approval", kinds: ["COMMENT_WAITING"] },
+  { key: "CHANNEL_POST", label: "Updates in broadcast channels you joined", kinds: ["CHANNEL_POST"] },
 ] as const satisfies readonly { key: string; label: string; kinds: readonly NotificationKind[] }[];
 
 export type NotificationChoice = (typeof NOTIFICATION_CHOICES)[number]["key"];
@@ -256,6 +257,8 @@ export function notificationSentence(kind: NotificationKind, who: string, detail
       return `${who} asked you to be a co-author of their post`;
     case "COLLAB_ACCEPTED":
       return `${who} is now a co-author of your post`;
+    case "CHANNEL_POST":
+      return `${who} posted in their channel${detail ? `: ${detail}` : ""}`;
   }
 }
 
@@ -268,6 +271,7 @@ export function notificationHref(row: { kind: NotificationKind; claimId: string 
   if (row.kind === "FLAG_DECIDED") return "/flags";
   if (row.kind === "SCHEDULED_FAILED") return "/you/scheduled";
   if (row.kind === "STORY_LIKE") return "/stories/me";   // (their own stories, while they are up)
+  if (row.kind === "CHANNEL_POST" && row.actor?.username) return `/u/${row.actor.username}/channel`;
   if (thread && row.post) return `/post/${thread}${row.claimId ? `#claim-${row.claimId}` : row.post.rootId ? `#post-${row.post.id}` : ""}`;
   return "/";
 }

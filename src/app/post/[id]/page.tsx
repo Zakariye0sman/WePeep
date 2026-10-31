@@ -810,7 +810,8 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
             {post.headline ? <h1 className="headline mt-2 text-3xl sm:text-4xl">{post.headline}</h1> : <h1 className="sr-only">{excerpt(post.body, 80)}</h1>}
             <p className="mt-3 text-sm text-ink-soft">
               <Byline author={post.author} picture />
-              <CoAuthors people={post.collaborators} /> · <Times createdAt={post.createdAt} eventAt={post.eventAt} now={now} />
+              <CoAuthors people={post.collaborators} />
+              {post.community ? <> in <Link href={`/c/${post.community.slug}`} className="font-semibold text-ink hover:underline" data-community>{post.community.name}</Link></> : null} · <Times createdAt={post.createdAt} eventAt={post.eventAt} now={now} />
               {post.clip && post.views ? <> · {viewsWord(post.views)}</> : null}
             </p>
             <FirstPosted media={post.media} className="mt-1" />

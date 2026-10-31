@@ -153,7 +153,8 @@ export function PostCard({ post, now, saved = false, pinned = false }: { post: C
       ) : null}
       <p className="mt-3 text-sm text-ink-soft">
         <Byline author={post.author} picture />
-        <CoAuthors people={post.collaborators} /> · <Times createdAt={post.createdAt} eventAt={post.eventAt} now={now} />
+        <CoAuthors people={post.collaborators} />
+        {post.community ? <> in <Link href={`/c/${post.community.slug}`} className="font-semibold text-ink hover:underline" data-community>{post.community.name}</Link></> : null} · <Times createdAt={post.createdAt} eventAt={post.eventAt} now={now} />
       </p>
       {/* (shown as theirs only to them: everyone else's copy says "Anonymous source" and has no author id) */}
       {post.anonymous && post.author.id ? <p className="mt-1 text-xs text-ink-soft" data-anonymous-own>Posted as &ldquo;Anonymous source&rdquo;: only you see that it is yours.</p> : null}

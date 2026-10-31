@@ -257,6 +257,8 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
   const [trimming, setTrimming] = useState(false);
   /** Putting words on the video: captions and labels (components/media/video-words.tsx). */
   const [wording, setWording] = useState(false);
+  /** A story for close friends alone (lib/social/close-friends.ts). */
+  const [forCloseFriends, setForCloseFriends] = useState(false);
   /** The takes before this one, joined to it when it is posted, and how long they are together. */
   const [takes, setTakes] = useState<Take[]>([]);
   const takenSeconds = takes.reduce((sum, take) => sum + take.seconds, 0);
@@ -837,7 +839,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
     try {
       const file = fileOf(clip, false);
       const saved = await uploadFile(file.blob, { name: file.name, faceBlurApplied: file.blurred && !file.blurAreas?.length, blurAreas: file.blurAreas, edits: file.edits, videoEdits: file.videoEdits });
-      const answer = await fetch("/api/stories", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mediaId: saved.id, text: caption.trim() || undefined, duetOfId: duet?.id }) });
+      const answer = await fetch("/api/stories", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mediaId: saved.id, text: caption.trim() || undefined, duetOfId: duet?.id, closeFriends: forCloseFriends || undefined }) });
       if (!answer.ok) throw new Error(((await answer.json().catch(() => null)) as { error?: string } | null)?.error ?? "That story could not be added. Please try again.");
       toast({ text: clip.kind === "VIDEO" ? "Added to your story: it is up as soon as the video is ready" : "Added to your story" });
       router.push("/inbox");
@@ -1000,7 +1002,11 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
               <p className="text-sm">
                 <button type="button" className="link" onClick={() => setBlurring(true)}>{clip.blurred || areas?.length ? "Blur more" : "Blur faces first"}</button>
               </p>
-              <p className="hint">Up for a day, for the people who follow you; then it is gone.</p>
+              <label className="flex items-start gap-3">
+                <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={forCloseFriends} onChange={(event) => setForCloseFriends(event.target.checked)} />
+                <span>Close friends only <span className="block text-sm text-ink-soft">Only the people on your close friends list see it.</span></span>
+              </label>
+              <p className="hint">Up for a day, for {forCloseFriends ? "your close friends" : "the people who follow you"}; then it is gone.</p>
               {problem ? <p role="alert" className="error">{problem}</p> : null}
               <div className="flex gap-3">
                 <button type="button" className="button min-h-12 flex-1" onClick={retake} disabled={posting}>Retake</button>

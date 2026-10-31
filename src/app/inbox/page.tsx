@@ -15,6 +15,9 @@ import { SEARCH_MESSAGES_MAX, activeNow, archivedCount, conversationsFor, reques
 import { notificationsFor, unreadNotificationCount } from "@/lib/notifications";
 import { requireViewer } from "@/lib/accounts/session";
 import { storyRow } from "@/lib/stories";
+import { notesFor } from "@/lib/social/notes";
+import { channelsJoined } from "@/lib/social/channels";
+import { NotesStrip } from "@/components/social/notes-strip";
 
 export const metadata: Metadata = { title: "Inbox" };
 export const dynamic = "force-dynamic";
@@ -49,6 +52,10 @@ export default async function InboxPage() {
     archivedCount(viewer.id),
     storyRow(viewer.id),
   ]);
+  // (notes above the Inbox: lib/social/notes.ts)
+  const notes = await notesFor(viewer.id);
+  // (the broadcast channels they joined: lib/social/channels.ts)
+  const channels = await channelsJoined(viewer.id);
   const active = await activeNow(viewer.id, conversations.flatMap((conversation) => (conversation.other ? [conversation.other.id] : [])));
   const now = new Date();
 
@@ -76,6 +83,24 @@ export default async function InboxPage() {
       </div>
 
       <StoriesRow me={{ username: viewer.username ?? null, displayName: viewer.displayName ?? null, avatarId: viewer.avatarId ?? null }} mine={stories.mine} people={stories.people} now={now} />
+      <NotesStrip mine={notes.mine} others={notes.others} />
+      {channels.length ? (
+        <section aria-label="Channels" className="mt-2" data-channels>
+          <h2 className="kicker px-1">Channels</h2>
+          <ul className="mt-1 divide-y divide-rule border-y border-rule">
+            {channels.map((one) => (
+              <li key={one.id}>
+                <Link href={`/u/${one.owner.username}/channel`} className="flex items-center gap-3 px-1 py-2 hover:bg-surface">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{one.name}{one.muted ? " (muted)" : ""}</span>
+                    {one.latest ? <span className="block truncate text-sm text-ink-soft">{one.latest.body}</span> : null}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <ul className="mt-2 divide-y divide-rule border-y border-rule" aria-label="Activity">
         <Row href="/notifications" title="Notifications" detail={latest[0]?.text ?? "Nothing yet"} count={notices}>

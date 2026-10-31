@@ -12,6 +12,7 @@ Each document holds one subject, under a title of its own. The words in them are
 | [Labels and verification](features/verification.md) | Every post's label, verifiers and appeals, "I saw this too", how well supported a post is, on-scene footage, corrections. |
 | [Clips and the camera](features/clips-and-camera.md) | The camera (a tap, a hold, a slide), the clips' screen and its sections, reports written with no connection. |
 | [Stories](features/stories.md) | Stories in the Inbox's row, duets, who sees them. |
+| [Social](features/social.md) | Close friends, polls and questions on stories, highlights, notes, the reporter directory, broadcast channels, communities, finding friends. |
 | [The map (Discover)](features/map.md) | Bubbles, the radius, the heatmap, the time, markers; the free map, Mapbox and Google's. |
 | [Messages and notifications](features/messages-and-notifications.md) | Private messages and groups, and notifications on the phone. |
 | [Newsroom reports](features/newsroom-reports.md) | The newsrooms' stories in Home's feed: lean and Reliability. |

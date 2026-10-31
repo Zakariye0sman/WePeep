@@ -7,7 +7,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { StoryViewer } from "@/components/stories/story-viewer";
 import { requireViewer } from "@/lib/accounts/session";
-import { storiesOf, storyRow } from "@/lib/stories";
+import { highlightsOf, storiesOf, storyRow } from "@/lib/stories";
 
 export const metadata: Metadata = { title: "Stories" };
 export const dynamic = "force-dynamic";
@@ -25,5 +25,7 @@ export default async function StoriesPage({ params }: { params: Promise<{ userna
   const row = await storyRow(viewer.id);
   const order = [...(row.mine ? [viewer.username!] : []), ...row.people.map((person) => person.username)];
   const at = order.indexOf(found.author.username);
-  return <StoryViewer author={found.author} stories={found.stories} mine={found.mine} next={at >= 0 ? order[at + 1] ?? null : null} before={at > 0 ? order[at - 1] : null} />;
+  // (one's own: the highlights a story can be kept in)
+  const highlights = found.mine ? (await highlightsOf(viewer.id, viewer.id)).map(({ id, title }) => ({ id, title })) : [];
+  return <StoryViewer author={found.author} stories={found.stories} mine={found.mine} next={at >= 0 ? order[at + 1] ?? null : null} before={at > 0 ? order[at - 1] : null} highlights={highlights} />;
 }

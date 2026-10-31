@@ -122,11 +122,11 @@ itself says not to build it).
 | Item | Status |
 | --- | --- |
 | Messages and groups with video, voice notes, reactions; requests; disappearing messages | built |
-| Broadcast channels | B7 |
+| Broadcast channels | built in B7 (`docs/features/social.md`) |
 | Follow, repost (with the warning), mentions, tags | built (the warning since B1) |
-| Close friends, communities, find friends, suggested accounts, local reporter directory | B7 (suggestions are built) |
+| Close friends, communities, find friends, suggested accounts, local reporter directory | built in B7 (find friends by a fingerprint of an email address, among people who opted in; phone numbers need a paid service) |
 | Stories for live updates of an event, rings, progress, tap and hold | built (rings, progress, tap and hold); stories tied to an event not built: an event page is that live record |
-| Viewer list, replies, reactions, polls and questions, highlights | built in part; B7 |
+| Viewer list, replies, reactions, polls and questions, highlights | replies and likes built; polls, questions and highlights in B7; a viewer list waits for the owner (their 22 October decision: "numbers, never who") |
 | Live streaming (location labels, recording, comments, guests, moderators, schedules, replays) | owner (decision (a)) |
 
 ## Discovery, profile, settings
@@ -137,7 +137,7 @@ itself says not to build it).
 | Search across people, reports, events, tags, places; history; suggestions | built in part; B8 |
 | Watch history, "Not interested", reset, topics, keyword filters, hide unverified | built in part (muted words, topics; hide unverified and the tab Home opens on in B5); B8 |
 | Profile header with reporter type, stats (reports, followers, accuracy, corroborations), trust card, badges, levels | built in B4 (accuracy is of checked reports; badges for verified reports, witnesses and corrections; levels wait for something to unlock: live is the owner's decision (a), licensing is left out) |
-| Profile tabs (reports, articles, live, events, corroborated, highlights, saved), grid with status | built in B4: Posts, Clips, Articles, Events, Reposts, and Corroborated for its owner alone (who witnessed what is not put on show); saved is its own page; live and highlights wait |
+| Profile tabs (reports, articles, live, events, corroborated, highlights, saved), grid with status | built in B4: Posts, Clips, Articles, Events, Reposts, and Corroborated for its owner alone (who witnessed what is not put on show); saved is its own page; highlights a row of their own since B7; live waits |
 | Pinned posts, saved folders | built |
 | Analytics dashboard, team accounts for outlets | dashboard built in B4 (`/you/dashboard`: accuracy, corroborations, corrections); team accounts later |
 | Settings as sections with a search, Safety near the top, two taps to the key safety options | built in B5 (Safety first; the panic button on the You screen) |

@@ -76,6 +76,8 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/di
             </form>
           ) : null}
           <Link href={`/new?type=LOCAL_ISSUE&place=${encodeURIComponent(place.slug)}`} className="button button-small button-primary" data-acts>Report from here</Link>
+          {/* (who reports from here, most trusted first: lib/social/directory.ts) */}
+          <Link href={`/discover/${place.slug}/reporters`} className="button button-small">Reporters here</Link>
         </div>
       </div>
       {viewer && me?.homeLocationId === place.id ? <p className="hint mt-1">This is your place: Discover opens on it.</p> : null}
