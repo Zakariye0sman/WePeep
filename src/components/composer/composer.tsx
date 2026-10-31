@@ -582,7 +582,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
           <div>
             <label htmlFor="body" className="sr-only">{isReply ? (replyTo?.thread ? "What comes next" : "Your reply") : type === "FOOTAGE" ? "What does it show?" : "What happened?"}</label>
             <div className="relative">
-              <textarea id="body" className="field-plain text-[1.0625rem] leading-snug" rows={6} placeholder={`${isReply ? (replyTo?.thread ? "What comes next" : "Your reply") : type === "FOOTAGE" ? "What does it show?" : "What happened?"} Write in full sentences.`} maxLength={LIMITS.body} value={body} {...mention.field} aria-invalid={result.field === "body" || undefined} />
+              <textarea id="body" className="field-plain text-[1.0625rem] leading-snug" rows={6} placeholder={isReply ? (replyTo?.thread ? "What comes next?" : "Write your reply") : `${type === "FOOTAGE" ? "What does it show?" : "What happened?"} Write in full sentences.`} maxLength={LIMITS.body} value={body} {...mention.field} aria-invalid={result.field === "body" || undefined} />
               {mention.list}
             </div>
           </div>

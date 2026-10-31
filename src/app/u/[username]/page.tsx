@@ -220,7 +220,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
         {own ? (
           // (your own profile: changing your name, a line about you, your place, and the rest is on the Settings screen;
           // how your reports are doing, and what is kept on this phone to finish)
-          <div className="mt-3 flex flex-wrap items-center gap-2 [&>a]:flex-1">
+          <div className="mt-3 flex items-center gap-1.5 [&>a]:min-w-0 [&>a]:flex-1 [&>a]:px-2">
             <Link href="/settings" className="button button-small" data-acts>Settings</Link>
             <Link href="/you/dashboard" className="button button-small" data-acts>Dashboard</Link>
             <Link href="/outbox" className="button button-small" data-acts>Drafts</Link>
