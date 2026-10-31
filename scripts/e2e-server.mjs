@@ -87,6 +87,24 @@ const env = {
 };
 
 const npx = process.platform === "win32" ? "npx.cmd" : "npx";
+const run = (args) => spawnSync(npx, args, { env, stdio: "inherit", shell: process.platform === "win32" }).status ?? 1;
+/** Stops the database and ends, for what is done before the app would start. */
+async function finish(code) {
+  await database.stop().catch(() => {});
+  rmSync(folder, { recursive: true, force: true });
+  process.exit(code);
+}
+// (the demo people, posts and events, for screens with something on them: .github/workflows/screens.yml)
+if (process.env.E2E_SEED === "1" && run(["tsx", "prisma/seed.ts"]) !== 0) {
+  console.error("The demo data could not be put in the test database.");
+  await finish(1);
+}
+// (the production build, with a database to read as it makes the pages it can: then nothing else)
+if (process.env.E2E_BUILD_ONLY === "1") {
+  const built = run(["next", "build"]);
+  rmSync(env.NEXT_DIST_DIR, { recursive: true, force: true });
+  await finish(built);
+}
 const server = spawn(npx, ["next", "dev", "-p", PORT], { env, stdio: "inherit", shell: process.platform === "win32" });
 const stop = () => server.kill();
 process.on("SIGINT", stop);

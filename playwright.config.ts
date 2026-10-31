@@ -1,6 +1,6 @@
 // End-to-end smoke tests: a real browser against the real app, on its own port and its own throwaway database.
-// The browser is the Edge already installed on the machine (nothing is downloaded), headless and muted; each run uses
-// a fresh, isolated profile.
+// The browser is the Edge already installed on the machine (nothing is downloaded), or on GitHub's machines the Chromium
+// put there for the run (.github/workflows/screens.yml), headless and muted; each run uses a fresh, isolated profile.
 import { defineConfig } from "@playwright/test";
 
 const PORT = process.env.E2E_PORT ?? "3100";
@@ -13,7 +13,7 @@ export default defineConfig({
   reporter: "line",
   use: {
     baseURL: `http://localhost:${PORT}`,
-    channel: "msedge",
+    channel: process.env.CI ? undefined : "msedge",
     headless: true,
     // (muted; and in place of a real camera and microphone, the browser's own stand-ins, allowed without asking:
     // the app records clips, and a test must never switch on the camera of the computer it runs on)
