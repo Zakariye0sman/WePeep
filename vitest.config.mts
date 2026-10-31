@@ -22,5 +22,7 @@ export default defineConfig({
     // (two at a time: each holds a test file's whole app, and this computer has little memory to spare; the full run is
     // GitHub's job, .github/workflows/checks.yml, and `npm run test:changed` runs only what a change touches)
     maxWorkers: 2,
+    // (next-auth imports "next/server" with no file ending, which only a bundler can follow: tests/passkey-sign-in.test.ts)
+    server: { deps: { inline: ["next-auth"] } },
   },
 });

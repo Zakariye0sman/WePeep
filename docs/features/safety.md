@@ -44,6 +44,14 @@ From a post's own tools, its reporter downloads one file for legal use (`/post/<
 
 ## Sign-ins
 
+**Passkeys** (`Passkey`, `src/lib/accounts/passkeys.ts`, Settings, Safety, and the sign-in page): a passkey signs someone in with their phone's fingerprint, face or PIN, and nothing is typed. Only the public key is kept, and no attestation is asked for, so nothing about the device is learned.
+
+- A passkey only ever joins an account that is signed in; it never makes one. Auth.js's own provider is not used: it is experimental, it lets someone signed out register an address they never proved is theirs, and it answers differently for an address that has an account.
+- A passkey stays after "Sign out everywhere", so one can be added only within 30 minutes of signing in, and adding or removing one is always told. Someone holding a phone left signed in cannot give themselves a way back in.
+- Each question to a phone works once, for five minutes. A use count that goes backwards is refused, as it means a copy of the key.
+- A passkey belongs to the site's address (`AUTH_URL`). If the address ever changed, people would sign in by email and add theirs again.
+- `@simplewebauthn/*` is newer than the range Auth.js names for its own unused provider, which is what `overrides` in `package.json` is for.
+
 There are no passwords: each sign-in is a link sent to the person's email, and they are told of every new one. Settings, Safety lists their sign-ins (when each began and was last used, the one in use marked), and any can be ended there, or all of them.
 
 ## Feeds, quiet hours and wellbeing

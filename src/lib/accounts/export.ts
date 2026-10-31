@@ -32,6 +32,7 @@ export async function exportData(userId: string, site: string) {
       pinnedPostId: true,
       showFollows: true,
       accounts: { select: { provider: true, createdAt: true } },
+      passkeys: { orderBy: { createdAt: "asc" }, select: { name: true, createdAt: true, usedAt: true } },
       // (safety and source protection: lib/safety)
       anonymousByDefault: true, placeDelayMinutes: true, panicHide: true, panicTell: true, panicSignOut: true, limitsUntil: true, approveComments: true, hiddenCommentWords: true, hideUnverified: true, defaultFeed: true, quietFrom: true, quietTo: true, quietZone: true,
       emergencyContacts: { orderBy: { createdAt: "asc" }, select: { createdAt: true, contact: { select: { username: true } } } },
@@ -137,6 +138,7 @@ export async function exportData(userId: string, site: string) {
       joined: iso(user.createdAt),
       termsAgreed: user.termsVersion ? { version: user.termsVersion, at: iso(user.termsAcceptedAt) } : null,
       signsInWith: ["a link sent to your email address", ...user.accounts.map((account) => account.provider)],
+      passkeys: user.passkeys.map((one) => ({ name: one.name, added: iso(one.createdAt), lastUsed: iso(one.usedAt) })),
       lastHere: iso(user.lastActiveAt),
     },
     choices: {

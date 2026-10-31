@@ -26,6 +26,7 @@ export const READ_NOTIFICATIONS_KEPT_DAYS = 90;
 export async function housekeeping(now = new Date()): Promise<{ sessions: number; links: number; uploads: number; jobs: number; feedback: number; disappeared: number; stories: number }> {
   const sessions = await db.session.deleteMany({ where: { expires: { lt: now } } });
   const links = await db.verificationToken.deleteMany({ where: { expires: { lt: now } } });
+  await db.passkeyChallenge.deleteMany({ where: { expires: { lt: now } } });
   // (first the stories past their day: their files are then nobody's, and go below)
   const stories = await expireStories(now);
 

@@ -208,6 +208,8 @@ model User {
   communityNotes       CommunityNote[]
   communityNoteVotes   CommunityNoteVote[]
   checkIns             CheckIn[]
+  passkeys             Passkey[]
+  passkeyChallenges    PasskeyChallenge[]
 }
 
 /// What kind of reporter someone says they are (lib/accounts/record.ts).
@@ -267,6 +269,38 @@ model Session {
   phones PushSubscription[]
 
   @@index([userId])
+}
+
+/// A passkey (lib/accounts/passkeys.ts): signs someone in with their phone's fingerprint, face or PIN. Its private key
+/// stays on the phone or in their password manager: only the public key is kept, and nothing about the device. `id` is
+/// the credential's own id, as the browser sends it. A passkey joins an account that is signed in; it never makes one.
+model Passkey {
+  id         String    @id
+  userId     String
+  publicKey  Bytes
+  /// How many times the phone says it has been used: going backwards means a copy of the key.
+  counter    BigInt    @default(0)
+  transports String[]
+  name       String
+  createdAt  DateTime  @default(now())
+  usedAt     DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// A question put to a passkey, to be answered once and within minutes. With `userId`, for adding a passkey to that
+/// account; without, for signing in.
+model PasskeyChallenge {
+  id        String   @id @default(cuid())
+  challenge String
+  userId    String?
+  expires   DateTime
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expires])
 }
 
 /// A phone (or a computer) where this person's notifications appear even when the app is closed: the address its

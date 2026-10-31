@@ -56,6 +56,7 @@ const sections: PolicySection[] = [
           </li>
           <li>Which version of the Terms and this policy you agreed to, and when.</li>
           <li>Your sign-in sessions, and whether you are a moderator.</li>
+          <li>If you add a passkey: its public key and id, the name you gave it, how many times your phone says it has been used, and when it was added and last used. Its private key stays on your phone or in your password manager. We never see your fingerprint or face, and we learn nothing about the device.</li>
           <li>The choices you make in Settings: who may message you, reply to your posts, mention you and respond to your posts with footage; whether your place is on your profile and whether you are found by a search for people; whether others see that you have read their message and when you were last here; whether others may see who follows you and whom you follow; and which kinds of notification you have switched off.</li>
           <li>When you were last using Prosophic, to the minute. Only the latest time is kept. It is shown only to someone you are in a conversation with, and only if you and they both allow it.</li>
           <li>If you sign in with Google: the account identifier, name, email address and picture Google sends us. We use the email address; the name and picture are not displayed.</li>

@@ -21,7 +21,7 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   // Loaded as they are, not bundled: ffmpeg-static finds its ffmpeg program next to its own files, which bundling
   // moves (without this every video upload fails), and the Content Credentials library is a compiled program.
-  serverExternalPackages: ["ffmpeg-static", "@contentauth/c2pa-node"],
+  serverExternalPackages: ["ffmpeg-static", "@contentauth/c2pa-node", "@simplewebauthn/server"],
   // The site lives at its bare name (prosophic.com): someone who types "www." in front is sent there. One address
   // means one sign-in (a cookie for one name is not sent to the other), and it is the address registered with Google.
   // Sent with every page, now that the site is on the open internet: the browser is told not to guess what a file

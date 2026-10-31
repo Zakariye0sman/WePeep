@@ -56,6 +56,7 @@ const sections: PolicySection[] = [
           rows={[
             [<Name key="n">authjs.session-token</Name>, "Keeps you signed in. It holds a random token that identifies your session and cannot be read by scripts.", `${SESSION_DAYS} days, or until you sign out`],
             [<Name key="n">prosophic.accounts</Name>, "Only when more than one account is signed in on the same phone: keeps the others signed in, so you can switch between them. It holds their sign-in tokens and cannot be read by scripts.", `${SESSION_DAYS} days at most, or until you sign out of them`],
+            [<Name key="n">prosophic.passkey</Name>, "Only when you sign in with a passkey or add one: ties your phone's answer to the question it was asked. It holds a random number.", "5 minutes"],
             [<Name key="n">authjs.csrf-token</Name>, "Protects the sign-in and sign-out forms from being submitted by another website. Set when you ask for a sign-in link.", "Until you close the browser"],
             [<Name key="n">authjs.callback-url</Name>, "Remembers which page to bring you back to after you sign in.", "Until you close the browser"],
             [

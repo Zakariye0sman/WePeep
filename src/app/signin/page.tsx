@@ -13,6 +13,7 @@ import { z } from "zod";
 
 import { appleIsConfigured, auth, googleIsConfigured, signIn } from "@/auth";
 import { AppleLogo } from "@/components/accounts/apple-logo";
+import { PasskeySignIn } from "@/components/accounts/passkey-sign-in";
 import { InlineAvatar } from "@/components/people/avatar";
 import { GoogleLogo } from "@/components/accounts/google-logo";
 import { NewsPicture } from "@/components/news/news-picture";
@@ -174,6 +175,8 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
               </button>
             </form>
           ) : null}
+
+          {creating ? null : <PasskeySignIn next={viaWelcome(returnTo)} />}
 
           <div className="mt-8">
             <Link href={other} className="button min-h-12 w-full rounded-full border-brand text-brand-ink">

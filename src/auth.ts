@@ -2,6 +2,7 @@
 //
 // An account is an email address (how someone signs in; never shown) and, chosen right after the first sign-in, a
 // username (the public handle; a pseudonym is fine). Sessions are rows in the database, so signing out really ends one.
+// A passkey is the one way in that is not Auth.js's: lib/accounts/passkeys.ts says why, and makes the same rows.
 import NextAuth, { type DefaultSession } from "next-auth";
 import type { Provider } from "next-auth/providers";
 import Apple from "next-auth/providers/apple";

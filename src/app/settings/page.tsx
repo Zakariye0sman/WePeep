@@ -21,6 +21,9 @@ import { PLACE_DELAYS, PLACE_DELAY_WORDS } from "@/lib/posts/anonymous";
 import { waitingComments } from "@/lib/safety/comments";
 import { EMERGENCY_CONTACTS_MAX, PANIC_HIDES_HOURS, contactsOf, panicDoes } from "@/lib/safety/panic";
 import { signInsOf } from "@/lib/safety/sessions";
+import { removePasskeyAction } from "@/app/passkey-actions";
+import { AddPasskey } from "@/components/settings/add-passkey";
+import { PASSKEY_FRESH_MINUTES, PASSKEY_NAME_MAX, passkeysOf, signedInJustNow } from "@/lib/accounts/passkeys";
 import { closeFriendsOf } from "@/lib/social/close-friends";
 import { ActionForm } from "@/components/shell/action-form";
 import { NEARBY_RADII } from "@/lib/notifications/nearby";
@@ -121,6 +124,7 @@ export default async function SettingsPage() {
     signInsOf(viewer.id, signedInWith),
   ]);
   const friends = await closeFriendsOf(viewer.id);
+  const passkeys = await passkeysOf(viewer.id);
   if (!me) return null;
   const muted = mutedChoices(me.mutedNotifications);
   const now = new Date();
@@ -238,7 +242,7 @@ export default async function SettingsPage() {
         )}
 
         <h3 className="mt-5 font-semibold">Where you are signed in</h3>
-        <p className="mt-1 text-sm">Each sign-in is by a link sent to your email, and you are told of every new one. Times are in UTC.</p>
+        <p className="mt-1 text-sm">Each sign-in is by a link sent to your email or by a passkey, and you are told of every new one. Times are in UTC.</p>
         <ul className="mt-2 divide-y divide-rule" data-sign-ins>
           {signIns.map((signIn) => (
             <li key={signIn.mark} className="flex items-center justify-between gap-3 py-2 text-sm">
@@ -258,6 +262,27 @@ export default async function SettingsPage() {
         <form action={signOutEverywhereAction} className="mt-3" data-acts>
           <button type="submit" className="button">Sign out everywhere</button>
         </form>
+
+        {/* (lib/accounts/passkeys.ts: a passkey stays after "Sign out everywhere", so one that is not theirs is removed here) */}
+        <h3 className="mt-5 font-semibold">Passkeys</h3>
+        <p className="mt-1 text-sm">A passkey signs you in with your phone&apos;s fingerprint, face or PIN, instead of an emailed link. It stays on your phone or in your password manager. Prosophic keeps only a public key, and never sees your fingerprint or face.</p>
+        {passkeys.length ? (
+          <ul className="mt-2 divide-y divide-rule" data-passkeys>
+            {passkeys.map((passkey) => (
+              <li key={passkey.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <span>
+                  <strong className="font-semibold">{passkey.name}. </strong>
+                  Added {WHEN.format(passkey.createdAt)}{passkey.usedAt ? `, last used ${WHEN.format(passkey.usedAt)}` : ", not used yet"}
+                </span>
+                <form action={removePasskeyAction} data-acts>
+                  <input type="hidden" name="id" value={passkey.id} />
+                  <button type="submit" className="button button-small" aria-label={`Remove the passkey ${passkey.name}`}>Remove</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <AddPasskey fresh={await signedInJustNow(viewer.id, signedInWith)} freshMinutes={PASSKEY_FRESH_MINUTES} nameMax={PASSKEY_NAME_MAX} />
       </Part>
 
       <Part id="settings-profile" title="Profile">

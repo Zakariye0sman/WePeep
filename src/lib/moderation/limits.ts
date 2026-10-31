@@ -58,6 +58,8 @@ export const RULES = {
   // (asking for a sign-in link: to one email address, and from one connection)
   signInLink: { max: 5, perMs: HOUR, say: "Several sign-in links have been sent to that address in the last hour. Use the newest one, or try again later." },
   signInFrom: { max: 20, perMs: HOUR, say: `A lot of sign-in links have been asked for from your connection in the last hour. ${soon}` },
+  // (signing in with a passkey, from one connection)
+  passkeySignIn: { max: 30, perMs: HOUR, say: `A lot of sign-ins have been tried from your connection in the last hour. ${soon}` },
 } as const satisfies Record<string, Rule>;
 
 export type RuleName = keyof typeof RULES;

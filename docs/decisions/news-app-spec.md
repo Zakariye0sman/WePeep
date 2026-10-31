@@ -112,7 +112,7 @@ itself says not to build it).
 | Disguised app icon | store |
 | Evidence export (original, time, place, credentials, change record) | built in B5 (the original's fingerprint; Prosophic keeps only the published copy) |
 | Legal rights guide, defamation and privacy complaint flow, removal and right of reply | complaints and the right of reply built in B5; the guide's wording needs a lawyer (owner) |
-| Two-factor sign-in, passkeys, login alerts, active sessions | login alerts were built; sign-ins listed and ended one by one in B5 (there are no passwords: each sign-in is an emailed link); passkeys to sign in come next |
+| Two-factor sign-in, passkeys, login alerts, active sessions | login alerts were built; sign-ins listed and ended one by one in B5 (there are no passwords: each sign-in is an emailed link); passkeys to sign in built, with the phone's fingerprint, face or PIN (`docs/features/safety.md`); no second step on top of an emailed link |
 | Limits during harassment, restrict, block, mute | built (block, mute, brakes; restrict and Limits in B5) |
 | 17+ or teens with stricter defaults and supervision | owner (which of the two) |
 | Screen time limits, break reminders, distressing-news breaks | built in B5 (on the phone only) |
