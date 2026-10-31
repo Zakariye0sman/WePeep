@@ -31,10 +31,19 @@ jobs:
         run: node scripts/e2e-server.mjs
         env:
           E2E_BUILD_ONLY: "1"
+      # (the test server is `next dev`, which grew to 6.8 GB of this machine's 7.9 and was killed for it, on 31 October
+      # 2026: the kernel's "Out of memory", in about half the runs. Room to overflow into, at the cost of a little speed.)
+      - name: Room for the test server
+        continue-on-error: true
+        run: |
+          sudo fallocate -l 8G /extra-swap
+          sudo chmod 600 /extra-swap
+          sudo mkswap /extra-swap
+          sudo swapon /extra-swap
       - name: Every screen, and passkeys, in a real browser
         run: |
-          # (twice on 31 October 2026 this step was stopped from outside, with no reason given: this shows the memory at the time)
-          ( while sleep 15; do echo "[memory] $(free -m | awk '/^Mem:/ {print $7 " MB free of " $2}') $(ps -eo rss,comm --sort=-rss | sed 1d | head -4 | awk '{printf "%s:%dMB ", $2, $1/1024}')"; done ) &
+          # (the memory as it goes, and the system's own last lines, for a run that stops)
+          ( while sleep 15; do echo "[memory] $(free -m | awk '/^Mem:/ {print $7 " MB free of " $2} /^Swap:/ {print $3 " MB in swap"}' | tr '\n' ' ') $(ps -eo rss,comm --sort=-rss | sed 1d | head -4 | awk '{printf "%s:%dMB ", $2, $1/1024}')"; done ) &
           watching=$!
           trap 'kill $watching 2>/dev/null; sudo dmesg | tail -12 | cut -c1-160; sudo journalctl -n 30 --no-pager 2>/dev/null | cut -c1-160' EXIT
           npx playwright test e2e/screens.spec.ts e2e/passkey.spec.ts e2e/recent.spec.ts
