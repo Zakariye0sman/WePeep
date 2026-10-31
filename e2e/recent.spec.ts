@@ -37,7 +37,7 @@ function picture(seed: number, width = 640) {
   }));
   return sharp(patches, { raw: { width: 18, height: 16, channels: 1 } }).resize(width, Math.round((width * 3) / 4), { fit: "fill", kernel: "cubic" });
 }
-const asFile = async (image: sharp.Sharp, name = "picture.jpg") => ({ name, mimeType: "image/jpeg", buffer: await image.jpeg({ quality: 88 }).toBuffer() });
+const asFile = async (image: ReturnType<typeof sharp>, name = "picture.jpg") => ({ name, mimeType: "image/jpeg", buffer: await image.jpeg({ quality: 88 }).toBuffer() });
 
 type Upload = { name: string; mimeType: string; buffer: Buffer };
 
