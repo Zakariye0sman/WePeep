@@ -75,6 +75,17 @@ export async function generateMetadata({ params }: PageProps<"/u/[username]">): 
   };
 }
 
+/** One of the figures beside a person's picture. */
+function Figure({ count, word, href }: { count: number; word: string; href?: string }) {
+  const inside = (
+    <>
+      <strong className="block text-lg font-bold leading-tight">{count}</strong>
+      <span className="text-[0.8125rem] text-ink-soft">{word}</span>
+    </>
+  );
+  return href ? <Link href={href} className="block hover:opacity-80">{inside}</Link> : <div>{inside}</div>;
+}
+
 export default async function ProfilePage({ params, searchParams }: PageProps<"/u/[username]">) {
   const { username } = await params;
   const query = await searchParams;
@@ -164,20 +175,26 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
         // eslint-disable-next-line @next/next/no-img-element -- an uploaded picture served by this site, stripped of its hidden details
         <img src={`/media/${person.coverId}`} alt="" className="mb-4 aspect-[3/1] w-full rounded-xl border border-rule object-cover app:-mx-4 app:-mt-5 app:w-[calc(100%+2rem)] app:max-w-none app:rounded-none app:border-x-0 app:border-t-0" />
       ) : null}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-4">
+      <div className="flex items-center gap-5">
           {stories ? (
             <Link href={`/stories/${person.username}`} aria-label={`${person.displayName || `@${person.username}`}'s story${stories === "new" ? ", new" : ""}`} className="shrink-0">
-              <StoryRing state={stories}><Avatar person={person} size={72} /></StoryRing>
+              <StoryRing state={stories}><Avatar person={person} size={84} /></StoryRing>
             </Link>
           ) : (
-            <Avatar person={person} size={72} />
+            <Avatar person={person} size={84} />
           )}
-          <div className="min-w-0">
+          <div className="grid min-w-0 flex-1 grid-cols-3 text-center">
+            {/* (how many is always shown; who, unless they keep the lists to themselves) */}
+            <Figure count={reporter.reports} word={reporter.reports === 1 ? "report" : "reports"} />
+            <Figure count={counts.followers} word={counts.followers === 1 ? "follower" : "followers"} href={listsShown ? `${here}/followers` : undefined} />
+            <Figure count={counts.following} word="following" href={listsShown ? `${here}/following` : undefined} />
+          </div>
+      </div>
+      <div className="mt-3 min-w-0">
             {/* (a long name with no spaces in it goes onto a second line, not off the side of a phone) */}
-            <h1 className="headline break-words text-3xl">
+            <h1 className="headline break-words text-lg">
               {person.displayName || `@${person.username}`}
-              {person.verifiedAs ? <VerifiedMark as={person.verifiedAs} className="h-6 w-6 text-brand" /> : null}
+              {person.verifiedAs ? <VerifiedMark as={person.verifiedAs} className="h-5 w-5 text-brand" /> : null}
             </h1>
             {/* (what Prosophic confirmed the account to be: lib/accounts/verified.ts) */}
             {person.verifiedAs ? <p className="text-sm font-semibold text-brand-ink" data-verified-as>Verified: {person.verifiedAs}</p> : null}
@@ -193,29 +210,21 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
               @{person.username}
               {person.role !== "USER" ? ` · ${person.role === "ADMIN" ? "Administrator" : "Moderator"}` : ""} · joined {dayOnly(person.createdAt)}
             </p>
-            {/* (how many is always shown; who, unless they keep the lists to themselves) */}
-            <p className="text-sm">
-              <strong>{reporter.reports}</strong> {reporter.reports === 1 ? "report" : "reports"}
-              {" · "}
-              {listsShown ? <Link href={`${here}/followers`} className="hover:underline"><strong>{counts.followers}</strong> {counts.followers === 1 ? "follower" : "followers"}</Link> : <span><strong>{counts.followers}</strong> {counts.followers === 1 ? "follower" : "followers"}</span>}
-              {" · "}
-              {listsShown ? <Link href={`${here}/following`} className="hover:underline"><strong>{counts.following}</strong> following</Link> : <span><strong>{counts.following}</strong> following</span>}
-            </p>
             {place ? (
               <p className="text-sm text-ink-soft">
                 Reports from <Link href={`/discover/${place.slug}`} className="link">{place.name}</Link>
               </p>
             ) : null}
-          </div>
-        </div>
+      </div>
+      {person.bio ? <p className="mt-3 whitespace-pre-wrap">{person.bio}</p> : null}
         {own ? (
           // (your own profile: changing your name, a line about you, your place, and the rest is on the Settings screen;
           // how your reports are doing, and what is kept on this phone to finish)
-          <div className="flex flex-wrap gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-2 [&>a]:flex-1">
             <Link href="/settings" className="button button-small" data-acts>Settings</Link>
             <Link href="/you/dashboard" className="button button-small" data-acts>Dashboard</Link>
             <Link href="/outbox" className="button button-small" data-acts>Drafts</Link>
-            <ShareButton path={here} title={person.displayName || `@${person.username}`} />
+            <ShareButton look="icon" path={here} title={person.displayName || `@${person.username}`} />
             {code ? (
               <details className="relative" data-acts>
                 <summary className="button button-small cursor-pointer list-none">QR code</summary>
@@ -228,12 +237,16 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             ) : null}
           </div>
         ) : (
-          <div className="flex flex-wrap gap-2">
+          <div className="mt-3 flex items-center gap-2 [&>a]:flex-1 [&>form]:flex-1 [&>form>button]:w-full">
             <FollowButton kind="user" id={person.id} following={Boolean(follow)} returnTo={here} what={`@${person.username}`} />
             <Link href={`/messages/new?to=${person.username}`} className="button button-small" data-acts>Message</Link>
-            <ShareButton path={here} title={person.displayName || `@${person.username}`} />
+            <ShareButton look="icon" path={here} title={person.displayName || `@${person.username}`} />
             {viewer ? (
-              <>
+              <details className="relative" data-acts>
+                <summary className="action cursor-pointer list-none" aria-label="More" title="More">
+                  <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
+                </summary>
+                <div className="absolute right-0 z-10 mt-1 grid w-44 gap-1 rounded-2xl bg-raised p-2 shadow-xl">
                 {/* (muted: what they do stays out of your feeds and clips, and does not notify you; they are not told) */}
                 <MuteButton userId={person.id} muted={Boolean(mute)} returnTo={here} who={`@${person.username}`} />
                 <form action={blockAction} data-acts>
@@ -248,12 +261,11 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
                   <input type="hidden" name="returnTo" value={here} />
                   <button type="submit" className="button button-small button-quiet" aria-pressed={Boolean(restricted)} title="Their comments on your posts wait for your approval, and they cannot start a conversation with you. They are not told.">{restricted ? "Stop restricting" : "Restrict"}</button>
                 </form>
-              </>
+                </div>
+              </details>
             ) : null}
           </div>
         )}
-      </div>
-      {person.bio ? <p className="mt-3 whitespace-pre-wrap">{person.bio}</p> : null}
       {channel ? <p className="mt-2 text-sm"><Link href={`${here}/channel`} className="link" data-channel-link>Channel: {channel.name}</Link></p> : null}
       {/* (their highlights: stories kept on their profile after their day, lib/stories/index.ts) */}
       {highlights.length ? (
@@ -283,14 +295,12 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
       ) : null}
 
       {/* Accuracy and corroborations, as plain as the follower count (lib/accounts/record.ts) */}
-      <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" data-stats>
+      <dl className="mt-4 grid grid-cols-2 gap-2" data-stats>
         {[
-          ["Reports", String(reporter.reports)],
-          ["Followers", String(counts.followers)],
           ["Accuracy", reporter.accuracy === null ? "Not checked yet" : `${reporter.accuracy}%`],
           ["Corroborations", String(reporter.corroborations)],
         ].map(([name, value]) => (
-          <div key={name} className="rounded-lg border border-rule bg-surface px-3 py-2">
+          <div key={name} className="rounded-2xl bg-surface px-3 py-2">
             <dt className="text-xs text-ink-soft">{name}</dt>
             <dd className="text-lg font-semibold">{value}</dd>
           </div>

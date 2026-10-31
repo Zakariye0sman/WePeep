@@ -13,7 +13,7 @@ import { NOTE_TEXT_MAX, NOTE_TEXT_MIN, notesOn } from "@/lib/posts/community-not
 import { addNoteAction, answerInvitationAction, approveCommentAction, helpfulCommentAction, slowModeAction, thankAction, declineCommentAction, hidePostAction, inviteCollaboratorAction, rateNoteAction, removeCollaboratorAction, removeCommentAction, removeNoteAction, showPostAction } from "@/app/actions";
 import { COLLABORATORS_MAX, collaboratorsOf } from "@/lib/posts/collaborators";
 import { hideWhoAndWhere, shownAuthor } from "@/lib/posts/anonymous";
-import { aiMadeAction, appealAction, pinCommentAction, decideAppealAction, deletePostAction, likeAction, pinAction, sensitiveAction, verifyAction, withdrawVerdictAction } from "@/app/actions";
+import { aiMadeAction, appealAction, pinCommentAction, decideAppealAction, deletePostAction, pinAction, sensitiveAction, verifyAction, withdrawVerdictAction } from "@/app/actions";
 import { ActionForm } from "@/components/shell/action-form";
 import { ClaimSummary } from "@/components/claims/badge";
 import { ConfidenceMeter } from "@/components/posts/confidence-meter";
@@ -32,11 +32,13 @@ import { SaveCopyButton } from "@/components/posts/save-copy";
 import { LinkCard } from "@/components/posts/link-card";
 import { TranslatePost } from "@/components/posts/translate-post";
 import { PollBlock } from "@/components/posts/poll";
-import { Byline, CoAuthors, Times } from "@/components/posts/post-card";
+import { Byline, CoAuthors, Times, AuthorPicture } from "@/components/posts/post-card";
 import { EventBlock } from "@/components/posts/event-block";
 import { QuotedPost } from "@/components/posts/quoted-post";
 import { ReportForm } from "@/components/posts/report-form";
 import { SensitiveCover } from "@/components/posts/sensitive-cover";
+import { CommentIcon } from "@/components/posts/comments-button";
+import { LikeButton } from "@/components/posts/like-button";
 import { SaveButton } from "@/components/posts/save-button";
 import { ShareButton } from "@/components/posts/share-button";
 import { ViewablePicture } from "@/components/media/viewable-picture";
@@ -873,6 +875,23 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
         </div>
       ) : null}
       <article>
+        {/* Who wrote it, first, as in the feed */}
+        {post.removedAt ? null : (
+          <div className="mb-2 flex items-center gap-3">
+            <AuthorPicture author={post.author} size={44} />
+            <div className="min-w-0 flex-1 leading-snug">
+              <p>
+                <Byline author={post.author} />
+                <CoAuthors people={post.collaborators} />
+                {post.community ? <> in <Link href={`/c/${post.community.slug}`} className="font-semibold text-ink hover:underline" data-community>{post.community.name}</Link></> : null}
+              </p>
+              <p className="text-[0.8125rem] text-ink-soft">
+                <Times createdAt={post.createdAt} eventAt={post.eventAt} now={now} />
+                {post.clip && post.views ? <> · {viewsWord(post.views)}</> : null}
+              </p>
+            </div>
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {post.removedAt || post.asking ? null : <StatusLabel status={post.status} stance={post.stance} href={known ? "#context" : undefined} />}
           {!post.removedAt && !post.parentId && isDeveloping({ ...post, latestPartAt: latestPart(post.authorId, [...replies].reverse().map((reply) => ({ ...reply, parent: { authorId: [post, ...replies].find((one) => one.id === reply.parentId)?.authorId ?? "" } }))) }, now) ? <DevelopingMark /> : null}
@@ -894,13 +913,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
             {post.incident && !post.incident.mergedIntoId ? (
               <p className="mt-2 text-sm"><Link href={`/events/${post.incident.id}`} className="link font-semibold">Part of: {post.incident.title}</Link></p>
             ) : null}
-            {post.headline ? <h1 className="headline mt-2 text-3xl sm:text-4xl">{post.headline}</h1> : <h1 className="sr-only">{excerpt(post.body, 80)}</h1>}
-            <p className="mt-3 text-sm text-ink-soft">
-              <Byline author={post.author} picture />
-              <CoAuthors people={post.collaborators} />
-              {post.community ? <> in <Link href={`/c/${post.community.slug}`} className="font-semibold text-ink hover:underline" data-community>{post.community.name}</Link></> : null} · <Times createdAt={post.createdAt} eventAt={post.eventAt} now={now} />
-              {post.clip && post.views ? <> · {viewsWord(post.views)}</> : null}
-            </p>
+            {post.headline ? <h1 className="headline mt-2 text-2xl sm:text-3xl">{post.headline}</h1> : <h1 className="sr-only">{excerpt(post.body, 80)}</h1>}
             <FirstPosted media={post.media} className="mt-1" />
             {/* (who reported it, firsthand or not, where its footage was made, whether with AI: lib/posts/credibility.ts) */}
             <SourceLabels className="mt-2" verifiedAs={post.author.verifiedAs} officialAs={post.author.officialAs} ai={madeWithAi(post)} status={post.status} stance={post.stance} capture={captureLabel(post.media)} />
@@ -973,18 +986,15 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
             ) : null}
 
             {/* (what a person does with a post: in the app only. The website shows the post, how many liked it, and Share.) */}
-            {post._count.votes ? <p className="mt-5 text-sm text-ink-soft app:hidden" data-counts>{plural(post._count.votes, "like")}</p> : null}
-            <div className="mt-5 flex flex-wrap items-center gap-2 border-y border-rule py-3" data-reading-hide>
+            <div className="mt-4 flex items-center justify-between border-y border-rule sm:justify-start sm:gap-8" data-reading-hide>
+              {/* (its author continues it instead: a reply to its latest part, lib/posts/threads.ts) */}
+              {viewer?.id === post.authorId && !post.parentId ? null : <Link href={`/new?replyTo=${post.id}`} className="action" aria-label="Reply" title="Reply" data-acts><CommentIcon /></Link>}
               {/* (on a tragedy, no like: the spec's "Context-aware reactions"; thanks instead) */}
-              {heavy ? null : (
-                <form action={likeAction} data-acts>
-                  <input type="hidden" name="postId" value={post.id} />
-                  <input type="hidden" name="returnTo" value={returnTo} />
-                  <button type="submit" className="button button-small" aria-pressed={marks.liked.has(post.id)} title="Likes are shown but never change where a post appears">
-                    Like{post._count.votes ? <span data-counts>{` · ${post._count.votes}`}</span> : null}
-                  </button>
-                </form>
-              )}
+              {heavy ? null : <LikeButton postId={post.id} likes={post._count.votes} liked={marks.liked.has(post.id)} />}
+              <SaveButton postId={post.id} saved={marks.saved.has(post.id)} />
+              <ShareButton look="icon" path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} status={post.status} stance={post.stance} repost={post.parentId ? undefined : { postId: post.id, authorId: post.authorId }} />
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2" data-reading-hide>
               {post.parentId || post.asking || viewer?.id === post.authorId ? null : (
                 <form action={thankAction} data-acts>
                   <input type="hidden" name="postId" value={post.id} />
@@ -992,13 +1002,9 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
                 </form>
               )}
               {viewer && !post.parentId && !post.removedAt && post.status !== "FALSE" && (viewer.id === post.authorId || post.author.allowCopies) && post.media.some((file) => file.kind === "IMAGE" || file.kind === "VIDEO") ? <SaveCopyButton postId={post.id} /> : null}
-              {/* (its author continues it instead: a reply to its latest part, lib/posts/threads.ts) */}
-              {viewer?.id === post.authorId && !post.parentId ? null : <Link href={`/new?replyTo=${post.id}`} className="button button-small" data-acts>Reply</Link>}
               {/* (the spec: "Reply privately option when a public reply might start a pile-on") */}
               {viewer?.id === post.authorId || !post.author.username ? null : <Link href={`/messages/new?to=${encodeURIComponent(post.author.username)}`} className="button button-small button-quiet" data-acts>Reply privately</Link>}
               {viewer?.id === post.authorId && !post.parentId ? <Link href={`/new?replyTo=${latest.id}`} className="button button-small" data-acts>Add to thread</Link> : null}
-              <SaveButton look="button" postId={post.id} saved={marks.saved.has(post.id)} />
-              <ShareButton path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} status={post.status} stance={post.stance} repost={post.parentId ? undefined : { postId: post.id, authorId: post.authorId }} />
               {post.parentId ? null : <Link href={`/new?quote=${post.id}`} className="button button-small" data-acts>Quote</Link>}
               {/* (another angle on it, from the camera: it quotes this post and joins its event) */}
               {post.parentId || viewer?.id === post.authorId ? null : <Link href={`/capture?answer=${post.id}`} className="button button-small" data-acts>Respond with footage</Link>}

@@ -67,7 +67,7 @@ export function SaveButton({ postId, saved: was, look = "icon", className = "" }
   }
 
   const icon = (
-    <svg viewBox="0 0 24 24" className={look === "clip" ? "h-7 w-7" : "h-5 w-5"} aria-hidden="true" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+    <svg viewBox="0 0 24 24" className={look === "clip" ? "h-7 w-7" : "h-[1.375rem] w-[1.375rem]"} aria-hidden="true" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth={look === "clip" ? 2 : 1.75} strokeLinejoin="round">
       <path d="M6 4h12v17l-6-4-6 4z" />
     </svg>
   );

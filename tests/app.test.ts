@@ -59,9 +59,9 @@ describe("the manifest", () => {
 
     const css = await readFile(path.join(process.cwd(), "src", "app", "globals.css"), "utf8");
     const tokens = (block: string) => Object.fromEntries([...block.matchAll(/--([a-z-]+): (#[0-9a-f]{6});/g)].map((found) => [found[1], found[2]]));
-    const light = tokens(/^:root \{([\s\S]*?)^\}/m.exec(css)![1]);
+    const plain = tokens(/^:root \{([\s\S]*?)^\}/m.exec(css)![1]);
     const dark = tokens(/^:root\[data-theme="dark"\] \{([\s\S]*?)^\}/m.exec(css)![1]);
-    expect([light.brand, dark.brand]).toEqual([logoGreen, logoGreen]);
+    expect([plain.brand, dark.brand]).toEqual([logoGreen, logoGreen]);
     const offline = await readFile(path.join(process.cwd(), "public", "offline.html"), "utf8");
     expect([...offline.matchAll(/--brand: (#[0-9a-f]{6});/g)].map((found) => found[1])).toEqual([logoGreen, logoGreen]);
 
@@ -74,13 +74,13 @@ describe("the manifest", () => {
       return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
     };
     const contrast = (one: string, other: string) => (Math.max(light(one), light(other)) + 0.05) / (Math.min(light(one), light(other)) + 0.05);
-    for (const [name, look] of [["light", light], ["dark", dark]] as const) {
+    for (const [name, look] of [["light", plain], ["dark", dark]] as const) {
       expect(contrast(look["on-brand"], look.brand), `${name}: a button's words`).toBeGreaterThanOrEqual(4.5);
       for (const surface of ["paper", "surface", "raised"]) expect(contrast(look["brand-ink"], look[surface]), `${name}: green text on ${surface}`).toBeGreaterThanOrEqual(4.5);
     }
     // a post's label (components/posts/status-label.tsx): its words on its own tint in both looks, red Breaking on the
     // page, and the solid labels over a picture or a video
-    for (const [name, look] of [["light", light], ["dark", dark]] as const) {
+    for (const [name, look] of [["light", plain], ["dark", dark]] as const) {
       for (const label of ["verified", "unverified", "disputed", "false"]) expect(contrast(look[`${label}-ink`], look[`${label}-bg`]), `${name}: ${label}`).toBeGreaterThanOrEqual(4.5);
       for (const surface of ["paper", "surface", "raised"]) expect(contrast(look.breaking, look[surface]), `${name}: Breaking on ${surface}`).toBeGreaterThanOrEqual(4.5);
     }

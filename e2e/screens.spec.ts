@@ -95,6 +95,7 @@ test("every screen opens, at phone width, without anything breaking", async ({ p
   at = "/ (the comments' sheet)";
   try {
     await page.goto("/");
+    await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);   // (until its scripts have started it is a plain link to the post)
     await page.getByRole("main").getByRole("link", { name: "Comments", exact: true }).first().click();
     await expect(page.getByRole("dialog", { name: /^Comments/ })).toBeVisible();
     await page.waitForTimeout(800);   // (the sheet has risen and the post come up above it)

@@ -107,7 +107,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         ))}
       </nav>
       {/* (Listen: the reports here read aloud; Calm: no videos playing by themselves, upsetting pictures covered) */}
-      <div className="mt-2 flex justify-end gap-1">
+      <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&>*]:shrink-0 [&>*]:whitespace-nowrap">
           <ListenButton items={result.posts.map((post) => ({ id: post.id, words: [labelWords(post.status, post.stance), `${postKind(post)}${post.location ? ` ${placeWord(post.type)} ${post.location.name}` : ""}`, post.headline, excerpt(post.body, 600)].filter(Boolean).join(". ") }))} />
           <CalmToggle look="button" />
           <Link href="/briefing" className="button button-small">Daily briefing</Link>

@@ -152,6 +152,7 @@ test("comments open over the feed in a sheet, with the post in sight above it, a
   await expect(page.getByRole("heading", { level: 1, name: headline })).toBeVisible();
   await page.goto(`/u/${username}`);
   const card = page.getByRole("main").locator("article").filter({ hasText: headline }).first();
+  await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);   // (until its scripts have started it is a plain link to the post)
   await card.getByRole("link", { name: "Comments", exact: true }).click();
 
   // the feed stays, with the post above the sheet

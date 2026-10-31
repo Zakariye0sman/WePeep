@@ -17,7 +17,17 @@ const CommentsSheet = dynamic(() => import("@/components/clips/clip-panels").the
 /** A screen as wide as this has room for the post's own page, and a sheet the width of it would be no use. */
 const WIDE = "(min-width: 1024px)";
 
-export function CommentsButton({ postId }: { postId: string }) {
+/** The speech bubble, under a post. */
+export function CommentIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-[1.375rem] w-[1.375rem]" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 3.5a8.5 8.5 0 0 0-7.3 12.8L3.5 20.5l4.2-1.2A8.5 8.5 0 1 0 12 3.5z" />
+    </svg>
+  );
+}
+
+/** `count`: how many to say, none on a heated thread (components/posts/post-card.tsx). */
+export function CommentsButton({ postId, count = 0 }: { postId: string; count?: number }) {
   const viewer = useViewer();
   const link = useRef<HTMLAnchorElement>(null);
   const [open, setOpen] = useState(false);
@@ -30,7 +40,7 @@ export function CommentsButton({ postId }: { postId: string }) {
       <Link
         ref={link}
         href={`/post/${postId}#discussion-title`}
-        className="flex h-11 w-11 items-center justify-center rounded-full text-ink-soft hover:bg-surface hover:text-ink"
+        className="action"
         aria-label="Comments"
         title="Comments"
         onClick={(event) => {
@@ -43,9 +53,8 @@ export function CommentsButton({ postId }: { postId: string }) {
           setOpen(true);
         }}
       >
-        <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M12 3.5a8.5 8.5 0 0 0-7.3 12.8L3.5 20.5l4.2-1.2A8.5 8.5 0 1 0 12 3.5z" />
-        </svg>
+        <CommentIcon />
+        {count ? <span>{count}</span> : null}
       </Link>
       {/* (in <body>, not in the card: a finger held on a comment is not one held on the card, components/posts/post-menu.tsx) */}
       {open ? createPortal(<CommentsSheet postId={postId} signedIn={viewer !== null} onClose={closed} />, document.body) : null}

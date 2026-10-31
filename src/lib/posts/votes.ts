@@ -13,6 +13,13 @@ import { db } from "@/lib/db";
 import { take } from "@/lib/moderation/limits";
 import { notify } from "@/lib/notifications";
 
+/** Which of these posts the person likes. */
+export async function likedAmong(userId: string | null | undefined, postIds: string[]): Promise<Set<string>> {
+  if (!userId || postIds.length === 0) return new Set();
+  const likes = await db.vote.findMany({ where: { userId, kind: "LIKE", postId: { in: postIds } }, select: { postId: true } });
+  return new Set(likes.map((like) => like.postId as string));
+}
+
 /**
  * Likes or unlikes a post. Returns whether it is now liked. No score is touched. `want`: true only ever likes (a double
  * tap on a picture or a video), false only ever takes a like back; without it, the like is switched (the Like button).

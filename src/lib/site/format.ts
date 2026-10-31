@@ -24,6 +24,16 @@ export function timeAgo(date: Date, now = new Date()): string {
   return "long ago";
 }
 
+/** The same as the feeds people know say it: "now", "5m", "2h", "3d", and after a week the date. */
+export function shortAgo(date: Date, now = new Date()): string {
+  const seconds = Math.max(0, (now.getTime() - date.getTime()) / 1000);
+  if (seconds < 45) return "now";
+  if (seconds < 3_600) return `${Math.max(1, Math.round(seconds / 60))}m`;
+  if (seconds < 86_400) return `${Math.round(seconds / 3_600)}h`;
+  if (seconds < 7 * 86_400) return `${Math.round(seconds / 86_400)}d`;
+  return dayOnly(date);
+}
+
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC", timeZoneName: "short" });
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 

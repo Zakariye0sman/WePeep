@@ -1,4 +1,4 @@
-// A person's picture: the one they chose for their profile, or the first letter of their name on the site's green.
+// A person's picture: the one they chose for their profile, or the first letter of their name on a plain shade.
 // (The picture is the small one the site makes of an upload: app/media/[id]/small.)
 export function Avatar({ person, size = 40, className = "" }: { person: { avatarId?: string | null; username?: string | null; displayName?: string | null }; size?: number; className?: string }) {
   const box = { width: size, height: size };
@@ -8,7 +8,7 @@ export function Avatar({ person, size = 40, className = "" }: { person: { avatar
   }
   const letter = (person.displayName || person.username || "").trim().charAt(0).toUpperCase() || "?";
   return (
-    <span aria-hidden="true" className={`grid shrink-0 place-items-center rounded-full bg-brand font-semibold leading-none text-on-brand ${className}`} style={{ ...box, fontSize: Math.round(size * 0.42) }}>
+    <span aria-hidden="true" className={`grid shrink-0 place-items-center rounded-full bg-rule font-semibold leading-none text-ink ${className}`} style={{ ...box, fontSize: Math.round(size * 0.42) }}>
       {letter}
     </span>
   );

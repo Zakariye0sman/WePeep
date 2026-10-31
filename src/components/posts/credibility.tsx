@@ -23,12 +23,12 @@ export function SourceLabels({ verifiedAs, officialAs = null, ai, context = fals
   className?: string;
 }) {
   const reporter = reporterLabel(verifiedAs);
-  const chip = tone === "dark" ? "rounded-full px-2 py-0.5" : "rounded-full border px-2 py-0.5";
-  const plain = tone === "dark" ? "bg-white/20 text-white" : "border-rule-strong text-ink-soft";
-  const strong = tone === "dark" ? "bg-brand text-white" : "border-brand text-brand-ink";
+  const chip = tone === "dark" ? "rounded-full px-2 py-0.5" : "";
+  const plain = tone === "dark" ? "bg-white/20 text-white" : "text-ink-soft";
+  const strong = tone === "dark" ? "bg-brand text-white" : "text-brand-ink";
   const showStance = stance !== null && !(status && labelWords(status, stance) === "Opinion");
   return (
-    <p className={`flex flex-wrap items-center gap-1.5 text-xs font-semibold ${className}`} data-source-labels>
+    <p className={`flex flex-wrap items-center gap-1.5 text-xs ${tone === "dark" ? "font-semibold" : "font-medium"} ${className}`} data-source-labels={tone}>
       {officialAs ? <span className={`${chip} ${strong}`} title="An official account: the public body itself, confirmed by Prosophic." data-official>Official: {officialAs}</span> : null}
       <span className={`${chip} ${reporter.verified ? strong : plain}`} title={reporter.why}>
         {reporter.verified ? "✓ " : ""}
@@ -36,8 +36,8 @@ export function SourceLabels({ verifiedAs, officialAs = null, ai, context = fals
       </span>
       {showStance ? <span className={`${chip} ${plain}`} title={STANCE_MEANING[stance]} data-stance={stance.toLowerCase()}>{STANCE_WORDS[stance]}</span> : null}
       {capture ? <span className={`${chip} ${capture.kind === "on-scene" ? strong : plain}`} title={capture.why} data-capture={capture.kind}>{capture.words}</span> : null}
-      {ai ? <span className={`${chip} ${tone === "dark" ? "bg-amber-300 text-black" : "border-[color:var(--unverified-ink)] text-[color:var(--unverified-ink)]"}`} title="Its pictures or videos were made or changed with AI.">Made with AI</span> : null}
-      {context ? <span className={`${chip} ${tone === "dark" ? "bg-white text-black" : "border-ink text-ink"}`} title="A moderator added context to it, after it was reported as false or misleading.">Context added</span> : null}
+      {ai ? <span className={`${chip} ${tone === "dark" ? "bg-amber-300 text-black" : "text-[color:var(--unverified-ink)]"}`} title="Its pictures or videos were made or changed with AI.">Made with AI</span> : null}
+      {context ? <span className={`${chip} ${tone === "dark" ? "bg-white text-black" : "text-ink"}`} title="A moderator added context to it, after it was reported as false or misleading.">Context added</span> : null}
     </p>
   );
 }
