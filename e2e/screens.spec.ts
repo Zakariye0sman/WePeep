@@ -10,6 +10,7 @@ import path from "node:path";
 import type { Page } from "@playwright/test";
 import pg from "pg";
 
+import { THEME_KEY } from "../src/lib/site";
 import { E2E_DATABASE_URL, expect, signInAsNewPerson, test } from "./helpers";
 
 const SHOTS = path.join("test-results", "screens");
@@ -113,14 +114,16 @@ test.describe("the website", () => {
     const shown = (await database.query(`SELECT id FROM "Post" WHERE "parentId" IS NULL AND "removedAt" IS NULL AND anonymous = false ORDER BY "createdAt" DESC LIMIT 1`)).rows[0] as { id: string } | undefined;
     await database.end();
     const addresses = ["/", "/discover", "/clips", "/search?q=market", "/learn", "/good-news", "/transparency", "/rules", "/how-it-works", "/privacy", "/ask", "/signin", ...(shown ? [`/post/${shown.id}`] : [])];
-    for (const [mode, width, colorScheme] of [["phone", 390, "light"], ["computer", 1280, "light"], ["dark", 390, "dark"]] as const) {
+    for (const [mode, width] of [["phone", 390], ["computer", 1280], ["dark", 390]] as const) {
       await page.setViewportSize({ width, height: 800 });
-      await page.emulateMedia({ colorScheme });
+      // (dark is a look a person chooses with the button in the bar: what their device is set to does not bring it)
+      if (mode === "dark") await page.evaluate((key) => localStorage.setItem(key, "dark"), THEME_KEY);
       for (const [index, address] of addresses.entries()) {
         at = `${mode} ${address}`;
         if (mode === "dark" && index > 4) break;
         try {
           await look(page, address, `w-${mode}-${String(index + 1).padStart(2, "0")}-${address.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").slice(0, 40) || "home"}`, problems);
+          if (mode === "dark" && (await page.locator("html").getAttribute("data-theme")) !== "dark") problems.push(`${at}: is not in the dark look`);
         } catch (error) {
           problems.push(`${at}: could not be opened: ${error instanceof Error ? error.message.split("\n")[0] : error}`);
         }
