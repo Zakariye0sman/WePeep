@@ -114,7 +114,7 @@ test("opened as the installed app it has an app's tabs and top bar, and none of 
   expect(where.y).toBeGreaterThan(700);
   await page.setViewportSize({ width: 390, height: 800 });
 
-  // the round button's camera, for someone not signed in too: recording asks them to sign in first
+  // the camera, for someone not signed in too: recording asks them to sign in first
   await page.goto("/capture");
   await expect(page.getByRole("link", { name: "Sign in to record" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Sign in to record" })).toHaveAttribute("href", "/signin?callbackUrl=%2Fcapture");
@@ -201,7 +201,7 @@ test("signed in, the Inbox holds messages and notifications, and You (at the low
   await expect(page.getByRole("main").getByRole("link", { name: "Search" })).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: "New group chat" })).toBeVisible();
 
-  // the round button is the camera, which fills the screen; closing it goes back
+  // the camera icon opens the camera, which fills the screen; closing it goes back
   await tabs.getByRole("link", { name: "Report something" }).click();
   await expect(page).toHaveURL(/\/capture$/);
   await expect(page.getByRole("button", { name: "Take a picture, or hold to record" })).toBeVisible();

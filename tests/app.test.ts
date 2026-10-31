@@ -23,7 +23,7 @@ describe("the manifest", () => {
   const app = manifest();
 
   it("makes the site installable: a name, its own window, a start page, and icons that exist at the sizes it says", async () => {
-    expect([app.name, app.display, app.start_url, app.scope]).toEqual(["Prosophic", "standalone", "/", "/"]);   // (it opens on Home; the camera is the round button)
+    expect([app.name, app.display, app.start_url, app.scope]).toEqual(["Prosophic", "standalone", "/", "/"]);   // (it opens on Home; the camera is the icon in the middle)
     const icons = app.icons ?? [];
     expect(icons.map((icon) => icon.sizes)).toEqual(expect.arrayContaining(["192x192", "512x512"]));
     expect(icons.some((icon) => icon.purpose === "maskable")).toBe(true);
@@ -518,7 +518,7 @@ describe("the scripts that run before the page is drawn", () => {
 describe("the app's tabs and top bar", () => {
   it("light the tab a screen belongs to, and none for a screen that belongs to none", () => {
     // (22 October 2026, the owner: Discover where Clips was, the Inbox where News was, You at the lower right)
-    expect(APP_TABS.map((tab) => tab.href)).toEqual(["/", "/discover", "/capture", "/inbox", "/you"]);   // (the round one is the camera)
+    expect(APP_TABS.map((tab) => tab.href)).toEqual(["/", "/discover", "/capture", "/inbox", "/you"]);   // (the one in the middle is the camera)
     expect([appTabFor("/"), appTabFor("/discover"), appTabFor("/discover/ashby-vale"), appTabFor("/capture"), appTabFor("/inbox"), appTabFor("/you")]).toEqual(["/", "/discover", "/discover", "/capture", "/inbox", "/you"]);
     // (what is opened from a tab lights it: clips from Home, messages and notifications from the Inbox, Settings from You)
     expect([appTabFor("/clips"), appTabFor("/messages"), appTabFor("/messages/abc"), appTabFor("/notifications"), appTabFor("/settings"), appTabFor("/saved")]).toEqual(["/", "/inbox", "/inbox", "/inbox", "/you", "/you"]);

@@ -13,7 +13,7 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: "en",
     dir: "ltr",
     // (the app opens on Home, not the camera: the owner, 14 October 2026, "it shouldnt be camera first". The camera is
-    // the round button in the tabs, and the "Report" shortcut below.)
+    // the icon in the middle of the tabs, and the "Report" shortcut below.)
     start_url: "/",
     scope: "/",
     display: "standalone",

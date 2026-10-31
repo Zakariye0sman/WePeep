@@ -1,4 +1,4 @@
-// The camera: what the app's round button opens (components/camera/capture.tsx). Someone not signed in sees the camera too,
+// The camera: what the app's camera icon opens (components/camera/capture.tsx). Someone not signed in sees the camera too,
 // and is asked to sign in the moment they go to record. In the app only: on the website this page says so. (The app
 // opens on Home: the owner, 14 October 2026, "it shouldnt be camera first".) `?answer=<post>`: the clip is made to
 // answer that post ("Respond with footage", on each clip in the feed and on a post's page), and quotes it. `?story=1`: what is taken is added

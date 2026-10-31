@@ -14,7 +14,7 @@
 // The camera is asked for only in the installed app. The website is for looking around: this screen is not shown
 // there, and it must not switch a visitor's camera on behind a page that says "get the app".
 //
-// Someone not signed in who taps the round button sees the camera all the same; recording, choosing a video and
+// Someone not signed in who taps the camera icon sees the camera all the same; recording, choosing a video and
 // writing a report ask them to sign in first, and bring them back here.
 //
 // The flash (the owner, 14 October 2026: "there should be a option for flash or no flash"), off as the camera opens: the

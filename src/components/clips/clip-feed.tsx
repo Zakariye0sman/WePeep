@@ -974,7 +974,7 @@ export function ClipFeed({ sections, at: first, initial, signedIn, place = null 
   // (on a wide screen, the comments stand beside the clip: the clip's column moves over for them)
   const beside = wide && opened?.what === "comments";
   return (
-    <div className="fixed inset-x-0 top-0 bottom-0 z-[45] bg-black text-white app:bottom-[calc(4rem+env(safe-area-inset-bottom))]">
+    <div data-black-screen className="fixed inset-x-0 top-0 bottom-0 z-[45] bg-black text-white app:bottom-[calc(4rem+env(safe-area-inset-bottom))]">
       {/* the screen's own bar: Home, the feeds' names, search (the app's own bar is put away: globals.css) */}
       <div data-own-bar className="absolute inset-x-0 top-0 z-30 flex items-center gap-1 bg-gradient-to-b from-black/60 to-transparent px-1.5 pb-6 pt-[max(0.375rem,env(safe-area-inset-top))]">
         <Link href="/" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-white/10" aria-label="Home" title="Home">

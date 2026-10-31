@@ -12,34 +12,43 @@ import { BackButton } from "@/components/shell/back-button";
 import { REFRESH } from "@/components/shell/pull-to-refresh";
 import { APP_TABS, appTabFor, barTitle, CAPTURE, INBOX, isAppRoot } from "@/lib/site/app";
 
-const ICON = "h-6 w-6";
-const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
-
 const ICONS: Record<string, React.ReactNode> = {
-  "/": (
-    <svg viewBox="0 0 24 24" className={ICON} aria-hidden="true" {...stroke}>
-      <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
-    </svg>
+  "/": <path d="M4 10.2 10.7 4.5a2 2 0 0 1 2.6 0L20 10.2a2 2 0 0 1 .7 1.5v6.8a2 2 0 0 1-2 2H15v-5a1.5 1.5 0 0 0-1.5-1.5h-3A1.5 1.5 0 0 0 9 15.5v5H5.3a2 2 0 0 1-2-2v-6.8a2 2 0 0 1 .7-1.5z" />,
+  "/discover": (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m15.7 8.3-1.8 5a1 1 0 0 1-.6.6l-5 1.8 1.8-5a1 1 0 0 1 .6-.6z" />
+    </>
+  ),
+  // (the camera: the owner, 23 October 2026, "change the create button to a camera icon")
+  [CAPTURE]: (
+    <>
+      <path d="M8.4 6.5 9.6 4.9a2 2 0 0 1 1.6-.9h1.6a2 2 0 0 1 1.6.9l1.2 1.6h2.3a2.6 2.6 0 0 1 2.6 2.6v8.3a2.6 2.6 0 0 1-2.6 2.6H6.1a2.6 2.6 0 0 1-2.6-2.6V9.1a2.6 2.6 0 0 1 2.6-2.6z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </>
   ),
   [INBOX]: (
-    <svg viewBox="0 0 24 24" className={ICON} aria-hidden="true" {...stroke}>
-      <path d="M3 13.5 5.6 5.7A1 1 0 0 1 6.5 5h11a1 1 0 0 1 .9.7l2.6 7.8V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
-      <path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5" />
-    </svg>
+    <>
+      <path d="M5.6 5.4 3.2 12.3a2 2 0 0 0-.1.6V18a2 2 0 0 0 2 2h13.8a2 2 0 0 0 2-2v-5.1a2 2 0 0 0-.1-.6l-2.4-6.9A2 2 0 0 0 16.5 4h-9a2 2 0 0 0-1.9 1.4z" />
+      <path d="M3.2 12.5h4.3a1 1 0 0 1 .9.6l.4.9a1 1 0 0 0 .9.6h4.4a1 1 0 0 0 .9-.6l.4-.9a1 1 0 0 1 .9-.6h4.3" />
+    </>
   ),
   "/you": (
-    <svg viewBox="0 0 24 24" className={ICON} aria-hidden="true" {...stroke}>
-      <circle cx="12" cy="8.5" r="3.5" />
-      <path d="M5 20a7 7 0 0 1 14 0" />
-    </svg>
-  ),
-  "/discover": (
-    <svg viewBox="0 0 24 24" className={ICON} aria-hidden="true" {...stroke}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M15.5 8.5l-2 5-5 2 2-5z" />
-    </svg>
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" />
+    </>
   ),
 };
+
+/** A tab's icon: thin, rounded lines, a little heavier for the tab one is on. */
+function TabIcon({ href, here }: { href: string; here: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-[1.625rem] w-[1.625rem]" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={here ? 2.25 : 1.75} strokeLinecap="round" strokeLinejoin="round">
+      {ICONS[href]}
+    </svg>
+  );
+}
 
 /**
  * A tap on the tab of the screen one is on: back to its top; already at its top, the screen is read again
@@ -54,9 +63,12 @@ function againOnTab() {
 
 /**
  * The app's tabs: along the bottom of the screen, where a thumb reaches, as pictures alone (the owner, 22 October 2026:
- * "icons not icons with text below it"; each still has its name, for a screen reader and as a tip). The round one in
+ * "icons not icons with text below it"; each still has its name, for a screen reader and as a tip). The bar is the
+ * colour of the screen, with nothing on it but the icons (the owner, 31 October 2026: no green circle, and "the bottom
+ * should match the color of the rest of the screen"), which on the black clips is black (globals.css). The camera in
  * the middle is "report something". The Inbox carries how many things wait in it (messages and notifications), and
- * "You" is the person's own picture. (The app is for phones for now; there is no other arrangement for a wide screen.)
+ * "You" is the person's own picture, if they have one. (The app is for phones for now; there is no other arrangement
+ * for a wide screen.)
  */
 export function AppTabs({ waiting = 0, me = null }: { waiting?: number; me?: { avatarId: string | null; username: string | null; displayName: string | null } | null }) {
   const path = usePathname();
@@ -64,7 +76,8 @@ export function AppTabs({ waiting = 0, me = null }: { waiting?: number; me?: { a
   return (
     <nav
       aria-label="App"
-      className="fixed inset-x-0 bottom-0 z-50 hidden select-none border-t border-rule bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur app:block"
+      data-app-tabs
+      className="fixed inset-x-0 bottom-0 z-50 hidden select-none bg-paper pb-[env(safe-area-inset-bottom)] app:block"
     >
       <ul className="mx-auto flex h-16 max-w-xl items-stretch">
         {APP_TABS.map((tab) => {
@@ -84,24 +97,16 @@ export function AppTabs({ waiting = 0, me = null }: { waiting?: number; me?: { a
                 title={tab.label}
                 className={`relative flex min-w-16 flex-1 items-center justify-center ${here ? "text-brand-ink" : "text-ink-soft hover:text-ink"}`}
               >
-                {tab.href === CAPTURE ? (
-                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand text-on-brand shadow-sm">
-                    {/* (the camera: the owner, 23 October 2026, "change the create button to a camera icon") */}
-                    <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M4 8.5h2.8l1.7-2.5h7l1.7 2.5H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1z" />
-                      <circle cx="12" cy="13.5" r="3.3" />
-                    </svg>
-                  </span>
-                ) : tab.href === "/you" && me ? (
-                  // (their own picture, ringed in green while it is the tab they are on)
-                  <span className={`rounded-full border-2 ${here ? "border-brand" : "border-transparent"}`}>
+                {tab.href === "/you" && me?.avatarId ? (
+                  // (their own picture, ringed while it is the tab they are on; with none, the icon, not a letter on green)
+                  <span className={`rounded-full border-2 ${here ? "border-ink" : "border-transparent"}`}>
                     <Avatar person={me} size={28} />
                   </span>
                 ) : (
                   <span className="relative">
-                    {ICONS[tab.href]}
+                    <TabIcon href={tab.href} here={here} />
                     {tab.href === INBOX && waiting ? (
-                      <span className="absolute -right-2.5 -top-1.5 min-w-5 rounded-full bg-brand px-1 text-center text-[0.6875rem] font-bold leading-5 text-on-brand" aria-hidden="true">
+                      <span className="absolute -right-2.5 -top-1.5 min-w-5 rounded-full bg-ink px-1 text-center text-[0.6875rem] font-bold leading-5 text-paper" aria-hidden="true">
                         {waiting > 99 ? "99+" : waiting}
                       </span>
                     ) : null}

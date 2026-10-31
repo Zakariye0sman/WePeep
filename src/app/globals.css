@@ -151,6 +151,8 @@ body {
 /* A screen of the app with a bar of its own along the top (the Inbox, the clips: [data-own-bar] in it): the app's bar
    is put away there, so there is one bar, not two. */
 :root[data-app] body:has([data-own-bar]) > header { display: none; }
+/* The tabs are the colour of the screen: on the black clips they are black, with their own colours set over for them. */
+:root[data-app] body:has([data-black-screen]) [data-app-tabs] { --paper: #000000; --ink: #ffffff; --ink-soft: rgba(255, 255, 255, 0.72); --brand-ink: #ffffff; }
 
 /* The website is for looking around: a control that acts (Like, Reply, Follow, attach evidence) is in the app only
    (components/shell/app-only.tsx). */

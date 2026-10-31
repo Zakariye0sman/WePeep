@@ -1,10 +1,10 @@
 // Clips, in a real browser with a stand-in camera (the browser's own test picture, in place of a real lens): the
-// app's round button opens the camera; a clip is recorded (held, and let go of), looked over and posted; the feed is on the screen at once while the clip is sent behind it; and it is there for the person who made
+// app's camera icon opens the camera; a clip is recorded (held, and let go of), looked over and posted; the feed is on the screen at once while the clip is sent behind it; and it is there for the person who made
 // it and for a visitor on the website. A tap takes a picture, which is posted and shown the same way.
 // Beside it: its comments in a panel from the side (written, answered, liked), reporting it, and someone else's repost.
 import { expect, signInAsNewPerson, signOut, test } from "./helpers";
 
-test("the app's round button opens the camera: a clip is recorded, posted in the background, and is in the feed", async ({ page, browser }, testInfo) => {
+test("the app's camera icon opens the camera: a clip is recorded, posted in the background, and is in the feed", async ({ page, browser }, testInfo) => {
   test.setTimeout(600_000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(String(error)));

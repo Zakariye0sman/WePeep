@@ -133,7 +133,7 @@ const sections: PolicySection[] = [
         </Points>
         <h3 className="pt-2 font-semibold">The camera, in the app</h3>
         <Points>
-          <li>The app&apos;s round button opens its camera, so that a picture can be taken or a clip recorded at once. Your phone asks you first whether Prosophic may use the camera and the microphone, and you can take that back in your phone&apos;s settings at any time.</li>
+          <li>The app&apos;s camera icon opens its camera, so that a picture can be taken or a clip recorded at once. Your phone asks you first whether Prosophic may use the camera and the microphone, and you can take that back in your phone&apos;s settings at any time.</li>
           <li>What the camera sees stays on your phone. Nothing is taken or recorded until you press the camera&apos;s button, and nothing is sent to us until you press Post. A picture or a recording you do not post is thrown away.</li>
           <li>A clip you post is a picture or a video like any other upload: everything below about files applies to it.</li>
         </Points>
