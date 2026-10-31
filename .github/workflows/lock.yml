@@ -21,7 +21,17 @@ jobs:
           node-version: 24
       - name: Newer versions, where they close a hole
         run: |
-          npm install --package-lock-only --ignore-scripts next@16.4.3 eslint-config-next@16.4.3 zod@^4.6.7 nodemailer@^10.3.1
+          node -e "
+            const fs = require('fs');
+            const p = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+            Object.assign(p.dependencies, { next: '16.4.3', zod: '^4.6.7', nodemailer: '^10.3.1', prisma: '^7.10.1', '@prisma/client': '^7.10.1' });
+            p.devDependencies['eslint-config-next'] = '16.4.3';
+            p.overrides['next-auth'].nodemailer = '\$nodemailer';
+            p.overrides['@auth/core'].nodemailer = '\$nodemailer';
+            fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '
+');
+          "
+          npm install --package-lock-only --ignore-scripts
           npm audit fix --package-lock-only --ignore-scripts || true
           npm audit --omit=dev --json > audit.json || true
           node -e "const a=JSON.parse(require('fs').readFileSync('audit.json','utf8'));console.log(JSON.stringify(a.metadata?.vulnerabilities));for(const [n,v] of Object.entries(a.vulnerabilities??{}))console.log(' -',v.severity,n,(v.via||[]).filter(x=>typeof x==='object').map(x=>x.title).slice(0,2).join('; '))"
