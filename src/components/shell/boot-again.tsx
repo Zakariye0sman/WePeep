@@ -10,13 +10,14 @@
 import { useLayoutEffect } from "react";
 
 /** First in <body>: before the page is painted, and before anything reads what the script sets. */
-export function BootAgain({ script }: { script: string }) {
+export function BootAgain({ script, nonce }: { script: string; nonce?: string }) {
   useLayoutEffect(() => {
     // (made here, not drawn by React: a script added like this does run, at once)
     const again = document.createElement("script");
+    if (nonce) again.nonce = nonce;   // (the page's own mark: src/proxy.ts)
     again.textContent = script;
     document.head.append(again);
     again.remove();
-  }, [script]);
+  }, [script, nonce]);
   return null;
 }

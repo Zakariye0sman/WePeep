@@ -33,6 +33,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx prisma generate
+      - run: npx playwright install --with-deps chromium
       - run: mkdir -p security && chmod 777 security
       - name: Known holes in what the app depends on
         continue-on-error: true

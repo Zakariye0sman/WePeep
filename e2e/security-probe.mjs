@@ -5,6 +5,7 @@
 // Each check says PASS, FAIL or NOTE, with what was seen. FAIL: something it should not have been able to do. A check of
 // the anonymous source has a control beside it: the same test on an ordinary post, so that "nothing leaked" is not just
 // "nothing was shown".
+import { chromium } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -418,6 +419,34 @@ const takenDown = (await ask(`/media/${photo?.id}`, { who: attacker })).headers.
 const published = await publish(attacker, { type: "FOOTAGE", body: "A photo for the test.", mediaIds: photo ? [photo.id] : [] }).catch(() => null);
 const publicFile = published ? await ask(`/media/${photo?.id}`) : null;
 check("headers", /max-age=\d{1,3}\b/.test(publicFile?.headers.get("cache-control") ?? "") && !/immutable/.test(publicFile?.headers.get("cache-control") ?? ""), "a file taken down does not live on in caches", `before publishing: ${takenDown}; once published: ${publicFile?.headers.get("cache-control")}`);
+
+// ---------------------------------------------------------------- 11. the policy, in a real browser, on the production build
+const browser = await chromium.launch();
+const context = await browser.newContext({ baseURL: BASE });
+await context.addCookies([{ name: COOKIE, value: control.token, url: BASE }]);
+const tab = await context.newPage();
+const refused = [];
+tab.on("console", (message) => {
+  if (/content security policy|refused to (load|execute|connect|apply|frame)/i.test(message.text())) refused.push(`${tab.url()}: ${message.text().slice(0, 170)}`);
+});
+for (const url of ["/?tab=breaking", "/?tab=nearby", "/discover", `/discover/${place.slug}`, `/post/${open}`, "/new", "/capture", "/inbox", "/you", "/settings", "/saved", "/search?q=bridge", "/clips", "/signin", "/no/such/page"]) {
+  await tab.goto(url, { waitUntil: "networkidle", timeout: 30_000 }).catch(() => undefined);
+}
+check("headers", refused.length === 0, "nothing of the app's own is refused by the policy, on fifteen screens", refused.slice(0, 4).join(" | "));
+await tab.goto("/", { waitUntil: "networkidle" });
+const alive = await tab.evaluate(() => Object.keys(document.querySelector("nav") ?? {}).some((key) => key.startsWith("__react")));
+check("headers", alive, "the app's own scripts run under the policy (React took over the page)");
+const planted = await tab.evaluate(() => {
+  const script = document.createElement("script");
+  script.textContent = "window.__planted = 1";
+  document.head.append(script);
+  return window.__planted === 1;
+});
+check("headers", !planted, "a script put into a page without the page's mark does not run");
+await tab.evaluate(() => localStorage.setItem("prosophic.theme", "dark"));
+await tab.goto("/no/such/page", { waitUntil: "networkidle" });
+check("headers", (await tab.evaluate(() => document.documentElement.dataset.theme)) === "dark", "a dead link still gets the start-up script (and with it the app lock), under the policy");
+await browser.close();
 
 const optimiser = await ask("/_next/image?url=%2Flogo.png&w=64&q=75");
 say("headers", "NOTE", "the image optimiser (the door of the Next.js advisory GHSA-2464-fhr4-w9xw) answers", `status ${optimiser.status}; sharp ${sharp.versions.sharp}, libvips ${sharp.versions.vips}`);

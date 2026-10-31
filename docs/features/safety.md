@@ -27,6 +27,8 @@ Held for a moment (a tap never sets it off). It does what the person chose in Se
 
 ## The app lock
 
+It covers the screen; it does not encrypt what is on the phone. Wrong passcodes are counted on the phone, so opening the page again does not start them over: half a minute after five, twice as long after each one more, to a quarter of an hour.
+
 On the phone only: a passcode of 4 to 8 numbers, kept as a salted PBKDF2 fingerprint (150,000 rounds), and, if the person wants, their fingerprint or face, through a passkey the phone makes for the purpose (WebAuthn, checked by the phone; nothing is sent to Prosophic). It locks when the app is opened and after a minute away; a script before the page is drawn marks it locked, so nothing shows until it is unlocked, and it runs again once a page is drawn, because a dead link reaches the phone without it. Five wrong tries wait half a minute. "Forgot it? Sign out of this phone" ends every account on it and takes the lock away. It keeps the app from whoever picks up the phone; the phone's own lock is the stronger one, and Settings says so.
 
 ## Comments, restrict and Limits
@@ -38,6 +40,10 @@ A comment waits for the reporter's approval (seen only by its writer and the rep
 ## Complaints and the right of reply
 
 "Is it about you?" on a post, for anyone with or without an account: shown in it (blur or removal), private details, a false claim about them, or a reply they want shown. Their name and email address are seen by moderators only. A moderator decides it at `/moderation#complaints`: cover the pictures as upsetting, ask the reporter to blur someone (they are told), publish the reply under the post's Context, or take it down under one of the four rules as any take-down. The person reads the outcome at the complaint's own address. At most 5 complaints an hour from one account or connection.
+
+## What a browser may run
+
+Every page goes out with a Content-Security-Policy made for that page (`src/proxy.ts`): a script runs only with the page's own mark, so words someone managed to get onto a page as code would still not run. Pictures, connections and forms are held to this site, plus the map provider in use and, for a sign-in form, Google and Apple. An uploaded file has a stricter one of its own. A commit with `[security]` in its message runs `e2e/security-probe.mjs` on the production build, in a real browser as well.
 
 ## Evidence file
 

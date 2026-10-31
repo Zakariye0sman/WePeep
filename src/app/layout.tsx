@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -70,16 +71,18 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     : [];
   // (whether they have pictures and videos that show injury, violence or death covered: components/posts/sensitive-cover.tsx)
   const coverSensitive = viewer ? (await db.user.findUnique({ where: { id: viewer.id }, select: { coverSensitive: true } }))?.coverSensitive !== false : true;
+  // (this page's own mark, without which the browser runs no script on it: src/proxy.ts)
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: BOOT }} />
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: BOOT }} />
       </head>
       {/* (suppressHydrationWarning: browser extensions, Grammarly for one, add attributes of their own to <body>
           before the page starts; they are not a fault in the page and must not be reported as one) */}
       <body className="bg-paper text-ink antialiased" suppressHydrationWarning>
         {/* (a page that calls notFound() or fails reaches the browser without that script) */}
-        <BootAgain script={BOOT} />
+        <BootAgain script={BOOT} nonce={nonce} />
         <ViewerProvider viewer={viewer ? { id: viewer.id, username: viewer.username ?? null, quiet, coverSensitive } : null}>
         {/* As the installed app is opened: the logo and the name, over everything, for a moment (it shows nothing anywhere else). */}
         <AppOpening />
