@@ -13,6 +13,9 @@ jobs:
     if: contains(github.event.head_commit.message, '[preview]')
     runs-on: ubuntu-latest
     timeout-minutes: 75
+    permissions:
+      contents: read
+      statuses: write   # (the address is put on the commit: a run's log cannot be read until it has ended)
     env:
       E2E_SEED: "1"
       NEXT_TELEMETRY_DISABLED: "1"
@@ -46,4 +49,5 @@ jobs:
           done
           curl -fs -o /dev/null http://127.0.0.1:3100/ || { tail -40 server.log; exit 1; }
           echo "THE LINK: $address"
+          curl -fsS -o /dev/null -X POST -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json"             "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA"             -d "{\"state\":\"success\",\"context\":\"preview\",\"description\":\"The temporary link\",\"target_url\":\"$address\"}"
           sleep 3600
