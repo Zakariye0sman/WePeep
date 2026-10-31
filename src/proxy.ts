@@ -54,8 +54,8 @@ export const config = {
       source: "/((?!api/|_next/static|_next/image|media/|map/tiles/|news/image/|fonts/|icons/|\\.well-known/|sw\\.js|offline\\.html|[^/]+\\.(?:png|ico|txt|webmanifest|xml)).*)",
       // (a page fetched ahead of time, in case it is opened, runs nothing yet)
       missing: [
-        { type: "header" as const, key: "next-router-prefetch" },
-        { type: "header" as const, key: "purpose", value: "prefetch" },
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "purpose", value: "prefetch" },
       ],
     },
   ],
