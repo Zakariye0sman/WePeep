@@ -83,6 +83,9 @@ model User {
   /// May be found by someone who has their email address in their contacts ("Find friends through contacts"): off
   /// unless they switch it on. `emailHash`: a fingerprint of the address, kept only while it is on (lib/social/find.ts).
   findableByEmail    Boolean      @default(false)
+  /// Others may save a copy of their footage, carrying a credit and a link back: off unless they choose it, as what
+  /// they post stays theirs (lib/media/credit-copy.tsx). They can always save their own.
+  allowCopies        Boolean      @default(false)
   emailHash          String?      @unique
   /// The hour of the day their daily briefing comes, in `briefingZone` (lib/posts/briefing.ts); null: it does not.
   briefingHour       Int?

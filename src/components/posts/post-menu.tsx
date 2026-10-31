@@ -16,6 +16,7 @@ import { useEffect, useId, useRef } from "react";
 import { notInterestedAction } from "@/app/actions";
 import { buzz } from "@/components/shell/haptics";
 import { mutedNote, setMuted } from "@/components/people/mute-button";
+import { saveCopy } from "@/components/posts/save-copy";
 import { toast } from "@/components/shell/toasts";
 import { useViewer } from "@/components/shell/signed-in";
 
@@ -25,14 +26,14 @@ const STILL = 10;
 /** What a held finger on leaves alone. */
 const NOT_FROM = "button, input, textarea, select, video, [data-media], dialog";
 
-type Author = { id: string; username: string | null; displayName: string | null };
+type Author = { id: string; username: string | null; displayName: string | null; allowCopies?: boolean };
 
 const ICON = "h-5 w-5 shrink-0";
 const SOFT = `${ICON} text-ink-soft`;
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 const ROW = "flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left hover:bg-surface";
 
-export function PostMenu({ postId, title, author, reply = false }: { postId: string; title: string; author: Author; reply?: boolean }) {
+export function PostMenu({ postId, title, author, reply = false, footage = false }: { postId: string; title: string; author: Author; reply?: boolean; footage?: boolean }) {
   const viewer = useViewer();
   const path = usePathname();
   const router = useRouter();
@@ -169,6 +170,15 @@ export function PostMenu({ postId, title, author, reply = false }: { postId: str
                 </Link>
               </li>
             )}
+            {/* (with who reported it, its label and a link back; the reporter decides: lib/media/credit-copy.tsx) */}
+            {viewer && footage && (own || author.allowCopies) ? (
+              <li>
+                <button type="button" className={ROW} onClick={() => { close(); void saveCopy(postId); }}>
+                  <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg>
+                  Save a copy
+                </button>
+              </li>
+            ) : null}
             {own ? (
               <li>
                 <Link href={`/post/${postId}/edit`} className={ROW} onClick={close}>

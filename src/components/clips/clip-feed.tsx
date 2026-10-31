@@ -30,6 +30,7 @@ import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, 
 
 import { Avatar } from "@/components/people/avatar";
 import { notInterestedAction } from "@/app/actions";
+import { saveCopy } from "@/components/posts/save-copy";
 import { setCaptions, useCaptions } from "@/components/media/captions";
 import { ClipComments, ClipCommentsBeside, ClipReport, SHEET_PART } from "@/components/clips/clip-panels";
 import { SourceLabels } from "@/components/posts/credibility";
@@ -165,6 +166,14 @@ function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: 
                   Respond with footage
                 </Link>
               </li>
+              {clip.mayCopy && signedIn ? (
+                <li data-acts>
+                  <button type="button" className={row} onClick={then(() => void saveCopy(clip.id))}>
+                    <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg>
+                    Save a copy
+                  </button>
+                </li>
+              ) : null}
               {clip.mine || !signedIn ? null : (
                 <li data-acts>
                   <button type="button" className={row} onClick={then(() => void notInterestedAction(clip.id).then(() => toast({ text: "You will not see this clip again" })))}>

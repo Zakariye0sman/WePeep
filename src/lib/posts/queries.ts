@@ -37,7 +37,7 @@ export const cardSelect = {
   eventAt: true,
   visibilityScore: true,
   links: { select: { url: true }, orderBy: { id: "asc" as const }, take: 1 },
-  author: { select: { id: true, username: true, displayName: true, avatarId: true, verifiedAs: true, officialAs: true } },
+  author: { select: { id: true, username: true, displayName: true, avatarId: true, verifiedAs: true, officialAs: true, allowCopies: true } },
   // (posted as "Anonymous source", and when its place may be shown: lib/posts/anonymous.ts, hideWhoAndWhere)
   anonymous: true,
   placeShownAt: true,
@@ -307,7 +307,7 @@ const claimInclude = {
 } satisfies Prisma.ClaimInclude;
 
 const postInclude = {
-  author: { select: { id: true, username: true, displayName: true, avatarId: true, verifiedAs: true, officialAs: true } },
+  author: { select: { id: true, username: true, displayName: true, avatarId: true, verifiedAs: true, officialAs: true, allowCopies: true } },
   collaborators: coAuthorsSelect,
   community: { select: { slug: true, name: true } },
   location: { select: { id: true, slug: true, name: true, latitude: true, longitude: true } },

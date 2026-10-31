@@ -69,6 +69,8 @@ export type ClipCard = {
   views: number;
   /** Whether the person looking made it (nobody reposts their own). */
   mine: boolean;
+  /** The reader may save a copy of it, with its credit (lib/media/credit-copy.tsx). */
+  mayCopy: boolean;
   /**
    * The post it was made to answer ("Respond with footage": it quotes it): who wrote it, or that it is gone. Null for
    * a clip that answers nothing.
@@ -172,7 +174,7 @@ const CLIP_SELECT = {
   thread: { where: { removedAt: null }, orderBy: { createdAt: "desc" }, take: 5, select: { createdAt: true, authorId: true, anonymous: true, parent: { select: { authorId: true, anonymous: true } } } },
   quoted: true,
   quoteOf: { select: { id: true, clip: true, removedAt: true, anonymous: true, author: { select: { id: true, username: true, displayName: true } } } },
-  author: { select: { username: true, displayName: true, avatarId: true, verifiedAs: true } },
+  author: { select: { username: true, displayName: true, avatarId: true, verifiedAs: true, allowCopies: true } },
   location: { select: { slug: true, name: true } },
   media: { where: { kind: { in: CLIP_KINDS }, status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, mimeType: true, width: true, height: true, durationSeconds: true, altText: true, faceBlurApplied: true, edits: true, words: true, provenance: true, capturedInApp: true, capturedDistance: true } },
   _count: { select: { votes: { where: { kind: "LIKE" } }, thread: { where: { removedAt: null } }, claims: true } },
@@ -235,6 +237,7 @@ async function cardsOf(shown: ClipRow[], viewerId: string | null | undefined): P
       saved: saved.has(row.id),
       views: row.views,
       mine: row.authorId === request.viewerId,
+      mayCopy: row.status !== "FALSE" && (row.authorId === request.viewerId || row.author.allowCopies),
       answering: row.quoted
         ? {
             id: row.quoteOf?.id ?? null,

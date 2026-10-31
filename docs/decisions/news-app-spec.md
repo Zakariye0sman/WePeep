@@ -35,7 +35,7 @@ itself says not to build it).
 | Correction notices to people who viewed or shared a post | built in B1: people who shared it are notified; posts only watched are kept on the phone, which compares them with the public list of changes, so the server never keeps who watched what |
 | Original source chain | built in B1 (`/post/<id>/source`) |
 | Stolen footage detection, crediting the original | built: in B1 for the same file, including a copy downloaded from here; near copies, cut or re-encoded, go to moderators, who decide ([labels and verification](../features/verification.md)) |
-| Credit watermark on downloads and shares | built in B1 for the verified card; downloads later |
+| Credit watermark on downloads and shares | built: in B1 for the verified card; a post's first picture or video can be saved with its credit burnt in ([labels and verification](../features/verification.md)), by its reporter, or by others if the reporter allows it |
 | Appeal a label | built in B1 (decided by a verifier who did not make the decision) |
 | Firsthand / analysis / opinion labels | built in B1 (posts from before say none) |
 | AI-generated labels | built (said by the author, or read from Content Credentials) |
@@ -67,7 +67,7 @@ itself says not to build it).
 
 | Item | Status |
 | --- | --- |
-| Map tab with live pins and clustering | built (Discover is the map tab; the centre button is the camera the owner chose on 23 October 2026); bubbles group by place, clusters by distance not built |
+| Map tab with live pins and clustering | built (Discover is the map tab; the centre button is the camera the owner chose on 23 October 2026); bubbles are one for a place, and posts that would overlap on the screen are one too, coming apart as the map is brought closer (`bubblesAt`, [the map](../features/map.md)) |
 | Map replay slider | built in B3 (Discover's map, and every event's, [event pages](../features/event-pages.md)) |
 | Event pages with a timeline; "What we know / What we don't"; follow a story; catch-up; "Picked up by" | built in B3 (catch-up is a list of what was added, not an AI summary) |
 | Multi-angle viewer synced by time recorded | built in B3 (the app's camera now sends when it recorded; other videos' times are estimated, and say so) |
@@ -88,7 +88,7 @@ itself says not to build it).
 | Prompts while recording, audio-only reports | built in B6 (tips one at a time, dismissible; "Sound only") |
 | Narrated reports transcribed, automatic captions | owner (speech to text is a paid AI service) |
 | Offline recording uploaded later | built |
-| Cloud backup while recording | later |
+| Cloud backup while recording | owner: it keeps raw, unblurred footage on the server, which the spec says must be encrypted with keys only the reporter controls, after a media lawyer's review (see "Originals kept encrypted" below), and encryption waits for the owner's answer. The recorder already hands over a piece a second, so the backup can start there |
 | Widget, lock-screen shortcut, Action Button | store |
 | Upload from the camera roll, labelled "Uploaded, not recorded in app" | built (the label since B1) |
 | Video, photo, several at once, text-only | built |

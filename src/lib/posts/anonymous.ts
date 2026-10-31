@@ -34,7 +34,7 @@ export const placeHeld = (post: { placeShownAt?: Date | null }, now = new Date()
 /** Posts whose place may be shown now (for the map, Nearby and a place's own page). */
 export const placeShown = (now = new Date()) => ({ OR: [{ placeShownAt: null }, { placeShownAt: { lte: now } }] });
 
-const NOBODY = { ...ANONYMOUS_AUTHOR, verifiedAs: null, officialAs: null, reporterType: null, coverId: null, bio: null, website: null };
+const NOBODY = { ...ANONYMOUS_AUTHOR, verifiedAs: null, officialAs: null, reporterType: null, coverId: null, bio: null, website: null, allowCopies: false };
 
 /**
  * A result as `viewerId` may see it: every anonymous post in it (one with `anonymous: true` and an author) by someone

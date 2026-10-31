@@ -153,11 +153,12 @@ const privacyInput = z.object({
   showFollows: z.boolean(),
   // (left as they are when not sent: the Settings screen always sends them)
   coverSensitive: z.boolean().optional(),
+  allowCopies: z.boolean().optional(),
   footageFrom: z.enum(AUDIENCES).optional(),
 });
 export type Privacy = z.infer<typeof privacyInput>;
 
-export const privacySelect = { showPlace: true, searchable: true, repliesFrom: true, mentionsFrom: true, readReceipts: true, showActive: true, showFollows: true, coverSensitive: true, footageFrom: true } as const;
+export const privacySelect = { showPlace: true, searchable: true, repliesFrom: true, mentionsFrom: true, readReceipts: true, showActive: true, showFollows: true, coverSensitive: true, allowCopies: true, footageFrom: true } as const;
 
 /** Saves a person's privacy choices: all of them at once, as the Settings screen sends them. */
 export async function setPrivacy(userId: string, raw: unknown): Promise<void> {

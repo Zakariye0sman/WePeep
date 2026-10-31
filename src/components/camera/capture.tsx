@@ -58,6 +58,7 @@ import { VideoWordsEditor } from "@/components/media/video-words";
 import { TAKES_MAX, clock as lengthWords, type VideoEdits } from "@/lib/media/video-edits";
 import type { VideoWord } from "@/lib/media/video-words";
 import { PLACE_DELAYS, PLACE_DELAY_WORDS, type PlaceDelay } from "@/lib/posts/anonymous";
+import { saveToPhone as keepOnPhone } from "@/components/media/save-to-phone";
 import { toast } from "@/components/shell/toasts";
 import { HOLD_MS, PICTURE_ZOOM, cameraAsk, clampZoom, clockOf, isDoubleTap, isTap, middleOf, pinched, slidOff, stepZoom, zoomLabel, zoomRangeOf, type Facing, type Press, type ZoomRange } from "@/lib/media/camera";
 import { CLIP_AUDIO_BITS, CLIP_MAX_SECONDS, CLIP_VIDEO_BITS, type ClipAnswer } from "@/lib/clips/rules";
@@ -713,23 +714,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
     const type = clip.blob.type || (clip.kind === "IMAGE" ? "image/jpeg" : "video/mp4");
     const extension = clip.kind === "IMAGE" ? "jpg" : type.includes("webm") ? "webm" : "mp4";
     const name = `prosophic-${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "")}.${extension}`;
-    const file = new File([clip.blob], name, { type });
-    const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    if (iPhone && navigator.canShare?.({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file] });
-      } catch {
-        /* the sheet was closed: nothing saved, nothing to say */
-      }
-      return;
-    }
-    const link = document.createElement("a");
-    link.href = clip.url;
-    link.download = name;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    toast({ text: "Saved to this phone's downloads" });
+    await keepOnPhone(new File([clip.blob], name, { type }));
   }
 
   /** What is taken, as the outbox keeps it (`withEdits`: for a draft, what is needed to edit it again). `distance`: how

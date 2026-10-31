@@ -372,6 +372,8 @@ export default async function SettingsPage() {
             <Choice name="mentionsFrom" legend="Who may mention you" value={me.mentionsFrom} options={AUDIENCES} />
             <Choice name="footageFrom" legend="Who may respond to your posts with footage" value={me.footageFrom} options={AUDIENCES} />
             <p className="hint">Footage in response is another angle on what you reported: it quotes your post, and joins its event.</p>
+            <Tick name="allowCopies" on={me.allowCopies}>Let people save a copy of my footage</Tick>
+            <p className="hint">A copy carries your @name, its label and a link back to your post. You can always save your own. Nobody else can save an anonymous post, or one labelled False, and switching this off stops new copies, not those already saved.</p>
           </fieldset>
           <fieldset>
             <legend className="label">Your messages</legend>

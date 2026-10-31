@@ -178,7 +178,7 @@ export function PostCard({ post, now, saved = false, pinned = false }: { post: C
           <SaveButton postId={post.id} saved={saved} />
           <ShareButton look="icon" path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} status={post.status} stance={post.stance} repost={post.parentId ? undefined : { postId: post.id, authorId: post.author.id }} />
           {/* (and the rest, also opened by a finger held on the card: components/posts/post-menu.tsx) */}
-          <PostMenu postId={post.id} title={post.headline || excerpt(post.body, 90)} author={post.author} reply={Boolean(post.parentId)} />
+          <PostMenu postId={post.id} title={post.headline || excerpt(post.body, 90)} author={post.author} reply={Boolean(post.parentId)} footage={!post.parentId && post.status !== "FALSE" && post.media.some((file) => file.kind === "IMAGE" || file.kind === "VIDEO")} />
         </span>
       </div>
     </article>

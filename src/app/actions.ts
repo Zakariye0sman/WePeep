@@ -324,6 +324,7 @@ export async function privacyAction(_previous: ActionResult, form: FormData): Pr
       showActive: form.has("showActive"),
       showFollows: form.has("showFollows"),
       coverSensitive: form.has("coverSensitive"),
+      allowCopies: form.has("allowCopies"),
       ...(form.has("footageFrom") ? { footageFrom: text(form, "footageFrom") } : {}),
     });
   } catch (error) {

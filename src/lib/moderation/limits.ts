@@ -54,6 +54,7 @@ export const RULES = {
   settings: { max: 60, perMs: HOUR, say: `You have changed your settings many times in the last hour. ${soon}` },
   exportData: { max: 3, perMs: DAY, say: "You have downloaded your data three times today. Please try again tomorrow." },
   evidenceFile: { max: 30, perMs: DAY, say: "You have made a lot of evidence files today. Please try again tomorrow." },
+  saveCopy: { max: 20, perMs: DAY, say: "You have saved a lot of copies today. Please try again tomorrow." },
   findFriends: { max: 5, perMs: DAY, say: "You have looked for friends from your contacts several times today. Please try again tomorrow." },
   // (asking for a sign-in link: to one email address, and from one connection)
   signInLink: { max: 5, perMs: HOUR, say: "Several sign-in links have been sent to that address in the last hour. Use the newest one, or try again later." },

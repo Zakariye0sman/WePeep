@@ -28,6 +28,7 @@ import { ClaimPanel } from "@/components/claims/claim-panel";
 import { ClaimText } from "@/components/claims/claim-text";
 import { CountView } from "@/components/posts/count-view";
 import { FirstPosted, SourceLabels } from "@/components/posts/credibility";
+import { SaveCopyButton } from "@/components/posts/save-copy";
 import { LinkCard } from "@/components/posts/link-card";
 import { TranslatePost } from "@/components/posts/translate-post";
 import { PollBlock } from "@/components/posts/poll";
@@ -990,6 +991,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
                   <button type="submit" className="button button-small" aria-pressed={thanked}>{thanked ? "Thanked" : heavy ? "Thank you for reporting" : "Thank the reporter"}</button>
                 </form>
               )}
+              {viewer && !post.parentId && !post.removedAt && post.status !== "FALSE" && (viewer.id === post.authorId || post.author.allowCopies) && post.media.some((file) => file.kind === "IMAGE" || file.kind === "VIDEO") ? <SaveCopyButton postId={post.id} /> : null}
               {/* (its author continues it instead: a reply to its latest part, lib/posts/threads.ts) */}
               {viewer?.id === post.authorId && !post.parentId ? null : <Link href={`/new?replyTo=${post.id}`} className="button button-small" data-acts>Reply</Link>}
               {/* (the spec: "Reply privately option when a public reply might start a pile-on") */}
