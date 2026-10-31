@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import EmbeddedPostgres from "embedded-postgres";
+import pg from "pg";
 
 import { migrate } from "./lib/postgres.mjs";
 
@@ -61,7 +62,7 @@ await migrate(url);
 const env = {
   ...process.env,
   DATABASE_URL: url,
-  AUTH_URL: `http://localhost:${PORT}`,
+  AUTH_URL: process.env.E2E_PUBLIC_URL ?? `http://localhost:${PORT}`,
   AUTH_SECRET: process.env.AUTH_SECRET ?? "e2e-only-secret-not-used-anywhere-else",
   EMAIL_SERVER_HOST: "",          // no mail server: sign-in links go to .dev-mail/ and are shown on the page
   FACTCHECK_PROVIDER: "none",     // the tests never call an outside AI service
@@ -105,7 +106,18 @@ if (process.env.E2E_BUILD_ONLY === "1") {
   rmSync(env.NEXT_DIST_DIR, { recursive: true, force: true });
   await finish(built);
 }
-const server = spawn(npx, ["next", "dev", "-p", PORT], { env, stdio: "inherit", shell: process.platform === "win32" });
+// (a temporary link for the owner to try the app: .github/workflows/preview.yml. The production build, which is quick to
+// use, and a made-up person already signed in, for scripts/preview-proxy.mjs to be)
+const shown = Boolean(process.env.E2E_PUBLIC_URL);
+if (shown) {
+  if (run(["next", "build"]) !== 0) await finish(1);
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  await client.query(`UPDATE "User" SET "onboardedAt" = now() WHERE username = 'mara_k'`);
+  await client.query(`INSERT INTO "Session" ("sessionToken", "userId", expires, "updatedAt") SELECT $1, id, now() + interval '1 day', now() FROM "User" WHERE username = 'mara_k'`, [process.env.PREVIEW_SESSION]);
+  await client.end();
+}
+const server = spawn(npx, shown ? ["next", "start", "-H", "127.0.0.1", "-p", PORT] : ["next", "dev", "-p", PORT], { env, stdio: "inherit", shell: process.platform === "win32" });
 const stop = () => server.kill();
 process.on("SIGINT", stop);
 process.on("SIGTERM", stop);

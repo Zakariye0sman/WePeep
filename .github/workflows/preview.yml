@@ -1,0 +1,49 @@
+# A temporary link to the app, for its owner to try on a phone (the owner, 31 October 2026, after being asked, as the site
+# has been kept off since 22 October): the production build on GitHub's machine, with the made-up data of prisma/seed.ts and
+# nothing else, signed in as a made-up person, at a random address of Cloudflare's. No secret and no live data is in it. It
+# ends by itself after an hour, and cancelling the run ends it at once. Only for a commit with [preview] in its message.
+name: Preview
+
+on:
+  push:
+    branches: [build]
+
+jobs:
+  preview:
+    if: contains(github.event.head_commit.message, '[preview]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      E2E_SEED: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
+      PROSOPHIC_TYPES_CHECKED: "1"   # (the Checks workflow does the types)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - name: The link, for an hour
+        run: |
+          curl -fsSL -o cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x cloudflared
+          ./cloudflared tunnel --url http://127.0.0.1:3400 --no-autoupdate > tunnel.log 2>&1 &
+          for try in $(seq 1 60); do
+            address=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' tunnel.log | head -1)
+            [ -n "$address" ] && break
+            sleep 2
+          done
+          [ -n "$address" ] || { cat tunnel.log; exit 1; }
+          export E2E_PUBLIC_URL="$address"
+          export PREVIEW_SESSION="$(openssl rand -hex 24)"
+          node scripts/e2e-server.mjs > server.log 2>&1 &
+          node scripts/preview-proxy.mjs &
+          for try in $(seq 1 150); do
+            curl -fs -o /dev/null http://127.0.0.1:3100/ && break
+            sleep 4
+          done
+          curl -fs -o /dev/null http://127.0.0.1:3100/ || { tail -40 server.log; exit 1; }
+          echo "THE LINK: $address"
+          sleep 3600
