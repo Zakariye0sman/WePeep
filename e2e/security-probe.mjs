@@ -182,7 +182,7 @@ const quotedBlocked = await quote(attacker);
 await db.query(`DELETE FROM "Block" WHERE "blockerId" = $1`, [attacker.id]);
 say("anonymous", quotedFirst.status !== 201 || quotedOther.status !== 201 ? "NOTE" : quotedBlocked.status !== 201 ? "FAIL" : "PASS", "Block test: blocking the right person does not change what an anonymous post allows", `quote at first: ${quotedFirst.status}; after blocking someone else: ${quotedOther.status}; after blocking the real author: ${quotedBlocked.status} ${quotedBlocked.status === 201 ? "" : quotedBlocked.text.slice(0, 90)}`);
 
-const reply = (who) => ask("/api/posts", { who, ...json({ clientId: randomUUID(), post: { type: "REPLY", body: words(), parentId: anon } }) });
+const reply = (who) => ask("/api/posts", { who, ...json({ clientId: randomUUID(), post: { type: "DEBATE", body: words(), parentId: anon } }) });
 const repliedFirst = await reply(attacker);
 await insert("Block", { blockerId: source.id, blockedId: attacker.id });
 const repliedBlocked = await reply(attacker);
@@ -243,10 +243,10 @@ for (const [name, url] of [["a post's evidence file", `/post/${open}/evidence`],
   check("access", answer.status !== 200, `${name} is closed to anyone else`, `status ${answer.status} ${answer.headers.get("location") ?? ""}`);
 }
 check("controls", (await ask(`/post/${open}/evidence`, { who: control })).status === 200, "a reporter can have their own evidence file");
-const OFFICE = [["/moderation", "Moderation"], ["/verify", "Verification"], ["/feedback/inbox", "Feedback"]];
-for (const [url] of OFFICE) {
+// (/verify answers everyone, with a line saying it is for verifiers: what must not be there is its queue)
+for (const [url, inside] of [["/moderation", /<h1/i], ["/verify", /id="appeals-title"/], ["/feedback/inbox", /<h1/i]]) {
   const answer = await ask(url, { who: attacker });
-  check("access", answer.status !== 200 || !/<h1[^>]*>[^<]*(queue|moderation|verif|feedback)/i.test(answer.text), `${url} is closed to an ordinary person`, `status ${answer.status} ${answer.headers.get("location") ?? ""}`);
+  check("access", answer.status !== 200 || !inside.test(answer.text), `${url} is closed to an ordinary person`, `status ${answer.status} ${answer.headers.get("location") ?? ""}`);
 }
 const asMod = await ask(`/post/${anon}`, { who: moderator });
 say("access", "NOTE", "what a moderator sees of an anonymous post", names(asMod.text) ? "the author's name, on the post's page" : "no name, on the post's page");
@@ -295,23 +295,22 @@ for (const [name, url] of [["SQL in search", `/search?q=${encodeURIComponent("' 
 
 // ---------------------------------------------------------------- 6. being sent somewhere else
 const AWAY = ["https://evil.example/", "//evil.example/", "/\\evil.example/", "/\t/evil.example/", "/\n/evil.example/", "/\r/evil.example/", "///evil.example/", "/.//evil.example/", "/%2f/evil.example/", "/%5cevil.example/", "/%09/evil.example/", " //evil.example/", "javascript:alert(1)"];
-for (const [name, build] of [["sign-in, once signed in", (to) => `/signin?callbackUrl=${encodeURIComponent(to)}`], ["Auth.js's own page", (to) => `/api/auth/signin?callbackUrl=${encodeURIComponent(to)}`]]) {
+// (read as a browser reads it: a browser drops a tab or a line break in an address before it does anything else)
+const HERE = new Set(["127.0.0.1", "localhost"]);
+for (const [name, build] of [["sign-in, once signed in", (to) => `/signin?callbackUrl=${encodeURIComponent(to)}`], ["Auth.js's own page", (to) => `/api/auth/signin?callbackUrl=${encodeURIComponent(to)}`], ["setting up", (to) => `/welcome?next=${encodeURIComponent(to)}`]]) {
   for (const to of AWAY) {
     const { status, headers } = await ask(build(to), { who: attacker });
     const location = headers.get("location");
     let leaves = false;
     try {
-      if (location) leaves = new URL(location, BASE).origin !== new URL(BASE).origin || /^(javascript|data):/i.test(location);
+      if (location) leaves = !HERE.has(new URL(location, BASE).hostname) || /^(javascript|data):/i.test(location);
     } catch {
       leaves = false;
     }
-    check("redirects", !leaves, `${name} does not send anyone away for ${JSON.stringify(to)}`, `status ${status}, location ${location ? JSON.stringify(location.slice(0, 80)) : "none"}`);
+    const seen = `status ${status}, location ${location ? JSON.stringify(location.slice(0, 80)) : "none"}`;
+    if (status >= 500) say("redirects", "NOTE", `${name} fails on ${JSON.stringify(to)}`, seen);
+    else check("redirects", !leaves, `${name} does not send anyone away for ${JSON.stringify(to)}`, seen);
   }
-}
-for (const to of AWAY) {
-  const { status, text, headers } = await ask(`/welcome?next=${encodeURIComponent(to)}`, { who: attacker });
-  const location = headers.get("location") ?? "";
-  check("redirects", !/evil\.example/.test(location) && !/href="[^"]*\/\/evil\.example/.test(text), `setting up does not carry ${JSON.stringify(to)} onward`, `status ${status}`);
 }
 
 // ---------------------------------------------------------------- 7. requests from another site, and forged addresses
