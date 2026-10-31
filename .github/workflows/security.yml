@@ -1,0 +1,68 @@
+# A security test of the app (the owner, 31 October 2026: "a full on security test"), on GitHub's machine: the production
+# build with the made-up data of prisma/seed.ts and nothing else, reached only from that machine, attacked by
+# e2e/security-probe.mjs and by OWASP ZAP's baseline scan, with npm's list of known holes in what the app depends on and a
+# search of the code's history for secrets. Nothing here goes public, and no secret is given to it. What it found is kept
+# for a week, as "security". Only for a commit with [security] in its message.
+name: Security
+
+on:
+  push:
+    branches: [build]
+
+permissions:
+  contents: read
+
+jobs:
+  security:
+    if: contains(github.event.head_commit.message, '[security]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      E2E_SEED: "1"
+      E2E_PUBLIC_URL: http://127.0.0.1:3100   # (the production build: scripts/e2e-server.mjs. There is no tunnel here)
+      NEXT_TELEMETRY_DISABLED: "1"
+      PROSOPHIC_TYPES_CHECKED: "1"   # (the Checks workflow does the types)
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: mkdir -p security && chmod 777 security
+      - name: Known holes in what the app depends on
+        continue-on-error: true
+        run: |
+          npm audit --omit=dev --json > security/npm-audit.json || true
+          node -e "const a=JSON.parse(require('fs').readFileSync('security/npm-audit.json','utf8'));console.log('npm audit:',JSON.stringify(a.metadata?.vulnerabilities));for(const [n,v] of Object.entries(a.vulnerabilities??{}))console.log(' -',v.severity,n,(v.via||[]).filter(x=>typeof x==='object').map(x=>x.title).slice(0,2).join('; '))"
+      - name: Secrets in the code's history
+        continue-on-error: true
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.18.4 detect --source /repo --redact --no-banner --exit-code 0 --report-format json --report-path /repo/security/gitleaks.json
+          node -e "const l=JSON.parse(require('fs').readFileSync('security/gitleaks.json','utf8'));console.log('gitleaks findings:',l.length);for(const f of l.slice(0,30))console.log(' -',f.RuleID,f.File+':'+f.StartLine,f.Commit.slice(0,7))"
+      - name: The app, for this machine alone
+        run: |
+          export PREVIEW_SESSION="$(openssl rand -hex 24)"
+          node scripts/e2e-server.mjs > security/server.log 2>&1 &
+          for try in $(seq 1 150); do
+            curl -fs -o /dev/null http://127.0.0.1:3100/ && break
+            sleep 4
+          done
+          curl -fs -o /dev/null http://127.0.0.1:3100/ || { tail -40 security/server.log; exit 1; }
+      - name: The attack
+        run: node e2e/security-probe.mjs
+      - name: OWASP ZAP baseline scan
+        continue-on-error: true
+        run: |
+          docker run --rm --network host -v "$PWD/security:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://127.0.0.1:3100 -m 3 -I -J zap.json -r zap.html || true
+          node -e "const z=JSON.parse(require('fs').readFileSync('security/zap.json','utf8'));for(const s of z.site)for(const a of s.alerts)console.log(a.riskdesc,'|',a.alert,'|',a.count)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security
+          path: security/
+          retention-days: 7
