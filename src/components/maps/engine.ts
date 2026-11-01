@@ -2,9 +2,13 @@
 // (maps/mapbox-engine.ts), Leaflet over OpenStreetMap (maps/leaflet-engine.ts), or Google Maps (maps/google.ts). The page itself (components/maps/news-map.tsx) is the same for both: the bubbles,
 // the radius slider, the news that opens. (lib/places/map-provider.ts says which one the site uses.)
 import type { Bubble, Position } from "@/lib/places/news-map";
+import type { OfficialKind } from "@/lib/places/official";
 
 /** A post on the heatmap: where it is, and how much it counts (the newer, the more: components/maps/news-map.tsx). */
 export type HeatPoint = { latitude: number; longitude: number; weight: number };
+
+/** Something official with a spot on the map (lib/places/official.ts). `name` is said as text, never written as HTML. */
+export type OfficialMark = { id: string; kind: OfficialKind; latitude: number; longitude: number; name: string };
 
 export type EngineEvents = {
   /** The map came to rest (after being moved or zoomed, by the reader or by the page). */
@@ -26,6 +30,8 @@ export type Engine = {
   draw(bubbles: readonly Bubble[], onPress: (bubble: Bubble) => void): void;
   /** The heatmap, for these posts in place of the ones before (none: no heat). */
   heat(points: readonly HeatPoint[]): void;
+  /** The marks for what is official, in place of the ones before (none: no marks). */
+  official(marks: readonly OfficialMark[], onPress: (id: string) => void): void;
   /** Moves the map, if need be, so that this spot is clear of what lies over the map's edges (`nudgeFor`). */
   keepInView(position: Position): void;
   /** The map's box has changed size. */

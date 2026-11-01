@@ -418,6 +418,26 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
 /* ---- The map of news on the Local page (components/maps/news-map.tsx) ----
    A bubble: a round picture of the newest post at that spot, ringed in the logo's green; how many posts are there, at
    its corner; the place's name under it. (Leaflet draws these, so they are plain classes and not written in the page.) */
+/* Something official on the map (lib/places/official.ts): smaller than a post's bubble, and never a picture of anything. */
+.official-mark { cursor: pointer; }
+.official-mark:focus-visible { border-radius: 9999px; }
+.official-mark-face {
+  display: flex;
+  width: 2rem;
+  height: 2rem;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--raised);
+  border-radius: 9999px;
+  color: #ffffff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+}
+.official-mark-face svg { width: 1.125rem; height: 1.125rem; }
+.official-mark-warning { background: var(--breaking); }
+.official-mark-closure { background: #b45309; }
+.official-mark-shelter { background: var(--brand); }
+.official-mark-earthquake { background: #57534e; }
+
 .news-bubble { cursor: pointer; }
 .news-bubble:focus-visible { border-radius: 9999px; }
 .news-bubble-face {

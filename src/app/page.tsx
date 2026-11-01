@@ -38,6 +38,9 @@ import { labelWords } from "@/lib/posts/labels";
 import { excerpt, placeWord, postKind, plural } from "@/lib/site/format";
 import { knownPlaceNames } from "@/lib/places/home";
 import { savedAmong } from "@/lib/posts/saves";
+import { Suspense } from "react";
+
+import { WarningsAtHome } from "@/components/maps/official-warnings";
 import { getViewer } from "@/lib/accounts/session";
 import { peopleToFollow } from "@/lib/search/discovery";
 
@@ -97,6 +100,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           <Link href={stepHref("profile", "/")} className="button button-small button-primary">Finish setting up</Link>
         </p>
       ) : null}
+      {/* (a serious warning for their own place, from the National Weather Service: it comes in on its own) */}
+      {viewer ? <Suspense fallback={null}><WarningsAtHome userId={viewer.id} className="mb-3" /></Suspense> : null}
       <nav aria-label="Feeds" className="-mx-4 flex overflow-x-auto border-b border-rule px-4">
         {HOME_TABS.map((name) => (
           <Link key={name} href={href(name)} className={`tab ${TABS[name].appOnly ? "hidden app:inline-flex" : ""}`} aria-current={name === tab ? "page" : undefined}>

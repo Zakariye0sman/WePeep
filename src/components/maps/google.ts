@@ -191,6 +191,8 @@ export const openGoogleNewsMap: OpenEngine = async (element, events) => {
     },
     // (Google retired the heatmap of its Maps JavaScript API: on Google's map there is none; Mapbox's and Leaflet's have it)
     heat() {},
+    // (what is official is listed all the same: components/maps/official-list.tsx. This map is not the one in use.)
+    official() {},
     keepInView(position) {
       const point = layer.pointOf(position);
       if (!point) return map.panTo({ lat: position.latitude, lng: position.longitude });

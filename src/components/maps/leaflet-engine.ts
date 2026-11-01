@@ -1,7 +1,7 @@
 // The map drawn with Leaflet, over OpenStreetMap tiles that this site serves itself (app/map/tiles), so the reader's
 // browser talks to nobody else; in Prosophic's own colours (globals.css: "Maps"), with OpenStreetMap's credit in its
 // corner (components/maps/map-credit.ts has the rules it keeps to). What the Discover page needs of it: maps/engine.ts.
-import { BUBBLE, bubbleHtml } from "@/components/maps/bubble";
+import { BUBBLE, OFFICIAL_MARK, bubbleHtml, officialHtml } from "@/components/maps/bubble";
 import { nudgeFor, type OpenEngine } from "@/components/maps/engine";
 import { addHeat } from "@/components/maps/leaflet-heat";
 import { addMapCredit } from "@/components/maps/map-credit";
@@ -16,6 +16,7 @@ export const openLeafletMap: OpenEngine = async (element, events) => {
   // (the heat under the markers: maps/leaflet-heat.ts)
   const heat = addHeat(L, map);
   const layer = L.layerGroup().addTo(map);
+  const officialLayer = L.layerGroup().addTo(map);
   map.on("moveend", () => events.moved());   // (the end of a zoom is one too)
   map.on("click", () => events.pressed());
 
@@ -39,6 +40,19 @@ export const openLeafletMap: OpenEngine = async (element, events) => {
       }
     },
     heat: (points) => heat.set(points),
+    official(marks, onPress) {
+      officialLayer.clearLayers();
+      for (const mark of marks) {
+        const marker = L.marker([mark.latitude, mark.longitude], {
+          icon: L.divIcon({ className: "official-mark", html: officialHtml(mark.kind), iconSize: [OFFICIAL_MARK, OFFICIAL_MARK], iconAnchor: [OFFICIAL_MARK / 2, OFFICIAL_MARK / 2] }),
+          keyboard: true,
+          title: mark.name,
+        });
+        marker.on("click", () => onPress(mark.id));
+        marker.addTo(officialLayer);
+        marker.getElement()?.setAttribute("aria-label", mark.name);
+      }
+    },
     keepInView(position) {
       const size = map.getSize();
       const by = nudgeFor(map.latLngToContainerPoint([position.latitude, position.longitude]), size.x, size.y);

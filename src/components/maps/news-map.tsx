@@ -27,7 +27,9 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { FeedVideos } from "@/components/feed/feed-videos";
-import type { Engine, HeatPoint } from "@/components/maps/engine";
+import type { Engine, HeatPoint, OfficialMark } from "@/components/maps/engine";
+import { OfficialList } from "@/components/maps/official-list";
+import type { OfficialReport } from "@/lib/places/official";
 import { plural, timeAgo } from "@/lib/site/format";
 import { googleMaps, mapboxMaps } from "@/lib/places/map-provider";
 import { bubblesAt, heatWeight, MAP_TIMES, newsWithin, onePlace, radiusAt, radiusLabel, radiusShown, SLIDER_STEPS, startView, stepFor, usesMiles, zoomFor, type MapNews, type MapTime, type Position } from "@/lib/places/news-map";
@@ -67,6 +69,10 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
   /** The time the map shows (MAP_TIMES), and whether the heat is on. */
   const [within, setWithin] = useState<MapTime>("all");
   const [heatOn, setHeatOn] = useState(true);
+  /** What official bodies say, once "Official" has been pressed and they have answered, and the mark pressed last. */
+  const [officialOn, setOfficialOn] = useState(false);
+  const [official, setOfficial] = useState<OfficialReport | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
   const now = useSyncExternalStore(everyMinute, thisMinute, () => 0);
   /** How many maps have been made here: a map made again (the news, or the reader's place, changed) is given the heat. */
   const [made, setMade] = useState(0);
@@ -194,6 +200,7 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
     drawn.current = which;
     map.draw(bubbles, (bubble) => {
       touched.current = true;
+      setOfficialOn(false);
       setOpen({ news: bubble.news, now: Date.now(), at: { latitude: bubble.latitude, longitude: bubble.longitude } });
     });
   }, [shown, view]);
@@ -205,6 +212,20 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
     const points: HeatPoint[] = heatOn ? shown.map((item) => ({ latitude: item.latitude, longitude: item.longitude, weight: heatWeight(now - item.at) })) : [];
     map.heat(points);
   }, [shown, heatOn, made, now]);
+
+  // What is official and has a spot, on each map once it is there, while its list is open.
+  useEffect(() => {
+    const map = held.current;
+    if (!map || made === 0) return;
+    const marks: OfficialMark[] = officialOn && official ? official.items.flatMap((item) => (item.latitude !== null && item.longitude !== null ? [{ id: item.id, kind: item.kind, latitude: item.latitude, longitude: item.longitude, name: item.title }] : [])) : [];
+    map.official(marks, setPicked);
+  }, [officialOn, official, made]);
+
+  // (the list makes the map smaller, as a bubble's news does, and gives the room back when it closes)
+  useEffect(() => {
+    const waiting = requestAnimationFrame(() => held.current?.resized());
+    return () => cancelAnimationFrame(waiting);
+  }, [officialOn]);
 
   // When the news opens the map is made smaller: the bubble that was pressed is kept on what is left of it.
   const pressedAt = open?.at ?? null;
@@ -223,12 +244,14 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
     };
   }, [pressedAt]);
 
-  // (the Escape key closes the news that is open)
-  const showing = open !== null;
+  // (the Escape key closes the news, or the list, that is open)
+  const showing = open !== null || officialOn;
   useEffect(() => {
     if (!showing) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(null);
+      if (event.key !== "Escape") return;
+      setOpen(null);
+      setOfficialOn(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -245,12 +268,22 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
       map.zoomTo(zoomFor(radiusAt(to), middle, across));
     }
   };
+  const showOfficial = () => {
+    setOpen(null);
+    setPicked(null);
+    setOfficial(null);
+    setOfficialOn(true);
+    void fetch("/api/official")
+      .then((answer) => (answer.ok ? (answer.json() as Promise<OfficialReport>) : null))
+      .catch(() => null)
+      .then((report) => setOfficial(report ?? { items: [], failed: ["The official sources"] }));
+  };
   const reach = radiusLabel(radiusAt(step), miles);
   const place = open ? onePlace(open.news) : null;
 
   return (
     <div ref={frame} data-no-pull className="relative z-0 h-[70dvh] overflow-hidden rounded-xl border border-rule app:-mx-4 app:-mt-5 app:rounded-none app:border-x-0 app:border-t-0" style={height ? { height } : undefined}>
-      <div className={`absolute inset-x-0 top-0 ${open ? "bottom-[58%] md:bottom-0 md:right-96" : "bottom-0"}`}>
+      <div className={`absolute inset-x-0 top-0 ${showing ? "bottom-[58%] md:bottom-0 md:right-96" : "bottom-0"}`}>
         <div ref={box} role="region" aria-label={label} className="h-full w-full" />
 
         {above ? <div className="pointer-events-none absolute inset-x-0 top-0 z-[1000] flex gap-2 overflow-x-auto p-3 [&>*]:pointer-events-auto [&>*]:shrink-0">{above}</div> : null}
@@ -258,7 +291,7 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
 
         {/* the time the map shows, and the heat on or off: above the radius, and not while a bubble's news is open (what
             is open is that bubble's, and on a phone the map is small then) */}
-        {open || !replaying || now === 0 ? null : (
+        {showing || !replaying || now === 0 ? null : (
           <div className="pointer-events-none absolute inset-x-0 bottom-[5.25rem] z-[1000] flex justify-center px-3" data-replay>
             <div className="pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-full border border-rule bg-paper/95 py-1 pl-1 pr-3 shadow-lg backdrop-blur" role="group" aria-label="Replay">
               <button
@@ -295,7 +328,7 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
             </div>
           </div>
         )}
-        {open || replaying ? null : (
+        {showing || replaying ? null : (
           <div className="pointer-events-none absolute inset-x-0 bottom-[5.25rem] z-[1000] flex justify-center px-3">
             <div className="pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-rule bg-paper/95 p-1 shadow-lg backdrop-blur [scrollbar-width:none]" role="group" aria-label="What the map shows">
               {/* (Google's map has no heat: Google retired it; then there is no Heat button) */}
@@ -318,6 +351,11 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
               <button type="button" onClick={() => { setReplaying(true); setReplayAt(replayFrom); setRunning(!window.matchMedia("(prefers-reduced-motion: reduce)").matches); }} className="flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold text-ink-soft hover:text-ink" title="Watch it unfold">
                 <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5" /><path d="M12 8v4l3 2" /></svg>
                 Replay
+              </button>
+              <span className="mx-0.5 h-5 w-px shrink-0 bg-rule" aria-hidden="true" />
+              <button type="button" onClick={showOfficial} className="flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold text-ink-soft hover:text-ink" title="Warnings, closed roads and open shelters">
+                <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4 3 20h18zM12 10v5M12 17.5v.1" /></svg>
+                Official
               </button>
             </div>
           </div>
@@ -395,6 +433,25 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
                 ))}
               </ol>
             </FeedVideos>
+          </div>
+        </section>
+      ) : null}
+
+      {officialOn ? (
+        <section
+          aria-label="Official"
+          className="rise-in absolute inset-x-0 bottom-0 z-[1100] flex h-[58%] flex-col border-t border-rule bg-paper md:inset-y-0 md:left-auto md:h-auto md:w-96 md:border-l md:border-t-0"
+        >
+          <div className="flex items-center justify-between gap-3 border-b border-rule py-2 pl-4 pr-2">
+            <h2 className="headline min-w-0 truncate text-xl">Official</h2>
+            <button type="button" className="button button-small button-quiet shrink-0" onClick={() => setOfficialOn(false)} aria-label="Close">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <OfficialList report={official} picked={picked} />
           </div>
         </section>
       ) : null}

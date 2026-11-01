@@ -2,8 +2,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { setHomePlaceAction, watchPlaceAction } from "@/app/actions";
+import { OfficialWarnings } from "@/components/maps/official-warnings";
 import { EventWhen } from "@/components/posts/event-when";
 import { FollowButton } from "@/components/people/follow-button";
 import { PostList } from "@/components/posts/post-card";
@@ -93,6 +95,8 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/di
         </div>
       </div>
       {viewer && me?.homeLocationId === place.id ? <p className="hint mt-1">This is your place: Discover opens on it.</p> : null}
+      {/* (the National Weather Service's, for this place: they come in on their own) */}
+      {place.latitude !== null && place.longitude !== null ? <Suspense fallback={null}><OfficialWarnings place={{ latitude: place.latitude, longitude: place.longitude }} className="mt-3" /></Suspense> : null}
 
       {place.children.length ? (
         <p className="mt-3 text-sm">

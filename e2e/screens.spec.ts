@@ -104,6 +104,19 @@ test("every screen opens, at phone width, without anything breaking", async ({ p
     problems.push(`${at}: could not be opened: ${error instanceof Error ? error.message.split("\n")[0] : error}`);
   }
 
+  // what official bodies are saying, from the feeds themselves, whatever they say today
+  at = "/discover (official)";
+  try {
+    await page.goto("/discover");
+    await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);
+    await page.getByRole("button", { name: "Official" }).click();
+    await expect(page.getByRole("region", { name: "Official" }).getByText("call 911")).toBeVisible();
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: path.join(SHOTS, `${addresses.length + 3}-official.png`), timeout: 60_000 });
+  } catch (error) {
+    problems.push(`${at}: could not be opened: ${error instanceof Error ? error.message.split("\n")[0] : error}`);
+  }
+
   // the menu on a post's own page, which holds what used to be a row of buttons under it
   at = "/post (its menu)";
   try {

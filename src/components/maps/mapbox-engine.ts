@@ -17,7 +17,7 @@
 // view.)
 import "mapbox-gl/dist/mapbox-gl.css";
 
-import { BUBBLE, bubbleHtml } from "@/components/maps/bubble";
+import { BUBBLE, OFFICIAL_MARK, bubbleHtml, officialHtml } from "@/components/maps/bubble";
 import { nudgeFor, type HeatPoint, type OpenEngine } from "@/components/maps/engine";
 import type { HtmlMarker } from "@/components/maps/google";
 import { HEAT_COLOURS, HEAT_FULL_UNTIL, HEAT_GONE_AT, HEAT_OPACITY, HEAT_REACH, ONE_POST } from "@/components/maps/leaflet-heat";
@@ -98,39 +98,44 @@ export async function openMapbox(element: HTMLElement, options: { center: Positi
     opening = null;
   }
 
-  let marks: { remove(): void }[] = [];
-  const mark = (markers: readonly HtmlMarker[]) => {
-    for (const one of marks) one.remove();
-    marks = markers.map((marker) => {
-      const face = document.createElement("div");
-      face.className = marker.className;
-      face.innerHTML = marker.html;
-      face.style.width = face.style.height = `${marker.size}px`;
-      face.title = marker.name;
-      face.setAttribute("aria-label", marker.name);
-      face.setAttribute("role", marker.onPress ? "button" : "img");
-      if (marker.onPress) {
-        const press = marker.onPress;
-        face.tabIndex = 0;
-        // (a press on a marker is not a press on the map)
-        face.addEventListener("click", (event) => {
-          event.stopPropagation();
-          press();
-        });
-        face.addEventListener("keydown", (event) => {
-          if (event.key !== "Enter" && event.key !== " ") return;
-          event.preventDefault();
-          press();
-        });
-      }
-      return new mapboxgl.Marker({ element: face, anchor: "center" }).setLngLat([marker.longitude, marker.latitude]).addTo(map);
-    });
+  /** A set of markers, each replaced whole when the set is drawn again. */
+  const markSet = () => {
+    let marks: { remove(): void }[] = [];
+    return (markers: readonly HtmlMarker[]) => {
+      for (const one of marks) one.remove();
+      marks = markers.map((marker) => {
+        const face = document.createElement("div");
+        face.className = marker.className;
+        face.innerHTML = marker.html;
+        face.style.width = face.style.height = `${marker.size}px`;
+        face.title = marker.name;
+        face.setAttribute("aria-label", marker.name);
+        face.setAttribute("role", marker.onPress ? "button" : "img");
+        if (marker.onPress) {
+          const press = marker.onPress;
+          face.tabIndex = 0;
+          // (a press on a marker is not a press on the map)
+          face.addEventListener("click", (event) => {
+            event.stopPropagation();
+            press();
+          });
+          face.addEventListener("keydown", (event) => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            press();
+          });
+        }
+        return new mapboxgl.Marker({ element: face, anchor: "center" }).setLngLat([marker.longitude, marker.latitude]).addTo(map);
+      });
+    };
   };
+  const mark = markSet();
 
   return {
     mapboxgl,
     map,
     mark,
+    markSet,
     destroy() {
       mark([]);
       map.remove();
@@ -147,6 +152,7 @@ const pointsOf = (points: readonly HeatPoint[]) => ({
 export const openMapboxMap: OpenEngine = async (element, events) => {
   const opened = await openMapbox(element, { center: { latitude: 20, longitude: 0 }, zoom: 2, failed: () => events.failed() });
   const { map, mark } = opened;
+  const markOfficial = opened.markSet();
 
   // the heat, under the markers (which are not layers: they sit over the map)
   map.addSource("heat", { type: "geojson", data: pointsOf([]) });
@@ -180,12 +186,18 @@ export const openMapboxMap: OpenEngine = async (element, events) => {
       const source = map.getSource("heat") as { setData(data: unknown): void } | undefined;
       source?.setData(pointsOf(points));
     },
+    official(marks, onPress) {
+      markOfficial(marks.map((one) => ({ latitude: one.latitude, longitude: one.longitude, html: officialHtml(one.kind), className: "official-mark", size: OFFICIAL_MARK, name: one.name, onPress: () => onPress(one.id) })));
+    },
     keepInView(position) {
       const at = map.project([position.longitude, position.latitude]);
       const by = nudgeFor(at, element.clientWidth, element.clientHeight);
       if (by.x || by.y) map.panBy([by.x, by.y], { duration: 200 });
     },
     resized: () => map.resize(),
-    destroy: () => opened.destroy(),
+    destroy() {
+      markOfficial([]);
+      opened.destroy();
+    },
   };
 };

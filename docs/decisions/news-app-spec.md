@@ -71,7 +71,7 @@ itself says not to build it).
 | Map replay slider | built in B3 (Discover's map, and every event's, [event pages](../features/event-pages.md)) |
 | Event pages with a timeline; "What we know / What we don't"; follow a story; catch-up; "Picked up by" | built in B3 (catch-up is a list of what was added, not an AI summary) |
 | Multi-angle viewer synced by time recorded | built in B3 (the app's camera now sends when it recorded; other videos' times are estimated, and say so) |
-| Official alerts and official responses | official responses built in B3 (`npm run account:official`); alerts from agencies' feeds need the owner to choose the sources |
+| Official alerts and official responses | official responses built in B3 (`npm run account:official`); warnings, closed roads, open shelters and earthquakes built 1 November 2026 for the owner's first area, the United States beginning with Minnesota ([official](../features/official.md)) |
 | Wiki-style context, event merge and split | built in B3 (background by verifiers, approved by moderators; merge; a report taken out) |
 | Assignment board, coverage requests, "Anyone nearby?", ask a witness, "Mark yourself safe" | built in B3 (`/board`; nobody asked to a serious event) |
 | Nearby alerts with a radius | built in B3 (own place, 5, 10 or 25 km) |
@@ -166,5 +166,7 @@ reporters, good news, and "what happened next". Calm-mode check-ins came in B5.
 Travel mode is built only as far as watching a place: alerts come from the places someone chose, never from where they
 are, as the Privacy Policy says.
 
-Still with the owner: map layers (closures, outages, warnings: their sources are the owner's to choose), local essentials
-(the same: who may be listed, and from where), simple language, audio descriptions, and the app in other languages.
+Map layers are built for closures and warnings, and local essentials as far as open shelters ([official](../features/official.md)).
+
+Still with the owner: outages (no free national feed), the other local essentials (who may be listed, and from where),
+and the app in other languages, which they decided on 1 November 2026 waits until the wording settles.
