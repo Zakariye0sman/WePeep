@@ -448,14 +448,14 @@ const planting = (keepPolicy) => async (route) => {
   if (!keepPolicy) delete headers["content-security-policy"];
   await route.fulfill({ response: answer, body, headers });
 };
-const plantedIn = async (url, keepPolicy) => {
-  await tab.route(`**${url}`, planting(keepPolicy));
-  await tab.goto(url, { waitUntil: "networkidle" });
+const plantedIn = async (words, keepPolicy) => {
+  await tab.route((url) => url.pathname === "/search" && url.searchParams.get("q") === words, planting(keepPolicy));
+  await tab.goto(`/search?q=${words}`, { waitUntil: "networkidle" });
   await tab.waitForTimeout(500);
   return tab.evaluate(() => [window.__planted === 1, window.__plantedToo === 1]);
 };
-const blocked = await plantedIn("/search?q=planted", true);
-const open_ = await plantedIn("/search?q=unguarded", false);
+const blocked = await plantedIn("planted", true);
+const open_ = await plantedIn("unguarded", false);
 check("controls", open_[0] && open_[1], "without the policy, a planted script and a planted onerror do run (so the check below can see one)", open_.join(" "));
 check("headers", !blocked[0], "a script planted in a page does not run", String(blocked[0]));
 check("headers", !blocked[1], "a planted picture's onerror does not run", String(blocked[1]));
