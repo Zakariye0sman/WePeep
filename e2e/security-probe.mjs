@@ -201,8 +201,11 @@ const placePage = await ask(`/discover/${place.slug}`);
 check("delayed place", !placePage.text.includes("PROBE delayed place"), "the place's page does not name a post whose place is held back", around(placePage.text, "PROBE delayed place", 70));
 const tagged = await ask("/tag/secdelay");
 check("delayed place", !tagged.text.includes(`/discover/${place.slug}`), "the tag's page does not say the place of a post held back", around(tagged.text, `/discover/${place.slug}`, 70));
+// (the delayed post alone: the post saved above has no delay, so its place is rightly shown)
+await ask(`/api/posts/${anon}/save`, { who: attacker, method: "POST" });
 await ask(`/api/posts/${delayed}/save`, { who: attacker, method: "POST" });
 const savedPlace = await ask("/saved", { who: attacker });
+check("controls", savedPlace.text.includes("PROBE delayed place"), "Saved does show the post held back (so the check below looks at it)");
 check("delayed place", !savedPlace.text.includes(`/discover/${place.slug}`), "Saved does not say the place of a post held back", around(savedPlace.text, `/discover/${place.slug}`, 70));
 
 // ---------------------------------------------------------------- 4. what belongs to someone else
@@ -436,13 +439,26 @@ check("headers", refused.length === 0, "nothing of the app's own is refused by t
 await tab.goto("/", { waitUntil: "networkidle" });
 const alive = await tab.evaluate(() => Object.keys(document.querySelector("nav") ?? {}).some((key) => key.startsWith("__react")));
 check("headers", alive, "the app's own scripts run under the policy (React took over the page)");
-const planted = await tab.evaluate(() => {
-  const script = document.createElement("script");
-  script.textContent = "window.__planted = 1";
-  document.head.append(script);
-  return window.__planted === 1;
-});
-check("headers", !planted, "a script put into a page without the page's mark does not run");
+// (what an injection is: words that reach the page as it is sent, without the page's mark. The same page without the
+// policy shows the test can see it work)
+const planting = (keepPolicy) => async (route) => {
+  const answer = await route.fetch();
+  const body = (await answer.text()).replace("</head>", "<script>window.__planted = 1</script></head>").replace("</body>", `<img src="/x" onerror="window.__plantedToo = 1"></body>`);
+  const headers = { ...answer.headers() };
+  if (!keepPolicy) delete headers["content-security-policy"];
+  await route.fulfill({ response: answer, body, headers });
+};
+const plantedIn = async (url, keepPolicy) => {
+  await tab.route(`**${url}`, planting(keepPolicy));
+  await tab.goto(url, { waitUntil: "networkidle" });
+  await tab.waitForTimeout(500);
+  return tab.evaluate(() => [window.__planted === 1, window.__plantedToo === 1]);
+};
+const blocked = await plantedIn("/search?q=planted", true);
+const open_ = await plantedIn("/search?q=unguarded", false);
+check("controls", open_[0] && open_[1], "without the policy, a planted script and a planted onerror do run (so the check below can see one)", open_.join(" "));
+check("headers", !blocked[0], "a script planted in a page does not run", String(blocked[0]));
+check("headers", !blocked[1], "a planted picture's onerror does not run", String(blocked[1]));
 await tab.evaluate(() => localStorage.setItem("prosophic.theme", "dark"));
 await tab.goto("/no/such/page", { waitUntil: "networkidle" });
 check("headers", (await tab.evaluate(() => document.documentElement.dataset.theme)) === "dark", "a dead link still gets the start-up script (and with it the app lock), under the policy");
