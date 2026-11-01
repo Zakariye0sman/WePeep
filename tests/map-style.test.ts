@@ -37,10 +37,11 @@ describe("the look of Google's map", () => {
 describe("the map's own credit", () => {
   it("is never laid over: the news opens beside the map, which is made smaller, and the slider sits clear of its foot", async () => {
     const page = await readFile("src/components/maps/news-map.tsx", "utf8");
-    expect(page).toContain('${open ? "bottom-[58%] md:bottom-0 md:right-96" : "bottom-0"}');
+    expect(page).toContain('${showing ? "bottom-[58%] md:bottom-0 md:right-96" : "bottom-0"}');
+    expect(page).toContain("const showing = open !== null || officialOn;");     // (a bubble's news, or the official list: either does)
     expect(page).toContain("absolute inset-x-0 bottom-9 z-[1000]");
     expect(page).toContain("absolute inset-x-0 bottom-[5.25rem] z-[1000]");   // (the time and the heat, above the slider)
-    expect(page).toContain("{open || replaying ? null : (");                    // (and not while the news is open, nor in a replay)
+    expect(page).toContain("{showing || replaying ? null : (");                 // (and not while either is open, nor in a replay)
     expect(page).toContain("{open || !replaying || now === 0 ? null : (");      // (the replay's own bar, in the same place)
     const google = await readFile("src/components/maps/google.ts", "utf8");
     // (Google's own buttons are left out; its logo and credit cannot be, and nothing here tries)
