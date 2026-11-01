@@ -67,6 +67,8 @@ test("creating an account means agreeing to the terms, and an account can be del
   await expect(agree).not.toBeChecked();
   const username = `careful_${Date.now().toString(36)}`;
   await page.getByRole("textbox", { name: "Username" }).fill(username);
+  await page.getByLabel("Month").selectOption("6");
+  await page.getByLabel("Year").fill("1990");
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "Choose a username" })).toBeVisible();   // still here: the box is required
   await agree.check();

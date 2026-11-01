@@ -143,7 +143,7 @@ function OwnerTools({ post, pinned = false, asked = [] }: { post: FullPost; pinn
   return (
     <>
       <Link href={`/post/${post.id}/edit`} className="button button-small">Edit</Link>
-      {post.parentId ? null : <Link href={`/post/${post.id}/insights`} className="button button-small">Insights</Link>}
+      {post.parentId ? null : <Link href={`/post/${post.id}/insights`} className="button button-small" data-not-for-teens>Insights</Link>}
       {/* (out of everyone else's sight, without deleting it: lib/posts/hidden.ts) */}
       {post.parentId ? null : (
         <form action={hidePostAction}>

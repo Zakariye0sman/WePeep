@@ -10,22 +10,28 @@ export type Viewer = {
   /** Their profile picture (components/people/avatar.tsx), if they chose one. */
   avatarId?: string | null;
   role: "USER" | "MODERATOR" | "ADMIN";
+  /** Under 17 (lib/accounts/teens.ts). */
+  teen?: boolean;
 };
 
-/** The signed-in person, or null. Someone who has signed in but not yet chosen a username is not a viewer yet. */
+/**
+ * The signed-in person, or null. Someone who has signed in but not yet chosen a username is not a viewer yet; nor is a
+ * teen no parent has agreed for: to everything here they are not signed in, so the account can do nothing at all.
+ */
 export async function getViewer(): Promise<Viewer | null> {
   const session = await auth();
   const user = session?.user;
-  if (!user?.id || !user.username) return null;
-  return { id: user.id, username: user.username, displayName: user.displayName, avatarId: user.avatarId, role: user.role };
+  if (!user?.id || !user.username || user.awaitingParent) return null;
+  return { id: user.id, username: user.username, displayName: user.displayName, avatarId: user.avatarId, role: user.role, teen: user.teen };
 }
 
-/** The signed-in person; otherwise the browser is sent to sign in (or to choose a username) and back here after. */
+/** The signed-in person; otherwise the browser is sent to sign in (or to choose a username, or to ask a parent) and back here after. */
 export async function requireViewer(returnTo: string): Promise<Viewer> {
   const session = await auth();
   if (!session?.user?.id) redirect(`/signin?callbackUrl=${encodeURIComponent(returnTo)}`);
   if (!session.user.username) redirect(`/welcome?next=${encodeURIComponent(returnTo)}`);
-  return { id: session.user.id, username: session.user.username, displayName: session.user.displayName, avatarId: session.user.avatarId, role: session.user.role };
+  if (session.user.awaitingParent) redirect(`/welcome/parent?next=${encodeURIComponent(returnTo)}`);
+  return { id: session.user.id, username: session.user.username, displayName: session.user.displayName, avatarId: session.user.avatarId, role: session.user.role, teen: session.user.teen };
 }
 
 /** Only a path on this site may be returned to: never another site's address. */

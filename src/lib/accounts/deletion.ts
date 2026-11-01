@@ -15,6 +15,9 @@ export async function deleteAccount(userId: string): Promise<boolean> {
   const user = await db.user.findUnique({ where: { id: userId }, select: { id: true } });
   if (!user) return false;
 
+  // (the teens they supervise: their accounts close until an adult agrees again, lib/accounts/teens.ts)
+  await db.user.updateMany({ where: { supervision: { parentId: userId } }, data: { awaitingParent: true } });
+
   // Whose claims will change: other people's claims this person attached evidence to, or challenged.
   const theirs = { post: { authorId: { not: userId } } };
   const [supported, countered, files] = await Promise.all([

@@ -100,7 +100,7 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
   if (!allowed("postBurst", authorId)) throw new PostError(RULES.postBurst.say);
   const [lastHour, author] = await Promise.all([
     db.post.count({ where: { authorId, createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } } }),
-    db.user.findUnique({ where: { id: authorId }, select: { createdAt: true, anonymousByDefault: true, placeDelayMinutes: true } }),
+    db.user.findUnique({ where: { id: authorId }, select: { createdAt: true, anonymousByDefault: true, placeDelayMinutes: true, teen: true } }),
   ]);
   if (lastHour >= limitFor(POSTS_PER_HOUR, author?.createdAt)) throw new PostError("You have posted a lot in the last hour. Please try again a little later.");
   if (await postedAlready(authorId, { headline: input.headline, body: input.body, files: input.mediaIds.length })) throw new PostError("You have just posted this, more than once. Say it once.", "body");
@@ -193,10 +193,10 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
         body: input.body,
         eventAt: input.eventAt ?? null,
         locationId: input.place ? await placeFor(tx, input.place) : null,
-        // an exact position is kept only when the reporter gave one for this post
-        preciseLocationOptIn: Boolean(input.precise),
-        preciseLatitude: input.precise?.latitude ?? null,
-        preciseLongitude: input.precise?.longitude ?? null,
+        // an exact position is kept only when the reporter gave one for this post; a teen's never is (lib/accounts/teens.ts)
+        preciseLocationOptIn: Boolean(input.precise) && !author?.teen,
+        preciseLatitude: author?.teen ? null : input.precise?.latitude ?? null,
+        preciseLongitude: author?.teen ? null : input.precise?.longitude ?? null,
         parentId: input.parentId ?? null,
         rootId,
         challengesClaimId: challengedClaimId,
@@ -310,7 +310,7 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
 
   // An exact position is put into words in the background (lib/places/spot.ts); and the language it is in is told
   // (lib/posts/translation.ts), so that readers in another language are offered a translation.
-  if (input.precise) await queueSpotName(created.id);
+  if (input.precise && !author?.teen) await queueSpotName(created.id);
   await queueLanguage(created.id);
   // The people who asked to be told of reports from this place are, in the background (lib/notifications/nearby.ts): queued only
   // when someone there has asked.

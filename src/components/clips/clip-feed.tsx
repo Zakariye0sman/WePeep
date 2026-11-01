@@ -691,6 +691,8 @@ function SectionFeed({ section, initial, signedIn, place, muted, speed, paused, 
   );
 
   const after = page?.next ?? null;
+  // (a teen's account has no endless scrolling: more comes when they ask for it, lib/accounts/teens.ts)
+  const teen = useViewer()?.teen === true;
   const more = useCallback(async () => {
     if (!after || fetching.current) return;
     fetching.current = true;
@@ -719,14 +721,14 @@ function SectionFeed({ section, initial, signedIn, place, muted, speed, paused, 
           const index = Number((entry.target as HTMLElement).dataset.index);
           if (Number.isNaN(index)) continue;
           arrived(index);
-          if (index >= count - 2) void more();
+          if (index >= count - 2 && !teen) void more();
         }
       },
       { root, threshold: 0.6 },
     );
     root.querySelectorAll("[data-index]").forEach((slot) => watcher.observe(slot));
     return () => watcher.disconnect();
-  }, [count, more, arrived]);
+  }, [count, more, arrived, teen]);
 
   // On a keyboard: the space bar pauses and plays the clip on the screen; the up and down arrows go to the clip
   // before and the clip after (components/clips/feed-keys.ts has what is left alone).
@@ -811,6 +813,11 @@ function SectionFeed({ section, initial, signedIn, place, muted, speed, paused, 
           />
         </div>
       ))}
+      {teen && after ? (
+        <div className="flex h-full snap-start items-center justify-center bg-black">
+          <button type="button" className="button" onClick={() => void more()}>Show more</button>
+        </div>
+      ) : null}
     </div>
   );
 }

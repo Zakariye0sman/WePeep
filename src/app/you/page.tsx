@@ -158,6 +158,8 @@ export default async function YouPage() {
           </Group>
 
           <Group title="People">
+            {/* (a teen's parent, or the teens someone supervises: lib/accounts/teens.ts) */}
+            <Row href="/you/family" icon="person">Family</Row>
             <Row href="/communities" icon="people">Communities</Row>
             <Row href="/you/find-friends" icon="friends">Find friends</Row>
             {/* (the app's address, to whoever they choose: the phone's share sheet, or the link to copy) */}

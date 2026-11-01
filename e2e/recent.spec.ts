@@ -319,6 +319,58 @@ test("asking the people nearby, and the check-in timer", async ({ page, browser 
   await expect(page.getByRole("button", { name: "Start the timer" })).toBeVisible();
 });
 
+test("someone too young is turned away, with nothing kept and no second try", async ({ page }) => {
+  test.setTimeout(180_000);
+  const { email } = await signInAsNewPerson(page, "child", { born: new Date().getUTCFullYear() - 10 });
+  await expect(page.getByRole("heading", { name: "You cannot join Prosophic yet" })).toBeVisible();
+  expect(await database(async (client) => (await client.query(`SELECT 1 FROM "User" WHERE email = $1`, [email])).rowCount)).toBe(0);
+  await page.goto("/signin");
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.locator("#dev-signin-link").click();
+  await expect(page.getByRole("heading", { name: "You cannot join Prosophic yet" })).toBeVisible();
+});
+
+test("a teen's account waits for a parent, who can then set limits, and the panic button stays in reach", async ({ page, browser }) => {
+  test.setTimeout(420_000);
+  await signInAsNewPerson(page, "teen", { born: new Date().getUTCFullYear() - 15 });
+  await expect(page.getByRole("heading", { name: "Ask a parent" })).toBeVisible();
+  const code = (await page.locator("[data-parent-code]").textContent())!;
+
+  // until then the account can do nothing
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "Ask a parent" })).toBeVisible();
+
+  const parent = await someoneElse(browser, page, "parent");
+  await parent.page.goto("/you/family");
+  await parent.page.getByLabel("Their code").fill(code);
+  await parent.page.getByRole("button", { name: "Agree", exact: true }).click();
+  await expect(parent.page.getByRole("main").getByRole("status")).toContainText("You now supervise");
+
+  // the strongest settings, and they cannot be changed
+  await page.goto("/settings#settings-privacy");
+  await expect(page.getByRole("checkbox", { name: "Let people find me by searching for my name" })).not.toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Let people find me by searching for my name" })).toBeDisabled();
+  await expect(page.locator("html")).toHaveAttribute("data-teen", "1");
+  await page.goto("/you/family");
+  await expect(page.getByRole("main")).toContainText(parent.username);
+
+  // the parent sets a limit; with it reached, the app closes
+  await parent.page.goto("/you/family");
+  await parent.page.getByRole("main").getByRole("link", { name: /today/ }).click();
+  await parent.page.getByLabel("A day").selectOption("30");
+  await parent.page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(parent.page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+  await database((client) => client.query(`INSERT INTO "TeenTime" ("userId", "day", "minutes", "updatedAt") SELECT s."teenId", to_char(now() AT TIME ZONE COALESCE(s.zone, 'America/Chicago'), 'YYYY-MM-DD'), 30, now() FROM "Supervision" s WHERE s."dailyMinutes" = 30 AND s."parentId" = (SELECT id FROM "User" WHERE username = $1)`, [parent.username]));
+  await page.goto("/");
+  await expect(page.locator("[data-teen-stop]")).toContainText("your time for today");
+
+  // ...but never the screen with the panic button on it
+  await page.goto("/you");
+  await expect(page.locator("[data-panic]")).toBeVisible();
+  await expect(page.locator("[data-teen-stop]")).toHaveCount(0);
+});
+
 test("thanking a reporter tells them, without a word being written", async ({ page, browser }) => {
   test.setTimeout(240_000);
   await signInAsNewPerson(page, "thanked");

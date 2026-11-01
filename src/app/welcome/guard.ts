@@ -9,5 +9,6 @@ export async function settingUp(nextParam: string | string[] | undefined): Promi
   const session = await auth();
   if (!session?.user?.id) redirect("/signin");
   if (!session.user.username) redirect(`/welcome?next=${encodeURIComponent(next)}`);
+  if (session.user.awaitingParent) redirect(`/welcome/parent?next=${encodeURIComponent(next)}`);
   return { userId: session.user.id, username: session.user.username, displayName: session.user.displayName, next };
 }

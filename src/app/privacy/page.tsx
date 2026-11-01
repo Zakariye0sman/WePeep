@@ -341,8 +341,15 @@ const sections: PolicySection[] = [
   },
   {
     id: "children",
-    title: "Children",
-    body: <p>Prosophic is not directed at children under 13. We do not knowingly collect personal data from children under 13; if we learn that we have, we delete it. If you think a child under 13 has an account, email <ContactLink />.</p>,
+    title: "Children and teens",
+    body: (
+      <>
+        <p>Prosophic is not directed at children under 13. We do not knowingly collect personal data from children under 13; if we learn that we have, we delete it. Someone who says they are under 13 when joining is turned away, and what they typed is not kept. If you think a child under 13 has an account, email <ContactLink />.</p>
+        <p>We ask everyone for the month and year they were born, once, and show it to nobody. We do not keep the day.</p>
+        <p>If you are under 17, a parent or guardian has to agree before your account can be used. For as long as they supervise you, they can see who you are on Prosophic, how many minutes you use the app each day (we keep this for 8 days), and the limits they set. They cannot see your messages or anything else you do. Your account has the strongest privacy settings, which stay on: nobody finds you by searching, your place is not on your profile, only people you follow can reply to you or message you, your place on a post is held back 3 hours, and an exact position is never kept. Nothing is sent to your phone, and no video plays by itself. We show you no advertising based on what you do, and we do not sell your data.</p>
+        <p>When you turn 17 your account is your own, what your parent could see ends, and the minutes counted are deleted. An account no parent or guardian agrees for within 30 days is deleted.</p>
+      </>
+    ),
   },
   {
     id: "security",

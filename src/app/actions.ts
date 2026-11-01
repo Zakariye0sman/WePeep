@@ -47,6 +47,7 @@ import { EventError, addNote, addToEvent, answerQuestion, approveNote, askQuesti
 import { ProfileError, pinPost, removeAvatar, removeCover, setAvatar, setCover, setPrivacy, websiteFrom } from "@/lib/accounts/profile";
 import { getViewer, safeReturnPath, type Viewer } from "@/lib/accounts/session";
 import { ownPostId } from "@/lib/site/text";
+import { keptOn } from "@/lib/accounts/teens";
 import { toggleFollow, toggleHelpful } from "@/lib/posts/votes";
 import { setGenres } from "@/lib/accounts/interests";
 import { cancelScheduled, publishScheduled, reschedule, ScheduleError } from "@/lib/posts/scheduled";
@@ -1087,7 +1088,7 @@ export async function safetySettingsAction(_previous: ActionResult, form: FormDa
   const words = text(form, "hiddenCommentWords").split(",").map((word) => word.trim()).filter(Boolean).slice(0, 100).join(", ").slice(0, 2000);
   await db.user.update({
     where: { id: viewer.id },
-    data: {
+    data: await keptOn(viewer.id, {
       anonymousByDefault: form.has("anonymousByDefault"),
       placeDelayMinutes: [0, 30, 60, 180].includes(delay) ? delay : 0,
       panicHide: form.has("panicHide"),
@@ -1095,7 +1096,7 @@ export async function safetySettingsAction(_previous: ActionResult, form: FormDa
       panicSignOut: form.has("panicSignOut"),
       approveComments: form.has("approveComments"),
       hiddenCommentWords: words || null,
-    },
+    }),
   });
   // ("Limits": left as they are unless a length is chosen; "off" ends them)
   if (text(form, "limitsDays") === "off") await setLimits(viewer.id, null);

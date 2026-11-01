@@ -62,7 +62,7 @@ export function DeviceSettings() {
           ))}
         </select>
       </label>
-      <label className="mt-3 flex items-center justify-between gap-3">
+      <label className="mt-3 flex items-center justify-between gap-3" data-not-for-teens>
         <span>
           Play videos by themselves
           {saving ? <span className="block text-sm text-ink-soft">Off while your phone saves data.</span> : null}

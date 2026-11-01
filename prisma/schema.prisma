@@ -100,11 +100,21 @@ model User {
   lastActiveAt       DateTime?
   /// The kinds of notification they have switched off, by name, separated by commas (lib/notifications.ts).
   mutedNotifications String       @default("")
+  /// The month and year they were born, asked once as they join (lib/accounts/teens.ts): no day, which nothing needs.
+  birthYear          Int?
+  birthMonth         Int?
+  /// Under 17: stricter settings, which stay on, and a parent's supervision (lib/accounts/teens.ts).
+  teen               Boolean      @default(false)
+  /// A teen no parent has agreed for: the account can do nothing until one does.
+  awaitingParent     Boolean      @default(false)
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt
 
   accounts             Account[]
   sessions             Session[]
+  supervision          Supervision?  @relation("Teen")
+  supervising          Supervision[] @relation("Parent")
+  teenTime             TeenTime[]
   posts                Post[]
   media                MediaAsset[]
   evidence             Evidence[]
@@ -250,6 +260,43 @@ enum Audience {
 }
 
 // ---- Auth.js (email magic link + OAuth): its adapter's own tables, unchanged.
+
+/// A teen's account and the parent or guardian who agreed for it, with the limits they set (lib/accounts/teens.ts).
+model Supervision {
+  teenId        String    @id
+  /// None until a parent agrees, or after one stops supervising.
+  parentId      String?
+  /// What the teen gives their parent to agree with; gone once they have.
+  code          String?   @unique
+  codeAt        DateTime?
+  consentedAt   DateTime?
+  /// Minutes in the app allowed a day, and in any seven days (none: no limit).
+  dailyMinutes  Int?
+  weeklyMinutes Int?
+  /// The hours the app may be used, by the clock of `zone` (none: any hour).
+  allowedFrom   Int?
+  allowedTo     Int?
+  zone          String?
+  createdAt     DateTime  @default(now())
+
+  teen   User  @relation("Teen", fields: [teenId], references: [id], onDelete: Cascade)
+  parent User? @relation("Parent", fields: [parentId], references: [id], onDelete: SetNull)
+
+  @@index([parentId])
+}
+
+/// How long a teen's account was in the app on a day, for their parent to see. Kept eight days.
+model TeenTime {
+  userId    String
+  /// "2026-11-01", in the zone their parent's limits use.
+  day       String
+  minutes   Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+}
 
 model Account {
   userId            String

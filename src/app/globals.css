@@ -228,6 +228,9 @@ html:not([data-app]) [data-acts] { display: none !important; }
 [data-settings-part] input[type="checkbox"]:not(.sr-only):focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 [data-settings-part] label:has(> input[type="checkbox"]:first-child:not(.sr-only)) { flex-direction: row-reverse; justify-content: space-between; }
 
+/* What a teen's account does not have (lib/accounts/teens.ts; the server refuses it all the same). */
+html[data-teen="1"] [data-not-for-teens] { display: none !important; }
+
 /* the comments on a clip come in from the side of the screen */
 @keyframes panel-in { from { transform: translateX(100%); } to { transform: none; } }
 .panel-in { animation: panel-in 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both; }

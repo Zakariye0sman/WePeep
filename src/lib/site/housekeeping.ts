@@ -10,6 +10,7 @@
 import { db } from "@/lib/db";
 import { sendBriefings } from "@/lib/posts/briefing";
 import { sendRecaps } from "@/lib/accounts/recap";
+import { tidyTeens } from "@/lib/accounts/teens";
 import { fingerprintDue } from "@/lib/media/near-copies";
 import { discardOldParts } from "@/lib/media/parts";
 import { queueUntoldLanguages } from "@/lib/posts/translation";
@@ -30,6 +31,7 @@ export async function housekeeping(now = new Date()): Promise<{ sessions: number
   const links = await db.verificationToken.deleteMany({ where: { expires: { lt: now } } });
   await db.passkeyChallenge.deleteMany({ where: { expires: { lt: now } } });
   await discardOldParts(now);   // (large files that never finished arriving: lib/media/parts.ts)
+  await tidyTeens(now);         // (turning 17, accounts no parent agreed for, old minutes: lib/accounts/teens.ts)
   // (first the stories past their day: their files are then nobody's, and go below)
   const stories = await expireStories(now);
 

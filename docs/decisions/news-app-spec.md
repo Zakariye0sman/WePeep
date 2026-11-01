@@ -114,7 +114,7 @@ itself says not to build it).
 | Legal rights guide, defamation and privacy complaint flow, removal and right of reply | complaints and the right of reply built in B5; the guide's wording needs a lawyer (owner) |
 | Two-factor sign-in, passkeys, login alerts, active sessions | login alerts were built; sign-ins listed and ended one by one in B5 (there are no passwords: each sign-in is an emailed link); passkeys to sign in built, with the phone's fingerprint, face or PIN (`docs/features/safety.md`); no second step on top of an emailed link |
 | Limits during harassment, restrict, block, mute | built (block, mute, brakes; restrict and Limits in B5) |
-| 17+ or teens with stricter defaults and supervision | owner (which of the two) |
+| 17+ or teens with stricter defaults and supervision | teens, the owner decided on 1 November 2026: built ([teens](../features/teens.md)), with what needs a lawyer listed there |
 | Screen time limits, break reminders, distressing-news breaks | built in B5 (on the phone only) |
 
 ## Social, messaging, stories, live
@@ -149,7 +149,7 @@ itself says not to build it).
 | Ads with all of the spec's rules | owner (an ad network account; the rules are written down for when there is one) |
 | AI and human review, report flows, bot brakes | built |
 | Coordinated campaigns, account age before Breaking, transparency reports, media literacy tips | built in B8 (`docs/features/integrity.md`); requests from authorities are not counted yet: owner, with a lawyer |
-| Onboarding: sign-up (Apple, Google, email), place, topics | built; B4 added "Staying safe" and "How labels work"; the age check waits for the owner (17+ or teens) |
+| Onboarding: sign-up (Apple, Google, email), place, topics | built; B4 added "Staying safe" and "How labels work"; the age check is in the first step ([teens](../features/teens.md)) |
 | Phone number sign-in or checks | owner (text messages cost money) |
 | Preloading, adaptive streaming, resumable uploads, low-bandwidth mode | less data built in B8; uploads resume from the part that was lost (`docs/features/integrity.md`); adaptive streaming is not built (too heavy for this server) |
 | Translation of posts | built, comments too (B8) |

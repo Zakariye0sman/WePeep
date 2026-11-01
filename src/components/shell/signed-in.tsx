@@ -5,7 +5,7 @@
 // Set once, by the layout; null for someone not signed in.
 import { createContext, useContext } from "react";
 
-export type SignedIn = { id: string; username: string | null; quiet: string[]; coverSensitive: boolean } | null;
+export type SignedIn = { id: string; username: string | null; quiet: string[]; coverSensitive: boolean; teen?: boolean } | null;
 
 const Viewer = createContext<SignedIn>(null);
 

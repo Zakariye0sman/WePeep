@@ -60,7 +60,7 @@ export async function suggestionsToFollow(userId: string, limit = 8): Promise<{ 
       take: limit,
     }),
     db.user.findMany({
-      where: { id: { not: userId }, username: { not: null }, posts: { some: live } },
+      where: { id: { not: userId }, username: { not: null }, searchable: true, posts: { some: live } },
       select: { id: true, username: true, displayName: true, _count: { select: { posts: { where: live } } } },
       orderBy: [{ posts: { _count: "desc" } }, { createdAt: "asc" }],   // (alike in how many: the older account first)
       take: limit,

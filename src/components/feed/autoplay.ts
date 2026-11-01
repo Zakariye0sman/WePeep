@@ -27,7 +27,10 @@ function usingLessData(): boolean {
   }
 }
 
+/** A teen's account: nothing plays by itself, whatever is chosen (lib/accounts/teens.ts; the mark is on <html>, app/layout.tsx). */
+const teenAccount = () => typeof document !== "undefined" && document.documentElement.dataset.teen === "1";
+
 /** And never in Calm mode (components/settings/calm.tsx), or using less data (components/feed/low-data.ts). */
 export function autoplayOn(): boolean {
-  return autoplayChosen() && !savingData() && !calmOn() && !usingLessData();
+  return autoplayChosen() && !teenAccount() && !savingData() && !calmOn() && !usingLessData();
 }

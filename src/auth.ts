@@ -26,6 +26,9 @@ declare module "next-auth" {
       displayName: string | null;
       avatarId: string | null;
       role: "USER" | "MODERATOR" | "ADMIN";
+      /** Under 17, and whether a parent has yet to agree (lib/accounts/teens.ts). */
+      teen: boolean;
+      awaitingParent: boolean;
     } & DefaultSession["user"];
   }
 }
@@ -124,12 +127,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return account?.provider === "google" || account?.provider === "apple" ? emailWasChecked(profile) : true;
     },
     session({ session, user }) {
-      const row = user as typeof user & { username?: string | null; displayName?: string | null; avatarId?: string | null; role?: "USER" | "MODERATOR" | "ADMIN" };
+      const row = user as typeof user & { username?: string | null; displayName?: string | null; avatarId?: string | null; role?: "USER" | "MODERATOR" | "ADMIN"; teen?: boolean; awaitingParent?: boolean };
       session.user.id = user.id;
       session.user.username = row.username ?? null;
       session.user.displayName = row.displayName ?? null;
       session.user.avatarId = row.avatarId ?? null;   // (their picture: shown in the top bar and on the You screen)
       session.user.role = row.role ?? "USER";
+      session.user.teen = row.teen === true;
+      session.user.awaitingParent = row.awaitingParent === true;
       return session;
     },
   },

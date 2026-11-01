@@ -4,6 +4,7 @@
 // was opened. Theirs alone. Each report's own Insights has more.
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { StatusLabel } from "@/components/posts/status-label";
 import { requireViewer } from "@/lib/accounts/session";
@@ -18,6 +19,8 @@ const MONTH = 30 * 86_400_000;
 
 export default async function DashboardPage() {
   const viewer = await requireViewer("/you/dashboard");
+  // (no counts of views for a teen's account to chase: lib/accounts/teens.ts)
+  if (viewer.teen) redirect("/you");
   const now = new Date();
   const [record, recent, month] = await Promise.all([
     reporterRecord(viewer.id),

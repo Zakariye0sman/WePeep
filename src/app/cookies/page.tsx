@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 
 import { ContactLink, Points, Policy, type PolicySection } from "@/components/shell/policy";
 import { OUTBOX_DB, OUTBOX_OWNER_KEY } from "@/lib/outbox/logic";
-import { AUTOPLAY_KEY, CALM_KEY, CAMERA_TIPS_KEY, CAPTIONS_KEY, LOW_DATA_KEY, TIP_KEY, COOKIE_NOTICE_KEY, HAPTICS_KEY, LOCK_KEY, PANIC_WIPE_KEY, READING_SIZE_KEY, SEARCHES_KEY, SESSION_DAYS, TEXT_SIZE_KEY, THEME_KEY, UNLOCKED_KEY, WATCHED_KEYS, WELLBEING_KEY, WELLBEING_TODAY_KEY } from "@/lib/site";
+import { AUTOPLAY_KEY, CALM_KEY, CAMERA_TIPS_KEY, CAPTIONS_KEY, LOW_DATA_KEY, TIP_KEY, COOKIE_NOTICE_KEY, HAPTICS_KEY, LOCK_KEY, PANIC_WIPE_KEY, READING_SIZE_KEY, SEARCHES_KEY, SESSION_DAYS, TEXT_SIZE_KEY, THEME_KEY, TOO_YOUNG_COOKIE, UNLOCKED_KEY, WATCHED_KEYS, WELLBEING_KEY, WELLBEING_TODAY_KEY } from "@/lib/site";
 import { googleMaps, mapboxMaps } from "@/lib/places/map-provider";
 import { OPENING_KEY } from "@/lib/site/app";
 
@@ -57,6 +57,7 @@ const sections: PolicySection[] = [
             [<Name key="n">authjs.session-token</Name>, "Keeps you signed in. It holds a random token that identifies your session and cannot be read by scripts.", `${SESSION_DAYS} days, or until you sign out`],
             [<Name key="n">prosophic.accounts</Name>, "Only when more than one account is signed in on the same phone: keeps the others signed in, so you can switch between them. It holds their sign-in tokens and cannot be read by scripts.", `${SESSION_DAYS} days at most, or until you sign out of them`],
             [<Name key="n">prosophic.passkey</Name>, "Only when you sign in with a passkey or add one: ties your phone's answer to the question it was asked. It holds a random number.", "5 minutes"],
+            [<Name key="n">{TOO_YOUNG_COOKIE}</Name>, "Only for someone too young to join: stops the form being tried again. It says nothing about who they are.", "1 day"],
             [<Name key="n">authjs.csrf-token</Name>, "Protects the sign-in and sign-out forms from being submitted by another website. Set when you ask for a sign-in link.", "Until you close the browser"],
             [<Name key="n">authjs.callback-url</Name>, "Remembers which page to bring you back to after you sign in.", "Until you close the browser"],
             [

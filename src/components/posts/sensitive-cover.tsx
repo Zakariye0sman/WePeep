@@ -24,7 +24,8 @@ export function SensitiveCover({ sensitive, children, className = "" }: { sensit
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/55 p-4 text-center text-white">
         <p className="font-semibold">This may be upsetting</p>
         <p className="text-sm text-white/85">It shows injury, violence or death.</p>
-        <button type="button" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-black" onClick={() => setShown(true)}>
+        {/* (on a teen's account it stays covered: lib/accounts/teens.ts) */}
+        <button type="button" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-black" onClick={() => setShown(true)} data-not-for-teens>
           Show
         </button>
       </div>

@@ -116,7 +116,7 @@ export default async function SettingsPage() {
       where: { id: viewer.id },
       select: {
         email: true, username: true, displayName: true, bio: true, avatarId: true, coverId: true, website: true, verifiedAs: true, messagesFrom: true, mutedNotifications: true, nearbyAlerts: true, nearbyRadiusKm: true, coverageAlerts: true, reporterType: true, homeLocation: { select: { name: true } }, ...privacySelect,
-        anonymousByDefault: true, placeDelayMinutes: true, panicHide: true, panicTell: true, panicSignOut: true, limitsUntil: true, approveComments: true, hiddenCommentWords: true, hideUnverified: true, defaultFeed: true, quietFrom: true, quietTo: true, quietZone: true, briefingHour: true, briefingZone: true,
+        teen: true, anonymousByDefault: true, placeDelayMinutes: true, panicHide: true, panicTell: true, panicSignOut: true, limitsUntil: true, approveComments: true, hiddenCommentWords: true, hideUnverified: true, defaultFeed: true, quietFrom: true, quietTo: true, quietZone: true, briefingHour: true, briefingZone: true,
         _count: { select: { notInterested: true } },
       },
     }),
@@ -161,7 +161,7 @@ export default async function SettingsPage() {
             <p className="hint">Your name, picture and profile are not shown with the post. Prosophic&apos;s moderators can still see who posted it, and the law can require Prosophic to say.</p>
             <label className="mt-3 flex items-center justify-between gap-3">
               <span>Show where my posts were made</span>
-              <select name="placeDelayMinutes" defaultValue={String(me.placeDelayMinutes)} className="field w-auto py-1">
+              <select name="placeDelayMinutes" defaultValue={String(me.placeDelayMinutes)} disabled={me.teen} className="field w-auto py-1">
                 {PLACE_DELAYS.map((minutes) => <option key={minutes} value={minutes}>{PLACE_DELAY_WORDS[minutes]}</option>)}
               </select>
             </label>
@@ -344,7 +344,9 @@ export default async function SettingsPage() {
       </Part>
 
       <Part id="settings-privacy" title="Privacy" icon="lock">
-        <ActionForm action={privacyAction} submitLabel="Save privacy" className="space-y-3" resetOnSuccess={false}>
+        {me.teen ? <p className="hint mb-3">Your account has the strongest settings, and they stay on until you turn 17.</p> : null}
+        <ActionForm action={privacyAction} submitLabel="Save privacy" submitClassName={me.teen ? "hidden" : undefined} className="space-y-3" resetOnSuccess={false}>
+          <fieldset disabled={me.teen} className="space-y-3">
           <fieldset>
             <legend className="label">Your profile</legend>
             <Tick name="showPlace" on={me.showPlace}>Show my place on my profile</Tick>
@@ -370,6 +372,7 @@ export default async function SettingsPage() {
           <fieldset>
             <legend className="label">What you see</legend>
             <Tick name="coverSensitive" on={me.coverSensitive}>Cover pictures and videos that show injury, violence or death until I choose to see them</Tick>
+          </fieldset>
           </fieldset>
         </ActionForm>
       </Part>
@@ -421,7 +424,7 @@ export default async function SettingsPage() {
           </fieldset>
           <p className="hint mt-1">You are always told of a sign-in to your account, a change to it, and a moderator&apos;s decision about your post or your flag.</p>
         </ActionForm>
-        <PhoneNotifications publicKey={pushPublicKey()} />
+        {me.teen ? <p className="hint mt-3">Nothing is sent to your phone: your notifications wait in the app.</p> : <PhoneNotifications publicKey={pushPublicKey()} />}
 
         <h3 className="mt-5 font-semibold">Daily briefing</h3>
         <ActionForm action={briefingAction} submitLabel="Save" submitClassName="button button-small" className="mt-2 flex flex-wrap items-end gap-3" resetOnSuccess={false}>
@@ -454,8 +457,8 @@ export default async function SettingsPage() {
       </Part>
 
       <Part id="settings-messages" title="Messages" icon="chat">
-        <ActionForm action={messagesFromAction} submitLabel="Save" submitClassName="button button-small" resetOnSuccess={false}>
-          <fieldset>
+        <ActionForm action={messagesFromAction} submitLabel="Save" submitClassName={me.teen ? "hidden" : "button button-small"} resetOnSuccess={false}>
+          <fieldset disabled={me.teen}>
             <legend className="label">Who may start a conversation with you?</legend>
             {MESSAGES_FROM.map((value) => (
               <label key={value} className="flex items-center gap-3 py-1.5">

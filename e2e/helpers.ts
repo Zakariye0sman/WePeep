@@ -57,7 +57,7 @@ let counter = 0;
  * rest of setting up: with `place`, they go on to name their place first; with `setUp`, the test goes through the steps
  * itself (this returns at step 2, their profile); otherwise they skip the rest.
  */
-export async function signInAsNewPerson(page: Page, prefix = "reporter", options: { place?: string; setUp?: boolean } = {}): Promise<{ email: string; username: string }> {
+export async function signInAsNewPerson(page: Page, prefix = "reporter", options: { place?: string; setUp?: boolean; born?: number } = {}): Promise<{ email: string; username: string }> {
   counter += 1;
   const tag = `${Date.now().toString(36)}${counter}`;
   const email = `${prefix}-${tag}@example.test`;
@@ -69,8 +69,11 @@ export async function signInAsNewPerson(page: Page, prefix = "reporter", options
   await page.locator("#dev-signin-link").click();
   await expect(page.getByRole("heading", { name: "Choose a username" })).toBeVisible();
   await page.getByRole("textbox", { name: "Username" }).fill(username);
+  await page.getByLabel("Month").selectOption("6");
+  await page.getByLabel("Year").fill(String(options.born ?? 1990));
   await page.getByRole("checkbox", { name: /I agree to the Terms of Service/ }).check();
   await page.getByRole("button", { name: "Continue" }).click();
+  if (options.born) return { email, username };   // (a teen, or someone too young: what comes next is what the test is for)
   await expect(page.getByRole("heading", { name: "Your profile" })).toBeVisible();
   if (options.setUp) return { email, username };
   if (options.place) {

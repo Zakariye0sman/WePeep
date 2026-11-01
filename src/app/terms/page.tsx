@@ -41,7 +41,8 @@ const sections: PolicySection[] = [
         <li>Signing in, and everything you do with an account (reporting, commenting, liking, reposting, messaging), is done in the Prosophic app. The website is for reading.</li>
         <li>You choose a username. It may be a pseudonym: nothing requires your real name. Do not pretend to be another real person or organisation.</li>
         <li>One account per person. You are responsible for what is done with your account, so keep your email account secure.</li>
-        <li>Prosophic is not directed at children under 13, and they may not create an account.</li>
+        <li>You must be at least 13 to have an account. If you are under 17, a parent or guardian must agree first, your account has stricter settings that you cannot change, and they can see how long you use the app and set limits on it. They cannot read your messages.</li>
+        <li>If you agree for a teen, you confirm that you are at least 18 and are their parent or guardian.</li>
       </Points>
     ),
   },

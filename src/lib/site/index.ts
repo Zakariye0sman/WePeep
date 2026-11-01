@@ -19,7 +19,7 @@ export const DATA_LOCATION: string | null = "the United States";
  * The Terms of Service and Privacy Policy in force, by the date they took effect. A person's account records which
  * version they agreed to. Change this date whenever either document changes in a way that matters.
  */
-export const TERMS_VERSION = "2026-10-31";
+export const TERMS_VERSION = "2026-11-01";
 
 /** How long someone stays signed in (src/auth.ts uses the same number). */
 export const SESSION_DAYS = 30;
@@ -28,6 +28,8 @@ export const SIGNIN_LINK_MINUTES = 15;
 
 /** What the cookie notice remembers in the browser once it has been read. */
 export const COOKIE_NOTICE_KEY = "prosophic.cookie-notice";
+/** Set for a day on someone too young to join, so that the form is not tried again with another year (app/welcome/page.tsx). */
+export const TOO_YOUNG_COOKIE = "prosophic.too-young";
 /** What the cream-or-dark button remembers in the browser. */
 export const THEME_KEY = "prosophic.theme";
 /** What the app remembers in the browser when taps felt in the hand are switched off (components/shell/haptics.ts). */

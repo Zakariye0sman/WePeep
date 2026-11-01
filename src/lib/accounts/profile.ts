@@ -6,6 +6,7 @@
 // one from storage: nothing is kept that is not shown.
 import { z } from "zod";
 
+import { keptOn } from "@/lib/accounts/teens";
 import { db } from "@/lib/db";
 import { getStorage } from "@/lib/storage";
 
@@ -164,5 +165,5 @@ export const privacySelect = { showPlace: true, searchable: true, repliesFrom: t
 export async function setPrivacy(userId: string, raw: unknown): Promise<void> {
   const parsed = privacyInput.safeParse(raw);
   if (!parsed.success) throw new ProfileError("Those choices could not be saved. Please try again.");
-  await db.user.update({ where: { id: userId }, data: parsed.data });
+  await db.user.update({ where: { id: userId }, data: await keptOn(userId, parsed.data) });
 }

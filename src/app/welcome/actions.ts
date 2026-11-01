@@ -11,12 +11,14 @@ import { setMessagesFrom } from "@/lib/messages";
 import { afterStep, finishOnboarding, followChosen } from "@/lib/accounts/onboarding";
 import { setHomePlace } from "@/lib/places/home";
 import { safeReturnPath } from "@/lib/accounts/session";
+import { keptOn } from "@/lib/accounts/teens";
 
 async function signedIn(form: FormData): Promise<{ userId: string; next: string }> {
   const session = await auth();
   const next = safeReturnPath(String(form.get("next") ?? "/"));
   if (!session?.user?.id) redirect("/signin");
   if (!session.user.username) redirect(`/welcome?next=${encodeURIComponent(next)}`);
+  if (session.user.awaitingParent) redirect(`/welcome/parent?next=${encodeURIComponent(next)}`);
   return { userId: session.user.id, next };
 }
 
@@ -34,7 +36,7 @@ export async function saveProfileAction(form: FormData): Promise<void> {
 /** Staying safe: whether upsetting pictures are covered, and whether their place shows on their profile. */
 export async function saveSafetyAction(form: FormData): Promise<void> {
   const { userId, next } = await signedIn(form);
-  await db.user.update({ where: { id: userId }, data: { coverSensitive: form.has("coverSensitive"), showPlace: form.has("showPlace") } });
+  await db.user.update({ where: { id: userId }, data: await keptOn(userId, { coverSensitive: form.has("coverSensitive"), showPlace: form.has("showPlace") }) });
   redirect(afterStep("safety", next));
 }
 

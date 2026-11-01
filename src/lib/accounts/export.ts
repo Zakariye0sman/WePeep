@@ -31,6 +31,12 @@ export async function exportData(userId: string, site: string) {
       coverageAlerts: true,
       pinnedPostId: true,
       showFollows: true,
+      // (a teen's account, and whom they supervise: lib/accounts/teens.ts)
+      birthYear: true,
+      birthMonth: true,
+      supervision: { select: { parent: { select: { username: true } } } },
+      teenTime: { orderBy: { day: "asc" }, select: { day: true, minutes: true } },
+      supervising: { select: { teen: { select: { username: true } } } },
       accounts: { select: { provider: true, createdAt: true } },
       passkeys: { orderBy: { createdAt: "asc" }, select: { name: true, createdAt: true, usedAt: true } },
       // (safety and source protection: lib/safety)
@@ -139,6 +145,10 @@ export async function exportData(userId: string, site: string) {
       pinnedPost: page(user.pinnedPostId),
       role: user.role,
       joined: iso(user.createdAt),
+      born: user.birthYear ? { year: user.birthYear, month: user.birthMonth } : null,
+      supervisedBy: user.supervision?.parent?.username ?? null,
+      minutesInTheAppByDay: user.teenTime.map((one) => ({ day: one.day, minutes: one.minutes })),
+      youSupervise: user.supervising.map((one) => one.teen.username),
       termsAgreed: user.termsVersion ? { version: user.termsVersion, at: iso(user.termsAcceptedAt) } : null,
       signsInWith: ["a link sent to your email address", ...user.accounts.map((account) => account.provider)],
       passkeys: user.passkeys.map((one) => ({ name: one.name, added: iso(one.createdAt), lastUsed: iso(one.usedAt) })),

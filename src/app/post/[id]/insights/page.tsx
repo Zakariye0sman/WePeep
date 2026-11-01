@@ -16,6 +16,8 @@ const COUNTED_FROM = new Date("2026-10-18T00:00:00Z");
 export default async function InsightsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const viewer = await requireViewer(`/post/${id}/insights`);
+  // (no counts of views for a teen's account to chase: lib/accounts/teens.ts)
+  if (viewer.teen) notFound();
   const numbers = await insightsFor(id, viewer.id);
   if (!numbers) notFound();
   const rows: [string, number][] = [

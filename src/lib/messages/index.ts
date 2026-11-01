@@ -161,7 +161,11 @@ async function checkNewConversation(senderId: string): Promise<void> {
 async function attachments(senderId: string, input: { share?: Share; mediaId?: string; location?: { latitude: number; longitude: number; label?: string } }) {
   const data: { sharedUrl?: string; sharedTitle?: string; sharedSource?: string | null; sharedPostId?: string; mediaId?: string; latitude?: number; longitude?: number; placeLabel?: string | null } = {};
   // (a place to within about a metre: closer than that says nothing more)
-  if (input.location) Object.assign(data, { latitude: Number(input.location.latitude.toFixed(5)), longitude: Number(input.location.longitude.toFixed(5)), placeLabel: input.location.label || null });
+  if (input.location) {
+    // (where a teen is, to the street, is not something the app carries: lib/accounts/teens.ts)
+    if ((await db.user.findUnique({ where: { id: senderId }, select: { teen: true } }))?.teen) throw new MessageError("Sharing where you are is not on for your account.");
+    Object.assign(data, { latitude: Number(input.location.latitude.toFixed(5)), longitude: Number(input.location.longitude.toFixed(5)), placeLabel: input.location.label || null });
+  }
   if (input.share?.kind === "article") {
     Object.assign(data, { sharedUrl: input.share.url, sharedTitle: input.share.title, sharedSource: input.share.source || null });
   } else if (input.share?.kind === "post") {
@@ -983,7 +987,8 @@ export async function setBlocked(blockerId: string, blockedId: string, blocked: 
 
 export async function setMessagesFrom(userId: string, value: string): Promise<void> {
   if (!MESSAGES_FROM.includes(value as MessagesFrom)) throw new MessageError("Choose who may message you.");
-  await db.user.update({ where: { id: userId }, data: { messagesFrom: value as MessagesFrom } });
+  // (on a teen's account this stays as it is: lib/accounts/teens.ts)
+  await db.user.updateMany({ where: { id: userId, teen: false }, data: { messagesFrom: value as MessagesFrom } });
 }
 
 /** May this person see a photo sent in a message? Only the members of the conversation it was sent in. */

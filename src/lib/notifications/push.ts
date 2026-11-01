@@ -74,13 +74,14 @@ let keysSet = false;
 
 /**
  * Sends to every phone the person turned this on for. Returns on how many it arrived. Not in their quiet hours
- * (lib/notifications/quiet.ts), unless it is `urgent` (an emergency contact's alert).
+ * (lib/notifications/quiet.ts), unless it is `urgent` (an emergency contact's alert). Never to a teen's account, which
+ * has its notifications in the app alone (lib/accounts/teens.ts), unless it is `urgent` too.
  */
 export async function deliver(userId: string, note: PhoneNote, { urgent = false } = {}): Promise<number> {
   if (!pushReady()) return 0;
   if (!urgent) {
-    const hours = await db.user.findUnique({ where: { id: userId }, select: { quietFrom: true, quietTo: true, quietZone: true } });
-    if (hours && inQuietHours(hours)) return 0;
+    const hours = await db.user.findUnique({ where: { id: userId }, select: { quietFrom: true, quietTo: true, quietZone: true, teen: true } });
+    if (hours?.teen || (hours && inQuietHours(hours))) return 0;
   }
   const phones = await db.pushSubscription.findMany({ where: { userId }, select: { id: true, endpoint: true, p256dh: true, auth: true } });
   if (phones.length === 0) return 0;

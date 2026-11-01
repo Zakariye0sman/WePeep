@@ -29,6 +29,7 @@ import { db } from "@/lib/db";
 import { pushPublicKey } from "@/lib/notifications/push";
 import { unreadCount } from "@/lib/messages";
 import { unreadNotificationCount } from "@/lib/notifications";
+import { TeenTime } from "@/components/safety/teen-time";
 import { getViewer } from "@/lib/accounts/session";
 import { SHARE_PICTURE, siteBase } from "@/lib/site/share";
 import { AppLock } from "@/components/safety/app-lock";
@@ -74,7 +75,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // (this page's own mark, without which the browser runs no script on it: src/proxy.ts)
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-teen={viewer?.teen ? "1" : undefined} suppressHydrationWarning>
       <head>
         <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: BOOT }} />
       </head>
@@ -83,7 +84,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="bg-paper text-ink antialiased" suppressHydrationWarning>
         {/* (a page that calls notFound() or fails reaches the browser without that script) */}
         <BootAgain script={BOOT} nonce={nonce} />
-        <ViewerProvider viewer={viewer ? { id: viewer.id, username: viewer.username ?? null, quiet, coverSensitive } : null}>
+        <ViewerProvider viewer={viewer ? { id: viewer.id, username: viewer.username ?? null, quiet, coverSensitive, teen: viewer.teen === true } : null}>
+        {/* (a teen's time, and the limits their parent set: lib/accounts/teens.ts) */}
+        {viewer?.teen ? <TeenTime /> : null}
         {/* As the installed app is opened: the logo and the name, over everything, for a moment (it shows nothing anywhere else). */}
         <AppOpening />
         {/* (a toggle pops as it is pressed: components/shell/interactions.tsx) */}
