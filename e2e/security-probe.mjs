@@ -448,11 +448,13 @@ const planting = (keepPolicy) => async (route) => {
   if (!keepPolicy) delete headers["content-security-policy"];
   await route.fulfill({ response: answer, body, headers });
 };
+// (with the app's service worker kept out: what it carries does not pass through here)
+const plain = await (await browser.newContext({ baseURL: BASE, serviceWorkers: "block" })).newPage();
 const plantedIn = async (words, keepPolicy) => {
-  await tab.route((url) => url.pathname === "/search" && url.searchParams.get("q") === words, planting(keepPolicy));
-  await tab.goto(`/search?q=${words}`, { waitUntil: "networkidle" });
-  await tab.waitForTimeout(500);
-  return tab.evaluate(() => [window.__planted === 1, window.__plantedToo === 1]);
+  await plain.route((url) => url.pathname === "/search" && url.searchParams.get("q") === words, planting(keepPolicy));
+  await plain.goto(`/search?q=${words}`, { waitUntil: "networkidle" });
+  await plain.waitForTimeout(500);
+  return plain.evaluate(() => [window.__planted === 1, window.__plantedToo === 1]);
 };
 const blocked = await plantedIn("planted", true);
 const open_ = await plantedIn("unguarded", false);
