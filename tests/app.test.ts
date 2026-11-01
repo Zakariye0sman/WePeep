@@ -372,8 +372,9 @@ describe("the website is for looking around", () => {
       [["components", "posts", "like-button.tsx"], 'title="Likes are shown but never change where a post appears" data-acts>'],
       [["app", "post", "[id]", "page.tsx"], 'href={`/new?replyTo=${post.id}`} className="action" aria-label="Reply" title="Reply" data-acts>'],
       [["app", "post", "[id]", "page.tsx"], '<details className="w-full" data-acts>'],
-      [["app", "post", "[id]", "page.tsx"], '<details id="report" className="relative scroll-mt-24" open={reporting} data-acts>'],
-      [["app", "post", "[id]", "page.tsx"], 'href={`/new?quote=${post.id}`} className="button button-small" data-acts>Quote</Link>'],
+      [["app", "post", "[id]", "page.tsx"], '<div id="report" className="w-full max-w-md scroll-mt-24 rounded-2xl bg-surface p-3" data-acts>'],
+      [["app", "post", "[id]", "page.tsx"], '<form action={aiMadeAction} data-acts>'],
+      [["app", "post", "[id]", "page.tsx"], '<form action={sensitiveAction} data-acts>'],
       [["app", "discover", "[place]", "page.tsx"], "<form action={setHomePlaceAction} data-acts>"],
     ] as const) {
       expect(await at(...file), file.join("/")).toContain(mark);
