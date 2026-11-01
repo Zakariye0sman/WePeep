@@ -59,7 +59,7 @@ export function OutboxReceipt({ id, sendingNow }: { id: string; sendingNow: bool
   }, [sendingNow, published, router]);
 
   return (
-    <div className="mt-4 max-w-2xl rounded-2xl bg-surface-strong bg-raised p-4" role="status" data-outbox-receipt={item?.state ?? "waiting"}>
+    <div className="mt-4 max-w-2xl rounded-2xl bg-surface p-4" role="status" data-outbox-receipt={item?.state ?? "waiting"}>
       {published ? (
         <>
           <h2 className="font-display text-2xl">Published</h2>

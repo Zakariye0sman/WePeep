@@ -1,11 +1,12 @@
 // Settings: everything a person can change about their own account, in one place, as sections with a search (the
 // owner's spec, 29 October 2026: "Organize settings into clear sections with a search bar"; "Put Safety near the top";
-// "Make the most important safety options reachable in two taps or fewer": You, then Safety, which opens with the panic
-// button). Safety (the panic button and what it does, emergency contacts, the app lock, posting anonymously and the
-// place's delay, comments, Limits, whom they restricted, where they are signed in); their profile; what their feeds
-// show; their privacy; notifications and quiet hours; who may message them and whom they blocked or muted; wellbeing;
-// how the app looks; and their account (a copy of their data, deleting it). Every control here does something: there
-// are no switches for things the site does not do.
+// "Make the most important safety options reachable in two taps or fewer": the panic button is on the You screen, and
+// again at the top of Safety). Each section is a line that opens where it is, as a phone's settings are (the owner, 31
+// October 2026: the look of the apps people know). Safety (the panic button and what it does, emergency contacts, the
+// app lock, posting anonymously and the place's delay, comments, Limits, where they are signed in); their profile; what
+// their feeds show; their privacy; notifications and quiet hours; who may message them; whom they blocked, restricted or
+// muted; wellbeing; how the app looks; and their account (a copy of their data, deleting it). Every control here does
+// something: there are no switches for things the site does not do.
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
@@ -16,6 +17,7 @@ import { PanicButton, PanicWipeChoice } from "@/components/safety/panic-button";
 import { WellbeingSettings } from "@/components/safety/wellbeing";
 import { SettingsSearch } from "@/components/settings/settings-search";
 import { QuietZone } from "@/components/settings/quiet-zone";
+import { Chevron, RowIcon, type RowIconName } from "@/components/shell/row-icon";
 import { SESSION_COOKIE } from "@/lib/accounts/on-this-phone";
 import { PLACE_DELAYS, PLACE_DELAY_WORDS } from "@/lib/posts/anonymous";
 import { waitingComments } from "@/lib/safety/comments";
@@ -49,42 +51,47 @@ import { requireViewer } from "@/lib/accounts/session";
 export const metadata: Metadata = { title: "Settings" };
 export const dynamic = "force-dynamic";
 
-/** The sections, in order: Safety first. */
-const PARTS = [
-  { id: "settings-safety", title: "Safety" },
-  { id: "settings-profile", title: "Profile" },
-  { id: "settings-feed", title: "Content and feed" },
-  { id: "settings-genres", title: "What you watch" },
-  { id: "settings-privacy", title: "Privacy" },
-  { id: "settings-close-friends", title: "Close friends" },
-  { id: "settings-notifications", title: "Notifications" },
-  { id: "settings-messages", title: "Messages" },
-  { id: "settings-muted", title: "Muted" },
-  { id: "settings-wellbeing", title: "Wellbeing" },
-  { id: "settings-look", title: "Appearance" },
-  { id: "settings-account", title: "Account" },
-] as const;
-
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
 const WHEN = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 
-function Part({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+/** A section: a line, which opens where it is (components/settings/settings-search.tsx opens the one an address names). */
+function Part({ id, title, icon, children }: { id: string; title: string; icon: RowIconName; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={id} className="card mt-5 scroll-mt-20 p-4" data-settings-part>
-      <h2 id={id} className="kicker">{title}</h2>
-      <div className="mt-3">{children}</div>
-    </section>
+    <details className="group -mx-4 border-b border-rule" data-settings-part>
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3.5 px-4 hover:bg-surface [&::-webkit-details-marker]:hidden">
+        <RowIcon name={icon} />
+        <h2 id={id} className="min-w-0 flex-1 scroll-mt-20 font-medium">{title}</h2>
+        <Chevron className="transition-transform group-open:rotate-90" />
+      </summary>
+      <div className="px-4 pb-6 pt-1">{children}</div>
+    </details>
   );
 }
 
 const box = "h-5 w-5 shrink-0 accent-[var(--brand)]";
 
+/** (a switch at the end of its line: globals.css, "Settings") */
 function Tick({ name, on, children }: { name: string; on: boolean; children: React.ReactNode }) {
   return (
-    <label className="flex items-center gap-3 py-1.5">
-      <input type="checkbox" name={name} defaultChecked={on} className={box} /> <span>{children}</span>
+    <label className="flex items-center justify-between gap-4 py-2">
+      <span>{children}</span> <input type="checkbox" name={name} defaultChecked={on} className={box} />
     </label>
+  );
+}
+
+/** Someone on one of the lists of people, with the button that takes them off it. */
+function Person({ children, label, field, userId }: { children: React.ReactNode; label: string; field: { action: (form: FormData) => Promise<void>; name: string; value: string }; userId: string }) {
+  return (
+    <li className="flex items-center justify-between gap-3 py-2">
+      <span className="min-w-0 truncate">{children}</span>
+      <form action={field.action}>
+        <input type="hidden" name="userId" value={userId} />
+        <input type="hidden" name={field.name} value={field.value} />
+        <input type="hidden" name="returnTo" value="/settings" />
+        <button type="submit" className="button button-small">{label}</button>
+      </form>
+    </li>
   );
 }
 
@@ -136,9 +143,9 @@ export default async function SettingsPage() {
     <div className="mx-auto max-w-xl">
       {/* (in the app the bar at the top already says "Settings") */}
       <h1 className="headline text-3xl app:sr-only">Settings</h1>
-      <SettingsSearch parts={[...PARTS]} />
+      <SettingsSearch />
 
-      <Part id="settings-safety" title="Safety">
+      <Part id="settings-safety" title="Safety" icon="shield">
         {/* (first of all, the button for when it matters: it does what is chosen below; lib/safety/panic.ts) */}
         <PanicButton does={panicDoes(me, contacts.length)} />
         <ActionForm action={safetySettingsAction} submitLabel="Save safety settings" className="mt-4 space-y-4" resetOnSuccess={false}>
@@ -221,26 +228,6 @@ export default async function SettingsPage() {
           <p className="mt-1 text-ink-soft">None.</p>
         )}
 
-        <h3 className="mt-5 font-semibold">People you restricted</h3>
-        <p className="mt-1 text-sm">Their comments on your posts wait for your approval, and they cannot start a conversation with you. They are not told. Restrict someone from their profile.</p>
-        {restricted.length ? (
-          <ul className="mt-2 divide-y divide-rule">
-            {restricted.map(({ restricted: person }) => (
-              <li key={person.id} className="flex items-center justify-between gap-3 py-2">
-                <span className="min-w-0 truncate">{nameOf(person)}</span>
-                <form action={restrictAction}>
-                  <input type="hidden" name="userId" value={person.id} />
-                  <input type="hidden" name="restrict" value="no" />
-                  <input type="hidden" name="returnTo" value="/settings" />
-                  <button type="submit" className="button button-small">Stop restricting</button>
-                </form>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-1 text-ink-soft">Nobody.</p>
-        )}
-
         <h3 className="mt-5 font-semibold">Where you are signed in</h3>
         <p className="mt-1 text-sm">Each sign-in is by a link sent to your email or by a passkey, and you are told of every new one. Times are in UTC.</p>
         <ul className="mt-2 divide-y divide-rule" data-sign-ins>
@@ -285,7 +272,7 @@ export default async function SettingsPage() {
         <AddPasskey fresh={await signedInJustNow(viewer.id, signedInWith)} freshMinutes={PASSKEY_FRESH_MINUTES} nameMax={PASSKEY_NAME_MAX} />
       </Part>
 
-      <Part id="settings-profile" title="Profile">
+      <Part id="settings-profile" title="Profile" icon="person">
         <p>
           You are <span className="font-semibold">@{viewer.username}</span>. <Link href={`/u/${viewer.username}`} className="link">See your profile</Link>
         </p>
@@ -329,7 +316,7 @@ export default async function SettingsPage() {
         </ActionForm>
       </Part>
 
-      <Part id="settings-feed" title="Content and feed">
+      <Part id="settings-feed" title="Content and feed" icon="sliders">
         <ActionForm action={feedSettingsAction} submitLabel="Save" className="space-y-3" resetOnSuccess={false}>
           <Tick name="hideUnverified" on={me.hideUnverified}>Leave reports nobody has checked yet (labelled Unverified) out of my feeds</Tick>
           <p className="hint">Unverified means not checked yet, not wrong: breaking news is often unverified at first. A post&apos;s own page still opens.</p>
@@ -349,15 +336,14 @@ export default async function SettingsPage() {
             <button type="submit" className="button button-small">Clear them</button>
           </form>
         ) : null}
-      </Part>
 
-      <Part id="settings-genres" title="What you watch">
-        <ActionForm action={genresAction} submitLabel="Save" resetOnSuccess={false}>
+        <h3 className="mt-5 font-semibold">What you watch</h3>
+        <ActionForm action={genresAction} submitLabel="Save" className="mt-2" resetOnSuccess={false}>
           <GenreChoices chosen={topics} legend="Each is a feed of its own in the clips, a swipe to the side" />
         </ActionForm>
       </Part>
 
-      <Part id="settings-privacy" title="Privacy">
+      <Part id="settings-privacy" title="Privacy" icon="lock">
         <ActionForm action={privacyAction} submitLabel="Save privacy" className="space-y-3" resetOnSuccess={false}>
           <fieldset>
             <legend className="label">Your profile</legend>
@@ -388,7 +374,7 @@ export default async function SettingsPage() {
         </ActionForm>
       </Part>
 
-      <Part id="settings-close-friends" title="Close friends">
+      <Part id="settings-close-friends" title="Close friends" icon="star">
         <p className="text-sm">A story can be for these people alone: they see a star on its ring. Nobody is told they were added or taken off.</p>
         {friends.length ? (
           <ul className="mt-2 divide-y divide-rule" data-close-friends>
@@ -411,7 +397,7 @@ export default async function SettingsPage() {
         </ActionForm>
       </Part>
 
-      <Part id="settings-notifications" title="Notifications">
+      <Part id="settings-notifications" title="Notifications" icon="bell">
         <ActionForm action={notificationChoicesAction} submitLabel="Save notifications" resetOnSuccess={false}>
           <fieldset>
             <legend className="label">Tell me about</legend>
@@ -423,7 +409,7 @@ export default async function SettingsPage() {
           <fieldset className="mt-3">
             <legend className="label">Near you</legend>
             <Tick name="nearbyAlerts" on={me.nearbyAlerts}>New reports from {me.homeLocation?.name ?? "my place"}, three a day at most</Tick>
-            <label className="mt-2 flex items-center justify-between gap-3 pl-8 text-sm">
+            <label className="mt-2 flex items-center justify-between gap-3 text-sm">
               <span>How far around it</span>
               <select name="nearbyRadiusKm" defaultValue={me.nearbyRadiusKm ?? ""} className="field w-auto py-1">
                 <option value="">{me.homeLocation?.name ?? "My place"} only</option>
@@ -453,7 +439,7 @@ export default async function SettingsPage() {
         <h3 className="mt-5 font-semibold">Quiet hours</h3>
         <ActionForm action={quietHoursAction} submitLabel="Save quiet hours" submitClassName="button button-small" className="mt-2 space-y-2" resetOnSuccess={false}>
           <Tick name="quietHours" on={quietOn}>Nothing on my phone between</Tick>
-          <div className="flex flex-wrap items-center gap-2 pl-8 text-sm">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
             <select name="quietFrom" defaultValue={String(me.quietFrom ?? 22)} aria-label="From" className="field w-auto py-1">
               {HOURS.map((hour) => <option key={hour} value={hour}>{String(hour).padStart(2, "0")}:00</option>)}
             </select>
@@ -467,7 +453,7 @@ export default async function SettingsPage() {
         </ActionForm>
       </Part>
 
-      <Part id="settings-messages" title="Messages">
+      <Part id="settings-messages" title="Messages" icon="chat">
         <ActionForm action={messagesFromAction} submitLabel="Save" submitClassName="button button-small" resetOnSuccess={false}>
           <fieldset>
             <legend className="label">Who may start a conversation with you?</legend>
@@ -479,49 +465,37 @@ export default async function SettingsPage() {
           </fieldset>
           <p className="hint mt-1">A message from someone you do not follow waits as a request until you accept it.</p>
         </ActionForm>
+      </Part>
 
-        <h3 className="mt-5 font-semibold">People you have blocked</h3>
+      <Part id="settings-muted" title="Blocked and muted" icon="block">
+        <h3 className="font-semibold">Blocked</h3>
         {blocked.length === 0 ? (
           <p className="mt-1 text-ink-soft">Nobody.</p>
         ) : (
           <ul className="mt-2 divide-y divide-rule">
-            {blocked.map(({ blocked: person }) => (
-              <li key={person.id} className="flex items-center justify-between gap-3 py-2">
-                <span className="min-w-0 truncate">{person.displayName ? `${person.displayName} (@${person.username})` : `@${person.username}`}</span>
-                <form action={blockAction}>
-                  <input type="hidden" name="userId" value={person.id} />
-                  <input type="hidden" name="block" value="no" />
-                  <input type="hidden" name="returnTo" value="/settings" />
-                  <button type="submit" className="button button-small">Unblock</button>
-                </form>
-              </li>
-            ))}
+            {blocked.map(({ blocked: person }) => <Person key={person.id} userId={person.id} label="Unblock" field={{ action: blockAction, name: "block", value: "no" }}>{nameOf(person)}</Person>)}
           </ul>
         )}
-      </Part>
 
-      <Part id="settings-muted" title="Muted">
+        <h3 className="mt-5 font-semibold">Restricted</h3>
+        <p className="mt-1 text-sm">Their comments on your posts wait for your approval, and they cannot start a conversation with you. They are not told. Restrict someone from their profile.</p>
+        {restricted.length ? (
+          <ul className="mt-2 divide-y divide-rule">
+            {restricted.map(({ restricted: person }) => <Person key={person.id} userId={person.id} label="Stop restricting" field={{ action: restrictAction, name: "restrict", value: "no" }}>{nameOf(person)}</Person>)}
+          </ul>
+        ) : null}
+
         {/* (muted: what they post, comment and repost, and whatever has a muted word in it, stays out of your feeds and
             clips and folds away in comments; they notify you of nothing; nobody is told: lib/moderation/mutes.ts) */}
-        <h3 className="font-semibold">People</h3>
+        <h3 className="mt-5 font-semibold">Muted</h3>
         {mutedPeople.length === 0 ? (
           <p className="mt-1 text-ink-soft">Nobody. Mute someone from their profile.</p>
         ) : (
           <ul className="mt-2 divide-y divide-rule">
-            {mutedPeople.map(({ muted: person }) => (
-              <li key={person.id} className="flex items-center justify-between gap-3 py-2">
-                <span className="min-w-0 truncate">{person.displayName ? `${person.displayName} (@${person.username})` : `@${person.username}`}</span>
-                <form action={muteAction}>
-                  <input type="hidden" name="userId" value={person.id} />
-                  <input type="hidden" name="mute" value="no" />
-                  <input type="hidden" name="returnTo" value="/settings" />
-                  <button type="submit" className="button button-small">Unmute</button>
-                </form>
-              </li>
-            ))}
+            {mutedPeople.map(({ muted: person }) => <Person key={person.id} userId={person.id} label="Unmute" field={{ action: muteAction, name: "mute", value: "no" }}>{nameOf(person)}</Person>)}
           </ul>
         )}
-        <h3 className="mt-5 font-semibold">Words and phrases</h3>
+        <h3 className="mt-5 font-semibold">Muted words and phrases</h3>
         <ActionForm action={mutedWordAction} submitLabel="Mute" submitClassName="button button-small" className="mt-2 space-y-2">
           <label htmlFor="muted-word" className="sr-only">A word or phrase to mute</label>
           <input id="muted-word" name="word" required maxLength={WORD_MAX} autoComplete="off" className="field" />
@@ -543,11 +517,11 @@ export default async function SettingsPage() {
         ) : null}
       </Part>
 
-      <Part id="settings-wellbeing" title="Wellbeing">
+      <Part id="settings-wellbeing" title="Wellbeing" icon="leaf">
         <WellbeingSettings />
       </Part>
 
-      <Part id="settings-look" title="Appearance">
+      <Part id="settings-look" title="Appearance" icon="sun">
         <div className="flex items-center justify-between gap-3">
           <span>Light or dark</span>
           <ThemeToggle />
@@ -557,7 +531,7 @@ export default async function SettingsPage() {
         <p className="hint mt-1">Kept on this device only.</p>
       </Part>
 
-      <Part id="settings-account" title="Account">
+      <Part id="settings-account" title="Account" icon="key">
         <p>
           Signed in as <span className="font-semibold">{me.email}</span>
         </p>
@@ -572,7 +546,7 @@ export default async function SettingsPage() {
 
         <details className="mt-5">
           <summary className="link cursor-pointer">Delete your account</summary>
-          <div className="mt-3 rounded-2xl bg-surface-strong p-4">
+          <div className="mt-3 rounded-2xl bg-surface p-4">
             <p className="font-semibold">This cannot be undone.</p>
             <p className="mt-1 text-sm">
               Deleting your account permanently removes your posts and replies and the discussion under them, your claims and their analyses, evidence you attached to anyone&apos;s claims, your uploaded files and profile picture, the private messages you sent, and your likes, follows and flags. Your username becomes free for someone else to take.

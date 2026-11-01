@@ -3,7 +3,8 @@
 // A post's menu (the owner, 15 October 2026: "long-press menus", as other apps have): the "…" beside Save and Share on
 // a card, or a finger held on the card in the app. What the card does not already show (22 October 2026: each thing
 // once, so Save and the Share sheet's ways are not here again): quote it; someone else's post: mute its author, report
-// it; one's own: change it. The app's: the website, for looking around, has Share alone (data-acts).
+// it; one's own: change it. The app's: the website, for looking around, has Share alone (data-acts). On the post's own
+// page (`onItsPage`) it stands in for a row of buttons under the post, with a little more in it.
 //
 // A finger held still on the card for half a second opens it, with a firmer tap felt in the hand (components/shell/haptics.ts).
 // Not on a picture or a video (they have taps of their own: two like the post, one opens it), nor on a button. The
@@ -33,7 +34,10 @@ const SOFT = `${ICON} text-ink-soft`;
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 const ROW = "flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left hover:bg-surface";
 
-export function PostMenu({ postId, title, author, reply = false, footage = false }: { postId: string; title: string; author: Author; reply?: boolean; footage?: boolean }) {
+/** What can be done from a post's own page alone. (Its author changes it under "Manage post" there, so Edit is not here.) */
+type OnItsPage = { privately: string | null; answer: boolean; complaint: boolean };
+
+export function PostMenu({ postId, title, author, reply = false, footage = false, onItsPage }: { postId: string; title: string; author: Author; reply?: boolean; footage?: boolean; onItsPage?: OnItsPage }) {
   const viewer = useViewer();
   const path = usePathname();
   const router = useRouter();
@@ -179,13 +183,33 @@ export function PostMenu({ postId, title, author, reply = false, footage = false
                 </button>
               </li>
             ) : null}
-            {own ? (
+            {/* (the spec: "Reply privately option when a public reply might start a pile-on") */}
+            {onItsPage?.privately ? (
               <li>
-                <Link href={`/post/${postId}/edit`} className={ROW} onClick={close}>
-                  <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg>
-                  Edit
+                <Link href={`/messages/new?to=${encodeURIComponent(onItsPage.privately)}`} className={ROW} onClick={close}>
+                  <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg>
+                  Reply privately
                 </Link>
               </li>
+            ) : null}
+            {/* (another angle on it, from the camera: it quotes this post and joins its event) */}
+            {onItsPage?.answer ? (
+              <li>
+                <Link href={`/capture?answer=${postId}`} className={ROW} onClick={close}>
+                  <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2" /></svg>
+                  Respond with footage
+                </Link>
+              </li>
+            ) : null}
+            {own ? (
+              onItsPage ? null : (
+                <li>
+                  <Link href={`/post/${postId}/edit`} className={ROW} onClick={close}>
+                    <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg>
+                    Edit
+                  </Link>
+                </li>
+              )
             ) : (
               <>
                 {viewer ? (
@@ -205,12 +229,15 @@ export function PostMenu({ postId, title, author, reply = false, footage = false
                     </button>
                   </li>
                 ) : null}
-                <li>
-                  <Link href={`/post/${postId}?report=misleading#report`} className={ROW} onClick={close}>
-                    <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5M12 16v.5" /></svg>
-                    False or misleading?
-                  </Link>
-                </li>
+                {/* (someone it is about, with or without an account: blur, privacy, a false claim about them, a reply) */}
+                {onItsPage?.complaint ? (
+                  <li>
+                    <Link href={`/post/${postId}/complaint`} className={ROW} onClick={close}>
+                      <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.8 2.1c-.8.5-1.3 1-1.3 1.9M12 16.8v.1" /></svg>
+                      Is it about you?
+                    </Link>
+                  </li>
+                ) : null}
                 <li>
                   <Link href={`/post/${postId}?report=1#report`} className={`${ROW} text-danger`} onClick={close}>
                     <svg viewBox="0 0 24 24" className={ICON} aria-hidden="true" {...stroke}><path d="M5 21V4h11l-1.5 4L16 12H5" /></svg>

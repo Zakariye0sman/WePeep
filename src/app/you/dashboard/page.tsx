@@ -30,47 +30,47 @@ export default async function DashboardPage() {
     db.post.aggregate({ where: { authorId: viewer.id, parentId: null, removedAt: null, createdAt: { gt: new Date(now.getTime() - MONTH) } }, _count: { _all: true }, _sum: { views: true } }),
   ]);
   const tiles: [string, string, string][] = [
-    ["Accuracy", record.accuracy === null ? "Not checked yet" : `${record.accuracy}%`, record.checked ? `${record.verified} of ${record.checked} checked reports verified` : "No report of yours has been checked yet"],
+    ["Accuracy", record.accuracy === null ? "–" : `${record.accuracy}%`, record.checked ? `${record.verified} of ${record.checked} checked reports verified` : "No report of yours has been checked yet"],
     ["Corroborations", String(record.corroborations), "Times people who were there said they saw what you reported"],
     ["Corrections", String(record.corrections), "Corrections you marked on your reports"],
     ["Reports", String(record.reports), `${plural(month._count._all, "report")} in the last 30 days, opened ${month._sum.views ?? 0} times`],
   ];
   return (
     <div className="max-w-3xl">
-      <h1 className="headline text-3xl">Dashboard</h1>
-      <p className="hint mt-1">How your reports are doing. Only you see this. Likes are left out on purpose: they never decide what is true.</p>
-      <dl className="mt-5 grid gap-3 sm:grid-cols-2">
+      {/* (in the app the bar at the top already says "Dashboard") */}
+      <h1 className="headline text-3xl app:sr-only">Dashboard</h1>
+      <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-5 app:mt-0">
         {tiles.map(([name, value, detail]) => (
-          <div key={name} className="card p-4">
+          <div key={name}>
             <dt className="text-sm text-ink-soft">{name}</dt>
-            <dd className="mt-1 text-2xl font-semibold">{value}</dd>
-            <dd className="mt-1 text-sm text-ink-soft">{detail}</dd>
+            <dd className="text-3xl font-semibold tabular-nums">{value}</dd>
+            <dd className="mt-0.5 text-sm text-ink-soft">{detail}</dd>
           </div>
         ))}
       </dl>
       {record.badges.length ? <p className="mt-4 text-sm">Badges: {record.badges.map((badge) => badge.words).join(", ")}.</p> : null}
 
-      <section aria-labelledby="recent-title" className="mt-8">
-        <h2 id="recent-title" className="headline text-2xl">Your latest reports</h2>
+      <section aria-labelledby="recent-title" className="mt-6 border-t border-rule pt-4">
+        <h2 id="recent-title" className="font-semibold">Your latest reports</h2>
         {recent.length ? (
-          <ol className="mt-3 divide-y divide-rule border-y border-rule">
+          <ol className="mt-1">
             {recent.map((post) => (
-              <li key={post.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <li key={post.id} className="flex items-center gap-3 py-2.5">
                 <div className="min-w-0 flex-1">
-                  <p className="flex flex-wrap items-center gap-2">
+                  <p className="flex items-center gap-2">
                     <StatusLabel status={post.status} stance={post.stance} />
-                    <Link href={`/post/${post.id}`} className="min-w-0 truncate font-semibold hover:underline">{post.headline || excerpt(post.body, 70)}</Link>
+                    <Link href={`/post/${post.id}`} className="min-w-0 truncate font-medium hover:underline">{post.headline || excerpt(post.body, 70)}</Link>
                   </p>
-                  <p className="mt-1 text-sm text-ink-soft">
+                  <p className="mt-0.5 text-sm text-ink-soft">
                     {timeAgo(post.createdAt, now)} · {plural(post._count.votes, "witness", "witnesses")} · opened {plural(post.views, "time")} · {plural(post._count.thread, "reply", "replies")}
                   </p>
                 </div>
-                <Link href={`/post/${post.id}/insights`} className="button button-small shrink-0">Insights</Link>
+                <Link href={`/post/${post.id}/insights`} className="shrink-0 text-sm font-semibold text-brand-ink">Insights</Link>
               </li>
             ))}
           </ol>
         ) : (
-          <p className="mt-3 text-ink-soft">You have not reported anything yet.</p>
+          <p className="mt-2 text-ink-soft">You have not reported anything yet.</p>
         )}
       </section>
     </div>

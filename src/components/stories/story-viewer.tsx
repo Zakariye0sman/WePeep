@@ -46,6 +46,7 @@ export function StoryViewer({ author, stories: first, mine, next, before, highli
   const [reply, setReply] = useState("");
   const [answer, setAnswer] = useState("");
   const [highlighting, setHighlighting] = useState(false);
+  const [ending, setEnding] = useState(false);
   const [title, setTitle] = useState("");
   const bar = useRef<HTMLSpanElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -223,6 +224,19 @@ export function StoryViewer({ author, stories: first, mine, next, before, highli
     toast({ text: kept ? `Kept in "${kept.title}" on your profile` : "Taken out of the highlight" });
   }
 
+  /** The whole highlight off their profile. Its page is then gone, and with it any story already past its day. */
+  async function endHighlight() {
+    const id = story.highlight?.id;
+    if (!id) return;
+    const done = await fetch(`/api/highlights/${encodeURIComponent(id)}`, { method: "DELETE" }).catch(() => null);
+    if (!done?.ok) return toast({ text: "That could not be done just now. Please try again." });
+    setHighlighting(false);
+    setEnding(false);
+    toast({ text: "Highlight taken away" });
+    if (heading) return router.replace(`/u/${author.username}`);
+    setStories((all) => all.map((one) => (one.highlight?.id === id ? { ...one, highlight: null } : one)));
+  }
+
   async function takeDown() {
     setAsking(false);
     const answer = await fetch(`/api/stories/${encodeURIComponent(story.id)}`, { method: "DELETE" }).catch(() => null);
@@ -354,7 +368,16 @@ export function StoryViewer({ author, stories: first, mine, next, before, highli
       {highlighting ? (
         <div className="absolute inset-0 z-30 flex items-end justify-center bg-black/50 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:items-center" role="dialog" aria-modal="true" aria-label="Keep it in a highlight">
           <div className="w-full max-w-sm rounded-2xl bg-raised p-4 text-ink">
-            {story.highlight ? (
+            {story.highlight && ending ? (
+              <>
+                <p className="font-semibold">Take away &ldquo;{story.highlight.title}&rdquo;?</p>
+                <p className="mt-1 text-sm text-ink-soft">Stories in it that are past their day go for good.</p>
+                <div className="mt-4 flex gap-2">
+                  <button type="button" className="button flex-1" onClick={() => setEnding(false)}>Keep it</button>
+                  <button type="button" className="button button-primary flex-1" onClick={() => void endHighlight()}>Take it away</button>
+                </div>
+              </>
+            ) : story.highlight ? (
               <>
                 <p className="font-semibold">In your highlight &ldquo;{story.highlight.title}&rdquo;</p>
                 <p className="mt-1 text-sm text-ink-soft">It stays on your profile after its day, until you take it out.</p>
@@ -362,6 +385,7 @@ export function StoryViewer({ author, stories: first, mine, next, before, highli
                   <button type="button" className="button flex-1" onClick={() => setHighlighting(false)}>Keep it there</button>
                   <button type="button" className="button button-primary flex-1" onClick={() => void keepIn(null)}>Take it out</button>
                 </div>
+                <button type="button" className="button button-quiet mt-2 w-full" onClick={() => setEnding(true)}>Take the whole highlight away</button>
               </>
             ) : (
               <>

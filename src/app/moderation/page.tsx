@@ -75,7 +75,7 @@ export default async function ModerationPage() {
                 <Link href={`/post/${flag.factCheck.claim.postId}#claim-${flag.factCheck.claim.id}`} className="link">“{excerpt(flag.factCheck.claim.text, 140)}”</Link>
               </p>
             ) : flag.message ? (
-              <div className="mt-2 rounded-2xl bg-surface-strong bg-raised p-3">
+              <div className="mt-2 rounded-2xl bg-surface p-3">
                 <p className="text-xs text-ink-soft">A private message from @{flag.message.sender.username ?? "someone"}, {fullDate(flag.message.createdAt)}. Shown to moderators because someone in the conversation reported it; nothing else of the conversation is.</p>
                 {flag.message.body ? <p className="mt-1 whitespace-pre-wrap">{flag.message.body}</p> : null}
                 {flag.message.sharedTitle ? <p className="mt-1 text-sm">Shared: {flag.message.sharedTitle} ({flag.message.sharedUrl})</p> : null}
@@ -189,7 +189,7 @@ export default async function ModerationPage() {
             </p>
             <p className="mt-2 whitespace-pre-wrap">&ldquo;{complaint.details}&rdquo;</p>
             {complaint.replyText ? (
-              <div className="mt-2 rounded-2xl bg-surface-strong bg-raised p-3">
+              <div className="mt-2 rounded-2xl bg-surface p-3">
                 <p className="text-xs text-ink-soft">The reply they want shown with the post</p>
                 <p className="mt-1 whitespace-pre-wrap">{complaint.replyText}</p>
               </div>

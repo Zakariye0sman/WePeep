@@ -30,12 +30,12 @@ function Row({ href, title, detail, count, children }: { href: string; title: st
   return (
     <li>
       <Link href={href} className="flex items-center gap-3 px-1 py-3 hover:bg-surface">
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand text-on-brand" aria-hidden="true">{children}</span>
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-surface text-ink" aria-hidden="true">{children}</span>
         <span className="min-w-0 flex-1">
           <span className={`block truncate ${count ? "font-bold" : "font-semibold"}`}>{title}</span>
           {detail ? <span className={`block truncate text-sm ${count ? "text-ink" : "text-ink-soft"}`}>{detail}</span> : null}
         </span>
-        {count ? <span className="shrink-0 rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-on-brand" aria-label={`${count} new`}>{count > 99 ? "99+" : count}</span> : null}
+        {count ? <span className="min-w-5 shrink-0 rounded-full bg-[var(--breaking)] px-1.5 text-center text-xs font-bold leading-5 text-paper" aria-label={`${count} new`}>{count > 99 ? "99+" : count}</span> : null}
       </Link>
     </li>
   );
@@ -137,7 +137,7 @@ export default async function InboxPage() {
           </div>
         </>
       ) : (
-        <p className="card mt-2 p-6 text-ink-soft">No conversations yet.</p>
+        <p className="mt-2 px-1 py-6 text-center text-ink-soft">No conversations yet.</p>
       )}
     </div>
   );

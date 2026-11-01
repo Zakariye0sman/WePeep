@@ -143,7 +143,7 @@ export default async function EventPageView({ params }: PageProps<"/events/[id]"
       {/* "What we know / What we don't" */}
       {/* (never ask anyone to go toward it: the spec's danger-zone rules) */}
       {incident.serious ? <p className="mt-4 rounded-lg border-2 border-[color:var(--breaking)] p-3 font-semibold" data-stay-safe>Stay safe. Do not go toward this to report it: follow what the emergency services say.</p> : null}
-      {incident.memorial ? <p className="mt-4 rounded-2xl bg-surface-strong p-3 text-ink-soft" data-memorial>People died in this. This page is kept quiet, out of respect for them and for those who loved them.</p> : null}
+      {incident.memorial ? <p className="mt-4 rounded-2xl bg-surface p-3 text-ink-soft" data-memorial>People died in this. This page is kept quiet, out of respect for them and for those who loved them.</p> : null}
 
       {/* (help for those affected, from curators alone) */}
       {page.support.length || verifies ? (

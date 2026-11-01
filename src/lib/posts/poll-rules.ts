@@ -16,7 +16,6 @@ export const pollInput = z.object({
     .refine((options) => new Set(options.map((option) => option.toLowerCase())).size === options.length, "Two answers are the same."),
   days: z.union([z.literal(1), z.literal(3), z.literal(7)]),
 });
-export type PollInput = z.infer<typeof pollInput>;
 
 /** A poll as it is shown: its answers with how many chose each, whether it is still open, and the person's own answer. */
 export type PollView = { id: string; closesAt: string; open: boolean; total: number; options: { id: string; text: string; votes: number }[]; mine: string | null };

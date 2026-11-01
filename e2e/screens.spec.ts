@@ -70,7 +70,7 @@ test("every screen opens, at phone width, without anything breaking", async ({ p
     // acting
     "/ask", "/new", "/capture", "/capture/sound", "/outbox", "/saved", "/notifications", "/messages",
     // their own
-    "/you", "/settings", "/you/history", "/you/dashboard", "/you/channel", "/you/find-friends", "/you/scheduled", "/you/team", `/you/team/${me.username}`,
+    "/you", "/settings", "/settings#settings-safety", "/settings#settings-privacy", "/settings#settings-muted", "/you/history", "/you/dashboard", "/you/channel", "/you/find-friends", "/you/scheduled", "/you/team", `/you/team/${me.username}`,
     `/u/${me.username}`, `/post/${own}`, `/post/${own}/edit`, `/post/${own}/insights`,
     // for those who keep the site
     "/moderation", "/verify",
@@ -100,6 +100,19 @@ test("every screen opens, at phone width, without anything breaking", async ({ p
     await expect(page.getByRole("dialog", { name: /^Comments/ })).toBeVisible();
     await page.waitForTimeout(800);   // (the sheet has risen and the post come up above it)
     await page.screenshot({ path: path.join(SHOTS, `${addresses.length + 1}-home-comments.png`), timeout: 60_000 });
+  } catch (error) {
+    problems.push(`${at}: could not be opened: ${error instanceof Error ? error.message.split("\n")[0] : error}`);
+  }
+
+  // the menu on a post's own page, which holds what used to be a row of buttons under it
+  at = "/post (its menu)";
+  try {
+    await page.goto(`/post/${shown?.id ?? own}`);
+    await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);
+    await page.getByRole("main").getByRole("button", { name: "More", exact: true }).first().click();
+    await expect(page.getByRole("link", { name: "Report this post" })).toBeVisible();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(SHOTS, `${addresses.length + 2}-post-menu.png`), timeout: 60_000 });
   } catch (error) {
     problems.push(`${at}: could not be opened: ${error instanceof Error ? error.message.split("\n")[0] : error}`);
   }

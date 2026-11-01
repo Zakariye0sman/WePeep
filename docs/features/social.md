@@ -15,7 +15,7 @@ Each person keeps a list (Settings, "Close friends"; `CloseFriend`, 200 at most)
 
 ## Highlights
 
-From one's own story, the star keeps it in a highlight on one's profile: one already made, or a new one with a title (`Highlight`, `Story.highlightId`; 20 at most). It stays there after its day, with its file, until it is taken out; a highlight left empty goes. Anyone who can see the profile can watch it (`/stories/highlight/<id>`), never across a block. A close-friends story cannot go in one.
+From one's own story, the star keeps it in a highlight on one's profile: one already made, or a new one with a title (`Highlight`, `Story.highlightId`; 20 at most). It stays there after its day, with its file, until it is taken out; a highlight left empty goes, and its owner can take a whole one away (`deleteHighlight`, `DELETE /api/highlights/<id>`), which ends any story in it already past its day. Anyone who can see the profile can watch it (`/stories/highlight/<id>`), never across a block. A close-friends story cannot go in one.
 
 ## Notes above the Inbox
 

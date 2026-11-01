@@ -535,14 +535,14 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   return (
     <div className="max-w-2xl">
       {left ? (
-        <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-surface-strong bg-raised p-3 text-sm" role="status" data-draft-offer>
+        <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-surface p-3 text-sm" role="status" data-draft-offer>
           <span className="min-w-0 flex-1">You were writing “{titleOf(left)}”.</span>
           {/* (a page of its own: the editor reads a draft as it opens) */}
           <a href={editHref(left)} className="link font-semibold">Continue it</a>
         </p>
       ) : null}
       {draftId ? (
-        <p className="mb-3 rounded-2xl bg-surface-strong bg-raised p-3 text-sm" role="status">
+        <p className="mb-3 rounded-2xl bg-surface p-3 text-sm" role="status">
           This report was saved on this device. Check it over, then publish it: once it is published it is no longer kept here.
         </p>
       ) : null}
@@ -552,7 +552,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
         </p>
       ) : null}
       {challenge ? (
-        <p className="mt-3 rounded-2xl bg-surface-strong bg-raised p-3 text-sm">
+        <p className="mt-3 rounded-2xl bg-surface p-3 text-sm">
           You are challenging this claim: <q className="font-display text-base">{challenge.text}</q>
         </p>
       ) : null}

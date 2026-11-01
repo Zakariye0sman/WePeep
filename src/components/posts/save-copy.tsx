@@ -20,11 +20,3 @@ export async function saveCopy(postId: string): Promise<void> {
     toast({ text: "The copy could not be made. Please try again later." });
   }
 }
-
-export function SaveCopyButton({ postId }: { postId: string }) {
-  return (
-    <button type="button" className="button button-small" data-acts title="With who reported it, its label and a link back to this post" onClick={() => void saveCopy(postId)}>
-      Save a copy
-    </button>
-  );
-}

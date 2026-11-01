@@ -95,7 +95,7 @@ function Analysis({ check, breakdown, stale, viewer, returnTo }: { check: FullCl
   return (
     <div className="mt-3 space-y-5">
       {stale ? (
-        <p className="rounded-2xl bg-surface-strong bg-raised p-3 text-sm">
+        <p className="rounded-2xl bg-surface p-3 text-sm">
           Evidence has been added since this analysis was written. The badge above already reflects the new evidence; a new analysis is on its way.
         </p>
       ) : null}
@@ -197,7 +197,7 @@ function Analysis({ check, breakdown, stale, viewer, returnTo }: { check: FullCl
         </ul>
       </section>
 
-      <section aria-label="About this analysis" className="rounded-2xl bg-surface-strong bg-raised p-3 text-sm">
+      <section aria-label="About this analysis" className="rounded-2xl bg-surface p-3 text-sm">
         {check.provider === "seed" ? (
           <p>
             <strong>This is demo data.</strong> This analysis is an example written by hand to show what a Breakdown looks like; the post, the people and the sources in it are invented. On real posts the Breakdown is written by an AI model, and this box names the model and the date. Version {check.version}.

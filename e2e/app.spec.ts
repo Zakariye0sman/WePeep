@@ -214,8 +214,9 @@ test("signed in, the Inbox holds messages and notifications, and You (at the low
   for (const name of ["Messages", "Notifications", "Search"]) await expect(page.getByRole("main").getByRole("link", { name, exact: true }), name).toHaveCount(0);
 
   // Settings is one tap from You
-  await page.getByRole("main").getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Settings", exact: true }).click();
   await expect(page.locator("#app-bar-title")).toHaveText("Settings");
+  await page.getByRole("heading", { name: "Account", exact: true }).click();
   await expect(page.getByRole("main").getByText("Signed in as")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("app-settings.png"), fullPage: true });
   await bar.getByRole("button", { name: "Go back" }).click();

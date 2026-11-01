@@ -81,6 +81,7 @@ test("creating an account means agreeing to the terms, and an account can be del
   await page.goto(`/u/${username}`);
   await page.getByRole("main").getByRole("link", { name: "Settings" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+  await page.getByRole("heading", { name: "Account", exact: true }).click();
   await page.getByText("Delete your account", { exact: true }).click();
   await page.getByLabel(/Type your username/).fill("someone_else");
   await page.getByRole("button", { name: "Delete my account for good" }).click();
@@ -106,19 +107,22 @@ test("Settings: a person changes their name and who may message them in one plac
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
   await expect(page.getByRole("main")).toContainText(email);   // their own email, shown to them and nobody else
 
+  await page.getByRole("heading", { name: "Profile", exact: true }).click();
   await page.getByLabel("Display name (optional)").fill("Sam of Quarry Lane");
   await page.getByRole("combobox", { name: "Your place (optional)" }).fill("Quarry Lane");
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
 
+  await page.getByRole("heading", { name: "Messages", exact: true }).click();
   await page.getByRole("radio", { name: "Nobody" }).check();
-  await page.getByRole("region", { name: "Messages", exact: true }).getByRole("button", { name: "Save", exact: true }).click();
+  await page.locator("[data-settings-part]", { has: page.locator("#settings-messages") }).getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Saved." })).toHaveCount(2);
+  await page.getByRole("heading", { name: "Blocked and muted", exact: true }).click();
   await expect(page.getByText("Nobody.", { exact: true })).toBeVisible();   // nobody blocked
 
   await page.goto(`/u/${username}`);
   await expect(page.getByRole("heading", { level: 1, name: "Sam of Quarry Lane" })).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: "Quarry Lane" })).toBeVisible();
-  await page.goto("/settings");
+  await page.goto("/settings#settings-messages");
   await expect(page.getByRole("radio", { name: "Nobody" })).toBeChecked();
 });

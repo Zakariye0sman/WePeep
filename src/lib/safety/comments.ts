@@ -16,13 +16,6 @@ import { CommentError } from "@/lib/posts/comments";
 
 export type Held = "approval" | "restricted" | "limits" | "words";
 
-export const HELD_WORDS: Record<Held, string> = {
-  approval: "You approve every comment first",
-  restricted: "From someone you restricted",
-  limits: "Limits are on, and they do not follow you",
-  words: "It has a word you hide",
-};
-
 /** The words someone hides in comments on their posts, from how they are kept (commas between). */
 export const hiddenWordsOf = (stored: string | null | undefined): string[] =>
   (stored ?? "").split(",").map((word) => word.trim().toLowerCase()).filter((word) => word.length > 0).slice(0, 100);

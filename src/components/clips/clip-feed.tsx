@@ -102,7 +102,7 @@ type ClipProps = {
   onSound: () => void;
   onSpeed: () => void;
   onComments: () => void;
-  onReport: (misleading: boolean) => void;
+  onReport: () => void;
   signedIn: boolean;
 };
 
@@ -120,7 +120,7 @@ function Answering({ answering }: { answering: NonNullable<ClipCard["answering"]
 }
 
 /** The "…" beside a clip: what is not on its side, in a window from the foot of the screen. */
-function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: { clip: ClipCard; reposted: boolean; speed: number; signedIn: boolean; onRepost: () => void; onSpeed: () => void; onReport: (misleading: boolean) => void }) {
+function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: { clip: ClipCard; reposted: boolean; speed: number; signedIn: boolean; onRepost: () => void; onSpeed: () => void; onReport: () => void }) {
   const captions = useCaptions();
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
@@ -212,15 +212,7 @@ function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: 
               </li>
               {clip.mine ? null : (
                 <li data-acts>
-                  <button type="button" className={row} onClick={then(() => (signedIn ? onReport(true) : router.push(SIGN_IN)))}>
-                    <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5M12 16v.5" /></svg>
-                    False or misleading?
-                  </button>
-                </li>
-              )}
-              {clip.mine ? null : (
-                <li data-acts>
-                  <button type="button" className={`${row} text-danger`} onClick={then(() => (signedIn ? onReport(false) : router.push(SIGN_IN)))}>
+                  <button type="button" className={`${row} text-danger`} onClick={then(() => (signedIn ? onReport() : router.push(SIGN_IN)))}>
                     <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" {...stroke}><path d="M6 21V4M6 4h11l-2 4 2 4H6" /></svg>
                     Report this clip
                   </button>
@@ -607,8 +599,8 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked =
   );
 }
 
-/** The panel opened over the clips: a clip's comments, or the form to report it (`misleading`: on "False or misleading"). */
-type Opened = { what: "comments" | "report"; id: string; misleading?: boolean } | null;
+/** The panel opened over the clips: a clip's comments, or the form to report it. */
+type Opened = { what: "comments" | "report"; id: string } | null;
 
 /** What an empty feed says, and what the watcher can do about it. */
 function Empty({ page, section, signedIn }: { page: ClipPage; section: Section; signedIn: boolean }) {
@@ -814,7 +806,7 @@ function SectionFeed({ section, initial, signedIn, place, muted, speed, paused, 
             onSound={onSound}
             onSpeed={onSpeed}
             onComments={() => setOpened((now) => (wide && now?.what === "comments" ? null : { what: "comments", id: clip.id }))}
-            onReport={(misleading) => setOpened({ what: "report", id: clip.id, misleading })}
+            onReport={() => setOpened({ what: "report", id: clip.id })}
             signedIn={signedIn}
           />
         </div>
@@ -1028,7 +1020,7 @@ export function ClipFeed({ sections, at: first, initial, signedIn, place = null 
         {beside && shown ? <ClipCommentsBeside postId={shown.id} signedIn={signedIn} onClose={close} onCount={commentsCounted} height="100%" /> : null}
       </div>
       {!wide && opened?.what === "comments" ? <CommentsSheet key={opened.id} postId={opened.id} signedIn={signedIn} onClose={close} onCount={commentsCounted} /> : null}
-      {opened?.what === "report" ? <ClipReport key={opened.id} postId={opened.id} onClose={close} kind={opened.misleading ? "MISLEADING" : undefined} /> : null}
+      {opened?.what === "report" ? <ClipReport key={opened.id} postId={opened.id} onClose={close} /> : null}
     </div>
   );
 }

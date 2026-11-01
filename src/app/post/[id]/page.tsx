@@ -15,7 +15,6 @@ import { COLLABORATORS_MAX, collaboratorsOf } from "@/lib/posts/collaborators";
 import { hideWhoAndWhere, shownAuthor } from "@/lib/posts/anonymous";
 import { aiMadeAction, appealAction, pinCommentAction, decideAppealAction, deletePostAction, pinAction, sensitiveAction, verifyAction, withdrawVerdictAction } from "@/app/actions";
 import { ActionForm } from "@/components/shell/action-form";
-import { ClaimSummary } from "@/components/claims/badge";
 import { ConfidenceMeter } from "@/components/posts/confidence-meter";
 import { CorroborateButton } from "@/components/posts/corroborate-button";
 import { StatusLabel } from "@/components/posts/status-label";
@@ -28,7 +27,7 @@ import { ClaimPanel } from "@/components/claims/claim-panel";
 import { ClaimText } from "@/components/claims/claim-text";
 import { CountView } from "@/components/posts/count-view";
 import { FirstPosted, SourceLabels } from "@/components/posts/credibility";
-import { SaveCopyButton } from "@/components/posts/save-copy";
+import { PostMenu } from "@/components/posts/post-menu";
 import { LinkCard } from "@/components/posts/link-card";
 import { TranslatePost } from "@/components/posts/translate-post";
 import { PollBlock } from "@/components/posts/poll";
@@ -122,6 +121,24 @@ function Edited({ post, revisions, now }: { post: FullPost; revisions: Revision[
 }
 
 /** For the person who wrote it: change it, see how it was received (Insights), pin it, or delete it. */
+/** Whether a post's pictures and videos were made with AI, and whether they are covered as upsetting: its author's, or a moderator's. */
+function MediaMarks({ post }: { post: FullPost }) {
+  return (
+    <>
+      <form action={aiMadeAction} data-acts>
+        <input type="hidden" name="postId" value={post.id} />
+        <input type="hidden" name="aiMade" value={post.aiMade ? "no" : "yes"} />
+        <button type="submit" className="button button-small button-quiet" aria-pressed={post.aiMade}>{post.aiMade ? "Unmark as made with AI" : "Mark as made with AI"}</button>
+      </form>
+      <form action={sensitiveAction} data-acts>
+        <input type="hidden" name="postId" value={post.id} />
+        <input type="hidden" name="sensitive" value={post.sensitive ? "no" : "yes"} />
+        <button type="submit" className="button button-small button-quiet" aria-pressed={post.sensitive}>{post.sensitive ? "Uncover" : "Cover as upsetting"}</button>
+      </form>
+    </>
+  );
+}
+
 function OwnerTools({ post, pinned = false, asked = [] }: { post: FullPost; pinned?: boolean; asked?: Awaited<ReturnType<typeof collaboratorsOf>> }) {
   return (
     <>
@@ -342,7 +359,7 @@ function Reply({ post, children, now, viewer, helped, returnTo, revisions, muted
         ) : (
           <>
             {post.challengesClaim ? (
-              <p className="mt-2 rounded-2xl bg-surface-strong bg-raised p-2 text-sm">
+              <p className="mt-2 rounded-2xl bg-surface p-2 text-sm">
                 Challenges the claim: <a href={`#claim-${post.challengesClaim.id}`} className="link">“{excerpt(post.challengesClaim.text, 140)}”</a>
               </p>
             ) : null}
@@ -442,9 +459,10 @@ async function contextOf(post: FullPost, viewer: Viewer | null) {
 
 /**
  * "Context", above the discussion (the owner's spec: "summary of what's known, sources, and verifier notes before
- * people read the replies"): its label and what it means, what verifiers found (with their sources), its claims, its
- * witnesses ("I saw this too"), and where it came from. Its reporter can appeal a Disputed or False label here; a
- * verifier labels it here, and decides an appeal.
+ * people read the replies"): its label and what it means, what verifiers found (with their sources), its witnesses
+ * ("I saw this too"), and where it came from. (Its claims have their own section, straight after, and who first posted
+ * its footage and the event it is part of are said at its top.) Its reporter can appeal a Disputed or False label here;
+ * a verifier labels it here, and decides an appeal.
  */
 function Context({ post, known, viewer }: { post: FullPost; known: Known; viewer: Viewer | null }) {
   const mine = viewer?.id === post.authorId;
@@ -569,14 +587,6 @@ function Context({ post, known, viewer }: { post: FullPost; known: Known; viewer
           </div>
         ) : null}
 
-        {post.claims.length ? (
-          <div>
-            <h3 className="kicker">Its claims</h3>
-            <div className="mt-2"><ClaimSummary claims={post.claims} /></div>
-            <a href="#claims-title" className="link mt-1 inline-block text-sm">The evidence for and against each</a>
-          </div>
-        ) : null}
-
         {opinion ? null : (
           <div>
             <h3 className="kicker">Witnesses</h3>
@@ -588,7 +598,6 @@ function Context({ post, known, viewer }: { post: FullPost; known: Known; viewer
 
         <div>
           <h3 className="kicker">Where it came from</h3>
-          <FirstPosted media={post.media} className="mt-1" />
           <Link href={`/post/${post.id}/source`} className="link mt-1 inline-block text-sm">How it spread</Link>
           {/* (confirmed: a picture of it with its label and sources, to share, ./card/route.tsx) */}
           {post.status === "VERIFIED" && !opinion ? (
@@ -598,18 +607,14 @@ function Context({ post, known, viewer }: { post: FullPost; known: Known; viewer
           ) : null}
         </div>
 
-        {/* the event it is a report of (lib/events): its page has every report of the same incident */}
+        {/* the event it is a report of (lib/events), for those who may change that: the link to it is at the post's top */}
         {post.incident && !post.incident.mergedIntoId ? (
-          <div data-event={post.incident.id}>
-            <h3 className="kicker">Part of an event</h3>
-            <p className="mt-1"><Link href={`/events/${post.incident.id}`} className="link font-semibold">{post.incident.title}</Link></p>
-            {known.mayEvent ? (
-              <form action={takeOutOfEventAction} className="mt-2" data-acts>
-                <input type="hidden" name="postId" value={post.id} />
-                <button type="submit" className="button button-small button-quiet">Not of this event: take it out</button>
-              </form>
-            ) : null}
-          </div>
+          known.mayEvent ? (
+            <form action={takeOutOfEventAction} data-event={post.incident.id} data-acts>
+              <input type="hidden" name="postId" value={post.id} />
+              <button type="submit" className="button button-small button-quiet">Not of this event: take it out</button>
+            </form>
+          ) : null
         ) : known.mayEvent ? (
           <details data-acts>
             <summary className="cursor-pointer font-semibold">An event: every report of it on one page</summary>
@@ -749,8 +754,8 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
   const returnTo = `/post/${post.id}`;
   // (sent here from a post's menu to report it: the form is open already, components/posts/post-menu.tsx)
   // ("False or misleading?" from a post's menu: the same form, on that)
-  const asked = (await searchParams).report;
-  const reporting = asked === "1" || asked === "misleading";
+  // (asked for from the post's menu, which is where reporting it starts)
+  const reporting = (await searchParams).report === "1";
   const marks = await viewerMarks(viewer?.id ?? null, [post, ...replies]);
   // (a reply by someone the reader muted, or with a word they muted, is folded: lib/moderation/mutes.ts)
   const quiet = await quietFor(viewer?.id);
@@ -934,7 +939,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
               </p>
             ) : null}
             {post.challengesClaim ? (
-              <p className="mt-3 rounded-2xl bg-surface-strong bg-raised p-2 text-sm">
+              <p className="mt-3 rounded-2xl bg-surface p-2 text-sm">
                 Challenges the claim: <Link href={`/post/${post.challengesClaim.postId}#claim-${post.challengesClaim.id}`} className="link">“{excerpt(post.challengesClaim.text, 140)}”</Link>
               </p>
             ) : null}
@@ -993,57 +998,39 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
               {heavy ? null : <LikeButton postId={post.id} likes={post._count.votes} liked={marks.liked.has(post.id)} />}
               <SaveButton postId={post.id} saved={marks.saved.has(post.id)} />
               <ShareButton look="icon" path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} status={post.status} stance={post.stance} repost={post.parentId ? undefined : { postId: post.id, authorId: post.authorId }} />
+              {/* (the rest of what a person can do with it: seven buttons here until 1 November 2026) */}
+              <PostMenu
+                postId={post.id}
+                title={post.headline || excerpt(post.body, 90)}
+                author={post.author}
+                reply={Boolean(post.parentId)}
+                footage={!post.parentId && post.status !== "FALSE" && post.media.some((file) => file.kind === "IMAGE" || file.kind === "VIDEO")}
+                onItsPage={{ privately: viewer?.id === post.authorId ? null : post.author.username, answer: !post.parentId && viewer?.id !== post.authorId, complaint: !post.parentId }}
+              />
             </div>
-            <div className="mt-3 flex flex-wrap items-center gap-2" data-reading-hide>
+            <div className="mt-3 flex flex-wrap items-center gap-2 empty:hidden" data-reading-hide>
               {post.parentId || post.asking || viewer?.id === post.authorId ? null : (
                 <form action={thankAction} data-acts>
                   <input type="hidden" name="postId" value={post.id} />
                   <button type="submit" className="button button-small" aria-pressed={thanked}>{thanked ? "Thanked" : heavy ? "Thank you for reporting" : "Thank the reporter"}</button>
                 </form>
               )}
-              {viewer && !post.parentId && !post.removedAt && post.status !== "FALSE" && (viewer.id === post.authorId || post.author.allowCopies) && post.media.some((file) => file.kind === "IMAGE" || file.kind === "VIDEO") ? <SaveCopyButton postId={post.id} /> : null}
-              {/* (the spec: "Reply privately option when a public reply might start a pile-on") */}
-              {viewer?.id === post.authorId || !post.author.username ? null : <Link href={`/messages/new?to=${encodeURIComponent(post.author.username)}`} className="button button-small button-quiet" data-acts>Reply privately</Link>}
               {viewer?.id === post.authorId && !post.parentId ? <Link href={`/new?replyTo=${latest.id}`} className="button button-small" data-acts>Add to thread</Link> : null}
-              {post.parentId ? null : <Link href={`/new?quote=${post.id}`} className="button button-small" data-acts>Quote</Link>}
-              {/* (another angle on it, from the camera: it quotes this post and joins its event) */}
-              {post.parentId || viewer?.id === post.authorId ? null : <Link href={`/capture?answer=${post.id}`} className="button button-small" data-acts>Respond with footage</Link>}
-              {/* (its author, or a moderator: whether its pictures or videos were made with AI) */}
-              {post.media.length && viewer && (viewer.id === post.authorId || viewer.role === "MODERATOR" || viewer.role === "ADMIN") ? (
-                <form action={aiMadeAction} data-acts>
-                  <input type="hidden" name="postId" value={post.id} />
-                  <input type="hidden" name="aiMade" value={post.aiMade ? "no" : "yes"} />
-                  <button type="submit" className="button button-small button-quiet" aria-pressed={post.aiMade}>{post.aiMade ? "Unmark as made with AI" : "Mark as made with AI"}</button>
-                </form>
-              ) : null}
-              {/* (its author, or a moderator: whether its pictures and videos are covered as upsetting) */}
-              {post.media.length && viewer && (viewer.id === post.authorId || viewer.role === "MODERATOR" || viewer.role === "ADMIN") ? (
-                <form action={sensitiveAction} data-acts>
-                  <input type="hidden" name="postId" value={post.id} />
-                  <input type="hidden" name="sensitive" value={post.sensitive ? "no" : "yes"} />
-                  <button type="submit" className="button button-small button-quiet" aria-pressed={post.sensitive}>{post.sensitive ? "Uncover" : "Cover as upsetting"}</button>
-                </form>
-              ) : null}
+              {post.media.length && viewer && viewer.id !== post.authorId && (viewer.role === "MODERATOR" || viewer.role === "ADMIN") ? <MediaMarks post={post} /> : null}
               {/* (its author has their own tools in its place: nobody reports their own post) */}
               {viewer?.id === post.authorId ? (
                 <details className="w-full" data-acts>
                   <summary className="button button-small button-quiet cursor-pointer list-none">Manage post</summary>
-                  <div className="mt-2 flex flex-wrap items-center gap-2"><OwnerTools post={post} pinned={pinnedId === post.id} asked={coAuthors} /></div>
-                </details>
-              ) : (
-                <details id="report" className="relative scroll-mt-24" open={reporting} data-acts>
-                  <summary className="button button-small button-quiet list-none">Report this post</summary>
-                  <div className="mt-2 w-full max-w-md rounded-2xl bg-surface p-3 sm:absolute sm:left-0 sm:z-10 sm:w-96 sm:shadow-lg">
-                    {viewer ? (
-                      <ReportForm postId={post.id} returnTo={returnTo} kind={asked === "misleading" ? "MISLEADING" : undefined} />
-                    ) : (
-                      <p className="text-sm"><SignInOrGetApp returnTo={returnTo} /> to report a post.</p>
-                    )}
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <OwnerTools post={post} pinned={pinnedId === post.id} asked={coAuthors} />
+                    {post.media.length ? <MediaMarks post={post} /> : null}
                   </div>
                 </details>
-              )}
-              {/* (someone it is about, with or without an account: blur, privacy, a false claim about them, a reply) */}
-              {viewer?.id === post.authorId || post.parentId ? null : <Link href={`/post/${post.id}/complaint`} className="button button-small button-quiet" data-acts>Is it about you?</Link>}
+              ) : reporting ? (
+                <div id="report" className="w-full max-w-md scroll-mt-24 rounded-2xl bg-surface p-3" data-acts>
+                  {viewer ? <ReportForm postId={post.id} returnTo={returnTo} /> : <p className="text-sm"><SignInOrGetApp returnTo={returnTo} /> to report a post.</p>}
+                </div>
+              ) : null}
             </div>
           </>
         )}

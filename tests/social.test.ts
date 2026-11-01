@@ -10,7 +10,7 @@ const { db } = await import("@/lib/db");
 const { createPost } = await import("@/lib/posts/create");
 const { decide } = await import("@/lib/posts/verification");
 const { feed } = await import("@/lib/posts/queries");
-const { addToHighlight, answerStoryQuestion, createStory, expireStories, hasStories, highlightStories, highlightsOf, storiesOf, storyRow, takeOutOfHighlight, voteOnStory, StoryError } = await import("@/lib/stories");
+const { addToHighlight, answerStoryQuestion, createStory, deleteHighlight, expireStories, hasStories, highlightStories, highlightsOf, storiesOf, storyRow, takeOutOfHighlight, voteOnStory, StoryError } = await import("@/lib/stories");
 const { answerWords, pollShares, readPoll, readQuestion } = await import("@/lib/stories/stickers");
 const { setCloseFriend } = await import("@/lib/social/close-friends");
 const { notesFor, setNote, NOTE_HOURS } = await import("@/lib/social/notes");
@@ -120,6 +120,25 @@ describe("highlights", () => {
     await takeOutOfHighlight(ana.id, id, later);
     expect(await db.story.count({ where: { id } })).toBe(0);
     expect(await db.highlight.count({ where: { id: highlightId } })).toBe(0);
+  });
+
+  it("are taken away whole by their owner alone: what is past its day goes, what is not stays up until then", async () => {
+    resetLimits();
+    const ana = await person("ana");
+    const ben = await person("ben");
+    const old = await createStory(ana.id, { text: "Yesterday's" });
+    const highlightId = await addToHighlight(ana.id, old.id, { title: "The storm" });
+    const later = new Date(Date.now() + 2 * 86_400_000);
+    await expireStories(later);
+    const today = await db.story.create({ data: { authorId: ana.id, text: "Today's", expiresAt: new Date(later.getTime() + 86_400_000), highlightId } });
+
+    await deleteHighlight(ben.id, highlightId, later);
+    expect(await db.highlight.count({ where: { id: highlightId } })).toBe(1);   // (not theirs: nothing happens)
+
+    await deleteHighlight(ana.id, highlightId, later);
+    expect(await db.highlight.count({ where: { id: highlightId } })).toBe(0);
+    expect(await db.story.count({ where: { id: old.id } })).toBe(0);
+    expect(await db.story.findUnique({ where: { id: today.id }, select: { highlightId: true } })).toEqual({ highlightId: null });
   });
 });
 

@@ -47,7 +47,7 @@ import { EventError, addNote, addToEvent, answerQuestion, approveNote, askQuesti
 import { ProfileError, pinPost, removeAvatar, removeCover, setAvatar, setCover, setPrivacy, websiteFrom } from "@/lib/accounts/profile";
 import { getViewer, safeReturnPath, type Viewer } from "@/lib/accounts/session";
 import { ownPostId } from "@/lib/site/text";
-import { toggleFollow, toggleHelpful, toggleLike } from "@/lib/posts/votes";
+import { toggleFollow, toggleHelpful } from "@/lib/posts/votes";
 import { setGenres } from "@/lib/accounts/interests";
 import { cancelScheduled, publishScheduled, reschedule, ScheduleError } from "@/lib/posts/scheduled";
 import { removeFolder, SaveError, setSaveFolder } from "@/lib/posts/saves";
@@ -103,12 +103,6 @@ async function unlessFlooding(work: () => Promise<unknown>): Promise<void> {
   } catch (error) {
     if (!(error instanceof LimitError)) throw error;
   }
-}
-
-export async function likeAction(form: FormData): Promise<void> {
-  const viewer = await viewerOrSignIn(text(form, "returnTo"));
-  await unlessFlooding(() => toggleLike(viewer.id, text(form, "postId")));
-  refresh();
 }
 
 export async function helpfulAction(form: FormData): Promise<void> {

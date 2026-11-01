@@ -15,7 +15,6 @@ export const LEAN_LABELS: Record<Lean, string> = { left: "Left", lean_left: "Lea
 /** The page's three columns, and which ratings fall in each. */
 export const COLUMNS: readonly Column[] = ["left", "center", "right"];
 export const COLUMN_OF: Record<Lean, Column> = { left: "left", lean_left: "left", center: "center", lean_right: "right", right: "right" };
-export const COLUMN_LABELS: Record<Column, string> = { left: "Left", center: "Unbiased", right: "Right" };
 
 const OUTLETS: Record<Lean, string[]> = {
   left: [

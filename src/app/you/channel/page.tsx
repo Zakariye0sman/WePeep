@@ -33,7 +33,7 @@ export default async function YourChannelPage() {
           <p className="mt-4"><Link href={`/u/${viewer.username}/channel`} className="link">Open your channel and write in it</Link></p>
           <details className="mt-5">
             <summary className="link cursor-pointer">Close your channel</summary>
-            <div className="mt-2 rounded-2xl bg-surface-strong p-4">
+            <div className="mt-2 rounded-2xl bg-surface p-4">
               <p>Its updates go, and its {channel._count.members === 1 ? "1 member leaves" : `${channel._count.members} members leave`} it. This cannot be undone.</p>
               <form action={closeChannelAction} className="mt-2"><button type="submit" className="button">Close it for good</button></form>
             </div>

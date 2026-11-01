@@ -21,7 +21,6 @@ export const eventInput = z
     if (event.endsAt && event.endsAt.getTime() <= event.startsAt.getTime()) problem("It ends before it starts.");
     if (event.endsAt && event.endsAt.getTime() - event.startsAt.getTime() > EVENT_LONGEST_DAYS * 86_400_000) problem("An event lasts a week at most.");
   });
-export type EventInput = z.infer<typeof eventInput>;
 
 /** An event as it is shown: how many are going and interested, the reader's own answer, and whether it is over. */
 export type EventView = { id: string; startsAt: string; endsAt: string | null; place: string; going: number; interested: number; mine: "going" | "interested" | null; over: boolean };

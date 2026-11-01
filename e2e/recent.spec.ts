@@ -180,6 +180,7 @@ test("saving a copy: the reporter always can, others when allowed, with the cred
   const post = new URL(page.url()).pathname;
   const id = post.split("/").pop();
 
+  await page.getByRole("main").getByRole("button", { name: "More", exact: true }).first().click();
   const saving = page.waitForEvent("download", { timeout: 120_000 });
   await page.getByRole("button", { name: "Save a copy" }).click();
   const saved = await saving;
@@ -200,13 +201,15 @@ test("saving a copy: the reporter always can, others when allowed, with the cred
   // someone else cannot, until the reporter says so
   const reader = await someoneElse(browser, page, "reader");
   await reader.page.goto(post);
+  await reader.page.getByRole("main").getByRole("button", { name: "More", exact: true }).first().click();
   await expect(reader.page.getByRole("button", { name: "Save a copy" })).toHaveCount(0);
   expect((await reader.page.request.get(`${post}/copy`)).status()).toBe(403);
   await page.goto("/settings#settings-privacy");
   await page.getByRole("checkbox", { name: "Let people save a copy of my footage" }).check();
   await page.getByRole("button", { name: "Save privacy" }).click();
-  await expect(page.locator("#settings-privacy").locator("..").getByRole("status")).toContainText(/Saved/);
+  await expect(page.locator("[data-settings-part]", { has: page.locator("#settings-privacy") }).getByRole("status")).toContainText(/Saved/);
   await reader.page.reload();
+  await reader.page.getByRole("main").getByRole("button", { name: "More", exact: true }).first().click();
   await expect(reader.page.getByRole("button", { name: "Save a copy" })).toBeVisible();
   const answer = await reader.page.request.get(`${post}/copy`);
   expect([answer.status(), answer.headers()["content-type"]]).toEqual([200, "image/jpeg"]);
@@ -297,18 +300,22 @@ test("asking the people nearby, and the check-in timer", async ({ page, browser 
 
   // the timer needs someone to tell
   await page.goto("/you");
+  await page.locator("[data-check-in] summary").click();
   await page.getByRole("button", { name: "Start the timer" }).click();
   await expect(page.locator("[data-check-in]").getByRole("alert")).toContainText("Add an emergency contact first");
 
   const friend = await someoneElse(browser, page, "friend");
   await database((client) => client.query(`INSERT INTO "EmergencyContact" ("userId", "contactId") SELECT a.id, b.id FROM "User" a, "User" b WHERE a.username = $1 AND b.username = $2`, [me.username, friend.username]));
   await page.goto("/you");
+  await page.locator("[data-check-in] summary").click();
   await page.locator("[data-check-in]").getByRole("combobox").selectOption("30");
   await page.getByLabel("Where you are going (optional)").fill("the old mill on Quay Road");
   await page.getByRole("button", { name: "Start the timer" }).click();
   await expect(page.locator("[data-check-in]").getByText(/Check in before/)).toBeVisible();
   await expect(page.locator("[data-check-in]").getByText(/UTC/)).toHaveCount(0);   // (by the phone's own clock)
   await page.getByRole("button", { name: "I'm safe" }).click();
+  await expect(page.getByRole("button", { name: "I'm safe" })).toHaveCount(0);
+  await page.locator("[data-check-in] summary").click();
   await expect(page.getByRole("button", { name: "Start the timer" })).toBeVisible();
 });
 

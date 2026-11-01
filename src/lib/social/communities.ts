@@ -62,11 +62,6 @@ export async function joinCommunity(userId: string, communityId: string, join: b
   await db.communityMember.upsert({ where: { communityId_userId: { communityId, userId } }, create: { communityId, userId }, update: {} });
 }
 
-/** Whether someone may post in a community (they are in it). */
-export async function mayPostIn(userId: string, communityId: string): Promise<boolean> {
-  return (await db.communityMember.count({ where: { communityId, userId } })) > 0;
-}
-
 async function adminOf(userId: string, communityId: string): Promise<void> {
   const me = await db.communityMember.findUnique({ where: { communityId_userId: { communityId, userId } }, select: { role: true } });
   if (me?.role !== "ADMIN") throw new CommunityError("Only its admins can do that.");
