@@ -7,4 +7,4 @@
  * middle of the logo, likewise. `version`: changes whenever the pictures do; it is in their addresses, so that a
  * browser may keep them for good (next.config.ts).
  */
-export const WORDMARK = { width: 1200, height: 243, split: 0.1733, markMiddle: 0.084, version: "a27afd3b" } as const;
+export const WORDMARK = { width: 1200, height: 241, split: 0.1825, markMiddle: 0.0889, version: "6c893c5c" } as const;

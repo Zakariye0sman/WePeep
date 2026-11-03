@@ -22,11 +22,12 @@ export const STORE_LINKS = { appStore: "", googlePlay: "" };
 /** The only files served besides the page: where each is, and what it is. */
 const FILES = {
   "/logo-512.png": ["public/logo-512.png", "image/png"],
+  // (Apple's picture of the iPhone 18 Pro, Black, from its product bezels, at half its size: Apple asks for it as it is)
+  "/iphone-18-pro.png": ["scripts/coming-soon/iphone-18-pro.png", "image/png"],
   "/preview.jpg": ["scripts/coming-soon/preview.jpg", "image/jpeg"],
   "/badges/app-store.svg": ["scripts/coming-soon/badges/app-store.svg", "image/svg+xml"],
   "/badges/google-play.png": ["scripts/coming-soon/badges/google-play.png", "image/png"],
-  "/fonts/Fraunces-Variable.woff2": ["public/fonts/Fraunces-Variable.woff2", "font/woff2"],
-  "/fonts/Inter-Variable.woff2": ["public/fonts/Inter-Variable.woff2", "font/woff2"],
+  "/fonts/Figtree-Variable.woff2": ["public/fonts/Figtree-Variable.woff2", "font/woff2"],
   "/favicon.ico": ["src/app/favicon.ico", "image/x-icon"],
   "/icon.png": ["src/app/icon.png", "image/png"],
   "/apple-icon.png": ["src/app/apple-icon.png", "image/png"],

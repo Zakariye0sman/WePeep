@@ -2,7 +2,8 @@
 // What must hold: the page at the site's address, still (no script beyond letting an old service worker go and sending
 // the waitlist's form), with the phone, "Coming soon to iOS and Android", the two stores' badges and a footer (the owner,
 // 29 October 2026), a line saying what the app does and who it is for, and a waitlist of one field and one button (the
-// owner, 2 November 2026); its logo turns the phone over to what the name means (the same day); a short privacy page;
+// owner, 2 November 2026); the phone Apple's own picture of an iPhone 18 Pro, as it is, and its logo opening what the
+// name means in a card beside it (the same day); a short privacy page;
 // every other address the same page, said to be gone (so that search engines drop what was there), and never a file
 // from this folder (the databases, the settings, the uploads); one address for search engines to show, www. sent to it
 // and every other page noindex (the owner: "only one link"); nothing but an address for the waitlist can be sent to it,
@@ -51,11 +52,11 @@ describe("the coming-soon page", () => {
     expect(page).toContain("<title>Prosophic · Coming soon</title>");
     expect(page).toContain("<span>Coming soon</span> to iOS and Android");
     expect(page).toContain('<img class="logo" src="/logo-512.png"');
-    expect(page).toContain('class="island"');   // (an iPhone 14 Pro: its Dynamic Island)
+    expect(page).toContain('<img class="bezel" src="/iphone-18-pro.png"');   // (Apple's own picture of the phone)
     expect(page).not.toMatch(/<script[^>]+src=|type="module"|<canvas/);   // (nothing moves, nothing plays)
     expect(page).toMatch(/© 20\d\d Prosophic · <a href="\/privacy">Privacy Policy<\/a>/);
     // (what the app does and who it is for, beneath the heading)
-    expect(page).toMatch(/<p class="pitch">The news app for anyone who wants to know what is really happening where they live\./);
+    expect(page).toMatch(/<p class="pitch">Prosophic puts the news in the hands of the people:/);
     // (the waitlist: one field people see, one button, sent to the page's own address)
     expect(page).toContain('<form class="waitlist" method="post" action="/waitlist">');
     expect(page.match(/<button type="submit"/g)).toHaveLength(1);
@@ -67,14 +68,17 @@ describe("the coming-soon page", () => {
     expect(answer.headers.get("x-frame-options")).toBe("DENY");
   });
 
-  it("turns the phone over when its logo is pressed, to what the name means, out of reach until then", () => {
+  it("opens what the name means in a card beside the phone when its logo is pressed, never on the phone itself", () => {
     expect(PAGE).toMatch(/<button class="logo-button" type="button" aria-expanded="false" aria-controls="meaning"[^>]*><img class="logo" src="\/logo-512.png"/);
-    const back = PAGE.slice(PAGE.indexOf('<div class="face back"'), PAGE.indexOf('<div class="copy">'));
-    expect(back).toMatch(/^<div class="face back" id="meaning"[^>]* aria-hidden="true" inert>/);
+    const card = PAGE.slice(PAGE.indexOf('<div class="meaning"'), PAGE.indexOf('<div class="copy">'));
+    expect(card).toMatch(/^<div class="meaning" id="meaning"[^>]* hidden>/);
     // (the owner's own words for it: pro- "for" + sophia "wisdom", "In favor of knowledge.")
-    expect(back).toContain("<dt>pro-</dt><dd>for</dd><dt>sophia</dt><dd>wisdom, in Greek</dd>");
-    expect(back).toContain('<p class="motto">In favor of knowledge.</p>');
-    expect(back).toContain('<button class="turn-back" type="button">Turn back</button>');
+    expect(card).toContain("<dt>pro-</dt><dd>for</dd><dt>sophia</dt><dd>wisdom, in Greek</dd>");
+    expect(card).toContain('<p class="motto">In favor of knowledge.</p>');
+    expect(card).toContain('<button class="close" type="button" aria-label="Close">');
+    // (outside Apple's picture of the phone, which is never turned, flipped or animated: Apple's rules for it)
+    expect(PAGE.indexOf('<div class="meaning"')).toBeGreaterThan(PAGE.indexOf('<img class="bezel"'));
+    expect(PAGE).not.toMatch(/rotateY|backface-visibility|\.bezel[^{]*\{[^}]*(transform|animation)/);
     expect(PAGE).toContain("prefers-reduced-motion");
   });
 
@@ -96,7 +100,7 @@ describe("the coming-soon page", () => {
 
   it("serves everything the page asks for, from this site alone", async () => {
     const asked = [...PAGE.matchAll(/(?:src|href)="([^"#]+)"|url\((\/[^)]+)\)/g)].map((found) => found[1] ?? found[2]).filter((at) => at !== HOME);
-    expect(asked).toEqual(expect.arrayContaining(["/logo-512.png", "/privacy", "/badges/app-store.svg", "/badges/google-play.png", "/fonts/Fraunces-Variable.woff2", "/favicon.ico"]));
+    expect(asked).toEqual(expect.arrayContaining(["/logo-512.png", "/iphone-18-pro.png", "/privacy", "/badges/app-store.svg", "/badges/google-play.png", "/fonts/Figtree-Variable.woff2", "/favicon.ico"]));
     for (const at of [...asked, "/preview.jpg", "/logo-512.png"]) {
       expect(at, at).toMatch(/^\//);
       const answer = await fetch(base + at);
