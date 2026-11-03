@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Prosophic · Coming soon</title>
-<meta name="description" content="Prosophic, the citizen journalism app: reports from where people live, where every claim carries its evidence. Coming soon to iOS and Android.">
+<meta name="description" content="Prosophic, the news app for anyone who wants to know what is really happening where they live: people on the spot report it with photos and video, others confirm it, and every headline shows how reliable it is. Coming soon to iOS and Android.">
 <meta property="og:title" content="Prosophic · Coming soon to iOS and Android">
-<meta property="og:description" content="Reports from where people live, where every claim carries its evidence. Coming soon to iOS and Android.">
+<meta property="og:description" content="The news app for anyone who wants to know what is really happening where they live. Join the waitlist.">
 <meta property="og:image" content="https://prosophic.com/preview.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -19,8 +19,8 @@
 <link rel="preload" href="/fonts/Fraunces-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* prosophic.com while the app is coming (the owner, 29 October 2026: "a flat normal page with a normal iPhone 14 Pro
-   with the Prosophic logo on it", saying it is coming to iOS and Android, with the stores' badges). Nothing moves and
-   nothing plays. The phone is drawn here: an iPhone 14 Pro from the front (its proportions, 71.5 by 147.5 mm, its
+   with the Prosophic logo on it", saying it is coming to iOS and Android, with the stores' badges; since 2 November a
+   line saying what the app does and who it is for, and a waitlist). Nothing moves and nothing plays. The phone is drawn here: an iPhone 14 Pro from the front (its proportions, 71.5 by 147.5 mm, its
    Dynamic Island, its buttons), in Space Black, showing the app's opening screen, the logo on the app's cream. */
 @font-face { font-family: "Fraunces"; font-weight: 300 900; font-display: swap; src: url(/fonts/Fraunces-Variable.woff2) format("woff2"); }
 @font-face { font-family: "Inter"; font-weight: 400 700; font-display: swap; src: url(/fonts/Inter-Variable.woff2) format("woff2"); }
@@ -50,10 +50,26 @@ main { flex: 1; display: grid; grid-template-columns: auto minmax(0, 34rem); jus
 .down { top: 31.4%; height: 6.6%; }
 .side { top: 25.2%; height: 10.6%; }
 
-/* the words and the badges */
+/* the words, the waitlist and the badges */
 .copy { max-width: 34rem; }
 .soon { margin: 0; font: 800 clamp(2.2rem, 4.6vw, 4rem) / 1.06 var(--serif); letter-spacing: -0.015em; }
 .soon span { display: block; color: var(--brand); }
+.pitch { margin: 1.1rem 0 0; font: 400 clamp(1.02rem, 1.35vw, 1.18rem) / 1.55 var(--sans); color: var(--ink-soft); }
+.waitlist { margin-top: 1.7rem; }
+.field { display: flex; gap: 0.5rem; padding: 0.35rem; border: 1.5px solid #d9cfba; border-radius: 999px; background: #fffdf8; box-shadow: 0 0.6rem 1.4rem -1rem rgba(52, 42, 24, 0.35); }
+.field:focus-within { border-color: var(--brand); }
+.field input { flex: 1; min-width: 0; padding: 0 0.6rem 0 1rem; border: 0; background: transparent; font: 400 1rem / 1 var(--sans); color: var(--ink); outline: none; }
+.field input::placeholder { color: #8a826f; }
+.field button { flex: none; padding: 0.85rem 1.4rem; border: 0; border-radius: 999px; background: var(--brand); color: #fff; font: 650 1rem / 1 var(--sans); cursor: pointer; }
+.field button:hover { background: #026b39; }
+.field button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.field button:disabled { opacity: 0.7; cursor: wait; }
+.trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.note { margin: 0.65rem 0 0 1.1rem; font: 500 0.82rem / 1.4 var(--sans); color: var(--ink-soft); }
+.note a { color: inherit; text-underline-offset: 3px; }
+.refused { color: #a3361f; }
+.joined { margin: 1.7rem 0 0; padding: 1rem 1.2rem; border-left: 4px solid var(--brand); border-radius: 0.6rem; background: #fffdf8; font: 400 1.02rem / 1.5 var(--sans); }
+.joined strong { color: var(--brand); }
 .badges { display: flex; flex-wrap: wrap; gap: 0.85rem; margin-top: 1.9rem; }
 .badge { display: block; line-height: 0; }
 .badge img { display: block; height: var(--badge); width: auto; }
@@ -70,7 +86,16 @@ footer a:hover, footer a:focus-visible { color: var(--ink); }
   main { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 2.2rem; padding-top: 2.2rem; text-align: center; }
   .phone { height: auto; width: min(62vw, 250px); }
   .soon { font-size: clamp(1.9rem, 8.4vw, 2.8rem); }
+  .waitlist, .joined { text-align: left; }
+  .note { margin-left: 0; text-align: center; }
   .badges { justify-content: center; margin-top: 1.4rem; }
+}
+/* a phone's width: the button under the address, both the full width */
+@media (max-width: 420px) {
+  .field { flex-direction: column; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .field input { padding: 0.95rem 1.1rem; border: 1.5px solid #d9cfba; border-radius: 999px; background: #fffdf8; }
+  .field input:focus { border-color: var(--brand); }
+  .field button { padding: 1rem; }
 }
 </style>
 </head>
@@ -90,6 +115,8 @@ footer a:hover, footer a:focus-visible { color: var(--ink); }
 <div class="copy">
 <h1 class="sr">Prosophic</h1>
 <h2 class="soon"><span>Coming soon</span> to iOS and Android</h2>
+<p class="pitch">The news app for anyone who wants to know what is really happening where they live. People on the spot report it with photos and video, others confirm it, and every headline shows how reliable it is, and why.</p>
+<!-- waitlist -->
 <div class="badges">
 <!-- badges -->
 </div>
@@ -97,8 +124,35 @@ footer a:hover, footer a:focus-visible { color: var(--ink); }
 </main>
 <footer>© {{year}} Prosophic · <a href="/privacy">Privacy Policy</a></footer>
 <script>
-// (an old address, from a link or a search: the address bar shows the site's own)
-try { if (location.pathname !== "/") history.replaceState(null, "", "/"); } catch (e) {}
+// (an old address, from a link or a search, or the page after joining: the address bar shows the site's own)
+try { if (location.pathname !== "/" || location.search) history.replaceState(null, "", "/"); } catch (e) {}
+// (joining the waitlist without leaving the page; without this script the form is sent as any form is, and works)
+try {
+  var form = document.querySelector(".waitlist");
+  form && window.fetch && form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var button = form.querySelector("button"), note = form.querySelector(".note");
+    button.disabled = true;
+    fetch(form.action, { method: "POST", headers: { Accept: "application/json" }, body: new URLSearchParams(new FormData(form)) })
+      .then(function (answer) { return answer.json(); })
+      .then(function (said) {
+        if (!said.joined) throw said.error;
+        var joined = document.createElement("p");
+        joined.className = "joined";
+        joined.setAttribute("role", "status");
+        joined.innerHTML = "<strong>You're on the list.</strong> We'll email you once, when Prosophic opens.";
+        form.replaceWith(joined);
+      })
+      .catch(function (error) {
+        note.innerHTML = "";
+        var refused = document.createElement("span");
+        refused.className = "refused";
+        refused.textContent = typeof error === "string" ? error : "That didn't go through. Check your connection and try again.";
+        note.appendChild(refused);
+        button.disabled = false;
+      });
+  });
+} catch (e) {}
 // (a copy of the app's service worker left on this device is let go of, with what it kept)
 try { navigator.serviceWorker && navigator.serviceWorker.getRegistrations().then(function (all) { all.forEach(function (one) { one.unregister(); }); }); } catch (e) {}
 try { window.caches && caches.keys().then(function (keys) { keys.forEach(function (key) { caches.delete(key); }); }); } catch (e) {}

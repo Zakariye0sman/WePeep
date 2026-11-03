@@ -75,3 +75,6 @@ next-env.d.ts
 
 # eslint's cache (npm run lint)
 /.eslintcache
+
+# the coming-soon page's waitlist (scripts/coming-soon.mjs): people's email addresses, kept on this computer only
+/waitlist/
