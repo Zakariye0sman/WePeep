@@ -7,6 +7,8 @@
 <meta name="description" content="Prosophic, the news app for anyone who wants to know what is really happening where they live: people on the spot report it with photos and video, others confirm it, and every headline shows how reliable it is. Coming soon to iOS and Android.">
 <meta property="og:title" content="Prosophic · Coming soon to iOS and Android">
 <meta property="og:description" content="The news app for anyone who wants to know what is really happening where they live. Join the waitlist.">
+<link rel="canonical" href="https://prosophic.com/">
+<meta property="og:url" content="https://prosophic.com/">
 <meta property="og:image" content="https://prosophic.com/preview.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,7 +22,7 @@
 <style>
 /* prosophic.com while the app is coming (the owner, 29 October 2026: "a flat normal page with a normal iPhone 14 Pro
    with the Prosophic logo on it", saying it is coming to iOS and Android, with the stores' badges; since 2 November a
-   line saying what the app does and who it is for, and a waitlist). Nothing moves and nothing plays. The phone is drawn here: an iPhone 14 Pro from the front (its proportions, 71.5 by 147.5 mm, its
+   line saying what the app does and who it is for, and a waitlist). Nothing moves by itself and nothing plays. The phone is drawn here: an iPhone 14 Pro from the front (its proportions, 71.5 by 147.5 mm, its
    Dynamic Island, its buttons), in Space Black, showing the app's opening screen, the logo on the app's cream. */
 @font-face { font-family: "Fraunces"; font-weight: 300 900; font-display: swap; src: url(/fonts/Fraunces-Variable.woff2) format("woff2"); }
 @font-face { font-family: "Inter"; font-weight: 400 700; font-display: swap; src: url(/fonts/Inter-Variable.woff2) format("woff2"); }
@@ -30,16 +32,25 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-dir
 main { flex: 1; display: grid; grid-template-columns: auto minmax(0, 34rem); justify-content: center; align-items: center; gap: clamp(2.5rem, 7vw, 7rem); padding: clamp(1.5rem, 5vh, 3rem) 1.5rem; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* the phone: a steel rim, the black glass, the screen inside its thin border */
-.phone { position: relative; height: min(76vh, 620px); aspect-ratio: 71.5 / 147.5; box-sizing: border-box; padding: 1.5%; border-radius: 15.5% / 7.5%; background: linear-gradient(135deg, #5d5c61 0%, #2b2a2e 16%, #1b1a1d 50%, #2b2a2e 84%, #5a595e 100%); box-shadow: 0 2.6rem 4rem -1.6rem rgba(52, 42, 24, 0.38), 0 1rem 1.6rem -1rem rgba(52, 42, 24, 0.28); }
-.phone::after { content: ""; position: absolute; inset: 0.7%; border-radius: 15% / 7.3%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.13); pointer-events: none; }
+/* the phone: a steel rim, the black glass, the screen inside its thin border. Its logo turns it over (the owner,
+   2 November 2026: "if i click the logo i get a explain of the name", by flipping the phone): on its back, what the
+   name means. Each side is a face of its own, the rim and the buttons drawn on both. */
+.phone { position: relative; height: min(76vh, 620px); aspect-ratio: 71.5 / 147.5; perspective: 2400px; }
+.turn { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 0.8s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.phone.turned .turn { transform: rotateY(180deg); }
+.face { position: absolute; inset: 0; box-sizing: border-box; padding: 1.5%; border-radius: 15.5% / 7.5%; background: linear-gradient(135deg, #5d5c61 0%, #2b2a2e 16%, #1b1a1d 50%, #2b2a2e 84%, #5a595e 100%); box-shadow: 0 2.6rem 4rem -1.6rem rgba(52, 42, 24, 0.38), 0 1rem 1.6rem -1rem rgba(52, 42, 24, 0.28); -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.face::after { content: ""; position: absolute; inset: 0.7%; border-radius: 15% / 7.3%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.13); pointer-events: none; }
+.back { transform: rotateY(180deg); }
 .glass { height: 100%; box-sizing: border-box; padding: 2.5%; border-radius: 14.6% / 7.05%; background: #050506; }
 .screen { position: relative; height: 100%; overflow: hidden; border-radius: 13.2% / 6.3%; background: var(--paper); container-type: inline-size; }
 .island { position: absolute; top: 1.3%; left: 50%; width: 32%; height: 4.35%; transform: translateX(-50%); border-radius: 999px; background: #000; }
 .status { position: absolute; top: 1.3%; left: 0; right: 0; height: 4.35%; display: flex; align-items: center; justify-content: space-between; padding: 0 8% 0 11%; font: 600 4.4cqw / 1 var(--sans); letter-spacing: -0.01em; color: var(--ink); }
 .status svg { display: block; height: 3.1cqw; width: auto; fill: var(--ink); }
 .status .icons { display: flex; align-items: center; gap: 1.5cqw; }
-.logo { position: absolute; top: 46%; left: 50%; width: 36%; height: auto; transform: translate(-50%, -50%); }
+.logo-button { position: absolute; top: 46%; left: 50%; width: 36%; padding: 0; border: 0; border-radius: 22%; background: none; transform: translate(-50%, -50%); cursor: pointer; transition: transform 0.25s ease; }
+.logo-button:hover { transform: translate(-50%, -50%) scale(1.05); }
+.logo-button:focus-visible { outline: 3px solid var(--brand); outline-offset: 6px; }
+.logo { display: block; width: 100%; height: auto; }
 .home { position: absolute; bottom: 1.2%; left: 50%; width: 35%; height: 0.55%; transform: translateX(-50%); border-radius: 999px; background: var(--ink); opacity: 0.85; }
 /* (the buttons along the sides: the ring switch and the volume on the left, the side button on the right) */
 .key { position: absolute; width: 1.2%; border-radius: 2px; background: linear-gradient(90deg, #232226, #57565b); }
@@ -49,6 +60,31 @@ main { flex: 1; display: grid; grid-template-columns: auto minmax(0, 34rem); jus
 .up { top: 23%; height: 6.6%; }
 .down { top: 31.4%; height: 6.6%; }
 .side { top: 25.2%; height: 10.6%; }
+/* (seen from behind, the buttons change sides) */
+.back .key.left { left: auto; right: -0.9%; background: linear-gradient(90deg, #57565b, #232226); }
+.back .key.right { right: auto; left: -0.9%; background: linear-gradient(90deg, #232226, #57565b); }
+
+/* the back: Space Black glass, the three cameras in their corner, and the name */
+.rear { position: relative; height: 100%; overflow: hidden; border-radius: 14.6% / 7.05%; background: radial-gradient(120% 80% at 30% 18%, #3a393e 0%, #27262b 55%, #1c1b1f 100%); color: #f3ecdc; container-type: inline-size; }
+.cameras { position: absolute; top: 2.6%; left: 5.5%; width: 46%; aspect-ratio: 1; border-radius: 24%; background: linear-gradient(135deg, #3f3e43, #232226); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 0.5rem 1rem -0.5rem rgba(0, 0, 0, 0.6); }
+.lens { position: absolute; width: 41%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #0a0a0f 0 33%, #1d2838 35% 43%, #0c0c11 45% 61%, #4a494f 63% 69%, #18171b 71%); }
+.lens.wide { top: 6%; left: 6%; }
+.lens.ultra { bottom: 6%; left: 6%; }
+.lens.tele { top: 29.5%; right: 6%; }
+.flash { position: absolute; top: 9%; right: 13%; width: 11%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #f6edd4 0 35%, #bdb59e 60%, #6e6a5d 100%); }
+.lidar { position: absolute; bottom: 10%; right: 13%; width: 11%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #121116 0 45%, #2e2d33 70%); }
+.meaning { position: absolute; left: 9%; right: 9%; bottom: 7%; text-align: left; }
+.word { margin: 0; font: 800 12cqw / 1 var(--serif); letter-spacing: -0.01em; }
+.word dfn { font-style: normal; }
+.roots { display: grid; grid-template-columns: auto 1fr; gap: 1.2cqw 3.4cqw; margin: 4.5cqw 0 0; font: 400 5cqw / 1.35 var(--sans); }
+.roots dt { font: italic 600 5cqw / 1.35 var(--serif); color: #9fd8b6; }
+.roots dd { margin: 0; color: #ddd4c1; }
+.motto { margin: 5.5cqw 0 0; font: 700 8.2cqw / 1.12 var(--serif); color: #fff8ea; }
+.why { margin: 3.5cqw 0 0; font: 400 4.8cqw / 1.45 var(--sans); color: #cfc6b2; }
+.turn-back { margin-top: 5cqw; padding: 2.4cqw 4.4cqw; border: 1px solid rgba(243, 236, 220, 0.35); border-radius: 999px; background: transparent; color: inherit; font: 600 4.8cqw / 1 var(--sans); cursor: pointer; }
+.turn-back:hover { background: rgba(243, 236, 220, 0.08); }
+.turn-back:focus-visible { outline: 2px solid #9fd8b6; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .turn, .logo-button { transition: none; } }
 
 /* the words, the waitlist and the badges */
 .copy { max-width: 34rem; }
@@ -101,14 +137,31 @@ footer a:hover, footer a:focus-visible { color: var(--ink); }
 </head>
 <body>
 <main>
-<div class="phone" aria-hidden="true">
-<span class="key left ring"></span><span class="key left up"></span><span class="key left down"></span><span class="key right side"></span>
+<div class="phone">
+<div class="turn">
+<div class="face front">
+<span aria-hidden="true"><span class="key left ring"></span><span class="key left up"></span><span class="key left down"></span><span class="key right side"></span></span>
 <div class="glass">
 <div class="screen">
-<div class="status"><span>9:41</span><span class="icons"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="0.8"/><rect x="5" y="5.5" width="3" height="6.5" rx="0.8"/><rect x="10" y="3" width="3" height="9" rx="0.8"/><rect x="15" y="0" width="3" height="12" rx="0.8"/></svg><svg viewBox="0 0 16 12"><path d="M8 2.2c2.5 0 4.8 1 6.5 2.6l1.3-1.4C13.7 1.3 11 0 8 0S2.3 1.3.2 3.4l1.3 1.4C3.2 3.2 5.5 2.2 8 2.2zm0 3.6c1.5 0 2.9.6 4 1.6l1.3-1.4C11.9 4.6 10 3.8 8 3.8s-3.9.8-5.3 2.2L4 7.4c1.1-1 2.5-1.6 4-1.6zm0 3.6c-.6 0-1.2.2-1.6.6L8 12l1.6-1.9c-.4-.4-1-.7-1.6-.7z"/></svg><svg viewBox="0 0 27 12"><rect x="0.5" y="0.5" width="23" height="11" rx="3" fill="none" stroke="currentColor" stroke-opacity="0.4"/><rect x="2" y="2" width="20" height="8" rx="1.8"/><path d="M25 4v4c.8-.3 1.5-1.1 1.5-2s-.7-1.7-1.5-2z" fill-opacity="0.4"/></svg></span></div>
+<div class="status" aria-hidden="true"><span>9:41</span><span class="icons"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="0.8"/><rect x="5" y="5.5" width="3" height="6.5" rx="0.8"/><rect x="10" y="3" width="3" height="9" rx="0.8"/><rect x="15" y="0" width="3" height="12" rx="0.8"/></svg><svg viewBox="0 0 16 12"><path d="M8 2.2c2.5 0 4.8 1 6.5 2.6l1.3-1.4C13.7 1.3 11 0 8 0S2.3 1.3.2 3.4l1.3 1.4C3.2 3.2 5.5 2.2 8 2.2zm0 3.6c1.5 0 2.9.6 4 1.6l1.3-1.4C11.9 4.6 10 3.8 8 3.8s-3.9.8-5.3 2.2L4 7.4c1.1-1 2.5-1.6 4-1.6zm0 3.6c-.6 0-1.2.2-1.6.6L8 12l1.6-1.9c-.4-.4-1-.7-1.6-.7z"/></svg><svg viewBox="0 0 27 12"><rect x="0.5" y="0.5" width="23" height="11" rx="3" fill="none" stroke="currentColor" stroke-opacity="0.4"/><rect x="2" y="2" width="20" height="8" rx="1.8"/><path d="M25 4v4c.8-.3 1.5-1.1 1.5-2s-.7-1.7-1.5-2z" fill-opacity="0.4"/></svg></span></div>
 <span class="island"></span>
-<img class="logo" src="/logo-512.png" alt="" width="512" height="512">
+<button class="logo-button" type="button" aria-expanded="false" aria-controls="meaning" aria-label="What the name Prosophic means" title="What the name Prosophic means"><img class="logo" src="/logo-512.png" alt="" width="512" height="512"></button>
 <span class="home"></span>
+</div>
+</div>
+</div>
+<div class="face back" id="meaning" role="group" aria-label="What the name means" aria-hidden="true" inert>
+<span aria-hidden="true"><span class="key left ring"></span><span class="key left up"></span><span class="key left down"></span><span class="key right side"></span></span>
+<div class="rear">
+<span class="cameras" aria-hidden="true"><span class="lens wide"></span><span class="lens ultra"></span><span class="lens tele"></span><span class="flash"></span><span class="lidar"></span></span>
+<div class="meaning">
+<p class="word"><dfn>Prosophic</dfn></p>
+<dl class="roots"><dt>pro-</dt><dd>for</dd><dt>sophia</dt><dd>wisdom, in Greek</dd></dl>
+<p class="motto">In favor of knowledge.</p>
+<p class="why">Reports from where people live, where every claim carries its evidence.</p>
+<button class="turn-back" type="button">Turn back</button>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -126,6 +179,24 @@ footer a:hover, footer a:focus-visible { color: var(--ink); }
 <script>
 // (an old address, from a link or a search, or the page after joining: the address bar shows the site's own)
 try { if (location.pathname !== "/" || location.search) history.replaceState(null, "", "/"); } catch (e) {}
+// (the logo turns the phone over, to what the name means on its back; the button there, a click on it, or Escape turns
+// it back)
+try {
+  var phone = document.querySelector(".phone"), logo = phone.querySelector(".logo-button");
+  var front = phone.querySelector(".front"), back = phone.querySelector(".back"), again = phone.querySelector(".turn-back");
+  var turn = function (over) {
+    phone.classList.toggle("turned", over);
+    logo.setAttribute("aria-expanded", String(over));
+    front.inert = over;
+    back.inert = !over;
+    front.setAttribute("aria-hidden", String(over));
+    back.setAttribute("aria-hidden", String(!over));
+    (over ? again : logo).focus({ preventScroll: true });
+  };
+  logo.addEventListener("click", function () { turn(true); });
+  back.addEventListener("click", function () { if (!String(window.getSelection())) turn(false); });
+  document.addEventListener("keydown", function (event) { if (event.key === "Escape" && phone.classList.contains("turned")) turn(false); });
+} catch (e) {}
 // (joining the waitlist without leaving the page; without this script the form is sent as any form is, and works)
 try {
   var form = document.querySelector(".waitlist");

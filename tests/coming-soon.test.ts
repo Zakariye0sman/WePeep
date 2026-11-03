@@ -2,19 +2,21 @@
 // What must hold: the page at the site's address, still (no script beyond letting an old service worker go and sending
 // the waitlist's form), with the phone, "Coming soon to iOS and Android", the two stores' badges and a footer (the owner,
 // 29 October 2026), a line saying what the app does and who it is for, and a waitlist of one field and one button (the
-// owner, 2 November 2026); a short privacy page; every other address the same page, said to be gone (so that search
-// engines drop what was there), and never a file from this folder (the databases, the settings, the uploads); nothing
-// but an address for the waitlist can be sent to it, and only from the page; who is on the list is never told; no
-// cookie; the page keeps nothing on the device and fetches nothing from anywhere else; and an old copy of the app's
-// service worker is let go of.
+// owner, 2 November 2026); its logo turns the phone over to what the name means (the same day); a short privacy page;
+// every other address the same page, said to be gone (so that search engines drop what was there), and never a file
+// from this folder (the databases, the settings, the uploads); one address for search engines to show, www. sent to it
+// and every other page noindex (the owner: "only one link"); nothing but an address for the waitlist can be sent to it,
+// and only from the page; who is on the list is never told; no cookie; the page keeps nothing on the device and fetches
+// nothing from anywhere else; and an old copy of the app's service worker is let go of.
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-const { comingSoon, PAGE, REFUSED, STORE_LINKS } = await import("../scripts/coming-soon.mjs");
+const { comingSoon, HOME, PAGE, REFUSED, STORE_LINKS } = await import("../scripts/coming-soon.mjs");
 
 const folder = mkdtempSync(path.join(tmpdir(), "waitlist-"));
 const list = path.join(folder, "emails.jsonl");
@@ -56,13 +58,24 @@ describe("the coming-soon page", () => {
     expect(page).toMatch(/<p class="pitch">The news app for anyone who wants to know what is really happening where they live\./);
     // (the waitlist: one field people see, one button, sent to the page's own address)
     expect(page).toContain('<form class="waitlist" method="post" action="/waitlist">');
-    expect(page.match(/<button/g)).toHaveLength(1);
+    expect(page.match(/<button type="submit"/g)).toHaveLength(1);
     expect(page).toContain('<button type="submit">Join the waitlist</button>');
     expect(page.match(/<input(?![^>]*class="trap")/g)).toHaveLength(1);
     expect(page).toContain('type="email"');
     expect(page).not.toMatch(/<select|<textarea/);
     expect(answer.headers.get("set-cookie")).toBeNull();
     expect(answer.headers.get("x-frame-options")).toBe("DENY");
+  });
+
+  it("turns the phone over when its logo is pressed, to what the name means, out of reach until then", () => {
+    expect(PAGE).toMatch(/<button class="logo-button" type="button" aria-expanded="false" aria-controls="meaning"[^>]*><img class="logo" src="\/logo-512.png"/);
+    const back = PAGE.slice(PAGE.indexOf('<div class="face back"'), PAGE.indexOf('<div class="copy">'));
+    expect(back).toMatch(/^<div class="face back" id="meaning"[^>]* aria-hidden="true" inert>/);
+    // (the owner's own words for it: pro- "for" + sophia "wisdom", "In favor of knowledge.")
+    expect(back).toContain("<dt>pro-</dt><dd>for</dd><dt>sophia</dt><dd>wisdom, in Greek</dd>");
+    expect(back).toContain('<p class="motto">In favor of knowledge.</p>');
+    expect(back).toContain('<button class="turn-back" type="button">Turn back</button>');
+    expect(PAGE).toContain("prefers-reduced-motion");
   });
 
   it("shows the stores' own badges, which link to the app once it is there", () => {
@@ -82,7 +95,7 @@ describe("the coming-soon page", () => {
   });
 
   it("serves everything the page asks for, from this site alone", async () => {
-    const asked = [...PAGE.matchAll(/(?:src|href)="([^"#]+)"|url\((\/[^)]+)\)/g)].map((found) => found[1] ?? found[2]);
+    const asked = [...PAGE.matchAll(/(?:src|href)="([^"#]+)"|url\((\/[^)]+)\)/g)].map((found) => found[1] ?? found[2]).filter((at) => at !== HOME);
     expect(asked).toEqual(expect.arrayContaining(["/logo-512.png", "/privacy", "/badges/app-store.svg", "/badges/google-play.png", "/fonts/Fraunces-Variable.woff2", "/favicon.ico"]));
     for (const at of [...asked, "/preview.jpg", "/logo-512.png"]) {
       expect(at, at).toMatch(/^\//);
@@ -91,8 +104,33 @@ describe("the coming-soon page", () => {
       expect((await answer.arrayBuffer()).byteLength, at).toBeGreaterThan(100);
     }
     expect(PAGE).not.toMatch(/localStorage|sessionStorage|indexedDB|document\.cookie/);
-    // (the one address of its own: the picture a link to it shows elsewhere)
-    expect([...PAGE.matchAll(/https?:\/\/[^"' )]+/g)].map((found) => found[0])).toEqual(["https://prosophic.com/preview.jpg"]);
+    // (the addresses of its own: the one it is known by, and the picture a link to it shows elsewhere)
+    expect([...PAGE.matchAll(/https?:\/\/[^"' )]+/g)].map((found) => found[0])).toEqual([HOME, HOME, `${HOME}preview.jpg`]);
+  });
+
+  it("gives search engines one address to show: www. is sent to it, and every other page is noindex", async () => {
+    expect(HOME).toBe("https://prosophic.com/");
+    expect(PAGE).toContain(`<link rel="canonical" href="${HOME}">`);
+    const home = await fetch(base);
+    expect(home.headers.get("x-robots-tag")).toBeNull();
+    // (asked for by name, as Cloudflare asks: fetch() will not send a Host of its own)
+    const asWww = (at: string, method = "GET") =>
+      new Promise<{ status?: number; location?: string }>((answered, failed) =>
+        http
+          .request(base + at, { method, headers: { Host: "www.prosophic.com" } }, (answer) => {
+            answer.resume();
+            answered({ status: answer.statusCode, location: answer.headers.location });
+          })
+          .on("error", failed)
+          .end(),
+      );
+    for (const at of ["/", "/post/abc?x=1"]) expect(await asWww(at), at).toEqual({ status: 301, location: `https://prosophic.com${at}` });
+    expect(await asWww("/waitlist", "POST")).toEqual({ status: 308, location: "https://prosophic.com/waitlist" });
+    expect((await fetch(`${base}/privacy`)).headers.get("x-robots-tag")).toBe("noindex");
+    expect((await fetch(`${base}/sw.js`)).headers.get("x-robots-tag")).toBe("noindex");
+    const sitemap = await fetch(`${base}/sitemap.xml`);
+    expect(sitemap.headers.get("content-type")).toContain("application/xml");
+    expect([...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((found) => found[1])).toEqual([HOME]);
   });
 
   it("has a privacy page that says plainly what it collects: the waitlist's addresses, and nothing else", async () => {
@@ -185,6 +223,6 @@ describe("the coming-soon page", () => {
     const worker = await (await fetch(`${base}/sw.js`)).text();
     expect(worker).toContain("caches.delete");
     expect(worker).toContain("registration.unregister()");
-    expect(await (await fetch(`${base}/robots.txt`)).text()).toBe("User-agent: *\nAllow: /\n");
+    expect(await (await fetch(`${base}/robots.txt`)).text()).toBe("User-agent: *\nAllow: /\nSitemap: https://prosophic.com/sitemap.xml\n");
   });
 });

@@ -151,6 +151,18 @@ const SAFE = {
 };
 
 /**
+ * The one address search engines are to show (the owner, 2 November 2026: "fix the SEO so there is only one link"):
+ * www. is sent here, the page names it as its own, the sitemap lists it alone, and every other page says noindex.
+ */
+export const HOME = "https://prosophic.com/";
+const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${HOME}</loc></url></urlset>
+`;
+// (robots.txt lets every address be fetched: a search engine kept out of an old one would never see that it is gone)
+const ROBOTS = `User-agent: *\nAllow: /\nSitemap: ${HOME}sitemap.xml\n`;
+const NOINDEX = { "X-Robots-Tag": "noindex" };
+
+/**
  * The server, its files read from `root` (this folder), the waitlist kept in `list` (tests give a file of their own).
  */
 export function comingSoon(root = process.cwd(), { list = path.join(root, "waitlist", "emails.jsonl") } = {}) {
@@ -164,6 +176,9 @@ export function comingSoon(root = process.cwd(), { list = path.join(root, "waitl
       response.writeHead(status, { ...SAFE, "Content-Type": type, ...more });
       response.end(request.method === "HEAD" ? undefined : body);
     };
+    // (www.prosophic.com: the same site under one name, so that it is not a second link to the same page)
+    const host = (request.headers.host ?? "").toLowerCase();
+    if (host.startsWith("www.")) return send(reading ? 301 : 308, "text/plain; charset=utf-8", "", { Location: `https://${host.slice(4)}${request.url ?? "/"}` });
     if (request.method === "POST" && at === "/waitlist") {
       // (the page's script asks for words to show; a browser without it is sent back to the page, which says them)
       const script = (request.headers.accept ?? "").includes("application/json");
@@ -194,9 +209,10 @@ export function comingSoon(root = process.cwd(), { list = path.join(root, "waitl
     }
     if (!reading) return send(503, "application/json; charset=utf-8", JSON.stringify({ error: "Prosophic is not open yet." }), { "Retry-After": "86400" });
     if (at === "/") return send(200, "text/html; charset=utf-8", address.searchParams.has("joined") ? PAGE_JOINED : PAGE, { "Cache-Control": "no-cache" });
-    if (at === "/privacy") return send(200, "text/html; charset=utf-8", PRIVACY, { "Cache-Control": "no-cache" });
-    if (at === "/robots.txt") return send(200, "text/plain; charset=utf-8", "User-agent: *\nAllow: /\n", { "Cache-Control": "no-cache" });
-    if (at === "/sw.js") return send(200, "application/javascript; charset=utf-8", LET_GO, { "Cache-Control": "no-cache" });
+    if (at === "/privacy") return send(200, "text/html; charset=utf-8", PRIVACY, { "Cache-Control": "no-cache", ...NOINDEX });
+    if (at === "/robots.txt") return send(200, "text/plain; charset=utf-8", ROBOTS, { "Cache-Control": "no-cache" });
+    if (at === "/sitemap.xml") return send(200, "application/xml; charset=utf-8", SITEMAP, { "Cache-Control": "no-cache" });
+    if (at === "/sw.js") return send(200, "application/javascript; charset=utf-8", LET_GO, { "Cache-Control": "no-cache", ...NOINDEX });
     const file = FILES[at];
     if (file) {
       try {
@@ -207,7 +223,7 @@ export function comingSoon(root = process.cwd(), { list = path.join(root, "waitl
     }
     // (any other address, an old link or one a search engine kept: the same page, saying that what was there is gone,
     // so that search engines drop it rather than keep showing it)
-    return send(410, "text/html; charset=utf-8", PAGE, { "Cache-Control": "no-cache", "X-Robots-Tag": "noindex" });
+    return send(410, "text/html; charset=utf-8", PAGE, { "Cache-Control": "no-cache", ...NOINDEX });
   });
 }
 
