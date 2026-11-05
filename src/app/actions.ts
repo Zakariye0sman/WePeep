@@ -976,11 +976,11 @@ export async function requestCoverageAction(_previous: ActionResult, form: FormD
 }
 
 export async function claimCoverageAction(form: FormData): Promise<void> {
-  await onEvent(text(form, "returnTo") || "/board", (viewerId) => claimCoverage(viewerId, text(form, "requestId")), "");
+  await onEvent(text(form, "returnTo") || "/requests#coverage", (viewerId) => claimCoverage(viewerId, text(form, "requestId")), "");
 }
 
 export async function closeRequestAction(form: FormData): Promise<void> {
-  await onEvent(text(form, "returnTo") || "/board", (viewerId) => closeRequest(viewerId, text(form, "requestId")), "");
+  await onEvent(text(form, "returnTo") || "/requests#coverage", (viewerId) => closeRequest(viewerId, text(form, "requestId")), "");
 }
 
 // ---------------------------------------------------------------- safety and source protection (lib/safety, lib/posts/hidden.ts)
@@ -1425,7 +1425,7 @@ export async function checkInAction(): Promise<void> {
 
 /** "What's happening?": a question to the people near a place (lib/posts/create.ts tells them). */
 export async function askAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
-  const viewer = await viewerOrSignIn("/ask");
+  const viewer = await viewerOrSignIn("/requests");
   const question = text(form, "question");
   let id: string;
   try {

@@ -73,7 +73,7 @@ itself says not to build it).
 | Multi-angle viewer synced by time recorded | built in B3 (the app's camera now sends when it recorded; other videos' times are estimated, and say so) |
 | Official alerts and official responses | official responses built in B3 (`npm run account:official`); warnings, closed roads, open shelters and earthquakes built 1 November 2026 for the owner's first area, the United States beginning with Minnesota ([official](../features/official.md)) |
 | Wiki-style context, event merge and split | built in B3 (background by verifiers, approved by moderators; merge; a report taken out) |
-| Assignment board, coverage requests, "Anyone nearby?", ask a witness, "Mark yourself safe" | built in B3 (`/board`; nobody asked to a serious event) |
+| Assignment board, coverage requests, "Anyone nearby?", ask a witness, "Mark yourself safe" | built in B3 (`/requests`, which since 5 November 2026 also holds "What's happening?"; nobody asked to a serious event) |
 | Nearby alerts with a radius | built in B3 (own place, 5, 10 or 25 km) |
 | Live Activities and the Dynamic Island | store |
 | Hashtag and place pages | built |

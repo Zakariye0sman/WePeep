@@ -65,10 +65,10 @@ test("every screen opens, at phone width, without anything breaking", async ({ p
 
   const addresses = [
     // reading
-    "/", "/?tab=nearby", "/?tab=following", "/?tab=breaking", "/discover", "/clips", "/search?q=market", "/briefing", "/good-news", "/learn", "/transparency",
-    "/rules", "/flags", "/board", "/communities", "/how-it-works", "/privacy", "/terms", "/cookies",
+    "/", "/?tab=nearby", "/?tab=following", "/?tab=breaking", "/discover", "/clips", "/search?q=market", "/briefing", "/tag/goodnews", "/learn", "/transparency",
+    "/rules", "/flags", "/requests", "/communities", "/how-it-works", "/privacy", "/terms", "/cookies",
     // acting
-    "/ask", "/new", "/capture", "/capture/sound", "/outbox", "/saved", "/notifications", "/messages",
+    "/new", "/capture", "/capture/sound", "/outbox", "/saved", "/notifications", "/messages",
     // their own
     "/you", "/settings", "/settings#settings-safety", "/settings#settings-privacy", "/settings#settings-muted", "/you/history", "/you/dashboard", "/you/find-friends", "/you/scheduled", "/you/team", `/you/team/${me.username}`,
     `/u/${me.username}`, `/post/${own}`, `/post/${own}/edit`, `/post/${own}/insights`,
@@ -152,7 +152,7 @@ test.describe("the website", () => {
     await database.connect();
     const shown = (await database.query(`SELECT id FROM "Post" WHERE "parentId" IS NULL AND "removedAt" IS NULL AND anonymous = false ORDER BY "createdAt" DESC LIMIT 1`)).rows[0] as { id: string } | undefined;
     await database.end();
-    const addresses = ["/", "/discover", "/clips", "/search?q=market", "/learn", "/good-news", "/transparency", "/rules", "/how-it-works", "/privacy", "/ask", "/signin", ...(shown ? [`/post/${shown.id}`] : [])];
+    const addresses = ["/", "/discover", "/clips", "/search?q=market", "/learn", "/tag/goodnews", "/transparency", "/rules", "/how-it-works", "/privacy", "/ask", "/signin", ...(shown ? [`/post/${shown.id}`] : [])];
     for (const [mode, width] of [["phone", 390], ["computer", 1280], ["dark", 390]] as const) {
       await page.setViewportSize({ width, height: 800 });
       // (dark is a look a person chooses with the button in the bar: what their device is set to does not bring it)

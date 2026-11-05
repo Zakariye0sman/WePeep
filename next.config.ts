@@ -60,6 +60,9 @@ const nextConfig: NextConfig = {
       { source: "/local/:place", destination: "/discover/:place", permanent: true },
       // (the Good news page was the #goodnews tag's page twice over; on 5 November 2026 the owner kept the tag alone)
       { source: "/good-news", destination: "/tag/goodnews", permanent: true },
+      // ("What's happening?" and the assignment board are one page, Requests, since 5 November 2026: the owner)
+      { source: "/ask", destination: "/requests#ask", permanent: true },
+      { source: "/board", destination: "/requests#coverage", permanent: true },
     ];
     return site ? [{ source: "/:path*", has: [{ type: "host" as const, value: `www.${site}` }], destination: `https://${site}/:path*`, permanent: true }, ...closed] : closed;
   },

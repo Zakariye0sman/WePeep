@@ -289,7 +289,7 @@ test("asking the people nearby, and the check-in timer", async ({ page, browser 
   test.setTimeout(360_000);
   const me = await signInAsNewPerson(page, "asker", { place: "Harbour Row" });
 
-  await page.goto("/ask");
+  await page.goto("/requests");
   await page.getByLabel("Your question").fill("Why are there so many sirens on the high street?");
   await page.getByRole("button", { name: "Ask" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Why are there so many sirens on the high street?" })).toBeVisible();

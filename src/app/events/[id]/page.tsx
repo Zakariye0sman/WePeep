@@ -309,7 +309,7 @@ export default async function EventPageView({ params }: PageProps<"/events/[id]"
       ) : incident.memorial ? null : (
         <section aria-labelledby="nearby-title" className="mt-8">
           <h2 id="nearby-title" className="headline text-2xl">Anyone nearby?</h2>
-          <p className="hint mt-1">Ask for it to be covered: the request goes on the <Link href="/board" className="link">board</Link>, and to people near it who asked to be told. Never go towards danger for a report.</p>
+          <p className="hint mt-1">Ask for it to be covered: the request goes on the <Link href="/requests#coverage" className="link">Requests</Link>, and to people near it who asked to be told. Never go towards danger for a report.</p>
           {page.requests.length ? (
             <ul className="mt-3 space-y-3">
               {page.requests.map((request) => (

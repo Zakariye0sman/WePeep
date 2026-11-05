@@ -116,7 +116,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           <ListenButton items={result.posts.map((post) => ({ id: post.id, words: [labelWords(post.status, post.stance), `${postKind(post)}${post.location ? ` ${placeWord(post.type)} ${post.location.name}` : ""}`, post.headline, excerpt(post.body, 600)].filter(Boolean).join(". ") }))} />
           <CalmToggle look="button" />
           <Link href="/briefing" className="button button-small">Daily briefing</Link>
-          {tab === "nearby" ? <Link href="/ask" className="button button-small" data-acts>What&apos;s happening?</Link> : null}
+          {tab === "nearby" ? <Link href="/requests#ask" className="button button-small" data-acts>What&apos;s happening?</Link> : null}
           {tab === "following" ? <Link href="/tag/goodnews" className="button button-small">Good news</Link> : null}
       </div>
       <CalmNote />

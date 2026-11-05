@@ -131,7 +131,6 @@ const LOOK = [
   ["Discover, the map", "/discover", null],
   [`the place's page (/discover/${place.slug})`, `/discover/${place.slug}`, null],
   ["a tag's page (/tag/secprobe)", "/tag/secprobe", null],
-  ["Good news", "/good-news", null],
   ["search", "/search?q=alpha", null],   // (not "probe": that is in the source's name, and people are found by name)
   ["the post's page", `/post/${anon}`, null],
   ["the post's source chain", `/post/${anon}/source`, null],

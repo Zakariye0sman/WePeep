@@ -24,7 +24,7 @@ Every report of one incident on one page, with what is known and not yet, the pe
 - **Background** ("Wiki-style event context added by trusted contributors and reviewed by moderators"): added by verifiers, shown once a moderator approves it.
 - **Ask a witness**: questions anyone signed in may ask (ten an hour at most), answered in public only by people who were there: who reported it, or said "I saw this too" on one of its reports. Each answer says which ("Reported it", "Saw it", "Saw it, on scene"). The asker is told.
 - **Are you safe?** (serious events only): "Mark yourself safe". The people who follow them see it on the page; those they follow back (friends) are told (`MARKED_SAFE`).
-- **Anyone nearby?** (not on a serious event): a request for it to be covered goes on the board (`/board`) and to the people whose place is within 25 km who asked to be told (Settings, at most 100); never from an account younger than a day, five open at a time. Others offer "I can cover this"; the requester is told. Every request says not to go towards danger.
+- **Anyone nearby?** (not on a serious event): a request for it to be covered goes on the Requests page (`/requests#coverage`, the board until 5 November 2026) and to the people whose place is within 25 km who asked to be told (Settings, at most 100); never from an account younger than a day, five open at a time. Others offer "I can cover this"; the requester is told. Every request says not to go towards danger.
 - Verifiers and moderators keep it in order at the foot: serious or not, and merging.
 
 ## Home
