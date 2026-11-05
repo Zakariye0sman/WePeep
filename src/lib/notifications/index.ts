@@ -208,7 +208,7 @@ export function notificationSentence(kind: NotificationKind, who: string, detail
     case "NEARBY":
       return `${who} reported from your place`;
     case "EVENT_SOON":
-      return "An event you are going to starts within the hour";
+      return "A gathering you are going to starts within the hour";
     case "SCHEDULED_PUBLISHED":
       return "Your scheduled post was published";
     case "SCHEDULED_FAILED":

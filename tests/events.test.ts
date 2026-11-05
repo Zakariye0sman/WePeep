@@ -1,4 +1,4 @@
-// Events (the owner's list, 15 October 2026: "Events with RSVP"), against a real (temporary) database. The rules that
+// Gatherings (the owner's list, 15 October 2026: "Events with RSVP"; gatherings since 5 November 2026), against a real (temporary) database. The rules that
 // must hold: an event is announced before it happens, within a year, lasting a week at most, in a post of one's own;
 // going or interested, one answer each, taken back by choosing again, never across a block, never once over; counts
 // shown, never who; whoever is going is reminded an hour before, once; a calendar file says when and where. The people
@@ -27,7 +27,7 @@ beforeAll(async () => {
   [host, ana, ben] = await Promise.all([person("host"), person("ana"), person("ben")]);
 });
 
-describe("an event", () => {
+describe("a gathering", () => {
   it("is announced before it happens, within a year, lasting a week at most, and its reminder queued for an hour before", async () => {
     const made = await announce(host, { startsAt: inHours(48), endsAt: inHours(50), place: "The town hall" });
     const id = await eventOf(made.id);
@@ -53,7 +53,7 @@ describe("an event", () => {
     await expect(answerEvent(ana, id, "going")).rejects.toBeInstanceOf(EventError);
     await db.block.deleteMany({ where: { blockerId: host, blockedId: ana } });
     await db.event.update({ where: { id }, data: { startsAt: inHours(-30), endsAt: inHours(-28) } });
-    await expect(answerEvent(ana, id, "going")).rejects.toThrow("This event is over.");
+    await expect(answerEvent(ana, id, "going")).rejects.toThrow("This gathering is over.");
   });
 
   it("reminds whoever is going, once, an hour before", async () => {
@@ -64,7 +64,7 @@ describe("an event", () => {
     expect(await remindEvent(id)).toBe(1);
     expect(await remindEvent(id)).toBe(0);   // (once)
     const told = (await notificationsFor(ana)).filter((note) => note.kind === "EVENT_SOON");
-    expect(told[0]).toMatchObject({ text: "An event you are going to starts within the hour", href: `/post/${made.id}` });
+    expect(told[0]).toMatchObject({ text: "A gathering you are going to starts within the hour", href: `/post/${made.id}` });
     expect((await notificationsFor(ben)).filter((note) => note.kind === "EVENT_SOON")).toHaveLength(0);
   });
 

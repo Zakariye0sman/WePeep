@@ -774,7 +774,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
           {!isReply ? (
             event ? (
               <fieldset className="rounded-2xl bg-surface p-3" aria-invalid={result.field === "event" || undefined}>
-                <legend className="label px-1">Event</legend>
+                <legend className="label px-1">Gathering</legend>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="block text-sm">
                     Starts
@@ -789,10 +789,10 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                   Where
                   <input className="field mt-1" maxLength={EVENT_PLACE_MAX} value={event.place} placeholder="The town hall, Mill Road" onChange={(change) => setEvent({ ...event, place: change.target.value })} />
                 </label>
-                <button type="button" className="button button-small button-quiet mt-3" onClick={() => setEvent(null)}>Take the event out</button>
+                <button type="button" className="button button-small button-quiet mt-3" onClick={() => setEvent(null)}>Take the gathering out</button>
               </fieldset>
             ) : (
-              <button type="button" className="button button-small me-2" onClick={() => setEvent({ startsAt: "", endsAt: "", place: "" })}>Add an event</button>
+              <button type="button" className="button button-small me-2" onClick={() => setEvent({ startsAt: "", endsAt: "", place: "" })}>Add a gathering</button>
             )
           ) : null}
 

@@ -1,4 +1,5 @@
-// Events (the owner's list, 15 October 2026: "Events with RSVP"). A post of one's own may announce one: when, until when,
+// Gatherings (the owner's list, 15 October 2026: "Events with RSVP"; called gatherings since 5 November 2026, so that
+// "event" means one thing only: an event page, every report of something that happened, lib/events). A post of one's own may announce one: when, until when,
 // and where. People say they are going, or interested, and can take it back; how many is shown, never who (to nobody,
 // the person posting included). Whoever is going is reminded an hour before it starts. It can be put in a calendar
 // (an .ics file), and a place's page shows what is coming up there. An event moves nothing in any feed.
@@ -31,12 +32,12 @@ export async function eventFor(eventId: string, viewerId: string | null | undefi
 export async function answerEvent(userId: string, eventId: string, answer: "going" | "interested" | "none"): Promise<EventView> {
   take("vote", userId);
   const event = await eventFor(eventId, userId);
-  if (!event) throw new EventError("This event is no longer there.");
-  if (event.over) throw new EventError("This event is over.");
+  if (!event) throw new EventError("This gathering is no longer there.");
+  if (event.over) throw new EventError("This gathering is over.");
   const author = await db.event.findUnique({ where: { id: eventId }, select: { post: { select: { authorId: true, anonymous: true } } } });
   // (not on an anonymous post: a refusal would say who wrote it, lib/posts/anonymous.ts)
   const blocked = author && !author.post.anonymous ? await db.block.count({ where: { OR: [{ blockerId: userId, blockedId: author.post.authorId }, { blockerId: author.post.authorId, blockedId: userId }] } }) : 0;
-  if (blocked) throw new EventError("This event is not open to you.");
+  if (blocked) throw new EventError("This gathering is not open to you.");
   const key = { eventId_userId: { eventId, userId } };
   if (answer === "none") await db.eventAnswer.deleteMany({ where: { eventId, userId } });
   else await db.eventAnswer.upsert({ where: key, update: { going: answer === "going" }, create: { eventId, userId, going: answer === "going" } });
@@ -78,7 +79,7 @@ export async function icsFor(eventId: string, site: URL): Promise<string | null>
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//WePeop//Events//EN",
+    "PRODID:-//WePeop//Gatherings//EN",
     "BEGIN:VEVENT",
     `UID:${event.id}@${site.host}`,
     `DTSTAMP:${icsTime(event.createdAt)}`,

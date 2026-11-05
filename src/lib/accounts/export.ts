@@ -241,7 +241,7 @@ export async function exportData(userId: string, site: string) {
     saved: saves.map((save) => ({ post: page(save.postId), folder: save.folder, at: iso(save.createdAt) })),
     pollAnswers: pollAnswers.map((answer) => ({ post: page(answer.poll.postId), answer: answer.option.text, at: iso(answer.createdAt) })),
     pollAnswersInGroups: chatPollAnswers.map((answer) => ({ conversation: answer.message.conversationId, question: answer.message.body, answer: answer.option.text, at: iso(answer.createdAt) })),
-    eventAnswers: eventAnswers.map((answer) => ({ post: page(answer.event.postId), answer: answer.going ? "going" : "interested", at: iso(answer.createdAt) })),
+    gatheringAnswers: eventAnswers.map((answer) => ({ post: page(answer.event.postId), answer: answer.going ? "going" : "interested", at: iso(answer.createdAt) })),
     scheduledPosts: scheduled.map((row) => ({ toBePublished: iso(row.publishAt), whatYouWrote: row.post, couldNotBePublished: row.problem, scheduled: iso(row.createdAt) })),
     storiesUpNow: stories.map((story) => ({ words: story.text, file: story.mediaId, aDuet: story.duet, seenBy: story.views, likes: story._count.likes, added: iso(story.createdAt), goes: iso(story.expiresAt) })),
     likesOnStories: storyLikes.map((like) => ({ person: handle(like.story.author), at: iso(like.createdAt) })),

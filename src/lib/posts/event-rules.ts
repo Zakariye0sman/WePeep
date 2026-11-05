@@ -16,10 +16,10 @@ export const eventInput = z
   .superRefine((event, context) => {
     const problem = (message: string) => context.addIssue({ code: "custom", path: ["event"], message });
     if (Number.isNaN(event.startsAt.getTime())) return problem("Say when it starts.");
-    if (event.startsAt.getTime() < Date.now() - 5 * 60_000) problem("That time has passed: an event is announced before it happens.");
+    if (event.startsAt.getTime() < Date.now() - 5 * 60_000) problem("That time has passed: a gathering is announced before it happens.");
     if (event.startsAt.getTime() > Date.now() + EVENT_AHEAD_DAYS * 86_400_000) problem("That is more than a year away.");
     if (event.endsAt && event.endsAt.getTime() <= event.startsAt.getTime()) problem("It ends before it starts.");
-    if (event.endsAt && event.endsAt.getTime() - event.startsAt.getTime() > EVENT_LONGEST_DAYS * 86_400_000) problem("An event lasts a week at most.");
+    if (event.endsAt && event.endsAt.getTime() - event.startsAt.getTime() > EVENT_LONGEST_DAYS * 86_400_000) problem("A gathering lasts a week at most.");
   });
 
 /** An event as it is shown: how many are going and interested, the reader's own answer, and whether it is over. */
