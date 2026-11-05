@@ -138,11 +138,9 @@ export default async function YouPage() {
         <>
           <Group title="Yours">
             <Row href="/settings" icon="gear">Settings</Row>
-            <Row href="/saved" icon="bookmark">Saved posts</Row>
-            {scheduled ? <Row href="/you/scheduled" icon="clock" count={scheduled}>Scheduled posts</Row> : null}
-            {/* (the page's own name: "Saved" is Saved posts, one row up) */}
-            <Row href="/outbox" icon="phone">On this device</Row>
-            <Row href="/you/history" icon="eye">Watch history</Row>
+            <Row href="/saved" icon="bookmark">Saved and watched</Row>
+            {/* (scheduled posts, and reports written with no connection: one page since 5 November 2026) */}
+            <Row href="/outbox" icon="clock" count={scheduled}>Not posted yet</Row>
             <Row href="/briefing" icon="sun">Daily briefing</Row>
             <Row href="/tag/goodnews" icon="heart">Good news</Row>
           </Group>
@@ -160,7 +158,7 @@ export default async function YouPage() {
             {/* (a teen's parent, or the teens someone supervises: lib/accounts/teens.ts) */}
             <Row href="/you/family" icon="person">Family</Row>
             <Row href="/communities" icon="people">Communities</Row>
-            <Row href="/you/find-friends" icon="friends">Find friends</Row>
+            <Row href="/search#people-you-know" icon="friends">Find friends</Row>
             {/* (the app's address, to whoever they choose: the phone's share sheet, or the link to copy) */}
             <li className="-mx-4 flex min-h-14 items-center gap-3.5 pl-4 pr-2">
               <RowIcon name="send" />

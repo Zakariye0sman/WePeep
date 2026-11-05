@@ -10,7 +10,7 @@ A line of up to 60 characters, up for 24 hours, seen above the Inbox by the peop
 
 ## The local reporter directory
 
-"Reporters here" on a place's page (`/discover/<place>/reporters`, `src/lib/social/directory.ts`): who reported from the place or within 25 km in the last 90 days, the most verified reports first, then the most accurate, then the latest report. Never on the strength of anonymous reports, never someone who chose not to be found by a search, never across a block. How much anyone posts, and how many follow them, play no part.
+"Reporters here" on a place's page (`?reporters=1` on the place's own page since 5 November 2026, `src/components/places/place-reporters.tsx`, `src/lib/social/directory.ts`): who reported from the place or within 25 km in the last 90 days, the most verified reports first, then the most accurate, then the latest report. Never on the strength of anonymous reports, never someone who chose not to be found by a search, never across a block. How much anyone posts, and how many follow them, play no part.
 
 ## Communities
 
@@ -18,7 +18,7 @@ Groups for a place or a topic (`Community`, `/communities`, `/c/<slug>`; `src/li
 
 ## Finding friends
 
-You, "Find friends" (`/you/find-friends`, `src/lib/social/find.ts`). Only people who switched on "Let people who have my email address find me" can be found (off unless switched on; a fingerprint of their address is kept only while it is on). The phone's contact picker where there is one (Chrome on Android), or addresses pasted in; the phone sends SHA-256 fingerprints of the addresses, never the addresses, and the server keeps nothing of them. Five searches a day, 500 addresses a search. Inviting friends is the share button on the You screen.
+You, "Find friends" (Search, "People you know" (`/search#people-you-know`), `src/lib/social/find.ts`). Only people who switched on "Let people who have my email address find me" can be found (off unless switched on; a fingerprint of their address is kept only while it is on). The phone's contact picker where there is one (Chrome on Android), or addresses pasted in; the phone sends SHA-256 fingerprints of the addresses, never the addresses, and the server keeps nothing of them. Five searches a day, 500 addresses a search. Inviting friends is the share button on the You screen.
 
 ## Not built
 

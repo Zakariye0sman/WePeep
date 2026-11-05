@@ -63,7 +63,7 @@ describe("one line for many", () => {
     const someone = await person("someone");
     for (const fan of fans.slice(0, 2)) await notify({ userId: someone.id, kind: "FOLLOW", actorId: fan });
     const [line] = await notificationsFor(someone.id, { me: someone.username });
-    expect(line).toMatchObject({ kind: "FOLLOW", text: "Ben and Ana followed you", count: 2, href: `/u/${someone.username}/followers` });
+    expect(line).toMatchObject({ kind: "FOLLOW", text: "Ben and Ana followed you", count: 2, href: `/u/${someone.username}/follows?tab=followers` });
     // one alone leads to that person
     const other = await person("other");
     await notify({ userId: other.id, kind: "FOLLOW", actorId: fans[3] });

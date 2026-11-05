@@ -684,7 +684,7 @@ export async function removeFolderAction(form: FormData): Promise<void> {
 
 /** Publishes a scheduled post now (lib/posts/scheduled.ts): where it is, or why it cannot be published. */
 export async function publishScheduledAction(scheduledId: string): Promise<{ url?: string; error?: string }> {
-  const viewer = await viewerOrSignIn("/you/scheduled");
+  const viewer = await viewerOrSignIn("/outbox");
   try {
     const published = await publishScheduled(String(scheduledId), { byAuthor: viewer.id });
     return published ? { url: published.url } : { error: "That post is no longer waiting to be published." };
@@ -696,7 +696,7 @@ export async function publishScheduledAction(scheduledId: string): Promise<{ url
 
 /** Sets a scheduled post for another time. */
 export async function rescheduleAction(scheduledId: string, when: string): Promise<{ error?: string }> {
-  const viewer = await viewerOrSignIn("/you/scheduled");
+  const viewer = await viewerOrSignIn("/outbox");
   try {
     await reschedule(viewer.id, String(scheduledId), String(when));
     return {};
@@ -708,7 +708,7 @@ export async function rescheduleAction(scheduledId: string, when: string): Promi
 
 /** Cancels a scheduled post: what was written goes. */
 export async function cancelScheduledAction(scheduledId: string): Promise<void> {
-  const viewer = await viewerOrSignIn("/you/scheduled");
+  const viewer = await viewerOrSignIn("/outbox");
   await cancelScheduled(viewer.id, String(scheduledId));
 }
 
@@ -1282,7 +1282,7 @@ export async function manageMemberAction(form: FormData): Promise<void> {
 
 /** Lets people who have one's email address find one, or stops it (lib/social/find.ts). */
 export async function findableAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
-  const viewer = await viewerOrSignIn("/you/find-friends");
+  const viewer = await viewerOrSignIn("/settings#settings-privacy");
   try {
     take("settings", viewer.id);
   } catch (error) {

@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { FindFriends } from "@/components/people/find-friends";
 import { PeopleToFollow } from "@/components/search/people-to-follow";
 import { PostList } from "@/components/posts/post-card";
 import { RecentSearches, RememberSearch } from "@/components/search/recent-searches";
@@ -127,7 +128,11 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   );
 }
 
-/** Before anything is searched: the latest searches here, what is being reported now, and people to follow. */
+/**
+ * Before anything is searched: the latest searches here, what is being reported now, people to follow, and (signed in)
+ * people they know, found from their contacts (components/people/find-friends.tsx; here since 5 November 2026, when
+ * "Find friends" stopped being a page of its own).
+ */
 async function Explore({ viewerId }: { viewerId: string | null }) {
   const [trending, people] = await Promise.all([trendingNow(), viewerId ? peopleToFollow(viewerId) : Promise.resolve([])]);
   return (
@@ -147,6 +152,13 @@ async function Explore({ viewerId }: { viewerId: string | null }) {
         </section>
       ) : null}
       <PeopleToFollow people={people} returnTo="/search" />
+      {viewerId ? (
+        <section id="people-you-know" aria-labelledby="know-title" className="mt-8 scroll-mt-20">
+          <h2 id="know-title" className="kicker border-b-2 border-ink pb-2">People you know</h2>
+          <div className="mt-3"><FindFriends /></div>
+          <p className="hint mt-2">Whether people who have your email address can find you is in <Link href="/settings#settings-privacy" className="link">Settings, Privacy</Link>.</p>
+        </section>
+      ) : null}
     </>
   );
 }

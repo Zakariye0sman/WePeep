@@ -49,6 +49,14 @@ describe("the site on the open internet", () => {
       { source: "/welcome/safety", destination: "/welcome/place", permanent: false },
       { source: "/welcome/labels", destination: "/welcome/place", permanent: false },
       { source: "/welcome/follow", destination: "/welcome/done", permanent: false },
+      { source: "/you/scheduled", destination: "/outbox#scheduled", permanent: true },
+      { source: "/you/history", destination: "/saved#watched", permanent: true },
+      { source: "/u/:username/followers", destination: "/u/:username/follows?tab=followers", permanent: true },
+      { source: "/u/:username/following", destination: "/u/:username/follows?tab=following", permanent: true },
+      { source: "/events/:id/angles", destination: "/events/:id#angles", permanent: true },
+      { source: "/post/:id/source", destination: "/post/:id?spread=1#spread", permanent: true },
+      { source: "/discover/:place/reporters", destination: "/discover/:place?reporters=1#reporters", permanent: true },
+      { source: "/you/find-friends", destination: "/search#people-you-know", permanent: true },
     ];
     vi.stubEnv("AUTH_URL", "https://prosophic.com");
     expect(await config.redirects!()).toEqual([{ source: "/:path*", has: [{ type: "host", value: "www.prosophic.com" }], destination: "https://prosophic.com/:path*", permanent: true }, ...closed]);

@@ -71,7 +71,7 @@ export function FindFriends() {
               <li key={person.id} className="flex items-center gap-3 py-2">
                 <Avatar person={person} size={36} />
                 <a href={`/u/${person.username}`} className="min-w-0 flex-1 truncate font-semibold hover:underline">{person.displayName || `@${person.username}`}</a>
-                <FollowButton kind="user" id={person.id} following={person.following} returnTo="/you/find-friends" what={`@${person.username}`} />
+                <FollowButton kind="user" id={person.id} following={person.following} returnTo="/search#people-you-know" what={`@${person.username}`} />
               </li>
             ))}
           </ul>

@@ -70,15 +70,15 @@ test("every screen opens, at phone width, without anything breaking", async ({ p
     // acting
     "/new", "/capture", "/capture/sound", "/outbox", "/saved", "/notifications", "/messages",
     // their own
-    "/you", "/settings", "/settings#settings-safety", "/settings#settings-privacy", "/settings#settings-muted", "/you/history", "/you/dashboard", "/you/find-friends", "/you/scheduled", "/you/team", `/you/team/${me.username}`,
+    "/you", "/settings", "/settings#settings-safety", "/settings#settings-privacy", "/settings#settings-muted", "/you/dashboard", "/you/scheduled", "/you/team", `/you/team/${me.username}`,
     `/u/${me.username}`, `/post/${own}`, `/post/${own}/edit`, `/post/${own}/insights`,
     // for those who keep the site
     "/moderation", "/verify",
     // what the demo data holds
-    ...(shown ? [`/post/${shown.id}`, `/post/${shown.id}/source`, `/post/${shown.id}/complaint`, `/new?replyTo=${shown.id}`] : []),
+    ...(shown ? [`/post/${shown.id}`, `/post/${shown.id}?spread=1`, `/post/${shown.id}/complaint`, `/new?replyTo=${shown.id}`] : []),
     ...(reporter ? [`/u/${reporter.username}`] : []),
     ...Object.values(events).map((id) => `/events/${id}`),
-    ...(place ? [`/discover/${place.slug}`, `/discover/${place.slug}/reporters`] : []),
+    ...(place ? [`/discover/${place.slug}`, `/discover/${place.slug}?reporters=1`] : []),
     "/c/ashby-neighbours",
   ];
 

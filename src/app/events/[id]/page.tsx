@@ -22,6 +22,7 @@ import {
   seriousAction,
   memorialAction,
 } from "@/app/actions";
+import { AnglesFold } from "@/components/events/angles-fold";
 import { NewsMap } from "@/components/maps/news-map";
 import { PostList } from "@/components/posts/post-card";
 import { ShareButton } from "@/components/posts/share-button";
@@ -30,6 +31,7 @@ import { SignInOrGetApp } from "@/components/shell/app-only";
 import { getViewer } from "@/lib/accounts/session";
 import { db } from "@/lib/db";
 import { ANSWER_MAX, NOTE_MAX, QUESTION_MAX, REQUEST_MAX, eventsFor } from "@/lib/events";
+import { anglesOf } from "@/lib/events/angles";
 import { eventPage, type EventPage } from "@/lib/events/page";
 import { savedAmong } from "@/lib/posts/saves";
 import { viewerVerifies } from "@/lib/posts/verification";
@@ -94,6 +96,8 @@ export default async function EventPageView({ params }: PageProps<"/events/[id]"
   if (!page) notFound();
   if ("moved" in page) permanentRedirect(`/events/${page.moved}`);
   const { incident } = page;
+  // (every video of it on one clock, folded on this page: components/events/angles-fold.tsx)
+  const angles = page.videos >= 2 ? await anglesOf(incident.id) : [];
   const here = `/events/${incident.id}`;
   const now = new Date();
   const verifies = await viewerVerifies(viewer);
@@ -174,14 +178,7 @@ export default async function EventPageView({ params }: PageProps<"/events/[id]"
         </section>
       ) : null}
 
-      {page.videos >= 2 ? (
-        <p className="mt-4">
-          <Link href={`${here}/angles`} className="button">
-            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="12" height="12" rx="2" /><path d="M15 10l6-3v10l-6-3" /></svg>
-            Watch the {page.videos} angles together
-          </Link>
-        </p>
-      ) : null}
+      {angles.length >= 2 ? <AnglesFold angles={angles} /> : null}
 
       {page.official.length ? (
         <section aria-labelledby="official-title" className="mt-8">

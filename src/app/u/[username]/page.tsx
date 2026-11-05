@@ -172,8 +172,8 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
           <div className="grid min-w-0 flex-1 grid-cols-3 text-center">
             {/* (how many is always shown; who, unless they keep the lists to themselves) */}
             <Figure count={reporter.reports} word={reporter.reports === 1 ? "report" : "reports"} />
-            <Figure count={counts.followers} word={counts.followers === 1 ? "follower" : "followers"} href={listsShown ? `${here}/followers` : undefined} />
-            <Figure count={counts.following} word="following" href={listsShown ? `${here}/following` : undefined} />
+            <Figure count={counts.followers} word={counts.followers === 1 ? "follower" : "followers"} href={listsShown ? `${here}/follows?tab=followers` : undefined} />
+            <Figure count={counts.following} word="following" href={listsShown ? `${here}/follows?tab=following` : undefined} />
           </div>
       </div>
       <div className="mt-3 min-w-0">

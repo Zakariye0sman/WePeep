@@ -31,6 +31,7 @@ import { PostMenu } from "@/components/posts/post-menu";
 import { LinkCard } from "@/components/posts/link-card";
 import { TranslatePost } from "@/components/posts/translate-post";
 import { PollBlock } from "@/components/posts/poll";
+import { HowItSpread } from "@/components/posts/how-it-spread";
 import { Byline, CoAuthors, Times, AuthorPicture } from "@/components/posts/post-card";
 import { EventBlock } from "@/components/posts/event-block";
 import { QuotedPost } from "@/components/posts/quoted-post";
@@ -457,7 +458,7 @@ async function contextOf(post: FullPost, viewer: Viewer | null) {
  * its footage and the event it is part of are said at its top.) Its reporter can appeal a Disputed or False label here;
  * a verifier labels it here, and decides an appeal.
  */
-function Context({ post, known, viewer }: { post: FullPost; known: Known; viewer: Viewer | null }) {
+function Context({ post, known, viewer, spread = null }: { post: FullPost; known: Known; viewer: Viewer | null; spread?: React.ReactNode }) {
   const mine = viewer?.id === post.authorId;
   const opinion = labelWords(post.status, post.stance) === "Opinion";
   const standing = known.decisions.find((decision) => !decision.withdrawnAt);
@@ -591,7 +592,8 @@ function Context({ post, known, viewer }: { post: FullPost; known: Known; viewer
 
         <div>
           <h3 className="kicker">Where it came from</h3>
-          <Link href={`/post/${post.id}/source`} className="link mt-1 inline-block text-sm">How it spread</Link>
+          {/* (worked out only when asked for: components/posts/how-it-spread.tsx) */}
+          {spread ?? <Link href={`/post/${post.id}?spread=1#spread`} className="link mt-1 inline-block text-sm" scroll={false}>How it spread</Link>}
           {/* (confirmed: a picture of it with its label and sources, to share, ./card/route.tsx) */}
           {post.status === "VERIFIED" && !opinion ? (
             <p className="mt-1 text-sm">
@@ -748,7 +750,9 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
   // (sent here from a post's menu to report it: the form is open already, components/posts/post-menu.tsx)
   // ("False or misleading?" from a post's menu: the same form, on that)
   // (asked for from the post's menu, which is where reporting it starts)
-  const reporting = (await searchParams).report === "1";
+  const asked = await searchParams;
+  const reporting = asked.report === "1";
+  const spreadAsked = asked.spread === "1";
   const marks = await viewerMarks(viewer?.id ?? null, [post, ...replies]);
   // (a reply by someone the reader muted, or with a word they muted, is folded: lib/moderation/mutes.ts)
   const quiet = await quietFor(viewer?.id);
@@ -1027,7 +1031,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
         </ol>
       ) : null}
 
-      {known ? <Context post={post} known={known} viewer={viewer} /> : null}
+      {known ? <Context post={post} known={known} viewer={viewer} spread={spreadAsked ? <HowItSpread id={post.id} /> : null} /> : null}
 
       {!post.removedAt && post.claims.length ? (
         <section aria-labelledby="claims-title" className="mt-8 scroll-mt-20" data-reading-hide>

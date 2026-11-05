@@ -298,7 +298,7 @@ export function notificationHref(row: { kind: NotificationKind; claimId: string 
   if (row.kind === "SIGN_IN" || row.kind === "ACCOUNT") return "/settings#settings-account";
   if ((row.kind === "FOLLOW" || row.kind === "PANIC" || row.kind === "EMERGENCY_CONTACT") && row.actor?.username) return `/u/${row.actor.username}`;
   if (row.kind === "FLAG_DECIDED") return "/transparency#record";
-  if (row.kind === "SCHEDULED_FAILED") return "/you/scheduled";
+  if (row.kind === "SCHEDULED_FAILED") return "/outbox#scheduled";
   if (row.kind === "BRIEFING") return "/briefing";
   if (row.kind === "IMPACT_RECAP") return "/you/dashboard";
   if (row.kind === "FIRST_REPORT") return "/help#how-to-report";
@@ -364,7 +364,7 @@ export async function notificationsFor(userId: string, { show = "all", me = null
       actor: row.actor,
       actors: actors.length ? actors : row.actor ? [row.actor] : [],
       count,
-      href: many && row.kind === "FOLLOW" && me ? `/u/${me}/followers` : notificationHref(row),
+      href: many && row.kind === "FOLLOW" && me ? `/u/${me}/follows?tab=followers` : notificationHref(row),
       text: notificationSentence(row.kind, many ? namesTogether(actors.map(nameOf)) : nameOf(row.actor), row.detail),
       // (what an account notice says IS its detail: it is not repeated under it)
       detail: row.kind === "ACCOUNT" ? null : row.detail,
@@ -399,7 +399,7 @@ export async function phoneWords(notificationId: string): Promise<{ userId: stri
   return {
     userId: row.userId,
     body: notificationSentence(row.kind, many ? namesTogether(names) : nameOf(row.actor), row.detail),
-    url: many && row.kind === "FOLLOW" && row.user.username ? `/u/${row.user.username}/followers` : notificationHref(row),
+    url: many && row.kind === "FOLLOW" && row.user.username ? `/u/${row.user.username}/follows?tab=followers` : notificationHref(row),
     tag: `${row.kind.toLowerCase()}-${row.post?.id ?? "you"}`,
   };
 }

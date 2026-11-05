@@ -19,6 +19,7 @@ import { placePosts } from "@/lib/posts/queries";
 import { savedAmong } from "@/lib/posts/saves";
 import { getViewer } from "@/lib/accounts/session";
 import { shareMeta } from "@/lib/site/share";
+import { PlaceReporters } from "@/components/places/place-reporters";
 
 export const dynamic = "force-dynamic";
 
@@ -91,10 +92,11 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/di
           ) : null}
           <Link href={`/new?type=LOCAL_ISSUE&place=${encodeURIComponent(place.slug)}`} className="button button-small button-primary" data-acts>Report from here</Link>
           {/* (who reports from here, most trusted first: lib/social/directory.ts) */}
-          <Link href={`/discover/${place.slug}/reporters`} className="button button-small">Reporters here</Link>
+          <Link href={`/discover/${place.slug}?reporters=1#reporters`} className="button button-small" scroll={false}>Reporters here</Link>
         </div>
       </div>
       {viewer && me?.homeLocationId === place.id ? <p className="hint mt-1">This is your place: Discover opens on it.</p> : null}
+      {query.reporters === "1" ? <PlaceReporters place={place} viewerId={viewer?.id ?? null} /> : null}
       {/* (the National Weather Service's, for this place: they come in on their own) */}
       {place.latitude !== null && place.longitude !== null ? <Suspense fallback={null}><OfficialWarnings place={{ latitude: place.latitude, longitude: place.longitude }} className="mt-3" /></Suspense> : null}
 

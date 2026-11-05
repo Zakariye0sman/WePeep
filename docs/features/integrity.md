@@ -5,7 +5,7 @@ What the owner's spec of 29 October 2026 asked for under discovery, moderation a
 ## Finding things
 
 - **Search** finds events too, by their titles, beside people, places and posts (`src/lib/search/index.ts`).
-- **Watch history** (You, `/you/history`, `components/posts/watched.tsx`): what this phone opened and watched, with what each was called, for 60 days. It is kept on the phone and never sent, as the Privacy Policy promises, and can be cleared.
+- **Watch history** (You, Saved, "Watched on this phone" (`/saved#watched`), `components/posts/watched.tsx`): what this phone opened and watched, with what each was called, for 60 days. It is kept on the phone and never sent, as the Privacy Policy promises, and can be cleared.
 - **Not interested** (a card's or a clip's "…"; `NotInterested`, `src/lib/posts/not-interested.ts`): the post is left out of that reader's feeds and clips. Only they know, and it moves nothing for anyone else. Settings, "Content and feed", clears them.
 - **The daily briefing** (`/briefing`, Home, You; `src/lib/posts/briefing.ts`): the last day from the reader's place and the people, places and communities they follow, verified reports first, at most eight, and what is still developing. It ends. With nothing of their own to go on, the day's verified reports. Asked for in Settings, Notifications, a notification says it is ready at the hour they chose, in their own time (`sendBriefings`, hourly).
 - **Translating comments**: in the clips' comment sheet as under a post.

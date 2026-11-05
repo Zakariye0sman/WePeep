@@ -37,7 +37,7 @@ On Discover's map, and opened by itself on an event's (`src/components/maps/news
 
 ## The angles
 
-`/events/<id>/angles` (`src/components/events/angle-viewer.tsx`, `src/lib/events/angles.ts`): every video of an event on one clock. A video starts at the time it was recorded: as the app's camera said (it now sends when it finished recording, and the site takes the length off: `MediaAsset.capturedAt`, believed only within the last two days), or else, for a video chosen from a phone, when its reporter said it happened, or when it was posted, less its length, which it says is estimated. A swipe, the arrows or a bar below goes to another angle at the same moment, or to its nearest end with a line saying the angle had not started or had ended. The bars show when each was recording, with the moment as a red line; a tap on one goes there.
+"Watch the angles together" on the event page (`/events/<id>#angles`) (`src/components/events/angle-viewer.tsx`, `src/lib/events/angles.ts`): every video of an event on one clock. A video starts at the time it was recorded: as the app's camera said (it now sends when it finished recording, and the site takes the length off: `MediaAsset.capturedAt`, believed only within the last two days), or else, for a video chosen from a phone, when its reporter said it happened, or when it was posted, less its length, which it says is estimated. A swipe, the arrows or a bar below goes to another angle at the same moment, or to its nearest end with a line saying the angle had not started or had ended. The bars show when each was recording, with the moment as a red line; a tap on one goes there.
 
 ## Nearby alerts with a radius
 

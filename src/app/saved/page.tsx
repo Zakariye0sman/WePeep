@@ -1,5 +1,6 @@
 // What a person saved to find again (lib/posts/saves.ts), the latest saved first, and the folders they keep it in: one folder
-// at a time, or all. Only they see it. In the app only.
+// at a time, or all. Only they see it. In the app only. Under it, since 5 November 2026 (fewer screens), what this phone
+// opened and watched (components/posts/watched.tsx): kept on the phone and nowhere else.
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -7,6 +8,7 @@ import { removeFolderAction } from "@/app/actions";
 import { FeedVideos } from "@/components/feed/feed-videos";
 import { PostCard } from "@/components/posts/post-card";
 import { SaveFolderPicker } from "@/components/posts/save-folder-picker";
+import { WatchHistory } from "@/components/posts/watched";
 import { foldersOf, savedPosts } from "@/lib/posts/saves";
 import { requireViewer } from "@/lib/accounts/session";
 
@@ -67,6 +69,11 @@ export default async function SavedPage({ searchParams }: PageProps<"/saved">) {
           <button type="submit" className="button button-small button-quiet">Take this folder away (its posts stay saved)</button>
         </form>
       ) : null}
+      <section id="watched" aria-labelledby="watched-title" className="mt-10 scroll-mt-20">
+        <h2 id="watched-title" className="headline text-xl">Watched on this phone</h2>
+        <p className="mt-1 text-ink-soft">Kept on this phone only, for 60 days. WePeop never sees it.</p>
+        <WatchHistory />
+      </section>
     </div>
   );
 }
