@@ -36,6 +36,15 @@ export function StoryCard({ story, now }: { story: Headline; now: Date }) {
             <span className="font-semibold text-ink">{story.source}</span>
             {story.leanLabel ? ` · ${story.leanLabel}` : ""}
             {when && !Number.isNaN(when.getTime()) ? ` · ${timeAgo(when, now)}` : ""}
+            {/* (one side reporting it and the other not: what it means is on its page, lib/news/reliability.ts) */}
+            {story.reliability.blindspot ? (
+              <>
+                {" · "}
+                <Link href={`/news/${story.id}#reliability`} className="font-semibold text-ink hover:underline" data-blindspot={story.reliability.blindspot}>
+                  Blindspot: only {story.reliability.blindspot}-leaning outlets so far
+                </Link>
+              </>
+            ) : null}
           </p>
           <Link href={`/news/${story.id}#reliability`} aria-label={`${scoreWords(story.reliability)}. Why?`} className="rounded-full">
             <NewsScore reliability={story.reliability} />

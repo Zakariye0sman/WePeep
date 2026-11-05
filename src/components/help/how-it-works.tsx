@@ -196,6 +196,9 @@ export function HowItWorks() {
           <p>
             A low number means little stands behind a report <em>yet</em>, which is normal for a new or exclusive story. It is not a finding that the report is wrong. Two newsrooms with one owner count as one.
           </p>
+          <p>
+            A <strong>Blindspot</strong> is a story that outlets on one side are reporting and none on the other is: at least three rated outlets, four in five of them on that side. Someone who reads only the other side may not have seen it. It counts only the outlets WePeop reads, not every outlet there is.
+          </p>
           <p>A newsroom&apos;s report stays for a week after it was published, and the outlets take turns, so that no outlet fills the feed however much it publishes.</p>
           <p>
             You read the publisher&apos;s summary here and the article itself on their site. You can send a story to someone in a private message. A news article attached to a claim as evidence counts as one source like any other.

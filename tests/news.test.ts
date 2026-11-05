@@ -7,7 +7,7 @@ import { StoryIndex, newsroomOf, wordsOf } from "@/lib/news/corroboration";
 import { FeedError, OUTLETS, feedsEnabled, feedsFor, parseFeed } from "@/lib/news/feeds";
 import { NewsApiError, readGnews } from "@/lib/news/gnews";
 import { COLUMN_OF, COLUMNS, LEAN_BY_DOMAIN, LEAN_LABELS, domainOf, leanOf } from "@/lib/news/lean";
-import { NOT_SCORED_YET, basis, describe as describeReliability, forTheAi, isOpinion } from "@/lib/news/reliability";
+import { BLINDSPOT_WORDS, NOT_SCORED_YET, basis, blindspotOf, describe as describeReliability, forTheAi, isOpinion } from "@/lib/news/reliability";
 import { SYSTEM, readReply, requestFor } from "@/lib/news/scoring";
 import {
   AI_BATCH, AI_CALLS_PER_HOUR, AI_SECONDS_BETWEEN_CALLS, ARTICLES_PER_COLUMN, ARTICLES_PER_FEED, DAILY_REQUEST_BUDGET, FEED_REFRESH_SECONDS,
@@ -247,6 +247,26 @@ describe("a report's reliability", () => {
     expect(isOpinion({ title: "JANE Q. PUBLIC: Now is the time to act", url: "https://example.invalid/a" })).toBe(true);
     expect(isOpinion({ title: "BREAKING NEWS: bridge reopens", url: "https://example.invalid/a" })).toBe(false);
     expect(isOpinion({ title: "Bridge reopens", url: "https://example.invalid/news/a" })).toBe(false);
+  });
+
+  it("calls a story one side is reporting and the other is not a blindspot, from three rated reports, four in five on that side", () => {
+    const cnn = article("Port strike talks stall again", "edition.cnn.com");
+    const vox = article("The port strike, explained", "www.vox.com");
+    const guardian = article("Port strike: second week", "www.theguardian.com");
+    const reuters = article("Port strike enters second week", "www.reuters.com");
+    const left = article("Strike at the port goes on", "www.nytimes.com");
+    expect(blindspotOf(left, [cnn, vox])).toBe("left");
+    expect(blindspotOf(fox, [article("Port strike drags on", "www.breitbart.com"), article("Port strike", "nypost.com")])).toBe("right");
+    expect(blindspotOf(left, [cnn])).toBeNull();   // (too few to say)
+    expect(blindspotOf(left, [cnn, vox, fox])).toBeNull();   // (the other side has it too)
+    expect(blindspotOf(left, [cnn, vox, guardian, reuters])).toBe("left");   // (four in five)
+    expect(blindspotOf(left, [cnn, vox, reuters])).toBeNull();   // (three in four)
+    expect(blindspotOf(left, [cnn, article("A site nobody rated", "www.site.example"), article("Another", "www.other.example")])).toBeNull();   // (unrated outlets are neither)
+    const opinion = { ...article("The port strike shames us all", "www.vox.com"), url: "https://www.vox.com/opinion/port" };
+    expect(blindspotOf(left, [cnn, opinion])).toBeNull();   // (an opinion piece is not a report)
+    expect(describeReliability(left, [cnn, vox], { score: 60, reasons: ["r"] }).blindspot).toBe("left");
+    expect(describeReliability(left, [cnn, fox], { score: 60, reasons: ["r"] }).blindspot).toBeNull();
+    expect(BLINDSPOT_WORDS.left).toContain("among the outlets WePeop reads");
   });
 
   it("knows what a score was worked out from, so another newsroom or side joining is noticed", () => {

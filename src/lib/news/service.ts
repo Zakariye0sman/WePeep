@@ -559,7 +559,7 @@ export class NewsService {
         picture: article.picture,
         description: article.description,
         publishedAt: article.publishedAt,
-        reliability: { score: article.reliability.score, label: article.reliability.label, band: article.reliability.band, pending: article.reliability.pending },
+        reliability: { score: article.reliability.score, label: article.reliability.label, band: article.reliability.band, pending: article.reliability.pending, blindspot: article.reliability.blindspot },
       })),
       scoring: page.scoring,
     };

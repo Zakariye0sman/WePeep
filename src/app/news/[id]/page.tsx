@@ -9,6 +9,7 @@ import { NewsPicture } from "@/components/news/news-picture";
 import { ShareButton } from "@/components/posts/share-button";
 import { timeAgo } from "@/lib/site/format";
 import { newsService } from "@/lib/news";
+import { BLINDSPOT_WORDS } from "@/lib/news/reliability";
 import type { ShownArticle } from "@/lib/news/types";
 import { shareMeta } from "@/lib/site/share";
 
@@ -79,6 +80,8 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
             <li key={index}>{reason}</li>
           ))}
         </ul>
+        {/* (one side reporting it and the other not: lib/news/reliability.ts) */}
+        {reliability.blindspot ? <p className="mt-5 rounded-2xl bg-surface p-3 text-sm" data-blindspot={reliability.blindspot}>{BLINDSPOT_WORDS[reliability.blindspot]}</p> : null}
         {reliability.alsoReported.length ? (
           <div className="mt-5">
             <h3 className="kicker">Also reported by</h3>

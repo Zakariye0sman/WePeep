@@ -35,6 +35,29 @@ export const NOT_A_VERDICT =
 export const NOT_SCORED_YET = "Scores usually appear within a minute or two of a headline arriving.";
 export const OPINION = "An opinion is not a factual report.";
 
+/**
+ * A blindspot (the owner, 5 November 2026: "Blindspot on News"): a story that rated outlets on one side are reporting
+ * and none on the other is, so that someone who reads only the other side may never see it. It takes this many rated
+ * reports (the story's own among them; one per newsroom, as everywhere), at least four in five from that side.
+ */
+export const BLINDSPOT_FROM = 3;
+type Side = Exclude<Column, "center">;
+/** What a blindspot says, by the side that IS reporting it. (Among the outlets this site reads: never all there are.) */
+export const BLINDSPOT_WORDS: Record<Side, string> = {
+  left: "A blindspot: among the outlets WePeop reads, only ones that lean left have reported this so far, and none on the right. Someone who reads only the right may not have seen it.",
+  right: "A blindspot: among the outlets WePeop reads, only ones that lean right have reported this so far, and none on the left. Someone who reads only the left may not have seen it.",
+};
+
+/** The side reporting a story the other is not (BLINDSPOT_FROM), or null. Opinion pieces are not counted as either. */
+export function blindspotOf(article: Article, alsoReported: readonly Article[]): Side | null {
+  const sides = [article, ...alsoReported].filter((report) => !isOpinion(report)).map(sideOf).filter((side): side is Column => side !== null);
+  if (sides.length < BLINDSPOT_FROM) return null;
+  for (const [side, other] of [["left", "right"], ["right", "left"]] as const) {
+    if (!sides.includes(other) && sides.filter((one) => one === side).length * 5 >= sides.length * 4) return side;
+  }
+  return null;
+}
+
 export function isOpinion(article: Pick<Article, "title" | "url">): boolean {
   const title = article.title || "";
   if (OPINION_ADDRESS.test(article.url || "") || OPINION_TITLE.test(title)) return true;
@@ -86,8 +109,8 @@ export function describe(article: Article, alsoReported: readonly Article[], sco
     const lean = leanOf(other.sourceUrl || "", other.url || "");
     return { source: outletOf(other), leanLabel: lean ? LEAN_LABELS[lean] : null, title: other.title, url: other.url, publishedAt: other.publishedAt || "" };
   });
-  const shown = { alsoReported: listed, alsoCount: alsoReported.length, note: NOT_A_VERDICT, how: null, pending: false };
-  if (isOpinion(article)) return { ...shown, score: null, label: "Opinion", band: "none", reasons: [OPINION] };
+  const shown = { alsoReported: listed, alsoCount: alsoReported.length, note: NOT_A_VERDICT, how: null, pending: false, blindspot: blindspotOf(article, alsoReported) };
+  if (isOpinion(article)) return { ...shown, score: null, label: "Opinion", band: "none", reasons: [OPINION], blindspot: null };
   const sides = new Set([sideOf(article), ...alsoReported.map(sideOf)].filter(Boolean));
   const restsOn = alsoReported.length === 0 ? "Single report" : alsoReported.length >= WIDELY || sides.size === 3 ? "Widely corroborated" : "Corroborated";
   if (!scored) return { ...shown, score: null, label: restsOn, band: "none", pending: true, reasons: [NOT_SCORED_YET] };

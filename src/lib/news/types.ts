@@ -31,6 +31,8 @@ export type Reliability = {
   alsoCount: number;
   note: string;
   how: string | null;
+  /** The side reporting it when the other is not (lib/news/reliability.ts, blindspotOf), or null. */
+  blindspot: "left" | "right" | null;
 };
 
 export type ShownArticle = {
@@ -65,4 +67,4 @@ export type NewsPage = {
   scoring: boolean;
 };
 
-export type Headline = Pick<ShownArticle, "id" | "title" | "source" | "leanLabel" | "picture" | "description" | "publishedAt"> & { reliability: Pick<Reliability, "score" | "label" | "band" | "pending"> };
+export type Headline = Pick<ShownArticle, "id" | "title" | "source" | "leanLabel" | "picture" | "description" | "publishedAt"> & { reliability: Pick<Reliability, "score" | "label" | "band" | "pending" | "blindspot"> };
