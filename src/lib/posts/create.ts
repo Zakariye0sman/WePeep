@@ -11,6 +11,7 @@ import { CLIP_MAX_SECONDS } from "@/lib/clips/rules";
 import { GENRES, genreSlug } from "@/lib/clips/genres";
 import { EVENT_REMINDER_JOB, REMIND_BEFORE_MS } from "@/lib/posts/events";
 import { NEARBY_JOB } from "@/lib/notifications/nearby";
+import { SEARCH_JOB, anySavedSearch } from "@/lib/search/saved";
 import { refreshPostScore } from "@/lib/claims/refresh";
 import { creditOriginals, NEAR_COPY_JOB } from "@/lib/media/originals";
 import { db } from "@/lib/db";
@@ -317,12 +318,17 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
   await queueLanguage(created.id);
   // The people who asked to be told of reports from this place are, in the background (lib/notifications/nearby.ts): queued only
   // when someone there has asked.
-  // (anyone who asked: their place may be this one, or within the radius they chose; and with a location delay, not until
-  // the place is shown)
-  if (!input.parentId && input.place) {
+  // (anyone who asked: their place may be this one, or within the radius they chose, or one they watch, with its alerts
+  // on; and with a location delay, not until the place is shown)
+  // So are those whose saved searches find it (lib/search/saved.ts), when anyone has one.
+  if (!input.parentId) {
     const placed = await db.post.findUnique({ where: { id: created.id }, select: { locationId: true, placeShownAt: true } });
-    const listening = placed?.locationId ? await db.user.count({ where: { nearbyAlerts: true, id: { not: authorId } } }) : 0;
-    if (listening > 0) await enqueue(NEARBY_JOB, { postId: created.id }, { dedupeKey: created.id, ...(placed?.placeShownAt ? { runAt: placed.placeShownAt } : {}) }).catch((error: unknown) => console.error("a report's place could not be told", error));
+    const when = placed?.placeShownAt ? { runAt: placed.placeShownAt } : {};
+    const listening = placed?.locationId
+      ? (await db.user.count({ where: { nearbyAlerts: true, id: { not: authorId } } })) + (await db.follow.count({ where: { locationId: placed.locationId, alerts: true, followerId: { not: authorId } } }))
+      : 0;
+    if (listening > 0) await enqueue(NEARBY_JOB, { postId: created.id }, { dedupeKey: created.id, ...when }).catch((error: unknown) => console.error("a report's place could not be told", error));
+    if (await anySavedSearch()) await enqueue(SEARCH_JOB, { postId: created.id }, { dedupeKey: created.id, ...when }).catch((error: unknown) => console.error("saved searches could not be told of a post", error));
   }
 
   // Footage someone else posted first is credited to them (lib/media/originals.ts).

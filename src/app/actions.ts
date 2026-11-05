@@ -10,6 +10,7 @@ import { signOut } from "@/auth";
 import { deleteAccount } from "@/lib/accounts/deletion";
 import { pauseAccount, unpauseAccount } from "@/lib/accounts/pause";
 import { DomainError, domainRecord, keepProofFor, proveDomain } from "@/lib/accounts/domain";
+import { SavedSearchError, removeSavedSearch, saveSearch } from "@/lib/search/saved";
 import { ACCOUNTS_COOKIE, SESSION_COOKIE, clearCookie, cookieOptions, endKept, keepForAnother, switchTo, tokensIn, writeKept } from "@/lib/accounts/on-this-phone";
 import { attachEvidence } from "@/lib/claims/attach";
 import { db } from "@/lib/db";
@@ -284,6 +285,28 @@ export async function mutedWordAction(_previous: ActionResult, form: FormData): 
 export async function unmuteWordAction(form: FormData): Promise<void> {
   const viewer = await viewerOrSignIn("/settings");
   await removeMutedWord(viewer.id, text(form, "wordId"));
+  refresh();
+}
+
+/** Saves a search, to be told of new posts it finds (lib/search/saved.ts); "home": only from one's own place. */
+export async function saveSearchAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const words = text(form, "q");
+  const viewer = await viewerOrSignIn(`/search?q=${encodeURIComponent(words)}`);
+  try {
+    take("settings", viewer.id);
+    await saveSearch(viewer.id, words, form.has("home"));
+  } catch (error) {
+    if (error instanceof SavedSearchError || error instanceof LimitError) return { error: error.message };
+    throw error;
+  }
+  refresh();
+  return { ok: "Saved. You will be told about new posts for it." };
+}
+
+/** Stops a saved search. */
+export async function removeSavedSearchAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn("/settings#settings-notifications");
+  await removeSavedSearch(viewer.id, text(form, "searchId"));
   refresh();
 }
 

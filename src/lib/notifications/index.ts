@@ -274,7 +274,7 @@ export function notificationSentence(kind: NotificationKind, who: string, detail
     case "COLLAB_ACCEPTED":
       return `${who} is now a co-author of your post`;
     case "SEARCH_ALERT":
-      return `New ${detail ? `for "${detail}"` : "from a place you watch"}`;
+      return `A new post for "${detail ?? ""}", a search you saved`;
     case "TIP_RECEIVED":
       return `A tip came for ${who}`;
     case "BRIEFING":

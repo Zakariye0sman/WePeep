@@ -26,6 +26,14 @@ Code in `src/lib/messages/index.ts`; pages under `/messages`.
 
 (`src/lib/messages/index.ts`, 17 October 2026, from the owner's list.) **Forward** under a message (`/messages/forward?m=`): to one of the person's other conversations, or to someone by username, through the same path and brakes as sending (`forwardMessage` calls `sendMessage`), marked "Forwarded" and never saying who wrote it first; a file goes as a copy (`copyUpload`, so each conversation keeps its own and deletes it with its message). Not forwarded: a message removed, a poll, one set to disappear, one in a request not accepted. **Documents**: a PDF can go with a message (it was refused before), shown as a link, "A document · PDF" (a file's name is not kept: names can say more than their sender meant). **Location** ("Location" beside Voice): where the phone says it is, asked each time, rounded to about a metre (`Message.latitude/longitude`), with its name in words (`spotNameAction`) shown before it is sent; in the conversation a small map from this site's own tiles (`src/components/messages/location-card.tsx`, four tiles around the point, OpenStreetMap's credit on it) and "Open in a map". **Polls in groups** ("Poll", groups only): the message is the question, two to four different answers (`ChatPollOption`); one answer each, changed or taken back with a tap (`ChatPollVote`, `answerChatPoll`), and the group sees who chose what. A moderator removing a reported message removes its place and its poll. All of it is in "Download your data" and the Privacy Policy.
 
+## Saved searches
+
+The owner's list, 5 November 2026: "Keyword & place alerts + saved searches" (`src/lib/search/saved.ts`, `SavedSearch`).
+
+- **Saving one**: on Search, under the filters, "Tell me about new posts for this" (with "Only from <their place>" when they have one). Up to ten; listed in Settings, Notifications, "Saved searches", each with a Stop button. Not for `#tags` (they have pages) or `@people` (followed from their profiles).
+- **Being told**: each new post (not a reply) is checked in the background (`search:alert`, queued only when anyone has a saved search, and with a place's delay not until the place is shown). A post with every word of a search in its headline or text, as Search finds them, tells its person once, `SEARCH_ALERT`, with the search's words. Five a day at most for each person; never their own post, nor one by an account made in the last day, nor by someone they muted or blocked; an anonymous post says nobody's name.
+- **A place alone** is not a saved search: following a place, with its alerts on, already tells of every post from it (`src/lib/notifications/nearby.ts`). Since 5 November 2026 that is queued for a place someone watches even when nobody has "Near you" alerts on.
+
 ## Notifications on the phone
 
 The owner asked on 15 October 2026 for "Phone notifications, plus the red unread count on the app icon".

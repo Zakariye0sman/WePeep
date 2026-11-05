@@ -10,6 +10,7 @@ import { lookForCopies } from "@/lib/media/near-copies";
 import { NEAR_COPY_JOB } from "@/lib/media/originals";
 import { nameTheSpot, SPOT_JOB } from "@/lib/places/spot";
 import { NEARBY_JOB, tellNearby } from "@/lib/notifications/nearby";
+import { SEARCH_JOB, tellSearches } from "@/lib/search/saved";
 import { deliverMessage, deliverNotification } from "@/lib/notifications/push";
 import { PUSH_MESSAGE_JOB, PUSH_NOTIFICATION_JOB } from "@/lib/notifications/push-jobs";
 import { LANGUAGE_JOB, tellLanguage } from "@/lib/posts/translation";
@@ -53,6 +54,10 @@ export function jobHandlers(options: { factCheck?: FactCheckOptions } = {}): Job
     [NEARBY_JOB]: async (payload) => {
       if (typeof payload.postId !== "string") throw new Error("telling a place needs a post");
       await tellNearby(payload.postId);
+    },
+    [SEARCH_JOB]: async (payload) => {
+      if (typeof payload.postId !== "string") throw new Error("telling saved searches needs a post");
+      await tellSearches(payload.postId);
     },
     [PUSH_NOTIFICATION_JOB]: async (payload) => {
       if (typeof payload.notificationId !== "string") throw new Error("a phone notification needs what it is about");

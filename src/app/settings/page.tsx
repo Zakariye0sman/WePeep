@@ -11,7 +11,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 
-import { blockAction, briefingAction, findableAction, deleteAccountAction, pauseAccountAction, proveWebsiteAction, unpauseAccountAction, emergencyContactAction, endSignInAction, feedSettingsAction, genresAction, messagesFromAction, muteAction, mutedWordAction, notificationChoicesAction, privacyAction, quietHoursAction, resetNotInterestedAction, restrictAction, safetySettingsAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
+import { blockAction, briefingAction, findableAction, deleteAccountAction, pauseAccountAction, proveWebsiteAction, removeSavedSearchAction, unpauseAccountAction, emergencyContactAction, endSignInAction, feedSettingsAction, genresAction, messagesFromAction, muteAction, mutedWordAction, notificationChoicesAction, privacyAction, quietHoursAction, resetNotInterestedAction, restrictAction, safetySettingsAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
 import { AppLockSetup } from "@/components/safety/app-lock";
 import { PanicButton, PanicWipeChoice } from "@/components/safety/panic-button";
 import { WellbeingSettings } from "@/components/safety/wellbeing";
@@ -47,6 +47,7 @@ import { WORD_MAX } from "@/lib/moderation/mutes";
 import { pushPublicKey } from "@/lib/notifications/push";
 import { AUDIENCES, AUDIENCE_LABEL, WEBSITE_MAX, privacySelect } from "@/lib/accounts/profile";
 import { domainProved, recordName } from "@/lib/accounts/domain";
+import { SAVED_SEARCHES_MAX, SEARCH_ALERTS_PER_DAY, savedSearchesOf } from "@/lib/search/saved";
 import { hostOf } from "@/lib/site/text";
 import { requireViewer } from "@/lib/accounts/session";
 import { supervisionOf } from "@/lib/accounts/teens";
@@ -133,7 +134,7 @@ export default async function SettingsPage() {
     waitingComments(viewer.id),
     signInsOf(viewer.id, signedInWith),
   ]);
-  const passkeys = await passkeysOf(viewer.id);
+  const [passkeys, searches] = await Promise.all([passkeysOf(viewer.id), savedSearchesOf(viewer.id)]);
   // (a teen's time limits, set with their parent: lib/accounts/teens.ts)
   const teenLimits = me?.teen ? await supervisionOf(viewer.id) : null;
   if (!me) return null;
@@ -437,6 +438,27 @@ export default async function SettingsPage() {
           <p className="hint mt-1">You are always told of a sign-in to your account, a change to it, and a moderator&apos;s decision about your post or your flag.</p>
         </ActionForm>
         {me.teen ? <p className="hint mt-3">Nothing is sent to your phone: your notifications wait in the app.</p> : <PhoneNotifications publicKey={pushPublicKey()} />}
+
+        {/* (words they are told about: saved from Search, lib/search/saved.ts) */}
+        <h3 className="mt-5 font-semibold" id="saved-searches">Saved searches</h3>
+        {searches.length ? (
+          <ul className="mt-2 flex flex-wrap gap-2" data-saved-searches>
+            {searches.map((one) => (
+              <li key={one.id}>
+                <form action={removeSavedSearchAction} className="flex items-center gap-1 rounded-full border border-rule bg-raised py-0.5 pl-3 pr-1 text-sm">
+                  <Link href={`/search?${new URLSearchParams({ q: one.words })}`} className="hover:underline">{one.words}{one.location ? ` in ${one.location.name}` : ""}</Link>
+                  <input type="hidden" name="searchId" value={one.id} />
+                  <button type="submit" className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-surface" aria-label={`Stop telling me about ${one.words}`} title="Stop">
+                    <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <p className="hint mt-1">
+          Search for words, then press &ldquo;Tell me about new posts for this&rdquo;: you are told of each new post they find, {SEARCH_ALERTS_PER_DAY} a day at most. Up to {SAVED_SEARCHES_MAX}. For every post from a place, follow the place and turn its alerts on.
+        </p>
 
         <h3 className="mt-5 font-semibold">Daily briefing</h3>
         <ActionForm action={briefingAction} submitLabel="Save" submitClassName="button button-small" className="mt-2 flex flex-wrap items-end gap-3" resetOnSuccess={false}>

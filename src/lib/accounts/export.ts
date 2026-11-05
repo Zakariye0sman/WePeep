@@ -64,7 +64,7 @@ export async function exportData(userId: string, site: string) {
     },
   });
   if (!user) return null;
-  const [saves, mutes, mutedWords, pollAnswers, reactions, eventAnswers, scheduled, chatPollAnswers] = await Promise.all([
+  const [saves, mutes, mutedWords, pollAnswers, reactions, eventAnswers, scheduled, chatPollAnswers, searches] = await Promise.all([
     db.save.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { postId: true, folder: true, createdAt: true } }),
     db.mute.findMany({ where: { muterId: userId }, orderBy: { createdAt: "asc" }, select: { createdAt: true, muted: { select: { username: true } } } }),
     db.mutedWord.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { word: true, createdAt: true } }),
@@ -73,6 +73,7 @@ export async function exportData(userId: string, site: string) {
     db.eventAnswer.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { going: true, createdAt: true, event: { select: { postId: true } } } }),
     db.scheduledPost.findMany({ where: { authorId: userId }, orderBy: { publishAt: "asc" }, select: { post: true, publishAt: true, problem: true, createdAt: true } }),
     db.pollVote.findMany({ where: { userId, poll: { messageId: { not: null } } }, orderBy: { createdAt: "asc" }, select: { createdAt: true, option: { select: { text: true } }, poll: { select: { message: { select: { body: true, conversationId: true } } } } } }),
+    db.savedSearch.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { words: true, createdAt: true, location: { select: { name: true } } } }),
   ]);
   const [eventsFollowed, eventNotes, questions, answers, safeMarks, requests, offers] = await Promise.all([
     db.incidentFollow.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { incidentId: true, createdAt: true, seenAt: true } }),
@@ -232,6 +233,8 @@ export async function exportData(userId: string, site: string) {
     blocked: blocks.map((block) => ({ person: handle(block.blocked), since: iso(block.createdAt) })),
     muted: mutes.map((mute) => ({ person: handle(mute.muted), since: iso(mute.createdAt) })),
     mutedWords: mutedWords.map((one) => ({ word: one.word, since: iso(one.createdAt) })),
+    // (searches you saved, to be told of new posts they find: lib/search/saved.ts)
+    savedSearches: searches.map((one) => ({ words: one.words, onlyFrom: one.location?.name ?? null, since: iso(one.createdAt) })),
     saved: saves.map((save) => ({ post: page(save.postId), folder: save.folder, at: iso(save.createdAt) })),
     pollAnswers: pollAnswers.map((answer) => ({ post: page(answer.poll.postId), answer: answer.option.text, at: iso(answer.createdAt) })),
     pollAnswersInGroups: chatPollAnswers.map((answer) => ({ conversation: answer.poll.message?.conversationId, question: answer.poll.message?.body, answer: answer.option.text, at: iso(answer.createdAt) })),
