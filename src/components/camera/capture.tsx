@@ -48,7 +48,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type SyntheticEvent } from "react";
 
 import { FaceBlur } from "@/components/composer/face-blur";
-import { uploadFile, type BlurArea } from "@/components/composer/upload";
+import type { BlurArea } from "@/components/composer/upload";
 import { VideoBlur } from "@/components/composer/video-blur";
 import { buzz } from "@/components/shell/haptics";
 import { PictureEditor, editKinds, renderEdited, untouched, type Edits } from "@/components/media/picture-editor";
