@@ -506,7 +506,7 @@ export default async function SettingsPage() {
         <WellbeingSettings />
         {teenLimits ? (
           <p className="mt-3 text-sm" data-teen-limits>
-            Your limits, set with {teenLimits.parent.displayName || `@${teenLimits.parent.username}`}:{" "}
+            Your limits, set with {teenLimits.parent ? teenLimits.parent.displayName || `@${teenLimits.parent.username}` : "your parent"}:{" "}
             {[
               teenLimits.dailyMinutes ? `${teenLimits.dailyMinutes} minutes a day` : null,
               teenLimits.weeklyMinutes ? `${teenLimits.weeklyMinutes} minutes a week` : null,
