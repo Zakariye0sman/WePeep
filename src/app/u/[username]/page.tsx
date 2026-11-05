@@ -292,7 +292,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
           <li>Member since {dayOnly(person.createdAt)}</li>
           <li>{plural(reporter.verified, "report")} verified{reporter.disputed || reporter.falseReports ? `, ${reporter.disputed} disputed, ${reporter.falseReports} found false` : ""}</li>
           <li>{plural(reporter.corrections, "correction")} made to their own reports</li>
-          <li>{reporter.removed ? `${plural(reporter.removed, "post")} taken down by a moderator` : "No post taken down by a moderator"} (<Link href="/rules" className="link">the four rules</Link>)</li>
+          <li>{reporter.removed ? `${plural(reporter.removed, "post")} taken down by a moderator` : "No post taken down by a moderator"} (<Link href="/help#rules" className="link">the four rules</Link>)</li>
           {reporter.topics.length ? <li>Covers most: {reporter.topics.join(", ")}</li> : null}
         </ul>
       <section aria-labelledby="record-title" className="mt-4 border-t border-rule pt-3">

@@ -33,7 +33,7 @@ export default async function WelcomePage({ searchParams }: PageProps<"/welcome"
   if (session.user.username) {
     // (someone who has not finished setting up picks it up again; everyone else goes where they were going)
     const me = await db.user.findUnique({ where: { id: session.user.id }, select: { onboardedAt: true } });
-    redirect(me?.onboardedAt ? next : stepHref("profile", next));
+    redirect(me?.onboardedAt ? next : stepHref("place", next));
   }
   if ((await cookies()).get(TOO_YOUNG_COOKIE)) redirect("/too-young");
   const error = Array.isArray(query.error) ? query.error[0] : query.error;
@@ -68,7 +68,7 @@ export default async function WelcomePage({ searchParams }: PageProps<"/welcome"
       return fail("That username is taken.");   // (someone took it between the check and the save)
     }
     revalidatePath("/", "layout");   // the bar at the top now shows the person as signed in
-    redirect("teen" in joining ? `/welcome/parent?next=${encodeURIComponent(back)}` : stepHref("profile", back));
+    redirect("teen" in joining ? `/welcome/parent?next=${encodeURIComponent(back)}` : stepHref("place", back));
   }
 
   return (

@@ -259,7 +259,7 @@ describe("the website is for looking around", () => {
     for (const acting of ["/signin", "/signin/check-email", "/welcome", "/welcome/place", "/new", "/capture", "/messages", "/messages/abc", "/messages/new", "/notifications", "/settings", "/outbox", "/feedback", "/feedback/inbox", "/moderation", "/you", "/post/abc123/edit"]) {
       expect(isAppOnly(acting), acting).toBe(true);
     }
-    for (const reading of ["/", "/clips", "/news", "/discover", "/discover/quarry-lane", "/post/abc123", "/u/someone", "/search", "/app", "/how-it-works", "/rules", "/transparency", "/terms", "/privacy", "/cookies", "/newsletter", "/youth", "/signing"]) {
+    for (const reading of ["/", "/clips", "/news", "/discover", "/discover/quarry-lane", "/post/abc123", "/u/someone", "/search", "/app", "/help", "/transparency", "/terms", "/privacy", "/cookies", "/newsletter", "/youth", "/signing"]) {
       expect(isAppOnly(reading), reading).toBe(false);
     }
   });

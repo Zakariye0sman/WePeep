@@ -17,7 +17,7 @@ export default async function AskAParentPage({ searchParams }: PageProps<"/welco
   const session = await auth();
   if (!session?.user?.id) redirect("/signin");
   if (!session.user.username) redirect("/welcome");
-  if (!session.user.awaitingParent) redirect(stepHref("profile", next));
+  if (!session.user.awaitingParent) redirect(stepHref("place", next));
   const code = await parentCodeFor(session.user.id);
   return (
     <section className="rise-in mx-auto max-w-md" aria-labelledby="parent-title">

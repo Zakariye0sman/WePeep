@@ -65,8 +65,8 @@ test("every screen opens, at phone width, without anything breaking", async ({ p
 
   const addresses = [
     // reading
-    "/", "/?tab=nearby", "/?tab=following", "/?tab=breaking", "/discover", "/clips", "/search?q=market", "/briefing", "/tag/goodnews", "/learn", "/transparency",
-    "/rules", "/requests", "/communities", "/how-it-works", "/privacy", "/terms", "/cookies",
+    "/", "/?tab=nearby", "/?tab=following", "/?tab=breaking", "/discover", "/clips", "/search?q=market", "/briefing", "/tag/goodnews", "/help", "/transparency",
+    "/requests", "/communities", "/privacy", "/terms", "/cookies",
     // acting
     "/new", "/capture", "/capture/sound", "/outbox", "/saved", "/notifications", "/messages",
     // their own
@@ -152,7 +152,7 @@ test.describe("the website", () => {
     await database.connect();
     const shown = (await database.query(`SELECT id FROM "Post" WHERE "parentId" IS NULL AND "removedAt" IS NULL AND anonymous = false ORDER BY "createdAt" DESC LIMIT 1`)).rows[0] as { id: string } | undefined;
     await database.end();
-    const addresses = ["/", "/discover", "/clips", "/search?q=market", "/learn", "/tag/goodnews", "/transparency", "/rules", "/how-it-works", "/privacy", "/ask", "/signin", ...(shown ? [`/post/${shown.id}`] : [])];
+    const addresses = ["/", "/discover", "/clips", "/search?q=market", "/help", "/tag/goodnews", "/transparency", "/privacy", "/ask", "/signin", ...(shown ? [`/post/${shown.id}`] : [])];
     for (const [mode, width] of [["phone", 390], ["computer", 1280], ["dark", 390]] as const) {
       await page.setViewportSize({ width, height: 800 });
       // (dark is a look a person chooses with the button in the bar: what their device is set to does not bring it)

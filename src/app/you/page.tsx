@@ -183,9 +183,7 @@ export default async function YouPage() {
       )}
 
       <Group title="About WePeop">
-        <Row href="/how-it-works" icon="question">How it works</Row>
-        <Row href="/rules" icon="list">Rules</Row>
-        <Row href="/learn" icon="book">How to report</Row>
+        <Row href="/help" icon="question">Help</Row>
         <Row href="/transparency" icon="flag">Transparency</Row>
         <Row href="/transparency" icon="chart">Transparency report</Row>
         <Row href="/feedback" icon="chat">Give feedback</Row>

@@ -22,3 +22,7 @@ The owner closed them on 5 November 2026, from a review of what the app had twic
 ## Thanks and helpful votes on comments are closed
 
 The owner, 5 November 2026, from the same review (nine kinds of reaction were too many): a post keeps a like and "I saw this too" (no like on a tragedy, as before), and the emoji are one set (`src/lib/site/emoji.ts`: 👍 ❤️ 🙏 😮 😢 👏, no laughing face, for messages' reactions and comments' quick emoji). Gone: "Thank the reporter" and the "Helpful in the comments" badge and votes, with the comments they put first, and thanks in the weekly recap. Their votes and notifications are deleted (`supabase/migrations/20261105130000_fewer_reactions.sql`); the kinds `THANK`, `HELPFUL_COMMENT`, `THANKED` and `COMMENT_HELPFUL` stay in their enums, never used.
+
+## One Help page; setting up is three steps
+
+The owner, 5 November 2026, from the same review ("Explanations spread over six places ... One Help page, and onboarding trimmed to name, place and topics"). `/help` holds How it works (with how labels work), Staying safe, How to report and the Rules (`src/components/help/`); `/how-it-works`, `/learn` and `/rules` go to it, an old link's own anchor kept. Setting up is the name, the place and the topics; the profile, staying safe, labels and follow steps are gone, what they held being in Settings, on Help and on Discover (`docs/features/accounts-and-settings.md`).

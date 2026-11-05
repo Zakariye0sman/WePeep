@@ -54,7 +54,7 @@ const nextConfig: NextConfig = {
       { source: "/debate", destination: "/", permanent: false },
       // (setting up lost its "How Prosophic works" step on 14 October 2026: what it said is on How it works. "Staying
       // safe" went the same day and came back, with choices of its own, on 29 October 2026: the owner's spec)
-      { source: "/welcome/how", destination: "/welcome/profile", permanent: false },
+      { source: "/welcome/how", destination: "/welcome/place", permanent: false },
       // (Local was renamed Discover on 14 October 2026, its address with it: a link to the old one still arrives)
       { source: "/local", destination: "/discover", permanent: true },
       { source: "/local/:place", destination: "/discover/:place", permanent: true },
@@ -65,6 +65,16 @@ const nextConfig: NextConfig = {
       { source: "/board", destination: "/requests#coverage", permanent: true },
       // (the public record is on the Transparency page, under its numbers, since 5 November 2026: the owner)
       { source: "/flags", destination: "/transparency#record", permanent: true },
+      // (one Help page since 5 November 2026, the owner: How it works, How to report and the Rules are its parts; an old
+      // link's own anchor, such as #labels, is kept by the browser)
+      { source: "/how-it-works", destination: "/help", permanent: true },
+      { source: "/learn", destination: "/help#how-to-report", permanent: true },
+      { source: "/rules", destination: "/help#rules", permanent: true },
+      // (setting up is the name, the place and the topics since 5 November 2026: the other steps' addresses carry on)
+      { source: "/welcome/profile", destination: "/welcome/place", permanent: false },
+      { source: "/welcome/safety", destination: "/welcome/place", permanent: false },
+      { source: "/welcome/labels", destination: "/welcome/place", permanent: false },
+      { source: "/welcome/follow", destination: "/welcome/done", permanent: false },
     ];
     return site ? [{ source: "/:path*", has: [{ type: "host" as const, value: `www.${site}` }], destination: `https://${site}/:path*`, permanent: true }, ...closed] : closed;
   },

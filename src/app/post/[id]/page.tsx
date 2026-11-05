@@ -243,7 +243,7 @@ function Removed({ post }: { post: FullPost }) {
         Reason: {post.removalReason ? REMOVAL_LABEL[post.removalReason as RemovalReason] : "not recorded"}.{post.removalNote ? ` ${post.removalNote}` : ""}
       </p>
       <p className="mt-1 text-sm text-ink-soft">
-        Posts are removed only for the four reasons on the <Link href="/rules" className="link">rules page</Link>, never for the view they take.
+        Posts are removed only for the four reasons on the <Link href="/help#rules" className="link">rules page</Link>, never for the view they take.
       </p>
     </div>
   );
@@ -266,7 +266,7 @@ function Credentials({ file }: { file: FullPost["media"][number] }) {
       {file.signedBySite ? (
         <p className="text-ink-soft">
           This copy is signed by WePeop, so anyone who has it can check that it has not been changed since it was published here.{" "}
-          <Link href="/how-it-works#credentials" className="link">What Content Credentials are</Link>
+          <Link href="/help#credentials" className="link">What Content Credentials are</Link>
         </p>
       ) : null}
     </div>
@@ -471,7 +471,7 @@ function Context({ post, known, viewer }: { post: FullPost; known: Known; viewer
             <span className="text-sm">{opinion ? STANCE_MEANING.OPINION : STATUS_MEANING[post.status]}</span>
           </p>
           {opinion ? <p className="hint mt-1">An opinion is not checked as a report is. It can still be found disputed or false.</p> : null}
-          <p className="hint mt-1">Likes, views and shares never change a label. <Link href="/how-it-works#labels" className="link">How labels work</Link></p>
+          <p className="hint mt-1">Likes, views and shares never change a label. <Link href="/help#labels" className="link">How labels work</Link></p>
         </div>
 
         <div>

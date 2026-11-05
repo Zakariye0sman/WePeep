@@ -22,7 +22,7 @@ test.describe("someone visiting for the first time", () => {
     await expect(notice).toBeHidden();
     expect(await page.evaluate(() => window.localStorage.getItem("prosophic.cookie-notice"))).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 
-    await page.goto("/how-it-works");
+    await page.goto("/help");
     await page.goto("/signin");
     expect(await context.cookies()).toEqual([]);   // reading, and opening the sign-in page, set nothing
   });
@@ -74,7 +74,7 @@ test("creating an account means agreeing to the terms, and an account can be del
   await agree.check();
   await page.getByRole("button", { name: "Continue" }).click();
   // (the steps after the username can be skipped)
-  await expect(page.getByRole("heading", { name: "Your profile" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Where are you?" })).toBeVisible();
   await page.getByRole("button", { name: "Skip the rest of setup" }).click();
   await expect(signedIn(page)).toBeVisible();
   expect((await context.cookies()).map((cookie) => cookie.name)).toContain("authjs.session-token");

@@ -97,7 +97,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       {unfinished ? (
         <p className="card mb-4 flex flex-wrap items-center justify-between gap-3 p-4">
           <span>Your account is not set up yet.</span>
-          <Link href={stepHref("profile", "/")} className="button button-small button-primary">Finish setting up</Link>
+          <Link href={stepHref("place", "/")} className="button button-small button-primary">Finish setting up</Link>
         </p>
       ) : null}
       {/* (a serious warning for their own place, from the National Weather Service: it comes in on its own) */}

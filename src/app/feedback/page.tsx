@@ -62,7 +62,7 @@ export default async function FeedbackPage() {
       </ActionForm>
 
       <p className="hint mt-6">
-        To report a post or a message that breaks the <Link href="/rules" className="link">rules</Link>, use Report on the post or the message itself: that goes to the moderators. What is kept of your feedback, and for how long, is in the <Link href="/privacy" className="link">Privacy Policy</Link>.
+        To report a post or a message that breaks the <Link href="/help#rules" className="link">rules</Link>, use Report on the post or the message itself: that goes to the moderators. What is kept of your feedback, and for how long, is in the <Link href="/privacy" className="link">Privacy Policy</Link>.
       </p>
     </div>
   );

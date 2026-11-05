@@ -124,9 +124,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <footer className="border-t border-rule app:hidden">
           <div className="mx-auto max-w-6xl px-4 py-6 text-sm text-ink-soft">
             <nav aria-label="About WePeop" className="flex flex-wrap gap-x-6 gap-y-2">
-              <Link href="/how-it-works" className="hover:text-ink">How it works</Link>
-              <Link href="/rules" className="hover:text-ink">Rules</Link>
-              <Link href="/learn" className="hover:text-ink">How to report</Link>
+              <Link href="/help" className="hover:text-ink">Help</Link>
               <Link href="/transparency" className="hover:text-ink">Transparency</Link>
             </nav>
             <nav aria-label="Legal" className="mt-3 flex flex-wrap gap-x-6 gap-y-2">

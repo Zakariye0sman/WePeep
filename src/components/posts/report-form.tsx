@@ -26,7 +26,7 @@ export function ReportForm({ postId, returnTo }: { postId: string; returnTo: str
       <label htmlFor={`${id}-reason`} className="label mt-3">What should a moderator know?</label>
       <textarea id={`${id}-reason`} name="reason" required minLength={10} maxLength={1000} rows={3} className="field" />
       <p className="hint mt-1">
-        The first four are the only reasons a post is removed. A post said to be false or misleading stays up: its claims are checked again at once, and a moderator may add context to it. You can also challenge a claim with evidence. <Link href="/rules" className="link">Rules</Link>
+        The first four are the only reasons a post is removed. A post said to be false or misleading stays up: its claims are checked again at once, and a moderator may add context to it. You can also challenge a claim with evidence. <Link href="/help#rules" className="link">Rules</Link>
       </p>
     </ActionForm>
   );

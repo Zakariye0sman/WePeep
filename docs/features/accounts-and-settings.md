@@ -23,17 +23,13 @@ Laid out the way people know from other sites: on a wide screen the logo, a line
 
 ## Setting up a new account
 
-Seven short steps after the first sign-in (`src/lib/accounts/onboarding.ts`, `src/app/welcome/`), the first required and the rest skippable; whoever leaves part-way picks up again from Home ("Finish setting up").
+Three short steps after the first sign-in (`src/lib/accounts/onboarding.ts`, `src/app/welcome/`), the first required and the rest skippable; whoever leaves part-way picks up again from Home ("Finish setting up"). The owner trimmed them to these on 5 November 2026 ("onboarding trimmed to name, place and topics").
 
-1. **Your name**: the username (a pseudonym is fine), an optional display name, and agreeing to the Terms.
-2. **Your profile**: a picture (saved as it is chosen, stripped of its hidden details like any upload), a line about yourself, and who can send you private messages.
-3. **Staying safe** (back since 29 October 2026, the owner's spec: "guide new users through [Safety and source protection] during onboarding"): what Prosophic always does (hidden details taken out of every file, only the town or neighbourhood shown, faces blurred if asked, nobody shown who looked), and three choices: cover pictures of injury, violence or death; show one's place on one's profile (off unless chosen); Calm mode. It used to repeat How it works, and was taken out on 22 October 2026; it is back with choices of its own.
-4. **How labels work** (the spec's "How verification works"): the four labels and what they mean, that likes never change one, "I saw this too", and the question before sharing something unconfirmed.
-5. **What you watch**: the genres of short video to watch (`src/lib/clips/genres.ts`), each a feed of its own in the clips.
-6. **Your place**: Discover opens on it.
-7. **Follow**: places and reporters that really have posts.
+1. **Your name**: the username (a pseudonym is fine), an optional display name, a date of birth (teens go on to a parent's agreement, `/welcome/parent`), and agreeing to the Terms.
+2. **Your place**: Discover opens on it.
+3. **What you watch**: the genres of short video to watch (`src/lib/clips/genres.ts`), each a feed of its own in the clips. "Finish" ends setting up.
 
-"How Prosophic works" used to be a step of its own; an old link to it goes to the profile step.
+What the other steps were is elsewhere: a profile picture, a line about yourself and who may message you in Settings; "Staying safe" and "How labels work" on the Help page (`/help#staying-safe`, `/help#labels`), the choices in Settings; whom to follow on Discover and in search. The old steps' addresses go on to the place step (the follow step's to the closing page).
 
 ## Several accounts on one phone
 

@@ -14,7 +14,7 @@ What the owner's spec of 29 October 2026 asked for under community, wellbeing an
 - **Reactions** (the owner, 5 November 2026: "Keep 'I saw this too' ..., a like, and one emoji set"): a post has a like and "I saw this too"; on a tragedy, no like. Messages are reacted to, and comments get quick emoji, from one set (`src/lib/site/emoji.ts`). Thanking the reporter and marking a comment helpful were taken out that day; comments are in the order they were written.
 - **A first report**: the reporter is welcomed and pointed to How to report (`FIRST_REPORT`).
 - **The weekly recap** (`src/lib/accounts/recap.ts`, hourly work): what the last week's reports came to, for those who reported in it. It can be switched off. It is never a rank.
-- **How to report** (`/learn`): five short lessons.
+- **How to report** (`/help#how-to-report`): five short lessons.
 
 ## Kinder discussion
 

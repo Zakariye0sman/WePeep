@@ -1,6 +1,6 @@
+// (On the Help page since 5 November 2026, the owner: "One Help page"; it was a page of its own until then.)
 // How WePeop works, in plain words. The numbers on this page are read from the code that does the ranking
 // (lib/posts/ranking.ts), so the page cannot say one thing while the site does another.
-import type { Metadata } from "next";
 import Link from "next/link";
 
 import { StatusBadge } from "@/components/claims/badge";
@@ -24,20 +24,19 @@ import {
   STATUS_WEIGHT,
 } from "@/lib/posts/ranking";
 
-export const metadata: Metadata = { title: "How it works", description: "How claims are rated, how posts are ranked, and how the fact-check works on WePeop." };
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 const byWeight = <T extends string>(weights: Record<T, number>) => (Object.entries(weights) as [T, number][]).sort((a, b) => b[1] - a[1]);
 
-export default function HowItWorksPage() {
+export function HowItWorks() {
   return (
     <article className="max-w-3xl space-y-10">
       <header>
-        <h1 className="headline text-4xl">How it works</h1>
+        <h2 className="headline text-3xl">How it works</h2>
       </header>
 
       <section aria-labelledby="reporting">
-        <h2 id="reporting" className="headline scroll-mt-20 text-2xl">1. Anyone can report</h2>
+        <h3 id="reporting" className="headline scroll-mt-20 text-2xl">1. Anyone can report</h3>
         <div className="mt-3 space-y-3">
           <p>Reporting is done in the WePeop app; the website is for reading.</p>
           <p>The camera icon at the bottom of the app opens the camera: tap for a picture or hold to record, then say in a line what it shows, and post. That is a clip. Clips are read one after another, newest first, and each is a post like any other, with a place, and room for claims, evidence and replies. Beside each clip you can like it, read and write its comments, repost it and report it.</p>
@@ -50,7 +49,7 @@ export default function HowItWorksPage() {
             <li>Posts are tagged to a town or neighbourhood. Your exact position is stored only if you choose to share it for that post.</li>
             <li>You can report under a pseudonym. Your email is used to sign you in and is never shown.</li>
           </ul>
-          <h3 id="offline" className="scroll-mt-20 pt-2 font-semibold">Reporting with no connection</h3>
+          <h4 id="offline" className="scroll-mt-20 pt-2 font-semibold">Reporting with no connection</h4>
           <p>A report does not have to wait for a signal.</p>
           <ul className="list-disc space-y-1 pl-5">
             <li>If the connection goes while you are writing, carry on. A file that cannot be sent is kept on your device, and when you publish, the report is kept there too. It is published by itself as soon as WePeop is open with a connection.</li>
@@ -59,7 +58,7 @@ export default function HowItWorksPage() {
             <li>Until it is published a report is only on your device. You can see what is waiting, send it or delete it on the <Link href="/outbox" className="link">On this device</Link> page.</li>
             <li>It is sent while WePeop is open. Nothing sends it while the app is closed.</li>
           </ul>
-          <h3 id="credentials" className="scroll-mt-20 pt-2 font-semibold">Content Credentials: where a picture came from</h3>
+          <h4 id="credentials" className="scroll-mt-20 pt-2 font-semibold">Content Credentials: where a picture came from</h4>
           <p>
             Some cameras, phones and editing programs sign the files they make, using an open standard called Content Credentials (C2PA). The signature says what made the file, whether it is a capture or was made with AI, and it breaks if the file is changed afterwards.
           </p>
@@ -71,7 +70,7 @@ export default function HowItWorksPage() {
             <li>The copy WePeop publishes is signed in turn, where the site has a certificate to sign with. It records that hidden details were removed and whether faces were blurred, so anyone who downloads it can check it has not been changed since.</li>
             <li>A photo whose faces you blur loses its camera&apos;s credentials, because the blurring happens on your device before the photo is sent. Your safety comes before the proof.</li>
           </ul>
-          <h3 id="verified" className="scroll-mt-20 pt-2 font-semibold">Check marks</h3>
+          <h4 id="verified" className="scroll-mt-20 pt-2 font-semibold">Check marks</h4>
           <p>
             A check mark beside a name means WePeop confirmed who runs the account, and its profile says as what (a reporter at a paper, a council, an organisation). It says nothing about whether what they post is true: their claims carry their evidence like anyone&apos;s. Changing the display name takes the check mark away until the account is confirmed again.
           </p>
@@ -79,7 +78,7 @@ export default function HowItWorksPage() {
       </section>
 
       <section aria-labelledby="badges">
-        <h2 id="badges" className="headline scroll-mt-20 text-2xl">2. Claims carry their evidence</h2>
+        <h3 id="badges" className="headline scroll-mt-20 text-2xl">2. Claims carry their evidence</h3>
         <div className="mt-3 space-y-3">
           <p>When you write a post you mark which sentences are claims of fact, and attach evidence to each: a document, footage, an official record, a news article, data. Anyone else can attach evidence too, for the claim or against it.</p>
           <p>Each claim then carries one of five badges:</p>
@@ -91,10 +90,10 @@ export default function HowItWorksPage() {
               </li>
             ))}
           </ul>
-          <h3 className="pt-2 font-semibold">What counts as an independent source</h3>
+          <h4 className="pt-2 font-semibold">What counts as an independent source</h4>
           <p>Ten links are not ten sources if they lead back to one place. Evidence counts as <em>one</em> source when it comes from the same outlet or the same person, from outlets with the same owner, or from reports that all repeat one original (a wire story, a single press release). An opinion piece shows that someone holds a view; it never counts as a source for or against a claim of fact.</p>
           <p>If you disagree with a claim, challenge it with counter-evidence: the claim becomes Disputed, and everyone can see both sides. A post that is false or misleading can be reported as such; it is never taken down for it.</p>
-          <h3 id="labels" className="scroll-mt-20 pt-2 font-semibold">Every post&apos;s label</h3>
+          <h4 id="labels" className="scroll-mt-20 pt-2 font-semibold">Every post&apos;s label</h4>
           <p>Every post carries one label, worked out from its claims&apos; badges and from verifiers, and from nothing else:</p>
           <ul className="space-y-2">
             {(["VERIFIED", "UNVERIFIED", "DISPUTED", "FALSE"] as const).map((status) => (
@@ -112,7 +111,7 @@ export default function HowItWorksPage() {
       </section>
 
       <section aria-labelledby="ranking">
-        <h2 id="ranking" className="headline scroll-mt-20 text-2xl">3. Reach is earned by evidence, not engagement</h2>
+        <h3 id="ranking" className="headline scroll-mt-20 text-2xl">3. Reach is earned by evidence, not engagement</h3>
         <div className="mt-3 space-y-3">
           <p><strong>Likes, replies, reposts, shares and views do not move a post.</strong> They are counted and shown, and that is all. A post&apos;s reach comes only from its claims.</p>
           <p>A repost passes a post on to the people who chose to follow you: it is listed on your profile and in their Following feed, and nowhere else. It does not raise the post in Breaking, Nearby or the clips.</p>
@@ -145,7 +144,7 @@ export default function HowItWorksPage() {
           <p>
             Readers can mark a piece of evidence as having helped. That can raise the weight of that one piece by at most {percent(MAX_HELPFUL_BOOST - 1)}. It cannot change a badge, and it cannot lift a claim with no evidence.
           </p>
-          <h3 className="pt-2 font-semibold">What each feed does with the score</h3>
+          <h4 className="pt-2 font-semibold">What each feed does with the score</h4>
           <ul className="list-disc space-y-1 pl-5">
             <li><strong>Breaking</strong>: every new report in the order it came, newest first: in breaking news, time is what matters. A report shown to be false is left out of it.</li>
             <li>
@@ -160,7 +159,7 @@ export default function HowItWorksPage() {
       </section>
 
       <section aria-labelledby="fact-check">
-        <h2 id="fact-check" className="headline scroll-mt-20 text-2xl">4. The fact-check shows its work</h2>
+        <h3 id="fact-check" className="headline scroll-mt-20 text-2xl">4. The fact-check shows its work</h3>
         <div className="mt-3 space-y-3">
           <p>Every claim has a <strong>Breakdown</strong>: tap the claim to open it. It shows the rating and why, how many sources there are and how many are truly independent, what each piece of evidence does and does not show, where the claim seems to have come from, how loaded its wording is, and what would change the rating.</p>
           <p><strong>The Breakdown is written by an AI model, and says so.</strong> It names the model and the date. Here is what it is and is not allowed to do:</p>
@@ -180,7 +179,7 @@ export default function HowItWorksPage() {
       </section>
 
       <section aria-labelledby="news">
-        <h2 id="news" className="headline scroll-mt-20 text-2xl">5. Newsroom reports</h2>
+        <h3 id="news" className="headline scroll-mt-20 text-2xl">5. Newsroom reports</h3>
         <div className="mt-3 space-y-3">
           <p>
             Among the posts on <Link href="/" className="link">Home</Link> are what the newsrooms are reporting, each marked as a newsroom&apos;s report, with its outlet and the outlet&apos;s lean: Left, Leans left, Unbiased, Leans right or Right. The lean comes from the general lean of the <em>outlet</em>, as media-bias reviewers commonly publish it. It is not a judgement of the article. “Unbiased” means the outlet is rated as not leaning to either side. An outlet that has not been rated says so, and is never guessed at. A newsroom&apos;s report is never mixed up with an eyewitness&apos;s post: the two are shown differently, and rated differently.
@@ -205,9 +204,9 @@ export default function HowItWorksPage() {
       </section>
 
       <section aria-labelledby="moderation">
-        <h2 id="moderation" className="headline scroll-mt-20 text-2xl">6. What gets removed</h2>
+        <h3 id="moderation" className="headline scroll-mt-20 text-2xl">6. What gets removed</h3>
         <p className="mt-3">
-          Very little. Four things are removed: illegal content, doxxing, credible threats and spam. Nothing is removed for the view it takes. A claim you think is false is answered with evidence, not deletion. The full text is on the <Link href="/rules" className="link">rules page</Link>.
+          Very little. Four things are removed: illegal content, doxxing, credible threats and spam. Nothing is removed for the view it takes. A claim you think is false is answered with evidence, not deletion. The full text is on the <Link href="/help#rules" className="link">rules page</Link>.
         </p>
       </section>
     </article>

@@ -1,10 +1,9 @@
+// (On the Help page since 5 November 2026, the owner: "One Help page"; it was a page of its own until then.)
 // The rules: the whole of what can get a post removed, published in full.
-import type { Metadata } from "next";
 import Link from "next/link";
 
 import { REMOVAL_LABEL, REMOVAL_REASONS, type RemovalReason } from "@/lib/moderation";
 
-export const metadata: Metadata = { title: "Rules", description: "The four reasons a post is removed from WePeop, and what is never a reason." };
 
 const MEANING: Record<RemovalReason, string> = {
   ILLEGAL_CONTENT: "Material that is against the law to publish, such as child sexual abuse material or content a court has ordered removed.",
@@ -13,16 +12,16 @@ const MEANING: Record<RemovalReason, string> = {
   SPAM: "Advertising, scams, or the same thing posted over and over to flood a feed.",
 };
 
-export default function RulesPage() {
+export function Rules() {
   return (
     <article className="max-w-3xl space-y-8">
       <header>
-        <h1 className="headline text-4xl">Rules</h1>
+        <h2 className="headline text-3xl">Rules</h2>
         <p className="mt-3 text-lg text-ink-soft">This is the complete list of reasons a post can be removed. There are four. There is no fifth, and the software has no way to record one.</p>
       </header>
 
       <section aria-labelledby="removed">
-        <h2 id="removed" className="headline text-2xl">What is removed</h2>
+        <h3 id="removed" className="headline text-2xl">What is removed</h3>
         <ol className="mt-3 space-y-3">
           {REMOVAL_REASONS.map((reason, index) => (
             <li key={reason} className="card p-4">
@@ -34,18 +33,18 @@ export default function RulesPage() {
       </section>
 
       <section aria-labelledby="not-removed">
-        <h2 id="not-removed" className="headline text-2xl">What is never a reason</h2>
+        <h3 id="not-removed" className="headline text-2xl">What is never a reason</h3>
         <ul className="mt-3 list-disc space-y-2 pl-5">
           <li><strong>A viewpoint.</strong> No post is removed, hidden or ranked lower for the political, religious or other position it takes.</li>
           <li><strong>Being wrong.</strong> A claim you believe is false stays up. Challenge it with counter-evidence: the claim is marked Disputed or Contradicted, and the evidence against it sits beside it for everyone to read. Or report the post as <em>false or misleading</em>: it stays up, its claims are checked again at once, and a moderator who agrees adds context, shown with it and on the <Link href="/transparency#record" className="link">public record</Link>.</li>
           <li><strong>Being unpopular, or offending someone.</strong></li>
           <li><strong>Criticising a government, a company, a public figure, or this site.</strong></li>
         </ul>
-        <p className="mt-3">A post with weak or no evidence is not removed either. It is simply not carried into the wide feeds: reach is earned by evidence. <Link href="/how-it-works#ranking" className="link">How ranking works</Link></p>
+        <p className="mt-3">A post with weak or no evidence is not removed either. It is simply not carried into the wide feeds: reach is earned by evidence. <Link href="/help#ranking" className="link">How ranking works</Link></p>
       </section>
 
       <section aria-labelledby="process">
-        <h2 id="process" className="headline text-2xl">How a decision is made</h2>
+        <h3 id="process" className="headline text-2xl">How a decision is made</h3>
         <ul className="mt-3 list-disc space-y-2 pl-5">
           <li>Anyone signed in can report a post, naming which of the four rules it breaks and why.</li>
           <li>A moderator decides. The decision and its reason are recorded.</li>

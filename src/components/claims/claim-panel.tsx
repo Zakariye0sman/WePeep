@@ -209,7 +209,7 @@ function Analysis({ check, breakdown, stale, viewer, returnTo }: { check: FullCl
           </p>
         )}
         <p className="mt-1">
-          The badge follows fixed rules on the attached evidence; this analysis can lower it but never raise it. <Link href="/how-it-works#fact-check" className="link">How the fact-check works</Link>
+          The badge follows fixed rules on the attached evidence; this analysis can lower it but never raise it. <Link href="/help#fact-check" className="link">How the fact-check works</Link>
         </p>
       </section>
 
@@ -342,7 +342,7 @@ export function ClaimPanel({ claim, number, postId, viewer, helped, returnTo }: 
                 : "No analysis has been written for this claim yet. If one is on its way it will appear here; nothing needs to be done."}
             </p>
             <p>
-              The badge above does not wait for it: it comes from the evidence attached, by fixed rules. <Link href="/how-it-works#badges" className="link">How badges are decided</Link>
+              The badge above does not wait for it: it comes from the evidence attached, by fixed rules. <Link href="/help#badges" className="link">How badges are decided</Link>
             </p>
           </div>
         )}

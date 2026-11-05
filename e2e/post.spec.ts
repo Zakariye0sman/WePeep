@@ -78,11 +78,10 @@ test("a claim's badge follows its evidence: unsupported, supported, corroborated
 });
 
 test("the pages that explain the site say what the code does", async ({ page }) => {
-  await page.goto("/how-it-works");
+  await page.goto("/help");
   await expect(page.getByRole("heading", { name: /Reach is earned by evidence/ })).toBeVisible();
   await expect(page.getByText("Likes, replies, reposts, shares and views do not move a post.")).toBeVisible();
-  await page.goto("/rules");
-  await expect(page.locator("ol > li")).toHaveCount(4);
+  await expect(page.locator("#rules ol > li")).toHaveCount(4);
   await page.goto("/new");
   await expect(page).toHaveURL(/\/signin/);   // writing needs an account; reading does not
 });

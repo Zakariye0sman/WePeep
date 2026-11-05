@@ -322,7 +322,7 @@ const sections: PolicySection[] = [
     title: "A note on reporting safely",
     body: (
       <p>
-        Removing the hidden details from a file does not hide what the picture itself shows. A street sign, a landmark, a reflection or a voice can identify a place or a person. Look at your footage before you post it, and think about the people in it as well as yourself. See <Link href="/how-it-works#reporting" className="link">How it works</Link>.
+        Removing the hidden details from a file does not hide what the picture itself shows. A street sign, a landmark, a reflection or a voice can identify a place or a person. Look at your footage before you post it, and think about the people in it as well as yourself. See <Link href="/help#reporting" className="link">How it works</Link>.
       </p>
     ),
   },

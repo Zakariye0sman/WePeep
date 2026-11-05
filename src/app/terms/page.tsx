@@ -77,7 +77,7 @@ const sections: PolicySection[] = [
     title: "What is not allowed",
     body: (
       <>
-        <p>Four things are removed, and they are set out in full on the <Link href="/rules" className="link">Rules</Link> page:</p>
+        <p>Four things are removed, and they are set out in full on the <Link href="/help#rules" className="link">Rules</Link> page:</p>
         <Points>
           {REMOVAL_REASONS.map((reason) => (
             <li key={reason}>{REMOVAL_LABEL[reason]}</li>
@@ -108,7 +108,7 @@ const sections: PolicySection[] = [
     title: "Ranking and reach",
     body: (
       <p>
-        Where a post appears is decided by the evidence behind its claims and by time, as <Link href="/how-it-works#ranking" className="link">How it works</Link> explains. Likes, comments, replies, reposts and views do not count. A repost shows a post to the people who follow the person who reposted it, and moves it nowhere else. We do not promise any post an audience, and a post with little or no evidence is not carried into the wide feeds. We may change the formula; when we do, the explanation on that page changes with it.
+        Where a post appears is decided by the evidence behind its claims and by time, as <Link href="/help#ranking" className="link">How it works</Link> explains. Likes, comments, replies, reposts and views do not count. A repost shows a post to the people who follow the person who reposted it, and moves it nowhere else. We do not promise any post an audience, and a post with little or no evidence is not carried into the wide feeds. We may change the formula; when we do, the explanation on that page changes with it.
       </p>
     ),
   },

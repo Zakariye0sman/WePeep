@@ -22,7 +22,7 @@ What a post is and how it is shown: its card, its labels, how it is ranked, edit
 
 ## How posts are ranked
 
-The formula is in `src/lib/posts/ranking.ts`. It has no input for likes, replies, shares or views: there is no parameter to pass them in, and the query that computes a post's score does not select them. The `/how-it-works` page prints these numbers from the same constants.
+The formula is in `src/lib/posts/ranking.ts`. It has no input for likes, replies, shares or views: there is no parameter to pass them in, and the query that computes a post's score does not select them. The `/help` page prints these numbers from the same constants.
 
 **A claim's score**, from 0 to 1:
 

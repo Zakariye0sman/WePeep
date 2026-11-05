@@ -63,7 +63,7 @@ export default async function ComplaintPage({ params }: PageProps<"/post/[id]/co
           <p className="hint mt-1">If a moderator accepts it, it is shown with the post, under its Context, with your name.</p>
         </div>
         <p className="hint">
-          A moderator decides each complaint and says what was done. A post is taken down only under the <Link href="/rules" className="link">four rules</Link>; showing where someone lives or how to reach them is one of them. <Link href="/privacy" className="link">Privacy Policy</Link>
+          A moderator decides each complaint and says what was done. A post is taken down only under the <Link href="/help#rules" className="link">four rules</Link>; showing where someone lives or how to reach them is one of them. <Link href="/privacy" className="link">Privacy Policy</Link>
         </p>
       </ActionForm>
     </div>

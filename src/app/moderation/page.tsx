@@ -63,7 +63,7 @@ export default async function ModerationPage() {
     <div className="max-w-3xl">
       <h1 className="headline text-3xl">Moderation</h1>
       <p className="mt-2 text-ink-soft">
-        {flags.length ? `${flags.length} open ${flags.length === 1 ? "flag" : "flags"}, oldest first.` : "No open flags."} A post is removed only under the four rules on the <Link href="/rules" className="link">rules page</Link>.
+        {flags.length ? `${flags.length} open ${flags.length === 1 ? "flag" : "flags"}, oldest first.` : "No open flags."} A post is removed only under the four rules on the <Link href="/help#rules" className="link">rules page</Link>.
       </p>
       <ol className="mt-5 space-y-4">
         {flags.map((flag) => (

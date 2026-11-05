@@ -94,7 +94,7 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
         ) : null}
         {reliability.how ? <p className="hint mt-5">{reliability.how}</p> : null}
         {reliability.score !== null ? <p className="hint mt-2">{reliability.note}</p> : null}
-        <p className="mt-4 text-sm"><Link href="/how-it-works#news" className="link">How it works</Link></p>
+        <p className="mt-4 text-sm"><Link href="/help#news" className="link">How it works</Link></p>
       </section>
     </article>
   );

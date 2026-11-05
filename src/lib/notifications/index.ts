@@ -301,7 +301,7 @@ export function notificationHref(row: { kind: NotificationKind; claimId: string 
   if (row.kind === "SCHEDULED_FAILED") return "/you/scheduled";
   if (row.kind === "BRIEFING") return "/briefing";
   if (row.kind === "IMPACT_RECAP") return "/you/dashboard";
-  if (row.kind === "FIRST_REPORT") return "/learn";
+  if (row.kind === "FIRST_REPORT") return "/help#how-to-report";
   if (row.kind === "TEAM_INVITE" || row.kind === "TEAM_JOINED" || row.kind === "TEAM_SUBMITTED" || (row.kind === "TEAM_DECIDED" && !thread)) return "/you/team";
   if (row.kind === "CHECK_IN_MISSED" && row.actor?.username) return `/u/${row.actor.username}`;
   if (thread && row.post) return `/post/${thread}${row.claimId ? `#claim-${row.claimId}` : row.post.rootId ? `#post-${row.post.id}` : ""}`;

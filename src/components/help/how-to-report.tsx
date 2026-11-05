@@ -1,11 +1,10 @@
+// (On the Help page since 5 November 2026, the owner: "One Help page"; it was a page of its own until then.)
 // Reporter training (the owner's spec, 29 October 2026: "Reporter training: short lessons on safety, ethics and filming";
 // "Community guidelines and reporting ethics"; "Welcome for first-time reporters"). Short lessons anyone can read, the
 // way a first report's notification points to. Plain practice, not legal advice: what the law allows differs by place,
 // and a legal rights guide needs a lawyer (docs/decisions/news-app-spec.md).
-import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = { title: "How to report", description: "Short lessons on staying safe, reporting fairly and filming well." };
 
 const LESSONS = [
   {
@@ -64,23 +63,23 @@ const LESSONS = [
   },
 ] as const;
 
-export default function LearnPage() {
+export function HowToReport() {
   return (
-    <div className="mx-auto max-w-2xl">
-      <h1 className="headline text-3xl">How to report</h1>
+    <div className="max-w-2xl">
+      <h2 className="headline text-3xl">How to report</h2>
       <p className="mt-2 text-ink-soft">Five short lessons on staying safe, reporting fairly and filming well. What the law allows differs from place to place: these are good practice, not legal advice.</p>
       <nav aria-label="Lessons" className="mt-4 flex flex-wrap gap-2">
         {LESSONS.map((lesson) => <a key={lesson.id} href={`#${lesson.id}`} className="rounded-full border border-rule bg-raised px-3 py-1 text-sm hover:border-rule-strong">{lesson.title}</a>)}
       </nav>
       {LESSONS.map((lesson) => (
         <section key={lesson.id} aria-labelledby={lesson.id} className="card mt-5 scroll-mt-20 p-4">
-          <h2 id={lesson.id} className="headline text-xl">{lesson.title}</h2>
+          <h3 id={lesson.id} className="headline text-xl">{lesson.title}</h3>
           <ul className="mt-2 list-disc space-y-1.5 pl-5">
             {lesson.points.map((point) => <li key={point}>{point}</li>)}
           </ul>
         </section>
       ))}
-      <p className="mt-6 text-sm text-ink-soft">See also the <Link href="/rules" className="link">rules</Link> and <Link href="/how-it-works" className="link">how labels work</Link>.</p>
+      <p className="mt-6 text-sm text-ink-soft">See also the <Link href="/help#rules" className="link">rules</Link> and <Link href="/help#how-it-works" className="link">how labels work</Link>.</p>
     </div>
   );
 }

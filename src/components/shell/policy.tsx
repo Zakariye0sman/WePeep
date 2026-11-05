@@ -49,7 +49,7 @@ export function Policy({ title, lead, glance, sections }: { title: string; lead:
       </div>
 
       <p className="mt-10 border-t border-rule pt-4 text-sm text-ink-soft">
-        See also: <Link href="/terms" className="link">Terms of Service</Link> · <Link href="/privacy" className="link">Privacy Policy</Link> · <Link href="/cookies" className="link">Cookie Policy</Link> · <Link href="/rules" className="link">Rules</Link>
+        See also: <Link href="/terms" className="link">Terms of Service</Link> · <Link href="/privacy" className="link">Privacy Policy</Link> · <Link href="/cookies" className="link">Cookie Policy</Link> · <Link href="/help#rules" className="link">Rules</Link>
       </p>
     </article>
   );

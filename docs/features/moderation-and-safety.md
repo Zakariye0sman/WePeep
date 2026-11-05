@@ -4,7 +4,7 @@ How things are reported and decided, the brakes on floods and automation, and fe
 
 ## Moderation
 
-Four reasons a post can be removed, and no others: illegal content, doxxing, a credible threat, spam. A moderator's removal can only record one of those four (the stored reason has three more values, never a moderator's: a post its author hid, a comment waiting for its reporter's approval, a comment its post's reporter removed; [Safety and source protection](safety.md)), so the software cannot record a removal for a viewpoint. A removed post leaves a notice naming the rule. A post reported as false or misleading is checked again and may be given context, never removed (above, "Where a post comes from"). Moderators (role `MODERATOR` or `ADMIN`, set with `npm run account:role`) work from `/moderation`; every decision needs a written reason, which is published on `/flags`. The rules are on `/rules`.
+Four reasons a post can be removed, and no others: illegal content, doxxing, a credible threat, spam. A moderator's removal can only record one of those four (the stored reason has three more values, never a moderator's: a post its author hid, a comment waiting for its reporter's approval, a comment its post's reporter removed; [Safety and source protection](safety.md)), so the software cannot record a removal for a viewpoint. A removed post leaves a notice naming the rule. A post reported as false or misleading is checked again and may be given context, never removed (above, "Where a post comes from"). Moderators (role `MODERATOR` or `ADMIN`, set with `npm run account:role`) work from `/moderation`; every decision needs a written reason, which is published on `/flags`. The rules are on `/help#rules`.
 
 ## Brakes on flooding and on automation
 
