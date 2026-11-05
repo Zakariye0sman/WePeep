@@ -59,6 +59,7 @@ import { hasMutedWord, quietFor } from "@/lib/moderation/mutes";
 import { getPost, viewerMarks, type FullPost } from "@/lib/posts/queries";
 import { partsOf, placeInThread } from "@/lib/posts/threads";
 import { getViewer, type Viewer } from "@/lib/accounts/session";
+import { embedCode } from "@/lib/site/embed";
 import { shareMeta, siteBase } from "@/lib/site/share";
 import { hostOf } from "@/lib/site/text";
 
@@ -68,14 +69,16 @@ export async function generateMetadata({ params }: PageProps<"/post/[id]">): Pro
   const { id } = await params;
   const found = await getPost(id);
   if (!found || found.post.removedAt) return { title: "Post" };
+  // (for a newsroom's publishing tools: the frame that shows it on their site, app/api/oembed/route.ts)
+  const oembed = found.post.parentId ? {} : { alternates: { types: { "application/json+oembed": `/api/oembed?url=${encodeURIComponent(new URL(`/post/${found.post.id}`, siteBase()).toString())}` } } };
   // (a verified post: its card, with its label and sources, ./card/route.tsx)
   if (found.post.status === "VERIFIED" && found.post.stance !== "OPINION") {
-    return shareMeta({ title: found.post.headline || excerpt(found.post.body, 70), description: excerpt(found.post.body, 160), picture: `/post/${found.post.id}/card`, large: true });
+    return { ...shareMeta({ title: found.post.headline || excerpt(found.post.body, 70), description: excerpt(found.post.body, 160), picture: `/post/${found.post.id}/card`, large: true }), ...oembed };
   }
   // (its first picture, or what its video shows first, as the small picture the site makes of it)
   // (none for one that may be upsetting: another app would show it uncovered)
   const shown = found.post.sensitive ? null : found.post.media.find((file) => file.kind === "IMAGE" || file.kind === "VIDEO");
-  return shareMeta({ title: found.post.headline || excerpt(found.post.body, 70), description: excerpt(found.post.body, 160), picture: shown ? `/media/${shown.id}/small` : null });
+  return { ...shareMeta({ title: found.post.headline || excerpt(found.post.body, 70), description: excerpt(found.post.body, 160), picture: shown ? `/media/${shown.id}/small` : null }), ...oembed };
 }
 
 /** An earlier wording, until `replacedAt`; `correction`: the edit that replaced it corrected a mistake (`note`: what). */
@@ -988,7 +991,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
               {/* (on a tragedy, no like: the spec's "Context-aware reactions") */}
               {heavy ? null : <LikeButton postId={post.id} likes={post._count.votes} liked={marks.liked.has(post.id)} />}
               <SaveButton postId={post.id} saved={marks.saved.has(post.id)} />
-              <ShareButton look="icon" path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} status={post.status} stance={post.stance} repost={post.parentId ? undefined : { postId: post.id, authorId: post.authorId }} />
+              <ShareButton look="icon" path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} status={post.status} stance={post.stance} repost={post.parentId ? undefined : { postId: post.id, authorId: post.authorId }} embed={post.parentId ? undefined : embedCode(post)} />
               {/* (the rest of what a person can do with it: seven buttons here until 1 November 2026) */}
               <PostMenu
                 postId={post.id}

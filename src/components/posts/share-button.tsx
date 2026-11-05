@@ -43,19 +43,18 @@ const never = () => () => {};
 const canShare = () => typeof navigator !== "undefined" && typeof navigator.share === "function";
 
 /**
- * Copies the link to a page of this site. Whether it was copied. (`within`: an open window the page behind cannot be
- * chosen from, where the older way's box must go.)
+ * Copies words: the link to a page of this site, or the code that shows a post on another. Whether they were copied.
+ * (`within`: an open window the page behind cannot be chosen from, where the older way's box must go.)
  */
-async function copyLink(path: string, within?: HTMLElement | null): Promise<boolean> {
-  const link = new URL(path, window.location.origin).toString();
+async function copyText(text: string, within?: HTMLElement | null): Promise<boolean> {
   try {
-    await navigator.clipboard.writeText(link);
+    await navigator.clipboard.writeText(text);
     return true;
   } catch {
     // No clipboard to write to here, or it was refused (some apps' own browsers): the older way, through a box
     // chosen out of sight
     const box = document.createElement("textarea");
-    box.value = link;
+    box.value = text;
     box.readOnly = true;
     box.style.position = "fixed";
     box.style.opacity = "0";
@@ -69,7 +68,7 @@ async function copyLink(path: string, within?: HTMLElement | null): Promise<bool
 
 type Look = "button" | "icon" | "clip";
 
-export function ShareButton({ path, title, text, message, look = "button", className = "", label = "Share", status, stance = null, repost }: {
+export function ShareButton({ path, title, text, message, look = "button", className = "", label = "Share", status, stance = null, repost, embed }: {
   /** The page on this site to share: "/post/abc", "/u/someone". */
   path: string;
   title: string;
@@ -86,10 +85,13 @@ export function ShareButton({ path, title, text, message, look = "button", class
   stance?: Stance | null;
   /** A post that may be reposted from here (not by its own author). */
   repost?: { postId: string; authorId: string };
+  /** The code that shows a post on another website, with its label (lib/site/embed.ts), or nothing. */
+  embed?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
+  const [embedCopied, setEmbedCopied] = useState<"yes" | "no" | null>(null);
   const warning = shareWarning(status, stance);
   /** The warning was answered "Share anyway" (asked again each time the window opens). */
   const [anyway, setAnyway] = useState(false);
@@ -101,6 +103,7 @@ export function ShareButton({ path, title, text, message, look = "button", class
 
   function open() {
     setCopied(null);
+    setEmbedCopied(null);
     setAnyway(false);
     dialog.current?.showModal();
     if (message && viewer) {
@@ -130,7 +133,10 @@ export function ShareButton({ path, title, text, message, look = "button", class
   }
   async function copy() {
     // (failing every way, the link is shown, chosen, to be copied by hand)
-    setCopied((await copyLink(path, dialog.current)) ? "yes" : "no");
+    setCopied((await copyText(url(), dialog.current)) ? "yes" : "no");
+  }
+  async function copyEmbed() {
+    setEmbedCopied((await copyText(embed!, dialog.current)) ? "yes" : "no");
   }
   async function shareElsewhere() {
     close();
@@ -205,6 +211,18 @@ export function ShareButton({ path, title, text, message, look = "button", class
               </button>
               {copied === "no" ? (
                 <input readOnly value={url()} aria-label="The link" className="field" onFocus={(event) => event.currentTarget.select()} autoFocus />
+              ) : null}
+              {/* (for a news website: the post in a frame, with its label as it is here, kept up to date) */}
+              {embed ? (
+                <>
+                  <button type="button" className="button w-full" onClick={() => void copyEmbed()} aria-live="polite">
+                    {embedCopied === "yes" ? "Embed code copied" : "Copy embed code"}
+                  </button>
+                  {embedCopied === "no" ? (
+                    <textarea readOnly value={embed} aria-label="The embed code" rows={3} className="field" onFocus={(event) => event.currentTarget.select()} autoFocus />
+                  ) : null}
+                  {embedCopied ? <p className="hint">Put it in your website&apos;s page where the post should be. Its label there changes when it changes here.</p> : null}
+                </>
               ) : null}
               {message ? (
                 <Link href={message} className="button w-full" data-acts onClick={close}>

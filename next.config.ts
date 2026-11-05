@@ -29,11 +29,12 @@ const nextConfig: NextConfig = {
   // Sent with every page, now that the site is on the open internet: the browser is told not to guess what a file
   // is, never to show the site inside another site's frame (where a press could be tricked out of someone), to say
   // little about where a reader came from, that only this site itself may ask for the camera and the microphone (the
-  // app records clips with them), and, on the live site, to come back by https only.
+  // app records clips with them), and, on the live site, to come back by https only. All but a post's card for other
+  // websites (/embed/<id>, lib/site/embed.ts), which is made to be framed, runs nothing, and sends its own rules.
   async headers() {
     return [
       {
-        source: "/:path*",
+        source: "/:path((?!embed/).*)",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },

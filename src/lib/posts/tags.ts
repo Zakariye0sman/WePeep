@@ -21,3 +21,9 @@ export function hashtagsIn(text: string): string[] {
 
 /** Where a tag's posts are. */
 export const tagHref = (tag: string) => `/tag/${encodeURIComponent(normalTag(tag))}`;
+
+/** The tag an address asks for (/tag/<it>, and its feed), if it can be one: as `normalTag` keeps it. */
+export function tagOfAddress(raw: string): string | null {
+  const tag = normalTag(decodeURIComponent(raw).replace(/^#/, ""));
+  return /^[\p{L}\p{N}_]{2,40}$/u.test(tag) && !/^\d+$/.test(tag) ? tag : null;
+}

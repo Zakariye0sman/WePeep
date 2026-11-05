@@ -70,7 +70,14 @@ describe("the site on the open internet", () => {
   it("tells browsers not to frame it, not to guess file types, and (when live) to come back by https only", async () => {
     vi.stubEnv("AUTH_URL", "https://prosophic.com");
     expect(await headersNow()).toMatchObject({ "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin", "Strict-Transport-Security": "max-age=31536000" });
-    expect((await config.headers!())[0].source).toBe("/:path*");
+    // (every address but a post's card for other websites, /embed/<id>, which is made to be framed: tests/embed.test.ts)
+    const rules = await config.headers!();
+    expect(rules.map((rule) => rule.source)).toEqual(["/:path((?!embed/).*)"]);
+    // (as Next.js itself matches an address to a rule)
+    const { getPathMatch } = await import("next/dist/shared/lib/router/utils/path-match");
+    const covered = getPathMatch(rules[0].source, { strict: true, removeUnnamedParams: true });
+    for (const page of ["/", "/post/abc", "/u/ana", "/api/oembed", "/embedded"]) expect(Boolean(covered(page)), page).toBe(true);
+    expect(covered("/embed/abc")).toBe(false);
     vi.stubEnv("AUTH_URL", "http://localhost:3000");
     const local = await headersNow();
     expect(local["X-Frame-Options"]).toBe("DENY");

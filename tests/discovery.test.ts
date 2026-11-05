@@ -10,7 +10,7 @@ import { withTestDatabase } from "./helpers/test-db";
 await withTestDatabase();
 const { db } = await import("@/lib/db");
 const { createPost } = await import("@/lib/posts/create");
-const { hashtagsIn, tagHref } = await import("@/lib/posts/tags");
+const { hashtagsIn, tagHref, tagOfAddress } = await import("@/lib/posts/tags");
 const { peopleToFollow, postsTagged, trendingNow } = await import("@/lib/search/discovery");
 const { search } = await import("@/lib/search");
 
@@ -24,6 +24,13 @@ describe("a hashtag", () => {
     expect(hashtagsIn("Water on #MillRoad again, #flood #flood2026 #1 https://example.test/page#top and email#tag")).toEqual(["millroad", "flood", "flood2026"]);
     expect(hashtagsIn("#Überschwemmung in town")).toEqual(["überschwemmung"]);
     expect(tagHref("Flood")).toBe("/tag/flood");
+  });
+
+  it("is read from its page's address, and its feed's, the same way (a number alone, or a word too short, is none)", () => {
+    expect(tagOfAddress("Flood")).toBe("flood");
+    expect(tagOfAddress("%23flood")).toBe("flood");
+    expect(tagOfAddress(encodeURIComponent("Überschwemmung"))).toBe("überschwemmung");
+    for (const none of ["2026", "a", "two words", "x".repeat(41)]) expect(tagOfAddress(encodeURIComponent(none)), none).toBeNull();
   });
 
   it("leads to the posts with it, and not to those with a longer tag", async () => {

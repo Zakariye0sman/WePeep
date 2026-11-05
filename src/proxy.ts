@@ -49,8 +49,9 @@ export const config = {
   matcher: [
     {
       // (not what is not a page: the data, the app's own files, uploads, map tiles, a picture of a story, and the files at
-      // the top of the site. A page's address with a dot further along it still comes here)
-      source: "/((?!api/|_next/static|_next/image|media/|map/tiles/|news/image/|fonts/|icons/|\\.well-known/|sw\\.js|offline\\.html|[^/]+\\.(?:png|ico|txt|webmanifest|xml)).*)",
+      // the top of the site; nor a post's card for other websites, which has a policy of its own, app/embed/[id]/route.ts.
+      // A page's address with a dot further along it still comes here)
+      source: "/((?!api/|_next/static|_next/image|media/|map/tiles/|news/image/|fonts/|icons/|embed/|\\.well-known/|sw\\.js|offline\\.html|[^/]+\\.(?:png|ico|txt|webmanifest|xml)).*)",
       // (a page fetched ahead of time, in case it is opened, runs nothing yet)
       missing: [
         { type: "header", key: "next-router-prefetch" },
