@@ -9,10 +9,9 @@ What the owner's spec of 29 October 2026 asked for under community, wellbeing an
 - **Reporters near you** (Home's Nearby tab): the three most trusted from the local directory (`src/lib/social/directory.ts`), and only those with verified reports. Never who posts most.
 - **Good news**: reports tagged #goodnews, on the tag's own page (`/tag/goodnews`), the newest first. A reporter says so with the tag. (A page of its own, `/good-news`, showed the same; on 5 November 2026 the owner kept the tag alone, and the old address goes to it.)
 
-## Thanks and recognition
+## Recognition
 
-- **Thank the reporter** (a post's page; `src/lib/posts/appreciation.ts`): told once for each person, without a comment. Thanks never move a post. An anonymous reporter can be thanked, and nobody learns who they are.
-- **Helpful comments**: a vote on a comment. Helpful comments come first in a discussion (`threadsOf`). Comments found helpful 25 times or more earn "Helpful in the comments" on a record.
+- **Reactions** (the owner, 5 November 2026: "Keep 'I saw this too' ..., a like, and one emoji set"): a post has a like and "I saw this too"; on a tragedy, no like. Messages are reacted to, and comments get quick emoji, from one set (`src/lib/site/emoji.ts`). Thanking the reporter and marking a comment helpful were taken out that day; comments are in the order they were written.
 - **A first report**: the reporter is welcomed and pointed to How to report (`FIRST_REPORT`).
 - **The weekly recap** (`src/lib/accounts/recap.ts`, hourly work): what the last week's reports came to, for those who reported in it. It can be switched off. It is never a rank.
 - **How to report** (`/learn`): five short lessons.

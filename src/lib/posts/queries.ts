@@ -27,7 +27,7 @@ const originalSelect = { id: true, removedAt: true, anonymous: true, author: { s
 
 export const cardSelect = {
   id: true,
-  // (a tragedy has thanks and no like: components/posts/post-card.tsx)
+  // (a tragedy has no like: components/posts/post-card.tsx)
   incident: { select: { serious: true, memorial: true } },
   type: true,
   clip: true,

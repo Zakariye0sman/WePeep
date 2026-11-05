@@ -8,7 +8,7 @@ import { notify } from "@/lib/notifications";
 const WEEK = 7 * 86_400_000;
 const AT_MOST = 500;
 
-export type Recap = { reports: number; views: number; corroborations: number; thanks: number };
+export type Recap = { reports: number; views: number; corroborations: number };
 
 /** The recap in a line: only what there is. */
 export function recapWords(recap: Recap): string {
@@ -16,7 +16,6 @@ export function recapWords(recap: Recap): string {
     recap.reports === 1 ? "1 report" : `${recap.reports} reports`,
     recap.views ? `seen ${recap.views.toLocaleString("en-GB")} ${recap.views === 1 ? "time" : "times"}` : null,
     recap.corroborations ? `corroborated by ${recap.corroborations === 1 ? "1 person" : `${recap.corroborations} people`}` : null,
-    recap.thanks ? `thanked by ${recap.thanks === 1 ? "1 person" : `${recap.thanks} people`}` : null,
   ].filter((part): part is string => Boolean(part));
   return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0];
 }
@@ -25,9 +24,9 @@ export function recapWords(recap: Recap): string {
 export async function recapOf(userId: string, now = new Date()): Promise<Recap> {
   const posts = await db.post.findMany({ where: { authorId: userId, parentId: null, removedAt: null, createdAt: { gt: new Date(now.getTime() - WEEK) } }, select: { id: true, views: true } });
   const ids = posts.map((post) => post.id);
-  const votes = ids.length ? await db.vote.groupBy({ by: ["kind"], where: { postId: { in: ids }, kind: { in: ["CORROBORATE", "THANK"] } }, _count: { _all: true } }) : [];
+  const votes = ids.length ? await db.vote.groupBy({ by: ["kind"], where: { postId: { in: ids }, kind: "CORROBORATE" }, _count: { _all: true } }) : [];
   const count = (kind: string) => votes.find((row) => row.kind === kind)?._count._all ?? 0;
-  return { reports: posts.length, views: posts.reduce((sum, post) => sum + post.views, 0), corroborations: count("CORROBORATE"), thanks: count("THANK") };
+  return { reports: posts.length, views: posts.reduce((sum, post) => sum + post.views, 0), corroborations: count("CORROBORATE") };
 }
 
 /** Sends the recaps due. Run hourly (lib/site/housekeeping.ts). */

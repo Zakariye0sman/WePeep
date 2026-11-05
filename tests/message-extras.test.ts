@@ -38,9 +38,9 @@ describe("reactions", () => {
     expect(await reactToMessage(two, messageId, "❤️")).toBe("❤️");
     expect((await first(one, conversationId)).reactions).toEqual([{ emoji: "❤️", count: 1, mine: false }]);
     expect((await first(two, conversationId)).reactions).toEqual([{ emoji: "❤️", count: 1, mine: true }]);
-    expect(await reactToMessage(two, messageId, "😂")).toBe("😂");
-    expect((await first(one, conversationId)).reactions).toEqual([{ emoji: "😂", count: 1, mine: false }]);
-    expect(await reactToMessage(two, messageId, "😂")).toBeNull();
+    expect(await reactToMessage(two, messageId, "👏")).toBe("👏");
+    expect((await first(one, conversationId)).reactions).toEqual([{ emoji: "👏", count: 1, mine: false }]);
+    expect(await reactToMessage(two, messageId, "👏")).toBeNull();
     expect((await first(one, conversationId)).reactions).toEqual([]);
     await expect(reactToMessage(two, messageId, "🦄")).rejects.toBeInstanceOf(MessageError);
     await expect(reactToMessage(await person("stranger"), messageId, "👍")).rejects.toBeInstanceOf(MessageError);

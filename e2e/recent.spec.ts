@@ -371,16 +371,3 @@ test("a teen's account waits for a parent, who can then set limits, and the pani
   await expect(page.locator("[data-teen-stop]")).toHaveCount(0);
 });
 
-test("thanking a reporter tells them, without a word being written", async ({ page, browser }) => {
-  test.setTimeout(240_000);
-  await signInAsNewPerson(page, "thanked");
-  await write(page, "The ferry is running again");
-  await expect(page.getByRole("heading", { level: 1, name: "The ferry is running again" })).toBeVisible();
-  const post = new URL(page.url()).pathname;
-  const reader = await someoneElse(browser, page, "grateful");
-  await reader.page.goto(post);
-  await reader.page.getByRole("button", { name: "Thank the reporter" }).click();
-  await expect(reader.page.getByRole("button", { name: "Thanked" })).toBeVisible();
-  await page.goto("/notifications");
-  await expect(page.getByRole("main").getByText(/thanked/i).first()).toBeVisible();
-});

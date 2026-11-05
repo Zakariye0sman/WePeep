@@ -43,22 +43,20 @@ export function accuracyOf(verified: number, checked: number): number | null {
 }
 
 /** Badges for what was done well, never for how often: verified reports, witnesses, corrections. */
-export function badgesFor(record: Pick<ReporterRecord, "verified" | "corroborations" | "corrections"> & { helpfulComments?: number }): Badge[] {
+export function badgesFor(record: Pick<ReporterRecord, "verified" | "corroborations" | "corrections">): Badge[] {
   const badges: Badge[] = [];
   const verifiedAt = [100, 50, 10, 1].find((count) => record.verified >= count);
   if (verifiedAt) badges.push({ key: `verified-${verifiedAt}`, words: verifiedAt === 1 ? "First verified report" : `${verifiedAt} verified reports`, why: `${verifiedAt === 1 ? "A report" : `${verifiedAt} reports`} of theirs checked and confirmed.` });
   const witnessedAt = [100, 25].find((count) => record.corroborations >= count);
   if (witnessedAt) badges.push({ key: `witnessed-${witnessedAt}`, words: `Confirmed by ${witnessedAt} witnesses`, why: `People who were there said they saw what they reported, ${witnessedAt} times or more.` });
   if (record.corrections > 0) badges.push({ key: "corrects", words: "Corrects their reports", why: "They have marked a correction to a report of theirs, in plain view." });
-  // (kindness beside accuracy: the spec's "Kindness and helpfulness badges")
-  if ((record.helpfulComments ?? 0) >= 25) badges.push({ key: "helpful", words: "Helpful in the comments", why: "People found their comments helpful 25 times or more." });
   return badges;
 }
 
 export async function reporterRecord(userId: string): Promise<ReporterRecord> {
   // (never their anonymous posts: a record that moved with one would say whose it was; lib/posts/anonymous.ts)
   const live = { authorId: userId, parentId: null, removedAt: null, anonymous: false, asking: false };
-  const [reports, labels, corroborations, corrections, removed, topics, helpfulComments] = await Promise.all([
+  const [reports, labels, corroborations, corrections, removed, topics] = await Promise.all([
     db.post.count({ where: live }),
     db.post.groupBy({ by: ["status"], where: { ...live, status: { not: "UNVERIFIED" } }, _count: { _all: true } }),
     db.vote.count({ where: { kind: "CORROBORATE", post: live } }),
@@ -67,7 +65,6 @@ export async function reporterRecord(userId: string): Promise<ReporterRecord> {
     // themselves, or a comment held or removed by a reporter: lib/posts/hidden.ts)
     db.post.count({ where: { authorId: userId, anonymous: false, removedAt: { not: null }, OR: [{ removalReason: { in: [...REMOVAL_REASONS] } }, { removalReason: null, removedById: { not: userId } }] } }),
     db.post.groupBy({ by: ["topicId"], where: { ...live, topicId: { not: null } }, _count: { _all: true }, orderBy: { _count: { topicId: "desc" } }, take: 4 }),
-    db.vote.count({ where: { kind: "HELPFUL_COMMENT", post: { authorId: userId, anonymous: false, removedAt: null } } }),
   ]);
   const count = (status: string) => labels.find((row) => row.status === status)?._count._all ?? 0;
   const verified = count("VERIFIED");
@@ -87,7 +84,7 @@ export async function reporterRecord(userId: string): Promise<ReporterRecord> {
     removed,
     topics: topics.map((row) => named.find((topic) => topic.id === row.topicId)?.name).filter((name): name is string => Boolean(name)),
   };
-  return { ...record, badges: badgesFor({ ...record, helpfulComments }) };
+  return { ...record, badges: badgesFor(record) };
 }
 
 /** Their reports of some length or more ("Articles": longer written stories), the newest first (anonymous ones only for them). */

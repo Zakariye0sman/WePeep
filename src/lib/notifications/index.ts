@@ -33,7 +33,6 @@ export const NOTIFICATION_CHOICES = [
   { key: "MARKED_SAFE", label: "Friends marking themselves safe", kinds: ["MARKED_SAFE"] },
   { key: "COVERAGE", label: "Requests to cover events near you, and offers to cover yours", kinds: ["COVERAGE_REQUEST", "COVERAGE_CLAIMED"] },
   { key: "COMMENT_WAITING", label: "Comments waiting for your approval", kinds: ["COMMENT_WAITING"] },
-  { key: "THANKS", label: "Thanks for your reports, and comments people found helpful", kinds: ["THANKED", "COMMENT_HELPFUL"] },
   { key: "RECAP", label: "Your week's recap: how your reports were seen", kinds: ["IMPACT_RECAP"] },
   { key: "ASKED_NEARBY", label: "Questions from people near your place", kinds: ["ASKED_NEARBY"] },
   { key: "TEAM", label: "Your team at a news outlet", kinds: ["TEAM_INVITE", "TEAM_JOINED", "TEAM_SUBMITTED", "TEAM_DECIDED"] },
@@ -278,6 +277,7 @@ export function notificationSentence(kind: NotificationKind, who: string, detail
       return "Your daily briefing is ready";
     case "IMPACT_RECAP":
       return `Your week: ${detail ?? "see how your reports did"}`;
+    // (retired on 5 November 2026, with thanks and helpful votes on comments: never made now)
     case "THANKED":
       return `${who} thanked you for your report`;
     case "COMMENT_HELPFUL":

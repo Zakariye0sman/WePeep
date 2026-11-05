@@ -1,6 +1,6 @@
-// Community and wellbeing (the news app spec, batch 8; docs/features/community.md): thanks and helpful votes, slow mode,
-// the moment before a hurtful reply, the weekly recap, the check-in timer, questions to people nearby, watching a place,
-// a first report's welcome, memorial mode and the helpful badge. Against a real (temporary) database. People and places
+// Community and wellbeing (the news app spec, batch 8; docs/features/community.md): slow mode, the moment before a
+// hurtful reply, the weekly recap, the check-in timer, questions to people nearby, watching a place, a first report's
+// welcome and memorial mode (thanks and helpful votes on comments were taken out on 5 November 2026). Against a real (temporary) database. People and places
 // are fictional.
 import { describe, expect, it } from "vitest";
 
@@ -12,11 +12,10 @@ const { createPost, PostError } = await import("@/lib/posts/create");
 const { feed } = await import("@/lib/posts/queries");
 const { verificationQueue } = await import("@/lib/posts/verification");
 const { hideWhoAndWhere } = await import("@/lib/posts/anonymous");
-const { toggleHelpfulComment, toggleThanks, AppreciationError } = await import("@/lib/posts/appreciation");
 const { secondsToWait, setSlowMode, waitWords, SlowModeError } = await import("@/lib/posts/slow-mode");
 const { rethinkFor, DISAGREE_WORDS, RETHINK_WORDS } = await import("@/lib/posts/rethink");
 const { recapOf, recapWords, sendRecaps } = await import("@/lib/accounts/recap");
-const { badgesFor, reporterRecord } = await import("@/lib/accounts/record");
+const { reporterRecord } = await import("@/lib/accounts/record");
 const { checkIn, missedCheckIn, runningCheckIn, startCheckIn } = await import("@/lib/safety/check-in");
 const { SafetyError } = await import("@/lib/safety/panic");
 const { watchPlace } = await import("@/lib/social/watch");
@@ -43,58 +42,6 @@ async function question(authorId: string, place = "Fenwick"): Promise<string> {
 const comment = async (authorId: string, parentId: string, body: string) => (await createPost(authorId, { type: "DEBATE", body, parentId })).id;
 const told = (userId: string, kind: string) => db.notification.count({ where: { userId, kind: kind as never } });
 const placeOf = async (postId: string) => (await db.post.findUniqueOrThrow({ where: { id: postId }, select: { locationId: true } })).locationId!;
-
-describe("Thanks and helpful votes", () => {
-  it("tells the reporter once, however often it is taken back and given again", async () => {
-    resetLimits();
-    const ana = await person("ana");
-    const reader = await person("reader");
-    const id = await report(ana);
-    expect(await toggleThanks(reader, id)).toBe(true);
-    expect(await toggleThanks(reader, id)).toBe(false);
-    expect(await toggleThanks(reader, id)).toBe(true);
-    expect(await told(ana, "THANKED")).toBe(1);
-    expect(await db.vote.count({ where: { postId: id, kind: "THANK" } })).toBe(1);
-  });
-
-  it("is never for one's own post or comment, nor a thanks on a comment", async () => {
-    resetLimits();
-    const ana = await person("ana");
-    const reader = await person("reader");
-    const id = await report(ana);
-    const reply = await comment(reader, id, "I saw this from the pier as well.");
-    await expect(toggleThanks(ana, id)).rejects.toBeInstanceOf(AppreciationError);
-    await expect(toggleThanks(ana, reply)).rejects.toBeInstanceOf(AppreciationError);
-    await expect(toggleHelpfulComment(reader, reply)).rejects.toBeInstanceOf(AppreciationError);
-    await expect(toggleHelpfulComment(reader, id)).rejects.toBeInstanceOf(AppreciationError);
-  });
-
-  it("does not raise a post: nothing but its votes changes", async () => {
-    resetLimits();
-    const ana = await person("ana");
-    const id = await report(ana);
-    const before = await db.post.findUniqueOrThrow({ where: { id }, select: { status: true, views: true } });
-    await toggleThanks(await person("reader"), id);
-    expect(await db.post.findUniqueOrThrow({ where: { id }, select: { status: true, views: true } })).toEqual(before);
-  });
-
-  it("earns the badge at 25 helpful votes, and not on anonymous comments", async () => {
-    expect(badgesFor({ verified: 0, corroborations: 0, corrections: 0, helpfulComments: 24 }).map((badge) => badge.key)).not.toContain("helpful");
-    expect(badgesFor({ verified: 0, corroborations: 0, corrections: 0, helpfulComments: 25 }).map((badge) => badge.key)).toContain("helpful");
-    resetLimits();
-    const ana = await person("ana");
-    const talker = await person("talker");
-    const post = await report(ana);
-    const reply = await comment(talker, post, "The timetable is on the harbour page.");
-    const hidden = await comment(talker, post, "I work at the ferry office.");
-    await db.post.update({ where: { id: hidden }, data: { anonymous: true } });
-    const voters = await Promise.all(Array.from({ length: 25 }, () => person("voter")));
-    await db.vote.createMany({ data: voters.flatMap((userId) => [{ userId, kind: "HELPFUL_COMMENT" as const, postId: reply }, { userId, kind: "HELPFUL_COMMENT" as const, postId: hidden }]) });
-    expect((await reporterRecord(talker)).badges.map((badge) => badge.key)).toContain("helpful");
-    await db.vote.deleteMany({ where: { postId: reply } });
-    expect((await reporterRecord(talker)).badges.map((badge) => badge.key)).not.toContain("helpful");
-  });
-});
 
 describe("Slow mode", () => {
   it("counts the wait from the last comment", () => {
@@ -153,8 +100,8 @@ describe("A moment before posting", () => {
 
 describe("The weekly recap", () => {
   it("says only what there is", () => {
-    expect(recapWords({ reports: 1, views: 0, corroborations: 0, thanks: 0 })).toBe("1 report");
-    expect(recapWords({ reports: 2, views: 12000, corroborations: 8, thanks: 1 })).toBe("2 reports, seen 12,000 times, corroborated by 8 people and thanked by 1 person");
+    expect(recapWords({ reports: 1, views: 0, corroborations: 0 })).toBe("1 report");
+    expect(recapWords({ reports: 2, views: 12000, corroborations: 8 })).toBe("2 reports, seen 12,000 times and corroborated by 8 people");
   });
 
   it("goes once a week to those who reported in it", async () => {
@@ -164,9 +111,9 @@ describe("The weekly recap", () => {
     const idle = await person("idle");
     const id = await report(ana);
     await db.post.update({ where: { id }, data: { views: 40 } });
-    await db.vote.create({ data: { userId: idle, kind: "THANK", postId: id } });
+    await db.vote.create({ data: { userId: idle, kind: "CORROBORATE", postId: id } });
     const now = new Date();
-    expect(await recapOf(ana, now)).toMatchObject({ reports: 1, views: 40, thanks: 1 });
+    expect(await recapOf(ana, now)).toMatchObject({ reports: 1, views: 40, corroborations: 1 });
     expect(await sendRecaps(now)).toBe(1);
     expect(await told(ana, "IMPACT_RECAP")).toBe(1);
     expect(await told(idle, "IMPACT_RECAP")).toBe(0);

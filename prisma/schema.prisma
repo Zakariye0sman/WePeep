@@ -1211,9 +1211,9 @@ enum VoteKind {
   /// "I saw this too": the person was there, or saw it happen (lib/posts/corroboration.ts). Counted in the post's
   /// confidence, with how far from the place they said they were; never in its label: a witness is not a source.
   CORROBORATE
-  /// "Thank the reporter": appreciation without a comment. Its author is told how many; it moves nothing.
+  /// (Retired 5 November 2026: never given now.) "Thank the reporter".
   THANK
-  /// "Helpful" on a comment: the helpful ones come first under a post. Nothing else moves by it.
+  /// (Retired 5 November 2026: never given now.) "Helpful" on a comment.
   HELPFUL_COMMENT
 }
 
@@ -1614,7 +1614,7 @@ enum NotificationKind {
   /// Their daily briefing is ready (lib/posts/briefing.ts), and their week's recap (lib/accounts/recap.ts).
   BRIEFING
   IMPACT_RECAP
-  /// Someone thanked them for a report; people found their comment helpful.
+  /// (Retired 5 November 2026 with thanks and helpful votes on comments: never made now.)
   THANKED
   COMMENT_HELPFUL
   /// Their first report is up: a welcome, and tips.

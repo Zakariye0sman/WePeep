@@ -18,3 +18,7 @@ The owner closed them on 5 November 2026, from a review of what the app had twic
 - **Kept:** notes above the Inbox (a line for a day, `src/lib/social/notes.ts`), clips, communities, group chats.
 - **In the enum still:** the notification kinds `STORY_LIKE` and `CHANNEL_POST` (taking a value out of a Postgres enum means remaking the type); never made now, and those made before were deleted.
 - The old feature page is in the history before that day (`docs/features/stories.md`).
+
+## Thanks and helpful votes on comments are closed
+
+The owner, 5 November 2026, from the same review (nine kinds of reaction were too many): a post keeps a like and "I saw this too" (no like on a tragedy, as before), and the emoji are one set (`src/lib/site/emoji.ts`: 👍 ❤️ 🙏 😮 😢 👏, no laughing face, for messages' reactions and comments' quick emoji). Gone: "Thank the reporter" and the "Helpful in the comments" badge and votes, with the comments they put first, and thanks in the weekly recap. Their votes and notifications are deleted (`supabase/migrations/20261105130000_fewer_reactions.sql`); the kinds `THANK`, `HELPFUL_COMMENT`, `THANKED` and `COMMENT_HELPFUL` stay in their enums, never used.

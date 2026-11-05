@@ -13,6 +13,7 @@
 // The comments are the clip's replies (lib/posts/comments.ts): the same discussion that is on its own page, in the order
 // it was written. Here they can be read, written, answered and liked, one's own as well as other people's. Anyone may
 // read them; writing and liking are the app's (the website is for looking around: components/shell/app-only.tsx).
+import { EMOJI } from "@/lib/site/emoji";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
@@ -54,23 +55,15 @@ function useOpened() {
   return dialog;
 }
 
-/** Quick emoji under the box: one tap puts it in. */
-const QUICK = ["👍", "❤️", "🙏", "😮", "😢", "👏"] as const;
+/** Quick emoji under the box: one tap puts it in (the one set of emoji: lib/site/emoji.ts). */
+const QUICK = EMOJI;
 
 function OneComment({ comment, to, postId, signedIn, onAnswer, pinned = false, onPin }: { comment: Comment; to: string | null; postId: string; signedIn: boolean; onAnswer: (comment: Comment) => void; pinned?: boolean; onPin?: () => void }) {
   const router = useRouter();
   const [liked, setLiked] = useState(comment.liked);
   const [likes, setLikes] = useState(comment.likes);
-  const [helpful, setHelpful] = useState({ count: comment.helpful ?? 0, mine: comment.markedHelpful ?? false });
   const [shown, setShown] = useState(false);
   const name = nameOf(comment.author);
-
-  /** "Helpful" (lib/posts/appreciation.ts): told apart from a like; the helpful ones come first. */
-  async function markHelpful() {
-    const answer = await fetch(`/api/posts/${encodeURIComponent(comment.id)}/helpful`, { method: "POST" }).catch(() => null);
-    const said = (await answer?.json().catch(() => null)) as { helpful?: boolean } | null;
-    if (answer?.ok && typeof said?.helpful === "boolean") setHelpful((now) => ({ mine: said.helpful!, count: now.count + (said.helpful ? 1 : -1) }));
-  }
 
   async function like() {
     if (!signedIn) return router.push(SIGN_IN);
@@ -141,8 +134,6 @@ function OneComment({ comment, to, postId, signedIn, onAnswer, pinned = false, o
             </button>
             {/* (on the website, where nobody likes anything: how many did) */}
             {likes ? <span className="app:hidden">{likes === 1 ? "1 like" : `${likes} likes`}</span> : null}
-            <button type="button" className={`min-h-9 font-semibold ${helpful.mine ? "text-brand-ink" : ""}`} onClick={() => void markHelpful()} aria-pressed={helpful.mine} data-acts>Helpful{helpful.count ? ` · ${helpful.count}` : ""}</button>
-            {helpful.count ? <span className="app:hidden">{helpful.count === 1 ? "1 found it helpful" : `${helpful.count} found it helpful`}</span> : null}
             <button type="button" className="min-h-9 font-semibold" onClick={() => onAnswer(comment)} data-acts>Reply</button>
             {onPin ? <button type="button" className="min-h-9 font-semibold" onClick={onPin} data-acts>{pinned ? "Unpin" : "Pin"}</button> : null}
           </p>

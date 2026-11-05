@@ -10,7 +10,7 @@ import { eventsFor } from "@/lib/events";
 import { repliesOn } from "@/lib/safety/complaints";
 import { SLOW_CHOICES, waitWords } from "@/lib/posts/slow-mode";
 import { NOTE_TEXT_MAX, NOTE_TEXT_MIN, notesOn } from "@/lib/posts/community-notes";
-import { addNoteAction, answerInvitationAction, approveCommentAction, helpfulCommentAction, slowModeAction, thankAction, declineCommentAction, hidePostAction, inviteCollaboratorAction, rateNoteAction, removeCollaboratorAction, removeCommentAction, removeNoteAction, showPostAction } from "@/app/actions";
+import { addNoteAction, answerInvitationAction, approveCommentAction, slowModeAction, declineCommentAction, hidePostAction, inviteCollaboratorAction, rateNoteAction, removeCollaboratorAction, removeCommentAction, removeNoteAction, showPostAction } from "@/app/actions";
 import { COLLABORATORS_MAX, collaboratorsOf } from "@/lib/posts/collaborators";
 import { hideWhoAndWhere, shownAuthor } from "@/lib/posts/anonymous";
 import { aiMadeAction, appealAction, pinCommentAction, decideAppealAction, deletePostAction, pinAction, sensitiveAction, verifyAction, withdrawVerdictAction } from "@/app/actions";
@@ -325,7 +325,7 @@ function Claims({ post, viewer, helped, returnTo }: { post: FullPost; viewer: { 
  * One reply, or one part of the thread (`label`: "2/4"). `muted`: by someone the reader muted, or with a word they
  * muted: folded until asked for. `answers`: the part of the thread an answer at the top of the discussion answers.
  */
-function Reply({ post, children, now, viewer, helped, returnTo, revisions, muted = false, label, answers, pin, rootAuthorId, helpful }: { helpful?: { count: number; mine: boolean }; post: FullPost; children: React.ReactNode; now: Date; viewer: { id: string } | null; helped: ReadonlySet<string>; returnTo: string; revisions: Revision[]; muted?: boolean; label?: string; answers?: { id: string; label: string } | null; pin?: { postId: string; pinned: boolean; mine: boolean }; rootAuthorId?: string }) {
+function Reply({ post, children, now, viewer, helped, returnTo, revisions, muted = false, label, answers, pin, rootAuthorId }: { post: FullPost; children: React.ReactNode; now: Date; viewer: { id: string } | null; helped: ReadonlySet<string>; returnTo: string; revisions: Revision[]; muted?: boolean; label?: string; answers?: { id: string; label: string } | null; pin?: { postId: string; pinned: boolean; mine: boolean }; rootAuthorId?: string }) {
   // (a comment waiting for approval: only its writer and the post's author get this far, lib/safety/comments.ts)
   const waiting = post.removalReason === "PENDING";
   const reporterHere = Boolean(viewer && rootAuthorId === viewer.id && post.authorId !== viewer.id);
@@ -380,13 +380,6 @@ function Reply({ post, children, now, viewer, helped, returnTo, revisions, muted
             ) : null}
             <div className="mt-3 flex flex-wrap gap-2" data-acts>
               <Link href={`/new?replyTo=${post.id}`} className="button button-small">Reply</Link>
-              {/* (the helpful ones come first: lib/posts/appreciation.ts) */}
-              {helpful && viewer?.id !== post.authorId ? (
-                <form action={helpfulCommentAction} data-acts>
-                  <input type="hidden" name="commentId" value={post.id} />
-                  <button type="submit" className="button button-small button-quiet" aria-pressed={helpful.mine}>Helpful{helpful.count ? ` · ${helpful.count}` : ""}</button>
-                </form>
-              ) : null}
               {viewer?.id === post.authorId ? <OwnerTools post={post} /> : null}
               {/* (the reporter whose post it is may take down a comment on it: never a challenge with evidence) */}
               {reporterHere && !waiting && !post.challengesClaim ? (
@@ -782,12 +775,8 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
   const known = post.removedAt || post.parentId ? null : await contextOf(post, viewer);
   // its co-authors and the people asked (for its author), or the viewer's own invitation to be one
   const coAuthors = viewer?.id === post.authorId && !post.parentId ? await collaboratorsOf(post.id) : [];
-  // (a tragedy: no like, thanks instead; and whether the reader thanked the reporter: lib/posts/appreciation.ts)
+  // (a tragedy: no like, the spec's "Context-aware reactions")
   const heavy = Boolean(post.sensitive || post.incident?.serious || post.incident?.memorial);
-  const thanked = viewer ? (await db.vote.count({ where: { userId: viewer.id, kind: "THANK", postId: post.id } })) > 0 : false;
-  // (a comment people found helpful: the helpful ones first)
-  const helpfulVotes = replies.length ? await db.vote.findMany({ where: { kind: "HELPFUL_COMMENT", postId: { in: replies.map((reply) => reply.id) } }, select: { postId: true, userId: true } }) : [];
-  const helpfulOf = (id: string) => ({ count: helpfulVotes.filter((vote) => vote.postId === id).length, mine: helpfulVotes.some((vote) => vote.postId === id && vote.userId === viewer?.id) });
   const invitation = viewer && viewer.id !== post.authorId && !post.parentId ? await db.postCollaborator.findUnique({ where: { postId_userId: { postId: post.id, userId: viewer.id } }, select: { acceptedAt: true } }) : null;
   // footage posted in response to it, the earliest first (each its own post, quoting it)
   const responses = post.removedAt || post.parentId
@@ -808,7 +797,6 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
     const under = reply.parentId && !partIds.has(reply.parentId) ? reply.parentId : post.id;
     childrenOf.set(under, [...(childrenOf.get(under) ?? []), reply]);
   }
-  for (const list of childrenOf.values()) list.sort((one, other) => helpfulOf(other.id).count - helpfulOf(one.id).count);
   // (the comment the reporter pinned, first among those written on the post)
   const pinnedComment = post.pinnedCommentId;
   const tree = (parentId: string, depth: number): React.ReactNode => {
@@ -820,7 +808,6 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
         {children.map((reply) => (
           <Reply
             rootAuthorId={post.authorId}
-            helpful={helpfulOf(reply.id)}
             key={reply.id}
             post={reply}
             now={now}
@@ -994,7 +981,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
             <div className="mt-4 flex items-center justify-between border-y border-rule sm:justify-start sm:gap-8" data-reading-hide>
               {/* (its author continues it instead: a reply to its latest part, lib/posts/threads.ts) */}
               {viewer?.id === post.authorId && !post.parentId ? null : <Link href={`/new?replyTo=${post.id}`} className="action" aria-label="Reply" title="Reply" data-acts><CommentIcon /></Link>}
-              {/* (on a tragedy, no like: the spec's "Context-aware reactions"; thanks instead) */}
+              {/* (on a tragedy, no like: the spec's "Context-aware reactions") */}
               {heavy ? null : <LikeButton postId={post.id} likes={post._count.votes} liked={marks.liked.has(post.id)} />}
               <SaveButton postId={post.id} saved={marks.saved.has(post.id)} />
               <ShareButton look="icon" path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} status={post.status} stance={post.stance} repost={post.parentId ? undefined : { postId: post.id, authorId: post.authorId }} />
@@ -1009,12 +996,6 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
               />
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2 empty:hidden" data-reading-hide>
-              {post.parentId || post.asking || viewer?.id === post.authorId ? null : (
-                <form action={thankAction} data-acts>
-                  <input type="hidden" name="postId" value={post.id} />
-                  <button type="submit" className="button button-small" aria-pressed={thanked}>{thanked ? "Thanked" : heavy ? "Thank you for reporting" : "Thank the reporter"}</button>
-                </form>
-              )}
               {viewer?.id === post.authorId && !post.parentId ? <Link href={`/new?replyTo=${latest.id}`} className="button button-small" data-acts>Add to thread</Link> : null}
               {post.media.length && viewer && viewer.id !== post.authorId && (viewer.role === "MODERATOR" || viewer.role === "ADMIN") ? <MediaMarks post={post} /> : null}
               {/* (its author has their own tools in its place: nobody reports their own post) */}

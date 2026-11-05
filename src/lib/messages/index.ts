@@ -31,6 +31,7 @@ import { MESSAGE_MAX } from "@/lib/messages/limits";
 import { sentToMany } from "@/lib/moderation/spam";
 import { copyUpload } from "@/lib/media/upload";
 import { getStorage } from "@/lib/storage";
+import { EMOJI } from "@/lib/site/emoji";
 
 export { MESSAGE_MAX };
 /** Messages one person may send in an hour, and conversations they may start in a day: a brake on flooding. */
@@ -802,7 +803,7 @@ export async function thread(viewerId: string, conversationId: string, options: 
 // messages")
 
 /** The reactions there are: one each, on any message of a conversation one is in (not a request not yet accepted). */
-export const REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"] as const;
+export const REACTIONS = EMOJI;   // (the one set of emoji: lib/site/emoji.ts)
 /** How long after sending a message its words can still be changed. */
 export const EDIT_MINUTES = 15;
 /** How long disappearing messages last, in hours: a day, a week, ninety days. */

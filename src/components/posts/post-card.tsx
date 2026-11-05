@@ -191,7 +191,7 @@ export function PostCard({ post, now, saved = false, liked = false, pinned = fal
               lib/posts/credibility.ts) */}
           <SourceLabels className="mt-2" verifiedAs={post.author.verifiedAs} officialAs={post.author.officialAs} ai={madeWithAi(post)} context={Boolean(post.contextNote)} status={post.status} stance={post.stance} capture={captureLabel(post.media)} />
           {post.threadParts ? <p className="mt-1.5 text-sm"><Link href={`/post/${post.id}#thread`} className="font-semibold hover:underline">Thread of {post.threadParts + 1}</Link></p> : null}
-          {/* The row every feed has. (a tragedy has thanks and no like, on its page; a heated thread says no count, to take the heat out of it) */}
+          {/* The row every feed has. (a tragedy has no like, on its page; a heated thread says no count, to take the heat out of it) */}
           <div className="-ml-3 mt-0.5 flex items-center justify-between sm:justify-start sm:gap-8">
             {post.parentId ? null : <CommentsButton postId={post.id} count={post.status === "DISPUTED" || post.slowSeconds ? 0 : replies} />}
             {post.sensitive || post.incident?.serious || post.incident?.memorial ? null : <LikeButton postId={post.id} likes={post._count.votes} liked={liked} />}

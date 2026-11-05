@@ -29,9 +29,6 @@ export type Comment = {
   muted: boolean;
   /** Waiting for the reporter's approval (lib/safety/comments.ts): only its writer and the reporter see it meanwhile. */
   waiting?: boolean;
-  /** How many found it helpful, and whether the reader did (lib/posts/appreciation.ts). */
-  helpful?: number;
-  markedHelpful?: boolean;
   /** The language it is in, as told (lib/posts/translation.ts): a reader in another is offered a translation. */
   language?: string | null;
 };
@@ -88,6 +85,6 @@ export function threadsOf(comments: Comment[], postId: string): CommentThread[] 
     const head = headOf(comment);
     threads.get(head.id)?.answers.push({ comment, to: parent.id === head.id ? null : nameOf(parent.author) });
   }
-  // (the helpful ones first, otherwise in the order they were written: lib/posts/appreciation.ts)
-  return [...threads.values()].sort((a, b) => (b.comment.helpful ?? 0) - (a.comment.helpful ?? 0));
+  // (in the order they were written)
+  return [...threads.values()];
 }

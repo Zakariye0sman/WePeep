@@ -30,7 +30,6 @@ import { hidePost, showPost } from "@/lib/posts/hidden";
 import { approveComment, declineComment, removeComment, setLimits, toggleRestrict } from "@/lib/safety/comments";
 import { endSignIn } from "@/lib/safety/sessions";
 import { setNote } from "@/lib/social/notes";
-import { AppreciationError, toggleHelpfulComment, toggleThanks } from "@/lib/posts/appreciation";
 import { SlowModeError, setSlowMode } from "@/lib/posts/slow-mode";
 import { watchPlace } from "@/lib/social/watch";
 import { checkIn, startCheckIn } from "@/lib/safety/check-in";
@@ -1358,25 +1357,6 @@ export async function removeNoteAction(form: FormData): Promise<void> {
 }
 
 // ---------------------------------------------------------------- community and wellbeing
-
-/** Thanks the reporter for a post, or takes the thanks back. */
-export async function thankAction(form: FormData): Promise<void> {
-  const postId = text(form, "postId");
-  const viewer = await viewerOrSignIn(`/post/${postId}`);
-  await toggleThanks(viewer.id, postId).catch((error: unknown) => {
-    if (!(error instanceof AppreciationError) && !(error instanceof LimitError)) throw error;
-  });
-  refresh();
-}
-
-/** Marks a comment helpful, or takes that back. */
-export async function helpfulCommentAction(form: FormData): Promise<void> {
-  const viewer = await viewerOrSignIn("/");
-  await toggleHelpfulComment(viewer.id, text(form, "commentId")).catch((error: unknown) => {
-    if (!(error instanceof AppreciationError) && !(error instanceof LimitError)) throw error;
-  });
-  refresh();
-}
 
 /** Slows a post's discussion, or stops (`seconds`: empty). */
 export async function slowModeAction(form: FormData): Promise<void> {
