@@ -11,11 +11,12 @@ import { timeLeft, type PollView } from "@/lib/posts/poll-rules";
 import { useViewer } from "@/components/shell/signed-in";
 
 /** A poll as a card or a post's page has it, from the server. */
-export type CardPoll = { id: string; closesAt: Date | string; options: { id: string; text: string; _count: { votes: number } }[] };
+export type CardPoll = { id: string; closesAt: Date | string | null; options: { id: string; text: string; _count: { votes: number } }[] };
 
 function viewOf(poll: CardPoll): PollView {
   const options = poll.options.map((option) => ({ id: option.id, text: option.text, votes: option._count.votes }));
-  const closesAt = new Date(poll.closesAt).toISOString();
+  // (a post's poll always closes; one without a time, which only a group's is, shows as closed)
+  const closesAt = new Date(poll.closesAt ?? 0).toISOString();
   return { id: poll.id, closesAt, open: new Date(closesAt).getTime() > Date.now(), total: options.reduce((sum, option) => sum + option.votes, 0), options, mine: null };
 }
 
