@@ -10,14 +10,14 @@ ALTER TYPE "NotificationKind" ADD VALUE 'SEARCH_ALERT';
 ALTER TYPE "NotificationKind" ADD VALUE 'TIP_RECEIVED';
 
 -- CreateEnum
-CREATE TYPE "Appeal" AS ENUM ('LOST_PET', 'FOUND_PET', 'MISSING_PERSON');
+CREATE TYPE "PostAppeal" AS ENUM ('LOST_PET', 'FOUND_PET', 'MISSING_PERSON');
 
 -- AlterTable
 ALTER TABLE "User" ADD COLUMN "domainVerified" TEXT,
 ADD COLUMN "domainToken" TEXT,
 ADD COLUMN "pausedAt" TIMESTAMP(3);
 
-ALTER TABLE "Post" ADD COLUMN "appeal" "Appeal",
+ALTER TABLE "Post" ADD COLUMN "appeal" "PostAppeal",
 ADD COLUMN "appealClosedAt" TIMESTAMP(3);
 
 -- CreateTable

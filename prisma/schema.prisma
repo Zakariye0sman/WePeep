@@ -575,7 +575,7 @@ enum RemovalReason {
 model Post {
   /// A lost or found pet, or a missing person (lib/posts/appeals.ts): said on its card; a missing person only from an
   /// official account. `appealClosedAt`: found, home, or no longer needed, as its author said.
-  appeal         Appeal?
+  appeal         PostAppeal?
   appealClosedAt DateTime?
   id        String    @id @default(cuid())
   type      PostType
@@ -2125,8 +2125,9 @@ model CheckIn {
 
 // ========================================================= the 5 November 2026 list
 
-/// What a post asks of the people near it, beside reporting (lib/posts/appeals.ts).
-enum Appeal {
+/// What a post asks of the people near it, beside reporting (lib/posts/appeals.ts). (Not "Appeal": that is an appeal of
+/// a label, a model of its own.)
+enum PostAppeal {
   LOST_PET
   FOUND_PET
   /// From an official account only: never an ordinary one, as such a post could be used to find someone who fled.
