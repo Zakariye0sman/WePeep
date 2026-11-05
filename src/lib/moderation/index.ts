@@ -113,7 +113,7 @@ export async function resolveFlag(moderator: { id: string; role: string }, raw: 
     } else if (flag.messageId) {
       // the message's content goes; its place in the conversation says a moderator removed it
       await tx.message.update({ where: { id: flag.messageId }, data: { removedAt: now, body: "", sharedUrl: null, sharedTitle: null, sharedSource: null, sharedPostId: null, mediaId: null, latitude: null, longitude: null, placeLabel: null } });
-      await tx.chatPollOption.deleteMany({ where: { messageId: flag.messageId } });   // (a poll's answers, and who chose them)
+      await tx.poll.deleteMany({ where: { messageId: flag.messageId } });   // (a poll's answers, and who chose them)
     } else if (flag.postId && flag.kind === MISLEADING) {
       // (false or misleading: never taken down; the moderator's reason is the context shown with it)
       await tx.post.update({ where: { id: flag.postId }, data: { contextNote: resolution, contextAt: now } });

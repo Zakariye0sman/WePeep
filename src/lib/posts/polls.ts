@@ -1,7 +1,8 @@
 // Polls (the owner's list, 15 October 2026: "Polls"). A post of one's own (not a reply, not a clip) may ask a question
 // with two to four answers, open for a day, three days or a week. Each person answers once, and cannot change it. How
 // many chose each answer is shown; who chose what never is, to anyone, the poll's author included. A poll moves
-// nothing: like a like, it plays no part in where a post is shown.
+// nothing: like a like, it plays no part in where a post is shown. (A poll in a group's message is the same Poll, with
+// rules of its own: lib/messages, answerChatPoll.)
 //
 // The answers are shown to whoever cannot answer (someone not signed in, the website, the poll's author, someone who
 // has answered, everyone once it has closed); the others see the answers to choose from.
@@ -21,7 +22,7 @@ const pollSelect = {
 
 async function viewOf(pollId: string, viewerId: string | null | undefined): Promise<PollView | null> {
   const poll = await db.poll.findUnique({ where: { id: pollId }, select: pollSelect });
-  if (!poll || poll.post.removedAt) return null;
+  if (!poll?.post || !poll.closesAt || poll.post.removedAt) return null;
   const mine = viewerId ? await db.pollVote.findUnique({ where: { pollId_userId: { pollId, userId: viewerId } }, select: { optionId: true } }) : null;
   const options = poll.options.map((option) => ({ id: option.id, text: option.text, votes: option._count.votes }));
   return { id: poll.id, closesAt: poll.closesAt.toISOString(), open: poll.closesAt.getTime() > Date.now(), total: options.reduce((sum, option) => sum + option.votes, 0), options, mine: mine?.optionId ?? null };
@@ -36,7 +37,7 @@ export function pollFor(pollId: string, viewerId: string | null | undefined): Pr
 export async function answerPoll(userId: string, pollId: string, optionId: string): Promise<PollView> {
   take("vote", userId);
   const poll = await db.poll.findUnique({ where: { id: pollId }, select: { closesAt: true, post: { select: { authorId: true, removedAt: true, anonymous: true } }, options: { where: { id: optionId }, select: { id: true } } } });
-  if (!poll || poll.post.removedAt) throw new PollError("This poll is no longer there.");
+  if (!poll?.post || !poll.closesAt || poll.post.removedAt) throw new PollError("This poll is no longer there.");
   if (poll.closesAt.getTime() <= Date.now()) throw new PollError("This poll has closed.");
   if (poll.options.length === 0) throw new PollError("That is not one of this poll's answers.");
   if (poll.post.authorId === userId) throw new PollError("This is your own poll: you see how people answer.");

@@ -182,7 +182,6 @@ model User {
   quietTo              Int?
   quietZone            String?
   messageReactions     MessageReaction[]
-  chatPollVotes        ChatPollVote[]
   muting               Mute[]               @relation("Muter")
   mutedBy              Mute[]               @relation("Muted")
   mutedWords           MutedWord[]
@@ -742,16 +741,20 @@ model EventAnswer {
   @@index([userId])
 }
 
-/// A question asked in a post, with two to four answers, open for a while (lib/polls.ts; the owner's list, 15 October
-/// 2026: "Polls"). Each person answers once. How many chose each answer is shown; who chose what never is. It plays no
-/// part in where the post is shown.
+/// A question with two to four answers (lib/posts/polls.ts, lib/messages; the owner's list, 15 October 2026: "Polls"; one
+/// system for posts and groups since 5 November 2026). In a post: each person answers once, how many chose each answer
+/// is shown and who chose what never is, and it closes after a day, three days or a week. In a group's message: the group
+/// sees who chose what, an answer can be changed or taken back, and it does not close. Either way it moves nothing.
 model Poll {
-  id        String   @id @default(cuid())
-  postId    String   @unique
-  closesAt  DateTime
-  createdAt DateTime @default(now())
+  id        String    @id @default(cuid())
+  postId    String?   @unique
+  messageId String?   @unique
+  /// When a post's poll closes (a group's never does).
+  closesAt  DateTime?
+  createdAt DateTime  @default(now())
 
-  post    Post         @relation(fields: [postId], references: [id], onDelete: Cascade)
+  post    Post?        @relation(fields: [postId], references: [id], onDelete: Cascade)
+  message Message?     @relation(fields: [messageId], references: [id], onDelete: Cascade)
   options PollOption[]
   votes   PollVote[]
 }
@@ -1392,39 +1395,10 @@ model Message {
   answers      Message[]         @relation("MessageReply")
   flags        Flag[]
   reactions    MessageReaction[]
-  pollOptions  ChatPollOption[]
-  pollVotes    ChatPollVote[]
+  poll         Poll?
 
   @@index([conversationId, createdAt])
   @@index([senderId, createdAt])
-}
-
-/// A poll asked in a group conversation (lib/messages.ts): the message's words are its question, these its answers.
-model ChatPollOption {
-  id        String @id @default(cuid())
-  messageId String
-  text      String
-  position  Int
-
-  message Message        @relation(fields: [messageId], references: [id], onDelete: Cascade)
-  votes   ChatPollVote[]
-
-  @@index([messageId])
-}
-
-/// One person's answer to a poll in a group: one each, changed or taken back with a tap. The group sees who chose what.
-model ChatPollVote {
-  messageId String
-  userId    String
-  optionId  String
-  createdAt DateTime @default(now())
-
-  message Message        @relation(fields: [messageId], references: [id], onDelete: Cascade)
-  option  ChatPollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
-  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@id([messageId, userId])
-  @@index([optionId])
 }
 
 /// One person's reaction to a message (one of a few emoji): one each, changed or taken back by choosing again.

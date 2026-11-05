@@ -1,19 +1,24 @@
-// What a poll may be (lib/posts/polls.ts has the rest): shared by the editor in the browser and the site, so nothing here
-// reaches the database.
+// What a poll may be, in a post or in a group's message (one system since 5 November 2026: lib/posts/polls.ts for a
+// post's, lib/messages for a group's): shared by the editor in the browser and the site, so nothing here reaches the
+// database.
 import { z } from "zod";
 
 export const POLL_OPTIONS_MIN = 2;
 export const POLL_OPTIONS_MAX = 4;
-export const POLL_OPTION_MAX = 60;
+export const POLL_OPTION_MAX = 80;
 /** How long a poll may stay open, in days. */
 export const POLL_DAYS = [1, 3, 7] as const;
 
+/** A poll's answers, wherever it is asked: two to four, each written, short, and each different. */
+export const pollAnswers = z
+  .array(z.string().trim().min(1, "Write each answer, or take it out.").max(POLL_OPTION_MAX, `Keep each answer to ${POLL_OPTION_MAX} characters.`))
+  .min(POLL_OPTIONS_MIN, "A poll needs at least two answers.")
+  .max(POLL_OPTIONS_MAX, "A poll has four answers at most.")
+  .refine((options) => new Set(options.map((option) => option.toLowerCase())).size === options.length, "Each answer must be different.");
+
+/** A post's poll: its answers, and how many days it is open. */
 export const pollInput = z.object({
-  options: z
-    .array(z.string().trim().min(1, "Write each answer, or take it out.").max(POLL_OPTION_MAX, `Keep each answer to ${POLL_OPTION_MAX} characters.`))
-    .min(POLL_OPTIONS_MIN, `A poll needs at least ${POLL_OPTIONS_MIN} answers.`)
-    .max(POLL_OPTIONS_MAX, `A poll has ${POLL_OPTIONS_MAX} answers at most.`)
-    .refine((options) => new Set(options.map((option) => option.toLowerCase())).size === options.length, "Two answers are the same."),
+  options: pollAnswers,
   days: z.union([z.literal(1), z.literal(3), z.literal(7)]),
 });
 

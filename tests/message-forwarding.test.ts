@@ -132,6 +132,6 @@ describe("forwarding", () => {
     expect(await db.message.findUniqueOrThrow({ where: { id: placed.messageId }, select: { latitude: true, longitude: true, placeLabel: true } })).toEqual({ latitude: null, longitude: null, placeLabel: null });
     const group = await startGroup(ana, { userIds: [ben, cara], body: "Which park?", poll: { options: ["North", "South"] } });
     await removeAfterReport(ben, group.messageId, moderator);
-    expect(await db.chatPollOption.count({ where: { messageId: group.messageId } })).toBe(0);
+    expect(await db.poll.count({ where: { messageId: group.messageId } })).toBe(0);
   });
 });

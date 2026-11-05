@@ -33,7 +33,7 @@ describe("a poll", () => {
     const made = await ask(asker, ["Yes", "No", "Not sure"], 3);
     const poll = await db.poll.findUniqueOrThrow({ where: { postId: made.id }, include: { options: { orderBy: { position: "asc" } } } });
     expect(poll.options.map((option) => option.text)).toEqual(["Yes", "No", "Not sure"]);
-    expect(Math.round((poll.closesAt.getTime() - Date.now()) / 86_400_000)).toBe(3);
+    expect(Math.round((poll.closesAt!.getTime() - Date.now()) / 86_400_000)).toBe(3);
     for (const options of [["Only one"], ["A", "B", "C", "D", "E"], ["Same", "same"], ["Fine", ""]]) {
       await expect(ask(asker, options), JSON.stringify(options)).rejects.toBeInstanceOf(PostError);
     }

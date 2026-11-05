@@ -32,6 +32,7 @@ import { sentToMany } from "@/lib/moderation/spam";
 import { copyUpload } from "@/lib/media/upload";
 import { getStorage } from "@/lib/storage";
 import { EMOJI } from "@/lib/site/emoji";
+import { pollAnswers } from "@/lib/posts/poll-rules";
 
 export { MESSAGE_MAX };
 /** Messages one person may send in an hour, and conversations they may start in a day: a brake on flooding. */
@@ -42,8 +43,6 @@ export const REQUEST_MESSAGES_MAX = 3;
 /** The most people in a group, counting whoever started it. */
 export const GROUP_MAX = 20;
 export const GROUP_TITLE_MAX = 80;
-/** How long one answer of a poll in a group may be. */
-export const CHAT_POLL_ANSWER_MAX = 80;
 export const MESSAGES_FROM = ["EVERYONE", "FOLLOWING", "NOBODY"] as const;
 export type MessagesFrom = (typeof MESSAGES_FROM)[number];
 export const MESSAGES_FROM_LABEL: Record<MessagesFrom, string> = { EVERYONE: "Anyone on WePeop", FOLLOWING: "Only people I follow", NOBODY: "Nobody" };
@@ -72,11 +71,8 @@ const contentInput = {
   mediaId: z.string().min(1).max(64).optional(),
   /** The earlier message this one answers. */
   replyToId: z.string().min(1).max(64).optional(),
-  /** A poll (in a group only): the message's words are its question; two to four different answers. */
-  poll: z
-    .object({ options: z.array(z.string().trim().min(1, "Write each answer.").max(CHAT_POLL_ANSWER_MAX, `An answer can be ${CHAT_POLL_ANSWER_MAX} characters at most.`)).min(2, "A poll needs two answers at least.").max(4, "A poll can have four answers at most.") })
-    .refine((poll) => new Set(poll.options.map((one) => one.toLowerCase())).size === poll.options.length, "Each answer must be different.")
-    .optional(),
+  /** A poll (in a group only): the message's words are its question; its answers as a post's are (lib/posts/poll-rules.ts). */
+  poll: z.object({ options: pollAnswers }).optional(),
   /** A place shared ("Location"): where the sender's phone says it is, and that place in words. */
   location: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180), label: z.string().trim().max(160).optional() }).optional(),
 };
@@ -203,7 +199,7 @@ async function write(conversationId: string, senderId: string, body: string, ext
   const mine = await db.conversationMember.findUnique({ where: { conversationId_userId: { conversationId, userId: senderId } }, select: { acceptedAt: true } });
   const [message] = await db.$transaction([
     db.message.create({
-      data: { conversationId, senderId, body, ...extra, replyToId, createdAt: now, forwarded: Boolean(more.forwarded), pollOptions: more.poll ? { create: more.poll.map((text, position) => ({ text, position })) } : undefined },
+      data: { conversationId, senderId, body, ...extra, replyToId, createdAt: now, forwarded: Boolean(more.forwarded), poll: more.poll ? { create: { options: { create: more.poll.map((text, position) => ({ text, position })) } } } : undefined },
       select: { id: true },
     }),
     db.conversation.update({ where: { id: conversationId }, data: { lastMessageAt: now } }),
@@ -389,7 +385,7 @@ const messageSelect = {
   latitude: true,
   longitude: true,
   placeLabel: true,
-  pollOptions: { orderBy: { position: "asc" }, select: { id: true, text: true, votes: { select: { userId: true, user: { select: { username: true, displayName: true } } } } } },
+  poll: { select: { options: { orderBy: { position: "asc" }, select: { id: true, text: true, votes: { select: { userId: true, user: { select: { username: true, displayName: true } } } } } } } },
   _count: { select: { flags: true } },
   sharedPost: { select: { id: true, headline: true, body: true, removedAt: true, anonymous: true, author: { select: { username: true } } } },
   replyTo: { select: { id: true, senderId: true, body: true, sharedTitle: true, sharedPostId: true, mediaId: true, latitude: true, media: { select: { kind: true } }, removedAt: true, createdAt: true, sender: { select: { username: true, displayName: true } } } },
@@ -447,7 +443,7 @@ type MessageRow = {
   latitude: number | null;
   longitude: number | null;
   placeLabel: string | null;
-  pollOptions: { id: string; text: string; votes: { userId: string; user: Sender }[] }[];
+  poll: { options: { id: string; text: string; votes: { userId: string; user: Sender }[] }[] } | null;
   _count: { flags: number };
   sharedPost: { id: string; headline: string | null; body: string; removedAt: Date | null; anonymous: boolean; author: { username: string | null } } | null;
   replyTo: (Gist & { id: string; senderId: string; createdAt: Date; sender: Sender }) | null;
@@ -472,10 +468,10 @@ function shown(row: MessageRow, viewerId: string, view: { pending: boolean; hidd
   const voice = file && file.kind === "AUDIO" ? { id: file.id } : null;
   const document = file && file.kind === "DOCUMENT" ? { id: file.id } : null;
   const location = !removed && row.latitude !== null && row.longitude !== null ? { latitude: row.latitude, longitude: row.longitude, label: row.placeLabel } : null;
-  const poll = !removed && row.pollOptions.length
+  const poll = !removed && row.poll?.options.length
     ? {
-        options: row.pollOptions.map((option) => ({ id: option.id, text: option.text, count: option.votes.length, who: option.votes.map((vote) => (vote.userId === viewerId ? "You" : nameOf(vote.user))), mine: option.votes.some((vote) => vote.userId === viewerId) })),
-        total: row.pollOptions.reduce((sum, option) => sum + option.votes.length, 0),
+        options: row.poll.options.map((option) => ({ id: option.id, text: option.text, count: option.votes.length, who: option.votes.map((vote) => (vote.userId === viewerId ? "You" : nameOf(vote.user))), mine: option.votes.some((vote) => vote.userId === viewerId) })),
+        total: row.poll.options.reduce((sum, option) => sum + option.votes.length, 0),
       }
     : null;
   // (in a request, from someone the viewer does not follow: a photo or a link is not put in front of them unasked)
@@ -502,7 +498,7 @@ function shown(row: MessageRow, viewerId: string, view: { pending: boolean; hidd
     held,
     replyTo: earlier ? { id: earlier.id, from: nameOf(earlier.sender), mine: earlier.senderId === viewerId, text: gist(earlier).slice(0, 140) } : null,
     editedAt: row.editedAt?.toISOString() ?? null,
-    editable: row.senderId === viewerId && !removed && row._count.flags === 0 && row.pollOptions.length === 0 && Date.now() - row.createdAt.getTime() < EDIT_MINUTES * 60_000,
+    editable: row.senderId === viewerId && !removed && row._count.flags === 0 && !row.poll && Date.now() - row.createdAt.getTime() < EDIT_MINUTES * 60_000,
     reactions: removed || hold ? [] : REACTIONS.map((emoji) => ({ emoji, count: row.reactions.filter((one) => one.emoji === emoji).length, mine: row.reactions.some((one) => one.emoji === emoji && one.userId === viewerId) })).filter((one) => one.count > 0),
   };
 }
@@ -812,7 +808,7 @@ export const DISAPPEAR_LABEL: Record<(typeof DISAPPEAR_HOURS)[number], string> =
 
 /** A message of a conversation the person is in and has accepted, still there: or the reason not. */
 async function memberMessage(userId: string, messageId: string) {
-  const message = await db.message.findUnique({ where: { id: messageId }, select: { id: true, senderId: true, conversationId: true, removedAt: true, createdAt: true, body: true, _count: { select: { flags: true, pollOptions: true } } } });
+  const message = await db.message.findUnique({ where: { id: messageId }, select: { id: true, senderId: true, conversationId: true, removedAt: true, createdAt: true, body: true, _count: { select: { flags: true } }, poll: { select: { id: true } } } });
   if (!message || message.removedAt) throw new MessageError("That message is no longer there.");
   const member = await db.conversationMember.findUnique({ where: { conversationId_userId: { conversationId: message.conversationId, userId } }, select: { acceptedAt: true } });
   if (!member) throw new MessageError("That message is no longer there.");
@@ -845,7 +841,7 @@ export async function editMessage(userId: string, messageId: string, raw: string
   if (message.senderId !== userId) throw new MessageError("Only the person who sent a message can change it.");
   if (message._count.flags > 0) throw new MessageError("This message was reported, so it cannot be changed.");
   // (a poll's question, once asked, stays as people answered it)
-  if (message._count.pollOptions > 0) throw new MessageError("A poll's question cannot be changed once it is asked.");
+  if (message.poll) throw new MessageError("A poll's question cannot be changed once it is asked.");
   if (Date.now() - message.createdAt.getTime() >= EDIT_MINUTES * 60_000) throw new MessageError(`A message can be changed for ${EDIT_MINUTES} minutes after it is sent.`);
   const body = raw.replace(/\r\n/g, "\n").trim();
   if (!body) throw new MessageError("Write something, or delete the message.");
@@ -933,13 +929,13 @@ export async function forwardMessage(userId: string, messageId: string, to: { co
     where: { id: messageId },
     select: {
       body: true, sharedUrl: true, sharedTitle: true, sharedSource: true, sharedPostId: true, mediaId: true, latitude: true, longitude: true, placeLabel: true, removedAt: true, createdAt: true,
-      _count: { select: { pollOptions: true } },
+      poll: { select: { id: true } },
       conversation: { select: { disappearHours: true, disappearFrom: true, members: { where: { userId }, select: { acceptedAt: true } } } },
     },
   });
   if (!message || !message.conversation.members[0]?.acceptedAt) throw new MessageError("That message is not there to forward.");
   if (message.removedAt) throw new MessageError("A message removed by a moderator cannot be forwarded.");
-  if (message._count.pollOptions) throw new MessageError("A poll cannot be forwarded.");
+  if (message.poll) throw new MessageError("A poll cannot be forwarded.");
   const { disappearHours, disappearFrom } = message.conversation;
   if (disappearHours && disappearFrom && message.createdAt >= disappearFrom) throw new MessageError("This message is set to disappear, so it cannot be forwarded.");
   const share: Share | undefined = message.sharedPostId ? { kind: "post", postId: message.sharedPostId } : message.sharedUrl ? { kind: "article", url: message.sharedUrl, title: message.sharedTitle || message.sharedUrl, source: message.sharedSource ?? undefined } : undefined;
@@ -955,16 +951,17 @@ export async function forwardMessage(userId: string, messageId: string, to: { co
  * now chosen, or null. Only someone in the conversation, which they have accepted.
  */
 export async function answerChatPoll(userId: string, messageId: string, optionId: string): Promise<string | null> {
-  const option = await db.chatPollOption.findFirst({ where: { id: optionId, messageId }, select: { id: true, message: { select: { conversationId: true, removedAt: true } } } });
-  if (!option || option.message.removedAt) throw new MessageError("That poll is not there any more.");
-  const { conversationId } = option.message;
+  const option = await db.pollOption.findFirst({ where: { id: optionId, poll: { messageId } }, select: { pollId: true, poll: { select: { message: { select: { conversationId: true, removedAt: true } } } } } });
+  const message = option?.poll.message;
+  if (!option || !message || message.removedAt) throw new MessageError("That poll is not there any more.");
+  const { conversationId } = message;
   const member = await db.conversationMember.findUnique({ where: { conversationId_userId: { conversationId, userId } }, select: { acceptedAt: true } });
   if (!member?.acceptedAt) throw new MessageError("That poll is not in a conversation of yours.");
-  const key = { messageId_userId: { messageId, userId } };
-  const before = await db.chatPollVote.findUnique({ where: key, select: { optionId: true } });
+  const key = { pollId_userId: { pollId: option.pollId, userId } };
+  const before = await db.pollVote.findUnique({ where: key, select: { optionId: true } });
   const now = before?.optionId === optionId ? null : optionId;
-  if (now) await db.chatPollVote.upsert({ where: key, create: { messageId, userId, optionId }, update: { optionId, createdAt: new Date() } });
-  else await db.chatPollVote.delete({ where: key });
+  if (now) await db.pollVote.upsert({ where: key, create: { pollId: option.pollId, userId, optionId }, update: { optionId, createdAt: new Date() } });
+  else await db.pollVote.delete({ where: key });
   tell(await membersOf(conversationId), { what: "message", conversationId });
   return now;
 }
