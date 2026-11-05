@@ -11,7 +11,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 
-import { blockAction, briefingAction, findableAction, deleteAccountAction, pauseAccountAction, unpauseAccountAction, emergencyContactAction, endSignInAction, feedSettingsAction, genresAction, messagesFromAction, muteAction, mutedWordAction, notificationChoicesAction, privacyAction, quietHoursAction, resetNotInterestedAction, restrictAction, safetySettingsAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
+import { blockAction, briefingAction, findableAction, deleteAccountAction, pauseAccountAction, proveWebsiteAction, unpauseAccountAction, emergencyContactAction, endSignInAction, feedSettingsAction, genresAction, messagesFromAction, muteAction, mutedWordAction, notificationChoicesAction, privacyAction, quietHoursAction, resetNotInterestedAction, restrictAction, safetySettingsAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
 import { AppLockSetup } from "@/components/safety/app-lock";
 import { PanicButton, PanicWipeChoice } from "@/components/safety/panic-button";
 import { WellbeingSettings } from "@/components/safety/wellbeing";
@@ -46,6 +46,8 @@ import { knownPlaceNames } from "@/lib/places/home";
 import { WORD_MAX } from "@/lib/moderation/mutes";
 import { pushPublicKey } from "@/lib/notifications/push";
 import { AUDIENCES, AUDIENCE_LABEL, WEBSITE_MAX, privacySelect } from "@/lib/accounts/profile";
+import { domainProved, recordName } from "@/lib/accounts/domain";
+import { hostOf } from "@/lib/site/text";
 import { requireViewer } from "@/lib/accounts/session";
 import { supervisionOf } from "@/lib/accounts/teens";
 
@@ -116,7 +118,7 @@ export default async function SettingsPage() {
     db.user.findUnique({
       where: { id: viewer.id },
       select: {
-        email: true, username: true, displayName: true, bio: true, avatarId: true, coverId: true, website: true, verifiedAs: true, messagesFrom: true, mutedNotifications: true, nearbyAlerts: true, nearbyRadiusKm: true, coverageAlerts: true, reporterType: true, homeLocation: { select: { name: true } }, ...privacySelect,
+        email: true, username: true, displayName: true, bio: true, avatarId: true, coverId: true, website: true, domainVerified: true, domainToken: true, verifiedAs: true, messagesFrom: true, mutedNotifications: true, nearbyAlerts: true, nearbyRadiusKm: true, coverageAlerts: true, reporterType: true, homeLocation: { select: { name: true } }, ...privacySelect,
         teen: true, pausedAt: true, findableByEmail: true, anonymousByDefault: true, placeDelayMinutes: true, panicHide: true, panicTell: true, panicSignOut: true, limitsUntil: true, approveComments: true, hiddenCommentWords: true, hideUnverified: true, defaultFeed: true, quietFrom: true, quietTo: true, quietZone: true, briefingHour: true, briefingZone: true,
         _count: { select: { notInterested: true } },
       },
@@ -316,6 +318,33 @@ export default async function SettingsPage() {
             hint="Discover opens on it. Empty it to remove it. Only the place's name is kept, never where you are."
           />
         </ActionForm>
+        {/* (for a newsroom or an organisation: its website's own records say the account is its own, lib/accounts/domain.ts) */}
+        {me.website && hostOf(me.website) ? (
+          domainProved(me) ? (
+            <p className="mt-5 text-sm" data-domain-proved>{me.domainVerified} is proved yours: your profile shows it with a check mark.</p>
+          ) : (
+            <details className="mt-5">
+              <summary className="link cursor-pointer">Prove {hostOf(me.website)} is yours</summary>
+              <div className="mt-3 rounded-2xl bg-surface p-4 text-sm">
+                <p>For a newsroom or an organisation: once your website&apos;s own records name this account, your profile shows the website with a check mark. Only someone who runs the website can add the record.</p>
+                {me.domainToken ? (
+                  <>
+                    <p className="mt-3">Where your website&apos;s domain is managed, add a TXT record:</p>
+                    <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                      <dt className="text-ink-soft">Name</dt>
+                      <dd className="break-all font-mono" data-record-name>{recordName(me.website)}</dd>
+                      <dt className="text-ink-soft">Value</dt>
+                      <dd className="break-all font-mono" data-record-value>wepeop-verify={me.domainToken}</dd>
+                    </dl>
+                  </>
+                ) : null}
+                <ActionForm action={proveWebsiteAction} submitLabel={me.domainToken ? "Check now" : "Get the record to add"} submitClassName="button" resetOnSuccess={false}>
+                  <input type="hidden" name="step" value={me.domainToken ? "check" : "record"} />
+                </ActionForm>
+              </div>
+            </details>
+          )
+        ) : null}
       </Part>
 
       <Part id="settings-feed" title="Content and feed" icon="sliders">

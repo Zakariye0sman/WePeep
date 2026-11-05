@@ -96,6 +96,7 @@ const sections: PolicySection[] = [
           <li>The people, words and phrases you mute. Only you see them; nobody is told they were muted.</li>
           <li>How many times each post was opened, or each clip watched (two seconds on the screen), and how many times its card was seen in a feed (a second): numbers only, which its author sees under &ldquo;Insights&rdquo; (a clip&apos;s views are shown to everyone). Who looked is never kept, and an author&apos;s own looking is not counted.</li>
           <li>Whether your account is verified, and what WePeop confirmed it to be (&ldquo;Reporter at &hellip;&rdquo;): shown to everyone beside your name. Only an administrator gives it, once they have confirmed who runs the account; changing your display name takes it away.</li>
+          <li>If you prove your link&apos;s website is yours (Settings, Profile): the record we gave you to add to it, and the website&apos;s name once we found the record there, shown to everyone with a check mark beside your link. We look for it only when you ask; changing your link takes the check mark away.</li>
           <li>If you edit a post, its earlier wording is kept and stays public beside it, so that an edit never quietly changes what people answered. An edit you mark as a correction says so on the post, with your note.</li>
         </Points>
         <h3 className="pt-2 font-semibold">Notifications</h3>

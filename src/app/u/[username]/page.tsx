@@ -38,6 +38,7 @@ import { hostOf } from "@/lib/site/text";
 import { REPORTER_TYPE_WORDS, articleIds, eventsReportedOn, reporterRecord } from "@/lib/accounts/record";
 import { hideWhoAndWhere } from "@/lib/posts/anonymous";
 import { hiddenPosts } from "@/lib/posts/hidden";
+import { domainProved } from "@/lib/accounts/domain";
 
 export const dynamic = "force-dynamic";
 
@@ -92,7 +93,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   const asked = TABS.find((option) => option.key === one(query.tab));
   const person = await db.user.findUnique({
     where: { username: decodeURIComponent(username).toLowerCase() },
-    select: { id: true, username: true, displayName: true, bio: true, role: true, createdAt: true, pausedAt: true, avatarId: true, coverId: true, website: true, pinnedPostId: true, showPlace: true, showFollows: true, verifiedAs: true, officialAs: true, reporterType: true, homeLocation: { select: { slug: true, name: true } } },
+    select: { id: true, username: true, displayName: true, bio: true, role: true, createdAt: true, pausedAt: true, domainVerified: true, avatarId: true, coverId: true, website: true, pinnedPostId: true, showPlace: true, showFollows: true, verifiedAs: true, officialAs: true, reporterType: true, homeLocation: { select: { slug: true, name: true } } },
   });
   if (!person || !person.username) notFound();
   const viewer = await getViewer();
@@ -275,6 +276,13 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
         <p className="mt-2 flex items-center gap-1.5 text-sm">
           <svg viewBox="0 0 24 24" className="h-4 w-4 text-ink-soft" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>
           <a href={person.website} target="_blank" rel="nofollow ugc noopener noreferrer" className="link">{hostOf(person.website) ?? person.website}</a>
+          {/* (its own records name this account: lib/accounts/domain.ts) */}
+          {domainProved(person) ? (
+            <span className="inline-flex items-center gap-1 text-brand-ink" title="This website's own records name this account" data-domain-proved>
+              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor" /><path d="M4.6 8.2l2.3 2.3 4.5-4.8" fill="none" stroke="var(--paper)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              <span className="sr-only">Proved theirs</span>
+            </span>
+          ) : null}
         </p>
       ) : null}
 

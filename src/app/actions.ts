@@ -9,6 +9,7 @@ import { redirect } from "next/navigation";
 import { signOut } from "@/auth";
 import { deleteAccount } from "@/lib/accounts/deletion";
 import { pauseAccount, unpauseAccount } from "@/lib/accounts/pause";
+import { DomainError, domainRecord, keepProofFor, proveDomain } from "@/lib/accounts/domain";
 import { ACCOUNTS_COOKIE, SESSION_COOKIE, clearCookie, cookieOptions, endKept, keepForAnother, switchTo, tokensIn, writeKept } from "@/lib/accounts/on-this-phone";
 import { attachEvidence } from "@/lib/claims/attach";
 import { db } from "@/lib/db";
@@ -219,6 +220,7 @@ export async function updateProfileAction(_previous: ActionResult, form: FormDat
   const kind = text(form, "reporterType");
   const reporterType = kind === "CITIZEN" || kind === "JOURNALIST" || kind === "OUTLET" ? kind : null;
   await db.user.update({ where: { id: viewer.id }, data: { displayName, bio: text(form, "bio").slice(0, 500) || null, website, ...(form.has("reporterType") ? { reporterType } : {}) } });
+  await keepProofFor(viewer.id, website);
   if (form.has("place")) await setHomePlace(viewer.id, text(form, "place"));
   refresh();
   return { ok: unverified ? "Saved. Your check mark went with your old name, until your account is confirmed again." : "Saved." };
@@ -407,6 +409,29 @@ export async function deleteAccountAction(_previous: ActionResult, form: FormDat
     return { error: "Your account could not be deleted just now. You have been signed out; sign in and try again, or email us and we will do it for you." };
   }
   redirect("/?account=deleted");
+}
+
+/** Proves the profile's website is one's own (lib/accounts/domain.ts): the record to add, the first time; then a look for it. */
+export async function proveWebsiteAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/settings#settings-profile");
+  try {
+    take("settings", viewer.id);
+  } catch (error) {
+    return { error: (error as Error).message };
+  }
+  if (text(form, "step") === "record") {
+    await domainRecord(viewer.id);
+    refresh();
+    return { ok: "Add the record to your website's DNS, then check." };
+  }
+  try {
+    const host = await proveDomain(viewer.id);
+    refresh();
+    return { ok: `${host} is proved yours.` };
+  } catch (error) {
+    if (error instanceof DomainError) return { error: error.message };
+    throw error;
+  }
 }
 
 /** Pauses one's account (lib/accounts/pause.ts) and signs out on this device: signing in again brings it back. */
