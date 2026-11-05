@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import { ContactLink, Points, Policy, type PolicySection } from "@/components/shell/policy";
 import { OUTBOX_DB, OUTBOX_OWNER_KEY } from "@/lib/outbox/logic";
 import { AUTOPLAY_KEY, CALM_KEY, CAMERA_TIPS_KEY, CAPTIONS_KEY, LOW_DATA_KEY, TIP_KEY, COOKIE_NOTICE_KEY, HAPTICS_KEY, LOCK_KEY, PANIC_WIPE_KEY, READING_SIZE_KEY, SEARCHES_KEY, SESSION_DAYS, TEXT_SIZE_KEY, THEME_KEY, TOO_YOUNG_COOKIE, UNLOCKED_KEY, WATCHED_KEYS, WELLBEING_KEY, WELLBEING_TODAY_KEY } from "@/lib/site";
-import { googleMaps, mapboxMaps } from "@/lib/places/map-provider";
+import { mapboxMaps } from "@/lib/places/map-provider";
 import { OPENING_KEY } from "@/lib/site/app";
 
 export const metadata: Metadata = { title: "Cookie Policy", description: "Every cookie WePeop sets and everything it keeps in your browser." };
@@ -114,20 +114,6 @@ const sections: PolicySection[] = [
       </>
     ),
   },
-  // (only while the maps are Google's: what it was seen to leave in a browser, which is nothing)
-  ...(googleMaps
-    ? [
-        {
-          id: "maps",
-          title: "The maps",
-          body: (
-            <p>
-              The maps are Google&apos;s, fetched from Google by your browser when you open a page with a map. They set no cookie on WePeop and keep nothing in your browser for it. What your browser sends Google to draw them is handled under <a href="https://policies.google.com/privacy" className="link" target="_blank" rel="noopener noreferrer">Google&apos;s Privacy Policy</a>.
-            </p>
-          ),
-        },
-      ]
-    : []),
   // (only while the maps are Mapbox's: what Mapbox keeps in the reader's browser, read from mapbox-gl itself)
   ...(mapboxMaps
     ? [

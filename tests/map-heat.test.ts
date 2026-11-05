@@ -1,8 +1,8 @@
 // The Discover map's heat, its times and its markers (the owner, 22 October 2026: "use Mapbox Studio, and use a Dynamic
 // Heatmaps and use Custom Location Markers"). The rules that must hold: the map shows the posts of the time chosen, and
 // all of them until one is; a newer post glows more than an old one, and the heat gives way to the markers close in;
-// each marker says what kind of post it is; and the map is Mapbox's once there is a Mapbox token, before Google's, and
-// otherwise as it was.
+// each marker says what kind of post it is; and the map is Mapbox's once there is a Mapbox token, and otherwise as it
+// was (Google Maps was taken out on 5 November 2026).
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { bubbleHtml } from "@/components/maps/bubble";
@@ -94,28 +94,26 @@ describe("whose map it is", () => {
     vi.resetModules();
   });
 
-  const provider = async (mapbox: string, google: string) => {
+  const provider = async (mapbox: string) => {
     vi.stubEnv("NEXT_PUBLIC_MAPBOX_TOKEN", mapbox);
-    vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_KEY", google);
     vi.resetModules();
     return import("@/lib/places/map-provider");
   };
 
-  it("is Mapbox's once there is a Mapbox token, even with a Google key, in Mapbox's own streets until a Studio style is set", async () => {
-    const { mapboxMaps, googleMaps, MAPBOX_STYLE } = await provider("pk.test", "google-key");
+  it("is Mapbox's once there is a Mapbox token, in Mapbox's own streets until a Studio style is set", async () => {
+    const { mapboxMaps, MAPBOX_STYLE } = await provider("pk.test");
     expect(mapboxMaps).toBe(true);
-    expect(googleMaps).toBe(false);
     expect(MAPBOX_STYLE).toBe("mapbox://styles/mapbox/streets-v12");
   });
 
   it("is the owner's style from Mapbox Studio when it is set", async () => {
     vi.stubEnv("NEXT_PUBLIC_MAPBOX_STYLE", "mapbox://styles/prosophic/news");
-    const { MAPBOX_STYLE } = await provider("pk.test", "");
+    const { MAPBOX_STYLE } = await provider("pk.test");
     expect(MAPBOX_STYLE).toBe("mapbox://styles/prosophic/news");
   });
 
-  it("is Google's with only a Google key, and OpenStreetMap's with neither", async () => {
-    expect(await provider("", "google-key")).toMatchObject({ mapboxMaps: false, googleMaps: true });
-    expect(await provider("  ", "")).toMatchObject({ mapboxMaps: false, googleMaps: false });
+  it("is OpenStreetMap's without a Mapbox token", async () => {
+    expect(await provider("")).toMatchObject({ mapboxMaps: false });
+    expect(await provider("  ")).toMatchObject({ mapboxMaps: false });
   });
 });

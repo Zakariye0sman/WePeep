@@ -4,9 +4,9 @@
 // post whose reporter chose to share an exact position as a small dot (which leads to the post). With nothing to
 // show, nothing is drawn.
 //
-// It is Mapbox's map, in the owner's Mapbox Studio style, once the site has a Mapbox token (maps/mapbox-engine.ts);
-// Google's once the site has a key for it (lib/places/map-provider.ts, maps/google.ts); otherwise Leaflet over OpenStreetMap
-// tiles that this site serves itself (app/map/tiles), so the reader's browser talks to nobody else.
+// It is Mapbox's map, in the owner's Mapbox Studio style, once the site has a Mapbox token (maps/mapbox-engine.ts,
+// lib/places/map-provider.ts); otherwise Leaflet over OpenStreetMap tiles that this site serves itself (app/map/tiles),
+// so the reader's browser talks to nobody else.
 import "leaflet/dist/leaflet.css";
 
 import { useRouter } from "next/navigation";
@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { escapeHtml } from "@/components/maps/bubble";
 import { addMapCredit } from "@/components/maps/map-credit";
-import { googleMaps, mapboxMaps } from "@/lib/places/map-provider";
+import { mapboxMaps } from "@/lib/places/map-provider";
 
 export type MapPlace = { slug: string; name: string; latitude: number; longitude: number; posts: number };
 export type MapPoint = { id: string; title: string; latitude: number; longitude: number };
@@ -59,39 +59,6 @@ function openLeaflet(element: HTMLElement, places: MapPlace[], points: MapPoint[
   };
 }
 
-function openGoogle(element: HTMLElement, places: MapPlace[], points: MapPoint[], go: (href: string) => void, failed: () => void) {
-  let gone = false;
-  let undo = () => {};
-  const all = [...places, ...points];
-  void import("@/components/maps/google")
-    .then(({ openGoogleMap }) => (gone ? null : openGoogleMap(element, { center: all[0], zoom: 12, gestures: "cooperative", failed })))
-    .then((opened) => {
-      if (!opened) return;
-      if (gone) return opened.destroy();
-      const { maps, map, layer } = opened;
-      layer.build([
-        ...places.map((place) => ({ ...place, html: "", className: "place-area", size: circleOf(place.posts), name: `${place.name}: ${place.posts} ${place.posts === 1 ? "post" : "posts"}` })),
-        ...points.map((point) => ({ ...point, html: "", className: "place-point", size: POINT, name: point.title, onPress: () => go(`/post/${encodeURIComponent(point.id)}`) })),
-      ]);
-      if (all.length > 1) {
-        const bounds = new maps.LatLngBounds();
-        for (const spot of all) bounds.extend({ lat: spot.latitude, lng: spot.longitude });
-        map.fitBounds(bounds, 30);
-        maps.event.addListenerOnce(map, "idle", () => {
-          if ((map.getZoom() ?? 0) > 13) map.setZoom(13);
-        });
-      }
-      undo = () => opened.destroy();
-    })
-    .catch(() => {
-      if (!gone) failed();
-    });
-  return () => {
-    gone = true;
-    undo();
-  };
-}
-
 function openMapbox(element: HTMLElement, places: MapPlace[], points: MapPoint[], go: (href: string) => void, failed: () => void) {
   let gone = false;
   let undo = () => {};
@@ -125,7 +92,7 @@ function openMapbox(element: HTMLElement, places: MapPlace[], points: MapPoint[]
 export function PlacesMap({ places, points = [], className = "h-80", label }: { places: MapPlace[]; points?: MapPoint[]; className?: string; label: string }) {
   const box = useRef<HTMLDivElement>(null);
   const router = useRouter();
-  /** The map could not be shown (Mapbox or Google refused the site's key): then there is none. */
+  /** The map could not be shown (Mapbox refused the site's token): then there is none. */
   const [broken, setBroken] = useState(false);
 
   useEffect(() => {
@@ -133,7 +100,7 @@ export function PlacesMap({ places, points = [], className = "h-80", label }: { 
     const go = (href: string) => router.push(href);
     const failed = () => setBroken(true);
     if (mapboxMaps) return openMapbox(box.current, places, points, go, failed);
-    return googleMaps ? openGoogle(box.current, places, points, go, failed) : openLeaflet(box.current, places, points);
+    return openLeaflet(box.current, places, points);
   }, [places, points, router]);
 
   if (broken || (places.length === 0 && points.length === 0)) return null;

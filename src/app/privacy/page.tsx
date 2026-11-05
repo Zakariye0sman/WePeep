@@ -15,7 +15,7 @@ import { databaseHolder } from "@/lib/site/database-holder";
 
 /** Who holds the database: Supabase once the data is there (lib/site/database-holder.ts), or the person who runs WePeop. */
 const holder = databaseHolder();
-import { googleMaps, mapboxMaps } from "@/lib/places/map-provider";
+import { mapboxMaps } from "@/lib/places/map-provider";
 import { STORY_HOURS } from "@/lib/stories/rules";
 import { NOTE_HOURS } from "@/lib/social/notes";
 import { WATCHED_DAYS } from "@/lib/posts/changes";
@@ -206,7 +206,7 @@ const sections: PolicySection[] = [
         <li>A password, your date of birth, or any payment details. WePeop is free.</li>
         <li>Your IP address or browser details: the site does not store them in its database. Cloudflare, which carries the traffic between you and the site, handles IP addresses as that traffic passes through it.</li>
         <li>One use is made of an address, and nothing is written down: to slow a program that asks for sign-in links by the hundred, the server counts how many have been asked for from one connection in the last hour. It counts under a key that cannot be turned back into the address, in its memory only, and the count is gone within the hour or when the server restarts.</li>
-        {googleMaps || mapboxMaps ? (
+        {mapboxMaps ? (
           <li>Advertising or analytics data. The site itself loads no advertising, analytics or tracking scripts, and it does not record which pages you read. The one thing that comes from another company is the map (see &ldquo;Who we share it with&rdquo;).</li>
         ) : (
           <li>Advertising or analytics data. The site loads no scripts, fonts or trackers from any other company, and it does not record which pages you read.</li>
@@ -260,11 +260,6 @@ const sections: PolicySection[] = [
           <li><strong>Google</strong>, if you choose to sign in with Google.</li>
           <li><strong>Apple</strong>, if you choose to sign in with Apple.</li>
           <li><strong>The push service of your phone&apos;s browser</strong> (Google&apos;s for Chrome and Android, Apple&apos;s for an iPhone, Mozilla&apos;s for Firefox, Microsoft&apos;s for Edge on Windows), only if you turn on notifications on that phone. It carries each notification to your phone, sealed so that it cannot read it, and it knows the address it gave your phone.</li>
-          {googleMaps ? (
-            <li>
-              <strong>Google</strong> draws the maps (on the Discover page and on a place&apos;s page). When you open one of those pages, your browser fetches the map from Google, so Google receives your IP address, details of your browser, the address of the page, and the part of the map you look at, and handles them under <a href="https://policies.google.com/privacy" className="link" target="_blank" rel="noopener noreferrer">Google&apos;s Privacy Policy</a>. Nothing else is sent to it: not who you are on WePeop, and not the news shown on the map, which WePeop draws on it in your browser. Using the map you are also bound by the <a href="https://maps.google.com/help/terms_maps/" className="link" target="_blank" rel="noopener noreferrer">Google Maps Additional Terms of Service</a>.
-            </li>
-          ) : null}
           {mapboxMaps ? (
             <li>
               <strong>Mapbox</strong> draws the maps (on the Discover page and on a place&apos;s page). When you open one of those pages, your browser fetches the map from Mapbox, so Mapbox receives your IP address, details of your browser, this site&apos;s address, and the part of the map you look at, and handles them under <a href="https://www.mapbox.com/legal/privacy" className="link" target="_blank" rel="noopener noreferrer">Mapbox&apos;s Privacy Policy</a>. To count how often its maps are loaded, Mapbox also keeps a random identifier in your browser, which it replaces every day, and your browser sends it to Mapbox with a note of each map it loads (see the <Link href="/cookies#maps" className="link">Cookie Policy</Link>). Nothing else is sent to it: not who you are on WePeop, and not the news shown on the map, which WePeop draws on it in your browser.
@@ -276,7 +271,7 @@ const sections: PolicySection[] = [
           <li><strong>Cloudflare</strong> carries the traffic between you and WePeop, so what you send and receive passes through it, with your IP address. {holder ? "The uploaded files are not held by a hosting or storage company: they are on a server run by the person who runs WePeop." : "The database and the uploaded files are not held by a hosting or storage company: they are on a server run by the person who runs WePeop."}</li>
         </Points>
         <p>
-          When a link is attached as evidence, our server visits that address to read the page, so the site at that address sees a request from our server, not from you; and so it does when a post gives a link, to show it as a card with the page&apos;s own title, a line from it and its picture (a small copy, shown from our own site). To put a place on the map, our server sends its name (only its name: never who typed it) to OpenStreetMap&apos;s search service; to find your town when you use your location, it sends that position, rounded to about a kilometre and without anything about you; when you share an exact position for a post, it sends that position, to about ten metres and without anything about you, to name the street it is on (the post shows the position anyway){googleMaps || mapboxMaps ? "." : "; and the map pictures are fetched from OpenStreetMap by our server and shown to you from our own site."} The newsroom reports in the feed, and the pictures that come with them, are fetched from news organisations and from GNews by our server in the same way, and the pictures are shown to you as small copies from our own site. Nothing about you is sent, and the publisher does not see that you looked.
+          When a link is attached as evidence, our server visits that address to read the page, so the site at that address sees a request from our server, not from you; and so it does when a post gives a link, to show it as a card with the page&apos;s own title, a line from it and its picture (a small copy, shown from our own site). To put a place on the map, our server sends its name (only its name: never who typed it) to OpenStreetMap&apos;s search service; to find your town when you use your location, it sends that position, rounded to about a kilometre and without anything about you; when you share an exact position for a post, it sends that position, to about ten metres and without anything about you, to name the street it is on (the post shows the position anyway){mapboxMaps ? "." : "; and the map pictures are fetched from OpenStreetMap by our server and shown to you from our own site."} The newsroom reports in the feed, and the pictures that come with them, are fetched from news organisations and from GNews by our server in the same way, and the pictures are shown to you as small copies from our own site. Nothing about you is sent, and the publisher does not see that you looked.
         </p>
         <p>To show official warnings, closed roads and open shelters, our server asks the National Weather Service, the Minnesota Department of Transportation, FEMA and the US Geological Survey what they have published. They are told nothing about you: for the warnings at a place, only that place&apos;s position, rounded, and never where you are.</p>
         <p>We may also disclose information if the law requires it, or to protect someone&apos;s safety.</p>

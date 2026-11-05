@@ -73,11 +73,9 @@ const env = {
   NEXT_DIST_DIR: ".next-e2e",     // its own build folder: `npm run dev` may be running beside it
   NEWS_FEEDS: "off",              // the tests never ask a newsroom's server for anything
   GNEWS_API_KEY: "",
-  // (the free map, whatever .env holds: the tests never load Mapbox's or Google's, which count against the owner's account)
+  // (the free map, whatever .env holds: the tests never load Mapbox's, which counts against the owner's account)
   NEXT_PUBLIC_MAPBOX_TOKEN: "",
   NEXT_PUBLIC_MAPBOX_STYLE: "",
-  NEXT_PUBLIC_GOOGLE_MAPS_KEY: "",
-  NEXT_PUBLIC_GOOGLE_MAP_ID: "",
   // Sign in with Apple, set up with a key made here for the run (Apple knows nothing of it): enough for the sign-in
   // page to offer Apple, which is all the tests look at. They never go to Apple.
   AUTH_APPLE_ID: "com.prosophic.e2e",

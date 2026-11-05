@@ -7,15 +7,16 @@
 // wheel, do the same and the slider follows).
 //
 // Where a bubble sits is decided on the server (lib/places/map-news.ts): the centre of the post's place, unless its
-// reporter shared exactly where it was. The numbers are in lib/places/news-map.ts. What draws the map is one of three: Mapbox,
-// in the style the owner makes in Mapbox Studio, once the site has a Mapbox token (the owner, 22 October 2026); Google
-// Maps once the site has a key for it; otherwise Leaflet over OpenStreetMap served from this site (maps/engine.ts).
+// reporter shared exactly where it was. The numbers are in lib/places/news-map.ts. What draws the map is one of two: Mapbox,
+// in the style the owner makes in Mapbox Studio, once the site has a Mapbox token (the owner, 22 October 2026);
+// otherwise Leaflet over OpenStreetMap served from this site (maps/engine.ts). (Google Maps was taken out on 5 November
+// 2026, the owner: Mapbox and the free map are enough.)
 //
 // Under the markers, a heatmap (the owner: "use a Dynamic Heatmaps"): where posts are thick on the ground the map
 // glows, a newer post counting for more (heatWeight), fading as the map is brought close. It can be switched off,
 // and it follows the time chosen on the map (the last day, week, month, or all), as the markers do.
 // Either way the news, when it opens, takes part of the screen and the map is made smaller beside it, never covered:
-// so the map's own credit (Google's logo and terms, or OpenStreetMap's) is never laid over.
+// so the map's own credit (Mapbox's logo and terms, or OpenStreetMap's) is never laid over.
 //
 // Replay (the owner's spec, 29 October 2026, one of "the ones that would stand out most": "Map replay slider: drag
 // through time to watch an event unfold"): a slider across the time shown, the map holding only what had been posted by
@@ -31,7 +32,7 @@ import type { Engine, HeatPoint, OfficialMark } from "@/components/maps/engine";
 import { OfficialList } from "@/components/maps/official-list";
 import type { OfficialReport } from "@/lib/places/official";
 import { plural, timeAgo } from "@/lib/site/format";
-import { googleMaps, mapboxMaps } from "@/lib/places/map-provider";
+import { mapboxMaps } from "@/lib/places/map-provider";
 import { bubblesAt, heatWeight, MAP_TIMES, newsWithin, onePlace, radiusAt, radiusLabel, radiusShown, SLIDER_STEPS, startView, stepFor, usesMiles, zoomFor, type MapNews, type MapTime, type Position } from "@/lib/places/news-map";
 
 const never = () => () => {};
@@ -64,7 +65,7 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
   /** The zoom the map came to rest at (a new one each time it does, so that the bubbles are looked at again). */
   const [view, setView] = useState<{ zoom: number } | null>(null);
   const [open, setOpen] = useState<{ news: MapNews[]; now: number; at: Position } | null>(null);
-  /** The map could not be shown (Google refused the key, say). */
+  /** The map could not be shown (Mapbox refused the token, say). */
   const [broken, setBroken] = useState(false);
   /** The time the map shows (MAP_TIMES), and whether the heat is on. */
   const [within, setWithin] = useState<MapTime>("all");
@@ -145,9 +146,7 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
     };
     const opening = mapboxMaps
       ? import("@/components/maps/mapbox-engine").then((module) => module.openMapboxMap)
-      : googleMaps
-        ? import("@/components/maps/google").then((module) => module.openGoogleNewsMap)
-        : import("@/components/maps/leaflet-engine").then((module) => module.openLeafletMap);
+      : import("@/components/maps/leaflet-engine").then((module) => module.openLeafletMap);
     void opening
       // (not made at all if the page has already moved on: React, while the site is being worked on, sets things up
       // twice, and two maps in one box is an error)
@@ -331,16 +330,11 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
         {showing || replaying ? null : (
           <div className="pointer-events-none absolute inset-x-0 bottom-[5.25rem] z-[1000] flex justify-center px-3">
             <div className="pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-rule bg-paper/95 p-1 shadow-lg backdrop-blur [scrollbar-width:none]" role="group" aria-label="What the map shows">
-              {/* (Google's map has no heat: Google retired it; then there is no Heat button) */}
-              {googleMaps ? null : (
-                <>
-                  <button type="button" onClick={() => setHeatOn((on) => !on)} aria-pressed={heatOn} className={`flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold ${heatOn ? "bg-brand text-on-brand" : "text-ink-soft hover:text-ink"}`} title="The heatmap">
-                    <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.5 1 2.5 2 3 0-3 0-6 1-8.5z" /></svg>
-                    Heat
-                  </button>
-                  <span className="mx-0.5 h-5 w-px shrink-0 bg-rule" aria-hidden="true" />
-                </>
-              )}
+              <button type="button" onClick={() => setHeatOn((on) => !on)} aria-pressed={heatOn} className={`flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold ${heatOn ? "bg-brand text-on-brand" : "text-ink-soft hover:text-ink"}`} title="The heatmap">
+                <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.5 1 2.5 2 3 0-3 0-6 1-8.5z" /></svg>
+                Heat
+              </button>
+              <span className="mx-0.5 h-5 w-px shrink-0 bg-rule" aria-hidden="true" />
               {MAP_TIMES.map((one) => (
                 <button key={one.id} type="button" onClick={() => setWithin(one.id)} aria-pressed={within === one.id} className={`shrink-0 rounded-full px-2 py-1 text-sm font-semibold ${within === one.id ? "bg-ink text-paper" : "text-ink-soft hover:text-ink"}`}>
                   {one.label}

@@ -2,7 +2,7 @@
 // newest post at that spot, ringed by what kind of post it is (green, or amber for a local issue: the owner's "custom
 // location markers", 22 October 2026), with a play mark when what it shows plays (a clip, or a video), how many posts
 // are there, and the place's name under it. The look is in globals.css (".news-bubble"). Shared by every map
-// (maps/*-engine.ts, maps/google.ts).
+// (maps/*-engine.ts).
 import { onePlace, type Bubble } from "@/lib/places/news-map";
 import type { OfficialKind } from "@/lib/places/official";
 

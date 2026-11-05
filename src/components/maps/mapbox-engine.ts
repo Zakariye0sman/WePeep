@@ -18,8 +18,7 @@
 import "mapbox-gl/dist/mapbox-gl.css";
 
 import { BUBBLE, OFFICIAL_MARK, bubbleHtml, officialHtml } from "@/components/maps/bubble";
-import { nudgeFor, type HeatPoint, type OpenEngine } from "@/components/maps/engine";
-import type { HtmlMarker } from "@/components/maps/google";
+import { nudgeFor, type HeatPoint, type HtmlMarker, type OpenEngine } from "@/components/maps/engine";
 import { HEAT_COLOURS, HEAT_FULL_UNTIL, HEAT_GONE_AT, HEAT_OPACITY, HEAT_REACH, ONE_POST } from "@/components/maps/leaflet-heat";
 import { MAPBOX_STYLE, MAPBOX_TOKEN } from "@/lib/places/map-provider";
 import { bubbleName, type Position } from "@/lib/places/news-map";

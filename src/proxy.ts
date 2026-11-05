@@ -8,7 +8,6 @@ import { NextResponse, type NextRequest } from "next/server";
 const developing = process.env.NODE_ENV === "development";
 /** The map provider in use, if any (lib/places/map-provider.ts): the free map's tiles come through this site. */
 const mapbox = process.env.NEXT_PUBLIC_MAPBOX_TOKEN?.trim() ? ["https://*.mapbox.com"] : [];
-const google = process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY?.trim() ? ["https://*.googleapis.com", "https://*.gstatic.com", "https://*.google.com", "https://*.ggpht.com"] : [];
 
 function policy(nonce: string): string {
   return [
@@ -17,9 +16,9 @@ function policy(nonce: string): string {
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${developing ? " 'unsafe-eval'" : ""}`,
     // (the style attribute, which React and the maps set)
     "style-src 'self' 'unsafe-inline'",
-    ["img-src 'self' data: blob:", ...mapbox, ...google].join(" "),
-    ["font-src 'self'", ...google].join(" "),
-    ["connect-src 'self' blob: data:", ...mapbox, ...google, ...(developing ? ["ws:"] : [])].join(" "),
+    ["img-src 'self' data: blob:", ...mapbox].join(" "),
+    "font-src 'self'",
+    ["connect-src 'self' blob: data:", ...mapbox, ...(developing ? ["ws:"] : [])].join(" "),
     // (what the camera has just recorded, played back before it is sent)
     "media-src 'self' blob:",
     // (this site's service worker, and the map's own)
