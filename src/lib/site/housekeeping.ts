@@ -5,7 +5,6 @@
 //   - the records of background jobs that finished a while ago;
 //   - feedback that was dealt with a while ago, and any feedback after a year;
 //   - messages whose time is up, in conversations with disappearing messages on;
-//   - stories past their day (lib/stories/index.ts), and then their pictures and videos with the other files nobody uses.
 // Run by the background worker about once an hour (lib/jobs/loop.ts).
 import { db } from "@/lib/db";
 import { sendBriefings } from "@/lib/posts/briefing";
@@ -17,7 +16,6 @@ import { queueUntoldLanguages } from "@/lib/posts/translation";
 import { forgetOldFeedback } from "@/lib/site/feedback";
 import { sweepDisappearedMessages } from "@/lib/messages";
 import { getStorage } from "@/lib/storage";
-import { expireStories } from "@/lib/stories";
 import { queueUnnamedSpots } from "@/lib/places/spot";
 
 /** A file uploaded but not posted, or cited as evidence, within this long is deleted. */
@@ -26,19 +24,16 @@ const FINISHED_JOBS_KEPT_DAYS = 7;
 /** A notification that has been seen is deleted after this long. */
 export const READ_NOTIFICATIONS_KEPT_DAYS = 90;
 
-export async function housekeeping(now = new Date()): Promise<{ sessions: number; links: number; uploads: number; jobs: number; feedback: number; disappeared: number; stories: number }> {
+export async function housekeeping(now = new Date()): Promise<{ sessions: number; links: number; uploads: number; jobs: number; feedback: number; disappeared: number }> {
   const sessions = await db.session.deleteMany({ where: { expires: { lt: now } } });
   const links = await db.verificationToken.deleteMany({ where: { expires: { lt: now } } });
   await db.passkeyChallenge.deleteMany({ where: { expires: { lt: now } } });
   await discardOldParts(now);   // (large files that never finished arriving: lib/media/parts.ts)
   await tidyTeens(now);         // (turning 17, accounts no parent agreed for, old minutes: lib/accounts/teens.ts)
-  // (first the stories past their day: their files are then nobody's, and go below)
-  const stories = await expireStories(now);
-
   // (a report at an outlet's desk keeps its files until an editor decides: lib/accounts/teams.ts)
   const atTheDesk = (await db.teamSubmission.findMany({ where: { status: "WAITING" }, select: { mediaIds: true } })).flatMap((one) => one.mediaIds);
   const stale = await db.mediaAsset.findMany({
-    where: { id: { notIn: atTheDesk }, postId: null, avatarOf: { is: null }, coverOf: { is: null }, scheduledIn: { is: null }, story: { is: null }, evidence: { none: {} }, counterEvidence: { none: {} }, messages: { none: {} }, createdAt: { lt: new Date(now.getTime() - UNPOSTED_UPLOAD_HOURS * 3_600_000) } },
+    where: { id: { notIn: atTheDesk }, postId: null, avatarOf: { is: null }, coverOf: { is: null }, scheduledIn: { is: null }, evidence: { none: {} }, counterEvidence: { none: {} }, messages: { none: {} }, createdAt: { lt: new Date(now.getTime() - UNPOSTED_UPLOAD_HOURS * 3_600_000) } },
     select: { id: true, storageKey: true },
     take: 200,
   });
@@ -56,5 +51,5 @@ export async function housekeeping(now = new Date()): Promise<{ sessions: number
   await sendBriefings(now);   // (those whose hour it is: lib/posts/briefing.ts)
   await sendRecaps(now);   // (a week's reporting, once a week: lib/accounts/recap.ts)
   await fingerprintDue();   // (footage not yet looked at for copies: lib/media/near-copies.ts)
-  return { sessions: sessions.count, links: links.count, uploads: stale.length, jobs: jobs.count, feedback, disappeared, stories };
+  return { sessions: sessions.count, links: links.count, uploads: stale.length, jobs: jobs.count, feedback, disappeared };
 }

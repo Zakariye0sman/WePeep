@@ -187,9 +187,6 @@ model User {
   mutedBy              Mute[]               @relation("Muted")
   mutedWords           MutedWord[]
   phones               PushSubscription[]
-  stories              Story[]
-  storyLikes           StoryLike[]
-  storiesSeen          StorySeen[]
   verifications        Verification[]       @relation("Verifier")
   appeals              Appeal[]             @relation("Appellant")
   appealsDecided       Appeal[]             @relation("AppealDecider")
@@ -208,13 +205,6 @@ model User {
   restrictedBy         Restrict[]           @relation("Restricted")
   complaintsDecided    Complaint[]          @relation("ComplaintDecider")
   coAuthored           PostCollaborator[]
-  closeFriends         CloseFriend[]        @relation("CloseFriendsOf")
-  closeFriendOf        CloseFriend[]        @relation("CloseFriendTo")
-  highlights           Highlight[]
-  storyVotes           StoryVote[]
-  channel              Channel?
-  channelsJoined       ChannelMember[]
-  channelReactions     ChannelReaction[]
   communitiesStarted   Community[]          @relation("CommunityStarter")
   communities          CommunityMember[]
   notInterested        NotInterested[]
@@ -891,8 +881,6 @@ model MediaAsset {
   messages        Message[]
   /// Kept for a scheduled post until it is published (not swept away as a file never posted).
   scheduledIn     ScheduledMedia?
-  /// The story it is the picture or video of: kept while the story is up.
-  story           Story?
   original        MediaAsset?       @relation("Original", fields: [originalAssetId], references: [id], onDelete: SetNull)
   copies          MediaAsset[]      @relation("Original")
   frames          MediaFrame[]
@@ -1395,9 +1383,6 @@ model Message {
   longitude      Float?
   /// That place in words (the street, the neighbourhood, the town), as the sender was shown it.
   placeLabel     String?
-  /// The story this message answers ("Reply" under someone's story, lib/stories.ts). Not a link the database keeps:
-  /// a story is gone after a day, and the message stays, saying it answered one.
-  storyId        String?
 
   conversation Conversation      @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender       User              @relation(fields: [senderId], references: [id], onDelete: Cascade)
@@ -1591,7 +1576,7 @@ enum NotificationKind {
   POST_RESTORED
   /// A moderator decided on a flag you raised.
   FLAG_DECIDED
-  /// Someone liked your story (lib/stories.ts).
+  /// (Retired 5 November 2026 with stories: never made now.) Someone liked their story.
   STORY_LIKE
   /// A moderator added context to your post, after it was reported as false or misleading.
   CONTEXT_ADDED
@@ -1624,7 +1609,7 @@ enum NotificationKind {
   /// Someone asked them to be a co-author of a post, or accepted being one of theirs (lib/posts/collaborators.ts).
   COLLAB_INVITE
   COLLAB_ACCEPTED
-  /// Something new in a broadcast channel they joined (lib/social/channels.ts).
+  /// (Retired 5 November 2026 with broadcast channels: never made now.) Something new in a channel they joined.
   CHANNEL_POST
   /// Their daily briefing is ready (lib/posts/briefing.ts), and their week's recap (lib/accounts/recap.ts).
   BRIEFING
@@ -1754,76 +1739,6 @@ model MutedWord {
 }
 
 // ============================================================ stories
-
-/// A story (the owner, 22 October 2026): a picture, a short video, or a few words on a colour, up for a day
-/// (STORY_HOURS, lib/story-rules.ts) and then gone, with its file. Seen by its author and by the people who follow them
-/// (the row along the top of the Inbox; the ring on their profile picture), its author's stories in the order they
-/// were made. A duet answers another story side by side: it plays beside that one, while that one is still up.
-model Story {
-  id         String   @id @default(cuid())
-  authorId   String
-  /// Its picture or video (none for a story of words alone).
-  mediaId    String?  @unique
-  /// Its words: over the picture or the video, or alone on `background`.
-  text       String?
-  /// The colour behind a story of words alone (one of STORY_BACKGROUNDS).
-  background String?
-  /// The story it answers side by side, while that one is up.
-  duetOfId   String?
-  /// Made as a duet: it still says so once the story it answered is gone (and duetOfId with it).
-  duet       Boolean  @default(false)
-  /// How many people other than its author have seen it: a number, never who (StorySeen is kept only to know what
-  /// each person has seen, so that their ring says what is new).
-  views      Int      @default(0)
-  createdAt  DateTime @default(now())
-  expiresAt  DateTime
-  /// For their close friends alone (lib/social/close-friends.ts): the ring is green with a star for them.
-  closeFriends Boolean  @default(false)
-  /// A poll on it: its question and two answers ({ question, options: [a, b] }), or a question for viewers to answer
-  /// (their answers come to its author as messages): lib/stories/stickers.ts.
-  poll       Json?
-  question   String?
-  /// In a highlight on its author's profile: kept there after its day is up, with its file, until taken out.
-  highlightId String?
-  highlight  Highlight?  @relation(fields: [highlightId], references: [id], onDelete: SetNull)
-
-  author User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  media  MediaAsset? @relation(fields: [mediaId], references: [id], onDelete: SetNull)
-  duetOf Story?      @relation("Duets", fields: [duetOfId], references: [id], onDelete: SetNull)
-  duets  Story[]     @relation("Duets")
-  likes  StoryLike[]
-  seen   StorySeen[]
-  votes  StoryVote[]
-
-  @@index([authorId, expiresAt])
-  @@index([expiresAt])
-}
-
-/// A like on a story. Its author is told (STORY_LIKE); the count is theirs alone to see.
-model StoryLike {
-  storyId   String
-  userId    String
-  createdAt DateTime @default(now())
-
-  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
-  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@id([storyId, userId])
-  @@index([userId])
-}
-
-/// That someone has seen a story: so that it is not ringed as new for them again. Gone with the story.
-model StorySeen {
-  storyId String
-  userId  String
-  seenAt  DateTime @default(now())
-
-  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
-  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@id([storyId, userId])
-  @@index([userId])
-}
 
 /// A verifier's decision about a post (lib/posts/verification.ts): the latest one standing decides its label. Kept
 /// when withdrawn (an appeal upheld, or the verifier changed their mind), so that the post's history shows it.
@@ -2109,100 +2024,6 @@ model PostCollaborator {
 }
 
 // ============================================================ batch 7: social (docs/features/social.md)
-
-/// Someone on their "close friends" list: their close-friends stories are for these people alone. Nobody is told.
-model CloseFriend {
-  userId    String
-  friendId  String
-  createdAt DateTime @default(now())
-
-  user   User @relation("CloseFriendsOf", fields: [userId], references: [id], onDelete: Cascade)
-  friend User @relation("CloseFriendTo", fields: [friendId], references: [id], onDelete: Cascade)
-
-  @@id([userId, friendId])
-  @@index([friendId])
-}
-
-/// An answer to a story's poll: counted, never shown as whose (its author sees how many chose each).
-model StoryVote {
-  storyId   String
-  userId    String
-  option    Int
-  createdAt DateTime @default(now())
-
-  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
-  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@id([storyId, userId])
-  @@index([userId])
-}
-
-/// A highlight on a profile ("Highlights saved to the profile"): stories kept there after their day, under a title.
-model Highlight {
-  id        String   @id @default(cuid())
-  ownerId   String
-  title     String
-  createdAt DateTime @default(now())
-
-  owner   User    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  stories Story[]
-
-  @@index([ownerId])
-}
-
-/// A broadcast channel: one-to-many updates from a reporter or an outlet to the people who joined it. One to an account.
-model Channel {
-  id        String   @id @default(cuid())
-  ownerId   String   @unique
-  name      String
-  about     String?
-  createdAt DateTime @default(now())
-
-  owner    User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  members  ChannelMember[]
-  messages ChannelMessage[]
-}
-
-/// Someone who joined a channel; `muted`: they are not told of what is new in it.
-model ChannelMember {
-  channelId String
-  userId    String
-  muted     Boolean  @default(false)
-  joinedAt  DateTime @default(now())
-
-  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
-  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@id([channelId, userId])
-  @@index([userId])
-}
-
-/// An update in a channel, from its owner: words, and a post it shares, if any.
-model ChannelMessage {
-  id        String   @id @default(cuid())
-  channelId String
-  body      String
-  postId    String?
-  createdAt DateTime @default(now())
-
-  channel   Channel           @relation(fields: [channelId], references: [id], onDelete: Cascade)
-  reactions ChannelReaction[]
-
-  @@index([channelId, createdAt])
-}
-
-/// A reaction to a channel's update (one to a person): counted by emoji, never shown as whose.
-model ChannelReaction {
-  messageId String
-  userId    String
-  emoji     String
-  createdAt DateTime @default(now())
-
-  message ChannelMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
-  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@id([messageId, userId])
-}
 
 /// A community: a group for a place or a topic, like a neighbourhood news group (lib/social/communities.ts). Its page is
 /// public; its members post in it.

@@ -25,7 +25,6 @@ import { FollowButton } from "@/components/people/follow-button";
 import { MuteButton } from "@/components/people/mute-button";
 import { PostList } from "@/components/posts/post-card";
 import { ShareButton } from "@/components/posts/share-button";
-import { StoryRing } from "@/components/stories/story-ring";
 import { VerifiedMark } from "@/components/people/verified-mark";
 import type { ClaimStatus } from "@/lib/claims/status";
 import { db } from "@/lib/db";
@@ -34,12 +33,10 @@ import { CLIP_GRID, PAGE_SIZE, cardOf, cardSelect, profileClips, profilePosts, p
 import { followCounts } from "@/lib/accounts/profile";
 import { savedAmong } from "@/lib/posts/saves";
 import { getViewer } from "@/lib/accounts/session";
-import { hasStories } from "@/lib/stories";
 import { shareMeta, siteBase } from "@/lib/site/share";
 import { hostOf } from "@/lib/site/text";
 import { REPORTER_TYPE_WORDS, articleIds, eventsReportedOn, reporterRecord } from "@/lib/accounts/record";
 import { hideWhoAndWhere } from "@/lib/posts/anonymous";
-import { highlightsOf } from "@/lib/stories";
 import { hiddenPosts } from "@/lib/posts/hidden";
 
 export const dynamic = "force-dynamic";
@@ -102,20 +99,15 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   const own = viewer?.id === person.id;
   // ("Corroborated" is theirs alone to see)
   const tab: Tab = asked && (!("own" in asked) || own) ? asked.key : "posts";
-  const [record, reporter, counts, follow, block, mute, stories, restricted, highlights, channel] = await Promise.all([
+  const [record, reporter, counts, follow, block, mute, restricted] = await Promise.all([
     trackRecord(person.id),
     reporterRecord(person.id),
     followCounts(person.id),
     viewer && !own ? db.follow.findFirst({ where: { followerId: viewer.id, userId: person.id }, select: { id: true } }) : null,
     viewer && !own ? db.block.findUnique({ where: { blockerId_blockedId: { blockerId: viewer.id, blockedId: person.id } }, select: { blockerId: true } }) : null,
     viewer && !own ? db.mute.findUnique({ where: { muterId_mutedId: { muterId: viewer.id, mutedId: person.id } }, select: { mutedId: true } }) : null,
-    // (their stories, for someone who may see them: the ring round their picture, which opens them)
-    hasStories(viewer?.id, person.id, now),
     // (restricted: their comments on your posts wait for your approval; they cannot start a conversation with you: lib/safety/comments.ts)
     viewer && !own ? db.restrict.findUnique({ where: { restricterId_restrictedId: { restricterId: viewer.id, restrictedId: person.id } }, select: { restrictedId: true } }) : null,
-    highlightsOf(person.id, viewer?.id),
-    // (their broadcast channel, if they opened one: lib/social/channels.ts)
-    db.channel.findUnique({ where: { ownerId: person.id }, select: { name: true } }),
   ]);
   // what the tab shows
   let cards: PostCard[] = [];
@@ -176,13 +168,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
         <img src={`/media/${person.coverId}`} alt="" className="mb-4 aspect-[3/1] w-full rounded-xl border border-rule object-cover app:-mx-4 app:-mt-5 app:w-[calc(100%+2rem)] app:max-w-none app:rounded-none app:border-x-0 app:border-t-0" />
       ) : null}
       <div className="flex items-center gap-5">
-          {stories ? (
-            <Link href={`/stories/${person.username}`} aria-label={`${person.displayName || `@${person.username}`}'s story${stories === "new" ? ", new" : ""}`} className="shrink-0">
-              <StoryRing state={stories}><Avatar person={person} size={84} /></StoryRing>
-            </Link>
-          ) : (
-            <Avatar person={person} size={84} />
-          )}
+          <Avatar person={person} size={84} />
           <div className="grid min-w-0 flex-1 grid-cols-3 text-center">
             {/* (how many is always shown; who, unless they keep the lists to themselves) */}
             <Figure count={reporter.reports} word={reporter.reports === 1 ? "report" : "reports"} />
@@ -269,27 +255,6 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             ) : null}
           </div>
         )}
-      {channel ? <p className="mt-2 text-sm"><Link href={`${here}/channel`} className="link" data-channel-link>Channel: {channel.name}</Link></p> : null}
-      {/* (their highlights: stories kept on their profile after their day, lib/stories/index.ts) */}
-      {highlights.length ? (
-        <ul className="mt-4 flex gap-4 overflow-x-auto pb-1" aria-label="Highlights" data-highlights>
-          {highlights.map((one) => (
-            <li key={one.id} className="w-16 shrink-0 text-center">
-              <Link href={`/stories/highlight/${one.id}`} className="block">
-                <span className="mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-2 border-rule-strong" style={one.cover?.background && !one.cover.media ? { background: one.cover.background } : undefined}>
-                  {one.cover?.media ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- the small picture the site makes of an upload
-                    <img src={`/media/${one.cover.media.id}/small`} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                    <span className="px-1 text-[0.625rem] font-semibold leading-tight text-white">{one.cover?.text?.slice(0, 20) ?? ""}</span>
-                  )}
-                </span>
-                <span className="mt-1 block truncate text-xs">{one.title}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : null}
       {person.website ? (
         <p className="mt-2 flex items-center gap-1.5 text-sm">
           <svg viewBox="0 0 24 24" className="h-4 w-4 text-ink-soft" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>

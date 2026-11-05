@@ -32,8 +32,6 @@ export const RULES = {
   corroborate: { max: 30, perMs: HOUR, say: `You have said you saw a lot of things in the last hour. ${soon}` },
   // (a complaint about a post, from someone it concerns: a few at most, from one person or one connection)
   complaint: { max: 5, perMs: HOUR, say: `A lot of complaints have come from here in the last hour. ${soon}` },
-  // (stories: a person adds a few in an evening, not dozens an hour; liking them is liking)
-  story: { max: 30, perMs: HOUR, say: `You have added a lot of stories in the last hour. ${soon}` },
   helpful: { max: 200, perMs: HOUR, say: `You have marked a lot of evidence in the last hour. ${soon}` },
   follow: { max: 100, perMs: HOUR, say: `You have followed a lot of people and places in the last hour. ${soon}` },
   block: { max: 60, perMs: HOUR, say: `You have blocked or unblocked a lot of people in the last hour. ${soon}` },

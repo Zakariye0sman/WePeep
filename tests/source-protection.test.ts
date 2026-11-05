@@ -14,7 +14,6 @@ const { postsTagged } = await import("@/lib/search/discovery");
 const { savedPosts, toggleSave } = await import("@/lib/posts/saves");
 const { answerPoll } = await import("@/lib/posts/polls");
 const { holdFor } = await import("@/lib/safety/comments");
-const { createStory, mayViewStoryFile } = await import("@/lib/stories");
 const { safeReturnPath } = await import("@/lib/accounts/session");
 const { emailWasChecked } = await import("@/lib/accounts/checked-email");
 
@@ -118,29 +117,6 @@ describe("who wrote an anonymous post, by experiment", () => {
     expect(await holdFor(source, reader, "You are a liar", { anonymous: true })).toBe("words");
     await db.user.update({ where: { id: source }, data: { approveComments: true } });
     expect(await holdFor(source, reader, "A fair question", { anonymous: true })).toBe("approval");
-  });
-});
-
-describe("a story's picture", () => {
-  const file = async (uploaderId: string) => (await db.mediaAsset.create({ data: { uploaderId, kind: "IMAGE", status: "READY", storageKey: `media/test/${(made += 1)}.jpg`, mimeType: "image/jpeg", bytes: 1, sha256: `${made}` }, select: { id: true } })).id;
-  it("is for those the story is for", async () => {
-    const [author, follower, stranger] = [await person("author"), await person("follower"), await person("stranger")];
-    await db.follow.create({ data: { followerId: follower, userId: author } });
-    const mediaId = await file(author);
-    await createStory(author, { mediaId });
-    expect(await mayViewStoryFile(author, mediaId)).toBe(true);
-    expect(await mayViewStoryFile(follower, mediaId)).toBe(true);
-    expect(await mayViewStoryFile(stranger, mediaId)).toBe(false);
-    expect(await mayViewStoryFile(null, mediaId)).toBe(false);
-  });
-  it("for close friends is for them alone", async () => {
-    const [author, follower, friend] = [await person("author"), await person("follower"), await person("friend")];
-    for (const one of [follower, friend]) await db.follow.create({ data: { followerId: one, userId: author } });
-    await db.closeFriend.create({ data: { userId: author, friendId: friend } });
-    const mediaId = await file(author);
-    await createStory(author, { mediaId, closeFriends: true });
-    expect(await mayViewStoryFile(friend, mediaId)).toBe(true);
-    expect(await mayViewStoryFile(follower, mediaId)).toBe(false);
   });
 });
 

@@ -16,7 +16,6 @@ import { databaseHolder } from "@/lib/site/database-holder";
 /** Who holds the database: Supabase once the data is there (lib/site/database-holder.ts), or the person who runs WePeop. */
 const holder = databaseHolder();
 import { mapboxMaps } from "@/lib/places/map-provider";
-import { STORY_HOURS } from "@/lib/stories/rules";
 import { NOTE_HOURS } from "@/lib/social/notes";
 import { WATCHED_DAYS } from "@/lib/posts/changes";
 
@@ -78,11 +77,7 @@ const sections: PolicySection[] = [
           <li>A note you propose on a post, and how you rated others&apos; notes. A note that is shown says it comes from people on WePeop, without your name; moderators can see whose it is.</li>
           <li>The posts you said you are not interested in, and the hour you chose for your daily briefing. Only you see them; you can clear them in Settings.</li>
           <li>The communities you start or join, and whether you are an admin of one. What you post in a community is public, as every post is.</li>
-          <li>Your broadcast channel and its updates, the channels you join and mute, and your reactions to their updates. Channels are open to read; reactions are shown as numbers, and who made them is not.</li>
           <li>A note you leave above the Inbox: the latest one, for {NOTE_HOURS} hours, seen by the people you follow who follow you back.</li>
-          <li>Your close friends list. Only you see it, and nobody is told they are on it or taken off it.</li>
-          <li>Your answer to a poll on a story: how many chose each is shown; who chose what is not. An answer to a story&apos;s question is a private message to its author.</li>
-          <li>Stories you keep in a highlight: they stay on your profile after their day, with their files, until you take them out, and anyone who can see your profile can watch them.</li>
           <li>If you switch on &ldquo;Let people who have my email address find me&rdquo;: a fingerprint of your address, kept only while it is on. When you look for friends, your phone sends fingerprints of the addresses you chose, never the addresses, and we keep nothing of what it sends.</li>
           <li>If you say &ldquo;I saw this too&rdquo; on a post: that you did, and, only if you let your phone work it out, how far you were from the post&apos;s place, in metres (again, your position is not sent). The post&apos;s reporter is told who said it; everyone else sees how many people did.</li>
           <li>If you appeal your post&apos;s label: what you wrote, and the decision on it. If you are a verifier, your decisions on posts are shown on them with your name, what you checked and your sources.</li>
@@ -129,7 +124,6 @@ const sections: PolicySection[] = [
           <li>If someone in a conversation turns on disappearing messages, the messages sent after that are deleted for everyone the chosen time after they were sent (24 hours, 7 days or 90 days), with their photos. A message that was reported is kept until a moderator has decided on it.</li>
           <li>While you type a message, the others in the conversation who have it open are told that you are typing, never what. That happens only between people who both show when they are active (Settings, &ldquo;Privacy&rdquo;), and nothing of it is stored.</li>
           <li>Messages are stored on our servers so that the people in the conversation can read them. They are not end-to-end encrypted.</li>
-          <li>A story you add (a picture, a video or a few words): it is up for {STORY_HOURS} hours for you and the people who follow you, then deleted with its file. A duet plays beside the story it answers only while that one is up. We note who has seen each story, only so that it is not shown to them as new again, and that note goes with the story; you see how many people saw yours and how many liked it, never who. A like on your story tells you who liked it. An answer to a story is a private message, as above, and says it answered a story.</li>
         </Points>
         <h3 className="pt-2 font-semibold">The camera, in the app</h3>
         <Points>
@@ -287,7 +281,6 @@ const sections: PolicySection[] = [
         <li>A sign-in session: {SESSION_DAYS} days, or until you sign out. Expired sessions are deleted automatically.</li>
         <li>A sign-in link: it works once, for {SIGNIN_LINK_MINUTES} minutes, and is stored only as a one-way fingerprint. Used and expired links are deleted automatically.</li>
         <li>A file you uploaded but did not post: {UNPOSTED_UPLOAD_HOURS} hours.</li>
-        <li>A story: {STORY_HOURS} hours, or until you take it down; its file goes with it. Kept in a highlight, until you take it out.</li>
         <li>A note above the Inbox: until you replace it or take it away (it is shown for {NOTE_HOURS} hours).</li>
         <li>A notification you have seen: 90 days.</li>
         <li>Feedback you sent: {HANDLED_FEEDBACK_KEPT_DAYS} days after it has been dealt with, and never more than {FEEDBACK_KEPT_DAYS} days. Deleting your account deletes the feedback you sent while signed in.</li>

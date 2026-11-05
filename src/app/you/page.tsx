@@ -150,7 +150,6 @@ export default async function YouPage() {
           <Group title="Reporting">
             {/* ("Anyone nearby?": the events people asked to be covered) */}
             <Row href="/board" icon="camera">Coverage requests</Row>
-            <Row href="/you/channel" icon="channel">Your channel</Row>
             <Row href="/you/team" icon="star">Team</Row>
             {verifies ? <Row href="/verify" icon="check">Verification queue</Row> : null}
             {viewer.role === "MODERATOR" || viewer.role === "ADMIN" ? <Row href="/moderation" icon="alert">Moderation</Row> : null}

@@ -52,7 +52,6 @@ import { uploadFile, type BlurArea } from "@/components/composer/upload";
 import { VideoBlur } from "@/components/composer/video-blur";
 import { buzz } from "@/components/shell/haptics";
 import { PictureEditor, editKinds, renderEdited, untouched, type Edits } from "@/components/media/picture-editor";
-import { StoryFace } from "@/components/stories/story-face";
 import { TrimmedVideo, VideoTrimmer } from "@/components/media/video-trimmer";
 import { VideoWordsEditor } from "@/components/media/video-words";
 import { TAKES_MAX, clock as lengthWords, type VideoEdits } from "@/lib/media/video-edits";
@@ -63,7 +62,6 @@ import { toast } from "@/components/shell/toasts";
 import { HOLD_MS, PICTURE_ZOOM, cameraAsk, clampZoom, clockOf, isDoubleTap, isTap, middleOf, pinched, slidOff, stepZoom, zoomLabel, zoomRangeOf, type Facing, type Press, type ZoomRange } from "@/lib/media/camera";
 import { CLIP_AUDIO_BITS, CLIP_MAX_SECONDS, CLIP_VIDEO_BITS, type ClipAnswer } from "@/lib/clips/rules";
 import { POSTABLE_GENRES } from "@/lib/clips/genres";
-import { STORY_TEXT_MAX, type DuetOf } from "@/lib/stories/rules";
 import { mine, newClientId, type OutboxFile } from "@/lib/outbox/logic";
 import { askToKeep, getItem, kickOutbox, putItem } from "@/lib/outbox/store";
 import { LIMITS } from "@/lib/posts/input";
@@ -182,16 +180,10 @@ function lengthOf(url: string): Promise<number | null> {
 const SIGN_IN = "/signin?callbackUrl=%2Fcapture";
 
 /**
- * `answering`: the post this clip is made to answer (/capture?answer=<post>), which it quotes. `story`: what is taken
- * is added to the person's story instead of posted (/capture?story=1, from the Inbox; lib/stories/index.ts). `duet`: the
- * story it answers side by side (/capture?duet=<story>): that one plays beside the camera, from its start each time a
- * recording begins, and what is taken is a story of the person's own that plays beside it.
+ * `answering`: the post this clip is made to answer (/capture?answer=<post>), which it quotes.
  */
-export function Capture({ viewerId, homePlace, places, answering = null, story = false, duet = null, safety = { anonymous: false, placeDelay: 0 } }: { viewerId: string | null; homePlace: string | null; places: string[]; answering?: ClipAnswer | null; story?: boolean; duet?: DuetOf | null; safety?: { anonymous: boolean; placeDelay: PlaceDelay } }) {
+export function Capture({ viewerId, homePlace, places, answering = null, safety = { anonymous: false, placeDelay: 0 } }: { viewerId: string | null; homePlace: string | null; places: string[]; answering?: ClipAnswer | null; safety?: { anonymous: boolean; placeDelay: PlaceDelay } }) {
   const router = useRouter();
-  /** The story a duet answers, playing beside the camera. */
-  const original = useRef<HTMLVideoElement>(null);
-  const toStory = story || duet !== null;
   const preview = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -258,8 +250,6 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
   const [trimming, setTrimming] = useState(false);
   /** Putting words on the video: captions and labels (components/media/video-words.tsx). */
   const [wording, setWording] = useState(false);
-  /** A story for close friends alone (lib/social/close-friends.ts). */
-  const [forCloseFriends, setForCloseFriends] = useState(false);
   /** The takes before this one, joined to it when it is posted, and how long they are together. */
   const [takes, setTakes] = useState<Take[]>([]);
   const takenSeconds = takes.reduce((sum, take) => sum + take.seconds, 0);
@@ -674,7 +664,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
     const length = await lengthOf(url);
     if (length !== null && length > CLIP_MAX_SECONDS + 1) {
       URL.revokeObjectURL(url);
-      return setProblem(toStory ? "That video is too long for a story." : "That video is too long for a clip. Post it as a report instead.");
+      return setProblem("That video is too long for a clip. Post it as a report instead.");
     }
     setHappened(file.lastModified ? asLocalField(file.lastModified) : "");
     setClip({ blob: file, url, name: file.name || "clip.mp4", kind: "VIDEO", chosenAt: file.lastModified || undefined });
@@ -806,34 +796,6 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
     }
   }
 
-  useEffect(() => {
-    const player = original.current;
-    if (!player) return;
-    if (recording) {
-      player.currentTime = 0;
-      void player.play().catch(() => undefined);
-    } else player.pause();
-  }, [recording]);
-
-  /** Adds what was taken to the person's story (a duet: answering one), and goes to the Inbox, where the stories are. */
-  async function shareStory() {
-    if (!clip || posting) return;
-    if (!viewerId) return router.push(SIGN_IN);
-    setPosting(true);
-    setProblem(null);
-    try {
-      const file = fileOf(clip, false);
-      const saved = await uploadFile(file.blob, { name: file.name, faceBlurApplied: file.blurred && !file.blurAreas?.length, blurAreas: file.blurAreas, edits: file.edits, videoEdits: file.videoEdits });
-      const answer = await fetch("/api/stories", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mediaId: saved.id, text: caption.trim() || undefined, duetOfId: duet?.id, closeFriends: forCloseFriends || undefined }) });
-      if (!answer.ok) throw new Error(((await answer.json().catch(() => null)) as { error?: string } | null)?.error ?? "That story could not be added. Please try again.");
-      toast({ text: clip.kind === "VIDEO" ? "Added to your story: it is up as soon as the video is ready" : "Added to your story" });
-      router.push("/inbox");
-    } catch (error) {
-      setPosting(false);
-      setProblem(error instanceof Error ? error.message : "That story could not be added. Please try again.");
-    }
-  }
-
   function turnRound() {
     if (recording || camera !== "ready") return;
     setCamera("starting");
@@ -916,8 +878,8 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
                     <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12" /></svg>
                   </button>
                 )}
-                {/* (captions and labels over it, for a post: a story has none; a single take) */}
-                {toStory || takes.length ? null : (
+                {/* (captions and labels over it: a single take) */}
+                {takes.length ? null : (
                   <button type="button" className={`${round} relative`} aria-label={clip.words?.length ? `Words on it: ${clip.words.length}` : "Add words: captions and labels"} title="Words" onClick={() => setWording(true)} disabled={posting || blurring}>
                     <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 6h14M12 6v13M9 19h6" /></svg>
                     {clip.words?.length ? <span className="absolute -bottom-0.5 -right-0.5 min-w-5 rounded-full bg-white px-1 text-[0.6875rem] font-bold leading-5 text-black">{clip.words.length}</span> : null}
@@ -977,29 +939,6 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
               }}
               onCancel={() => setBlurring(false)}
             />
-          ) : toStory ? (
-            <>
-              <p className="kicker">{duet ? `A duet with ${duet.by}'s story` : "Your story"}</p>
-              <div>
-                <label htmlFor="story-words" className="label">Words on it (optional)</label>
-                <input id="story-words" className="field" maxLength={STORY_TEXT_MAX} value={caption} onChange={(event) => setCaption(event.target.value)} />
-              </div>
-              <p className="text-sm">
-                <button type="button" className="link" onClick={() => setBlurring(true)}>{clip.blurred || areas?.length ? "Blur more" : "Blur faces first"}</button>
-              </p>
-              <label className="flex items-start gap-3">
-                <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={forCloseFriends} onChange={(event) => setForCloseFriends(event.target.checked)} />
-                <span>Close friends only <span className="block text-sm text-ink-soft">Only the people on your close friends list see it.</span></span>
-              </label>
-              <p className="hint">Up for a day, for {forCloseFriends ? "your close friends" : "the people who follow you"}; then it is gone.</p>
-              {problem ? <p role="alert" className="error">{problem}</p> : null}
-              <div className="flex gap-3">
-                <button type="button" className="button min-h-12 flex-1" onClick={retake} disabled={posting}>Retake</button>
-                <button type="button" className="button button-primary min-h-12 flex-[2]" onClick={() => void shareStory()} disabled={posting}>
-                  {posting ? "Adding…" : "Add to your story"}
-                </button>
-              </div>
-            </>
           ) : (
             <>
               {answer ? (
@@ -1046,7 +985,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
                 </div>
               </fieldset>
               {/* (more takes, joined into one video when it is posted: lib/media/join-takes.ts) */}
-              {clip.kind === "VIDEO" && clip.inApp && !toStory ? (
+              {clip.kind === "VIDEO" && clip.inApp ? (
                 <div className="rounded-2xl bg-surface p-3 text-sm" data-takes={takes.length + 1}>
                   {takes.length ? (
                     <p>
@@ -1093,22 +1032,18 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
                 <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={aiMade} onChange={(event) => setAiMade(event.target.checked)} />
                 <span>Made or changed with AI <span className="block text-sm text-ink-soft">The clip says so wherever it is shown.</span></span>
               </label>
-              {toStory ? null : (
-                <>
-                  <label className="flex items-start gap-3">
-                    <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={anonymous} onChange={(event) => setAnonymous(event.target.checked)} />
-                    <span>Post as &ldquo;Anonymous source&rdquo; <span className="block text-sm text-ink-soft">Your name and profile are not shown with it. WePeop&apos;s moderators can still see who posted it.</span></span>
-                  </label>
-                  {place.trim() ? (
-                    <label className="flex flex-wrap items-center justify-between gap-2">
-                      <span>Show where it was made</span>
-                      <select value={placeDelay} onChange={(event) => setPlaceDelay(Number(event.target.value) as PlaceDelay)} className="field w-auto py-1">
-                        {PLACE_DELAYS.map((minutes) => <option key={minutes} value={minutes}>{PLACE_DELAY_WORDS[minutes]}</option>)}
-                      </select>
-                    </label>
-                  ) : null}
-                </>
-              )}
+              <label className="flex items-start gap-3">
+                <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={anonymous} onChange={(event) => setAnonymous(event.target.checked)} />
+                <span>Post as &ldquo;Anonymous source&rdquo; <span className="block text-sm text-ink-soft">Your name and profile are not shown with it. WePeop&apos;s moderators can still see who posted it.</span></span>
+              </label>
+              {place.trim() ? (
+                <label className="flex flex-wrap items-center justify-between gap-2">
+                  <span>Show where it was made</span>
+                  <select value={placeDelay} onChange={(event) => setPlaceDelay(Number(event.target.value) as PlaceDelay)} className="field w-auto py-1">
+                    {PLACE_DELAYS.map((minutes) => <option key={minutes} value={minutes}>{PLACE_DELAY_WORDS[minutes]}</option>)}
+                  </select>
+                </label>
+              ) : null}
               {/* ("On scene": how near the place it was recorded, worked out on this phone; only the distance is sent) */}
               {clip.inApp && clip.recordedAt ? (
                 <label className="flex items-start gap-3">
@@ -1139,12 +1074,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
       <div className="absolute inset-0 flex items-center justify-center" onPointerDown={fingerDown} onPointerMove={fingerMove} onPointerUp={fingerUp} onPointerCancel={fingerUp}>
         {/* The picture in its own shape, as large as the screen can hold all of it. The camera facing the person is
             shown as a mirror would show them (and recorded the right way round). */}
-        {duet ? (
-          <div className="h-full w-1/2 shrink-0" data-duet-of={duet.id}>
-            <StoryFace ref={original} media={duet.media} text={duet.text} background={duet.background} muted loop />
-          </div>
-        ) : null}
-        <div className="overflow-hidden" style={{ width: `min(${duet ? 50 : 100}vw, calc(100dvh * ${shape.width} / ${shape.height}))`, aspectRatio: `${shape.width} / ${shape.height}` }}>
+        <div className="overflow-hidden" style={{ width: `min(100vw, calc(100dvh * ${shape.width} / ${shape.height}))`, aspectRatio: `${shape.width} / ${shape.height}` }}>
           <video
             ref={preview}
             className="h-full w-full"
@@ -1189,8 +1119,6 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
             <span className="recording-dot h-2 w-2 rounded-full bg-white" aria-hidden="true" />
             {clockOf(seconds)}
           </p>
-        ) : toStory ? (
-          <p className="rounded-full bg-black/45 px-3 py-1 text-sm font-semibold backdrop-blur">{duet ? `Duet with ${duet.by}` : "Your story"}</p>
         ) : (
           // (raw: nothing is added to what the camera sees; and, for when filming is not safe, sound alone)
           <div className="flex flex-col items-center gap-1.5">
@@ -1353,17 +1281,15 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
               Sign in to record
             </Link>
           )}
-          {duet ? <span className="w-20" aria-hidden="true" /> : (
-          <Link href={toStory ? "/stories/new" : "/new"} className="pointer-events-auto flex w-20 flex-col items-center gap-1 text-center text-xs font-semibold">
+          <Link href="/new" className="pointer-events-auto flex w-20 flex-col items-center gap-1 text-center text-xs font-semibold">
             <span className={round}>
               <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M4 20h4l10-10-4-4L4 16z" />
                 <path d="M13 7l4 4" />
               </svg>
             </span>
-            {toStory ? "Words" : "Write a report"}
+            Write a report
           </Link>
-          )}
         </div>
       </div>
 

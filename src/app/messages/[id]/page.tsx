@@ -171,7 +171,6 @@ export default async function ConversationPage({ params, searchParams }: PagePro
             <div className={`max-w-[85%] rounded-2xl px-4 py-2 ${message.mine ? "bg-brand text-on-brand" : "border border-rule bg-surface"}`}>
               {isGroup && !message.mine ? <p className="text-xs font-semibold">{nameOf(message.from)}</p> : <p className="sr-only">{message.mine ? "You" : nameOf(message.from)}:</p>}
               {message.forwarded ? <p className="mb-1 text-xs italic opacity-80">Forwarded</p> : null}
-              {message.answersStory ? <p className="mb-1 text-xs italic opacity-80">{message.mine ? "Answered their story" : "Answered your story"}</p> : null}
               {message.replyTo ? (
                 <a href={`#m-${message.replyTo.id}`} className={`mb-1 block truncate border-l-2 pl-2 text-xs ${message.mine ? "border-on-brand/60 text-on-brand/85" : "border-rule-strong text-ink-soft"}`}>
                   <span className="font-semibold">{message.replyTo.mine ? "You" : message.replyTo.from}:</span> {message.replyTo.text}

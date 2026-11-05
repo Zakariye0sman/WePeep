@@ -11,7 +11,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 
-import { blockAction, briefingAction, closeFriendAction, deleteAccountAction, emergencyContactAction, endSignInAction, feedSettingsAction, genresAction, messagesFromAction, muteAction, mutedWordAction, notificationChoicesAction, privacyAction, quietHoursAction, resetNotInterestedAction, restrictAction, safetySettingsAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
+import { blockAction, briefingAction, deleteAccountAction, emergencyContactAction, endSignInAction, feedSettingsAction, genresAction, messagesFromAction, muteAction, mutedWordAction, notificationChoicesAction, privacyAction, quietHoursAction, resetNotInterestedAction, restrictAction, safetySettingsAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
 import { AppLockSetup } from "@/components/safety/app-lock";
 import { PanicButton, PanicWipeChoice } from "@/components/safety/panic-button";
 import { WellbeingSettings } from "@/components/safety/wellbeing";
@@ -26,7 +26,6 @@ import { signInsOf } from "@/lib/safety/sessions";
 import { removePasskeyAction } from "@/app/passkey-actions";
 import { AddPasskey } from "@/components/settings/add-passkey";
 import { PASSKEY_FRESH_MINUTES, PASSKEY_NAME_MAX, passkeysOf, signedInJustNow } from "@/lib/accounts/passkeys";
-import { closeFriendsOf } from "@/lib/social/close-friends";
 import { ActionForm } from "@/components/shell/action-form";
 import { NEARBY_RADII } from "@/lib/notifications/nearby";
 import { REPORTER_TYPE_WORDS } from "@/lib/accounts/record";
@@ -130,7 +129,6 @@ export default async function SettingsPage() {
     waitingComments(viewer.id),
     signInsOf(viewer.id, signedInWith),
   ]);
-  const friends = await closeFriendsOf(viewer.id);
   const passkeys = await passkeysOf(viewer.id);
   if (!me) return null;
   const muted = mutedChoices(me.mutedNotifications);
@@ -374,29 +372,6 @@ export default async function SettingsPage() {
             <Tick name="coverSensitive" on={me.coverSensitive}>Cover pictures and videos that show injury, violence or death until I choose to see them</Tick>
           </fieldset>
           </fieldset>
-        </ActionForm>
-      </Part>
-
-      <Part id="settings-close-friends" title="Close friends" icon="star">
-        <p className="text-sm">A story can be for these people alone: they see a star on its ring. Nobody is told they were added or taken off.</p>
-        {friends.length ? (
-          <ul className="mt-2 divide-y divide-rule" data-close-friends>
-            {friends.map(({ friend }) => (
-              <li key={friend.id} className="flex items-center justify-between gap-3 py-2">
-                <span className="min-w-0 truncate">{nameOf(friend)}</span>
-                <ActionForm action={closeFriendAction} submitLabel="Take off" submitClassName="button button-small" resetOnSuccess={false}>
-                  <input type="hidden" name="username" value={friend.username ?? ""} />
-                  <input type="hidden" name="on" value="no" />
-                </ActionForm>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-1 text-ink-soft">Nobody yet.</p>
-        )}
-        <ActionForm action={closeFriendAction} submitLabel="Add" submitClassName="button button-small" className="mt-2 space-y-2">
-          <label htmlFor="close-friend" className="sr-only">Their username</label>
-          <input id="close-friend" name="username" required maxLength={40} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="@username" className="field" />
         </ActionForm>
       </Part>
 

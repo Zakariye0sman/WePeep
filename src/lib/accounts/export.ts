@@ -56,16 +56,12 @@ export async function exportData(userId: string, site: string) {
       communityNoteVotes: { select: { helpful: true, note: { select: { postId: true } } } },
       notInterested: { orderBy: { createdAt: "asc" }, select: { postId: true, createdAt: true } },
       checkIns: { orderBy: { createdAt: "asc" }, select: { dueAt: true, note: true, doneAt: true, missedAt: true } },
-      closeFriends: { orderBy: { createdAt: "asc" }, select: { createdAt: true, friend: { select: { username: true } } } },
-      highlights: { orderBy: { createdAt: "asc" }, select: { title: true, createdAt: true, stories: { select: { text: true, mediaId: true, createdAt: true } } } },
-      channel: { select: { name: true, about: true, createdAt: true, messages: { orderBy: { createdAt: "asc" }, select: { body: true, postId: true, createdAt: true } } } },
-      channelsJoined: { orderBy: { joinedAt: "asc" }, select: { joinedAt: true, muted: true, channel: { select: { name: true, owner: { select: { username: true } } } } } },
       communities: { orderBy: { joinedAt: "asc" }, select: { role: true, joinedAt: true, community: { select: { name: true, slug: true } } } },
       restricting: { orderBy: { createdAt: "asc" }, select: { createdAt: true, restricted: { select: { username: true } } } },
     },
   });
   if (!user) return null;
-  const [saves, mutes, mutedWords, pollAnswers, reactions, eventAnswers, scheduled, chatPollAnswers, stories, storyLikes] = await Promise.all([
+  const [saves, mutes, mutedWords, pollAnswers, reactions, eventAnswers, scheduled, chatPollAnswers] = await Promise.all([
     db.save.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { postId: true, folder: true, createdAt: true } }),
     db.mute.findMany({ where: { muterId: userId }, orderBy: { createdAt: "asc" }, select: { createdAt: true, muted: { select: { username: true } } } }),
     db.mutedWord.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { word: true, createdAt: true } }),
@@ -74,9 +70,6 @@ export async function exportData(userId: string, site: string) {
     db.eventAnswer.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { going: true, createdAt: true, event: { select: { postId: true } } } }),
     db.scheduledPost.findMany({ where: { authorId: userId }, orderBy: { publishAt: "asc" }, select: { post: true, publishAt: true, problem: true, createdAt: true } }),
     db.chatPollVote.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { createdAt: true, option: { select: { text: true } }, message: { select: { body: true, conversationId: true } } } }),
-    // (stories are up for a day: those up now; and the likes given to stories still up)
-    db.story.findMany({ where: { authorId: userId }, orderBy: { createdAt: "asc" }, select: { text: true, mediaId: true, duet: true, views: true, createdAt: true, expiresAt: true, _count: { select: { likes: true } } } }),
-    db.storyLike.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { createdAt: true, story: { select: { author: { select: { username: true } } } } } }),
   ]);
   const [eventsFollowed, eventNotes, questions, answers, safeMarks, requests, offers] = await Promise.all([
     db.incidentFollow.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { incidentId: true, createdAt: true, seenAt: true } }),
@@ -191,10 +184,6 @@ export async function exportData(userId: string, site: string) {
     communityNotesYouRated: user.communityNoteVotes.map((one) => ({ post: page(one.note.postId), helpful: one.helpful })),
     postsYouAreNotInterestedIn: user.notInterested.map((one) => ({ post: page(one.postId), at: iso(one.createdAt) })),
     checkInTimers: user.checkIns.map((one) => ({ due: iso(one.dueAt), note: one.note, checkedIn: iso(one.doneAt), missed: iso(one.missedAt) })),
-    closeFriends: user.closeFriends.map((one) => ({ person: handle(one.friend), since: iso(one.createdAt) })),
-    highlights: user.highlights.map((one) => ({ title: one.title, made: iso(one.createdAt), stories: one.stories.map((story) => ({ words: story.text, file: story.mediaId, added: iso(story.createdAt) })) })),
-    yourChannel: user.channel ? { name: user.channel.name, about: user.channel.about, opened: iso(user.channel.createdAt), updates: user.channel.messages.map((one) => ({ words: one.body, post: page(one.postId), at: iso(one.createdAt) })) } : null,
-    channelsYouJoined: user.channelsJoined.map((one) => ({ channel: one.channel.name, of: handle(one.channel.owner), since: iso(one.joinedAt), muted: one.muted })),
     communities: user.communities.map((one) => ({ community: `${site}/c/${one.community.slug}`, name: one.community.name, role: one.role, since: iso(one.joinedAt) })),
     posts: posts.map((post) => ({
       address: page(post.id),
@@ -243,8 +232,6 @@ export async function exportData(userId: string, site: string) {
     pollAnswersInGroups: chatPollAnswers.map((answer) => ({ conversation: answer.message.conversationId, question: answer.message.body, answer: answer.option.text, at: iso(answer.createdAt) })),
     gatheringAnswers: eventAnswers.map((answer) => ({ post: page(answer.event.postId), answer: answer.going ? "going" : "interested", at: iso(answer.createdAt) })),
     scheduledPosts: scheduled.map((row) => ({ toBePublished: iso(row.publishAt), whatYouWrote: row.post, couldNotBePublished: row.problem, scheduled: iso(row.createdAt) })),
-    storiesUpNow: stories.map((story) => ({ words: story.text, file: story.mediaId, aDuet: story.duet, seenBy: story.views, likes: story._count.likes, added: iso(story.createdAt), goes: iso(story.expiresAt) })),
-    likesOnStories: storyLikes.map((like) => ({ person: handle(like.story.author), at: iso(like.createdAt) })),
     reactionsToMessages: reactions.map((reaction) => ({ conversation: reaction.message.conversationId, message: reaction.message.id, reaction: reaction.emoji, at: iso(reaction.createdAt) })),
     likesRepostsAndMarks: votes.map((vote) => ({ what: vote.kind, post: page(vote.postId), evidence: vote.evidenceId ?? vote.counterEvidenceId, ...(vote.kind === "CORROBORATE" ? { metresFromThePostsPlace: vote.distance } : {}), at: iso(vote.createdAt) })),
     events: {

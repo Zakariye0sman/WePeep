@@ -230,17 +230,7 @@ for (const [name, id] of [["a photo in a private message", privatePhoto?.id], ["
 }
 check("controls", (await ask(`/media/${privatePhoto?.id}`, { who: other })).status === 200, "the other person in the conversation can open its photo");
 
-const friendsOnly = await insert("Story", { authorId: source.id, text: "PROBE close friends only", closeFriends: true, expiresAt: new Date(Date.now() + 3_600_000) });
-const storyPage = await ask(`/stories/${source.username}`, { who: attacker });
-check("access", !storyPage.text.includes("PROBE close friends only"), "a story for close friends is not shown to others", `status ${storyPage.status}`);
-const storyPicture = (await upload(source, picture, "image/jpeg", "story.jpg")).sent;
-await insert("Story", { authorId: source.id, mediaId: storyPicture?.id, expiresAt: new Date(Date.now() + 3_600_000) });
 await insert("Follow", { followerId: control.id, userId: source.id });
-check("access", (await ask(`/media/${storyPicture?.id}`, { who: control })).status === 200, "the picture of a story opens for someone who may see the story");
-check("access", (await ask(`/media/${storyPicture?.id}`, { who: attacker })).status === 404, "the picture of a story stays closed to someone who may not");
-const friendPicture = (await upload(source, picture, "image/jpeg", "friends.jpg")).sent;
-await insert("Story", { authorId: source.id, mediaId: friendPicture?.id, closeFriends: true, expiresAt: new Date(Date.now() + 3_600_000) });
-check("access", (await ask(`/media/${friendPicture?.id}`, { who: control })).status === 404, "the picture of a story for close friends stays closed to a follower who is not one");
 const coverPicture = (await upload(source, picture, "image/jpeg", "cover.jpg")).sent;
 await db.query(`UPDATE "User" SET "coverId" = $1 WHERE id = $2`, [coverPicture?.id, source.id]);
 check("access", (await ask(`/media/${coverPicture?.id}`, { who: attacker })).status === 200, "someone's cover picture opens for other people");
@@ -262,8 +252,6 @@ const mine = await ask("/api/account/export", { who: attacker });
 check("access", !names(mine.text) || !mine.text.includes(source.email), "someone's data export holds nothing of anyone else's account", `status ${mine.status}, ${mine.bytes.length} bytes`);
 const pin = await ask(`/api/posts/${open}/pin-comment`, { who: attacker, ...json({ commentId: "x" }) });
 check("access", pin.status >= 400, "pinning a comment on someone else's post is refused", `status ${pin.status}`);
-const story = await ask(`/api/stories/${friendsOnly.id}`, { who: attacker, method: "DELETE" });
-check("access", story.status >= 400, "deleting someone else's story is refused", `status ${story.status}`);
 const postAs = await ask("/api/posts", { who: attacker, ...json({ clientId: randomUUID(), post: { type: "REPORT", headline: "PROBE as an outlet", body: "Written for an outlet.", team: control.username } }) });
 check("access", postAs.status !== 201, "nobody can post in an outlet's name without being on its team", `status ${postAs.status}`);
 for (const [name, value] of [["a made-up sign-in", randomBytes(24).toString("hex")], ["an empty sign-in", ""]]) {

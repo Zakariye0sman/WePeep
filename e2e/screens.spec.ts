@@ -70,7 +70,7 @@ test("every screen opens, at phone width, without anything breaking", async ({ p
     // acting
     "/ask", "/new", "/capture", "/capture/sound", "/outbox", "/saved", "/notifications", "/messages",
     // their own
-    "/you", "/settings", "/settings#settings-safety", "/settings#settings-privacy", "/settings#settings-muted", "/you/history", "/you/dashboard", "/you/channel", "/you/find-friends", "/you/scheduled", "/you/team", `/you/team/${me.username}`,
+    "/you", "/settings", "/settings#settings-safety", "/settings#settings-privacy", "/settings#settings-muted", "/you/history", "/you/dashboard", "/you/find-friends", "/you/scheduled", "/you/team", `/you/team/${me.username}`,
     `/u/${me.username}`, `/post/${own}`, `/post/${own}/edit`, `/post/${own}/insights`,
     // for those who keep the site
     "/moderation", "/verify",
