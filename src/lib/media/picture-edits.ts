@@ -19,7 +19,7 @@ export const FILTERS = [
 export type FilterKey = (typeof FILTERS)[number]["key"];
 
 /** The colours words and drawing can be in: white, black, yellow, the site's green, red, blue. */
-export const COLOURS = ["#ffffff", "#111111", "#ffd60a", "#038245", "#e63946", "#4ea8de"] as const;
+export const COLOURS = ["#ffffff", "#111111", "#ffd60a", "#08753a", "#e63946", "#4ea8de"] as const;
 
 /** What an edited picture says was done to it, in this order. */
 export const EDIT_KINDS = ["crop", "text", "drawing", "filter"] as const;

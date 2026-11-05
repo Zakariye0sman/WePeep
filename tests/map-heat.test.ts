@@ -62,7 +62,7 @@ describe("the heat", () => {
     // (on the free map each post covers what is under it by ONE_POST of what is left)
     const after = (posts: number) => 1 - (1 - ONE_POST) ** posts;
     const colourAt = (strength: number) => HEAT_COLOURS.findLast(([at]) => at <= strength)?.[1];
-    expect(colourAt(after(1))).toBe("rgba(3, 130, 69, 0.85)");
+    expect(colourAt(after(1))).toBe("rgba(8, 117, 58, 0.85)");
     expect(after(3)).toBeLessThan(0.7);
     expect(after(8)).toBeGreaterThan(0.9);
     // an old post, a fifth as much, still shows

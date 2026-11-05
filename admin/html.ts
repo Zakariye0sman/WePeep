@@ -105,7 +105,7 @@ export function lockedPage(): string {
 }
 
 export const STYLE = `
-:root { --paper: #f7f2e7; --surface: #fffdf8; --ink: #1b1816; --soft: #5f574c; --rule: #e3d9c5; --brand: #038245; --brand-ink: #03773f; --danger: #a3261e; --warn: #8a5a00; }
+:root { --paper: #f7f2e7; --surface: #fffdf8; --ink: #1b1816; --soft: #5f574c; --rule: #e3d9c5; --brand: #08753a; --brand-ink: #076b35; --danger: #a3261e; --warn: #8a5a00; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
 a { color: var(--brand-ink); }

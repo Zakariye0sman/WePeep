@@ -32,7 +32,7 @@ function openLeaflet(element: HTMLElement, places: MapPlace[], points: MapPoint[
     L.tileLayer("/map/tiles/{z}/{x}/{y}.png", { maxZoom: 18 }).addTo(map);
     // (whose data the map is drawn from, in its corner: components/maps/map-credit.ts has the rules it keeps to)
     const dropCredit = addMapCredit(L, map);
-    const brand = getComputedStyle(document.documentElement).getPropertyValue("--brand").trim() || "#038245";
+    const brand = getComputedStyle(document.documentElement).getPropertyValue("--brand").trim() || "#08753a";
     const bounds: [number, number][] = [];
     for (const place of places) {
       L.circleMarker([place.latitude, place.longitude], { radius: circleOf(place.posts) / 2, color: brand, weight: 2, fillColor: brand, fillOpacity: 0.25 })

@@ -8,7 +8,7 @@ export const STORY_SECONDS = 6;
 /** The words on a story: on a picture or a video, or alone on a colour. */
 export const STORY_TEXT_MAX = 200;
 /** The colours words alone can stand on (the site's green first). */
-export const STORY_BACKGROUNDS = ["#038245", "#14120f", "#1e40af", "#b45309", "#be185d", "#6d28d9"] as const;
+export const STORY_BACKGROUNDS = ["#08753a", "#14120f", "#1e40af", "#b45309", "#be185d", "#6d28d9"] as const;
 
 /**
  * The line in the thought cloud over one's own picture in the Inbox (the owner, 22 October 2026: "a imaginary thought

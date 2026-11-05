@@ -15,7 +15,7 @@ import { hostOf } from "@/lib/site/text";
 const PAPER = "#ffffff";
 const INK = "#111513";
 const SOFT = "#5c635f";
-const BRAND = "#038245";
+const BRAND = "#08753a";
 const VERIFIED_INK = "#0b5a3d";
 const VERIFIED_BG = "#d3ecdc";
 

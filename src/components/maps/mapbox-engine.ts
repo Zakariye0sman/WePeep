@@ -156,7 +156,7 @@ export const openMapboxMap: OpenEngine = async (element, events) => {
 
   // the heat, under the markers (which are not layers: they sit over the map)
   map.addSource("heat", { type: "geojson", data: pointsOf([]) });
-  const colours: unknown[] = ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(3, 130, 69, 0)"];
+  const colours: unknown[] = ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(8, 117, 58, 0)"];
   for (const [at, colour] of HEAT_COLOURS) colours.push(at, colour);
   map.addLayer({
     id: "heat",

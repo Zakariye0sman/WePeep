@@ -53,13 +53,13 @@
   --ink-soft: #5c635f;
   --rule: #e4e7e5;
   --rule-strong: #8a918d;
-  /* The green is the logo's own (assets/logo-source.png: #038245; a test keeps the two in step). Buttons and marks
+  /* The green is the logo's own (assets/logo-source.png: #08753a; a test keeps the two in step). Buttons and marks
      use it exactly. Green TEXT on white is one step deeper, the least that keeps small text at 4.5:1 on every surface. */
-  --brand: #038245;
-  --brand-strong: #036d3a;
-  --brand-ink: #03773f;
+  --brand: #08753a;
+  --brand-strong: #076231;
+  --brand-ink: #076b35;
   --on-brand: #ffffff;
-  --focus: #038245;
+  --focus: #08753a;
   --danger: #9b1c1c;
 
   /* a post's label (lib/posts/status.ts), the same colours wherever a status is shown (the owner's spec, 29 October
@@ -97,8 +97,8 @@
   --rule: #2c302e;
   --rule-strong: #646b67;
   /* (the same green behind white text; green text on a dark page is the logo's hue, lightened to be read) */
-  --brand: #038245;
-  --brand-strong: #04904c;
+  --brand: #08753a;
+  --brand-strong: #098240;
   --brand-ink: #5cd69b;
   --on-brand: #ffffff;
   --focus: #5cd69b;
@@ -302,7 +302,7 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
 }
 .heart-burst { filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45)); animation: heart-burst 0.9s ease-out both; }
 /* a story's ring: the green gradient round the picture of someone with something new (components/stories/story-ring.tsx) */
-.story-ring { background: conic-gradient(from 210deg, #038245, #16a34a, #4ade80, #a3e635, #22c55e, #038245); }
+.story-ring { background: conic-gradient(from 210deg, #08753a, #16a34a, #4ade80, #a3e635, #22c55e, #08753a); }
 /* the thought cloud over one's own picture in the Inbox (components/stories/stories-row.tsx): a rounded bubble, and two small
    rounds under it, trailing down to the picture */
 .thought-cloud { position: relative; display: block; border: 1px solid var(--rule); border-radius: 1.1rem; background: var(--raised); box-shadow: 0 1px 2px rgb(0 0 0 / 0.06); }

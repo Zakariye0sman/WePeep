@@ -268,7 +268,7 @@ describe("the name, as the owner lettered it", () => {
     // its solid pixels are the logo's green
     const colours = new Set<string>();
     for (let pixel = 0; pixel < whole.data.length; pixel += 4) if (whole.data[pixel + 3] === 255) colours.add(whole.data.subarray(pixel, pixel + 3).toString("hex"));
-    expect([...colours]).toEqual(["038245"]);
+    expect([...colours]).toEqual(["08753a"]);
   });
 
   it("stands at the very foot of the website, after everything else there", async () => {

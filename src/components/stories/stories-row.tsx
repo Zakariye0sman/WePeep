@@ -47,7 +47,7 @@ export function StoriesRow({ me, mine, people, now }: { me: Me; mine: number; pe
                   <Avatar person={person} size={64} />
                 </StoryRing>
                 {/* (something new of theirs is for their close friends: lib/social/close-friends.ts) */}
-                {person.closeFriends ? <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-paper bg-[#038245] text-xs text-white" aria-hidden="true">★</span> : null}
+                {person.closeFriends ? <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-paper bg-[#08753a] text-xs text-white" aria-hidden="true">★</span> : null}
               </Link>
               <span className={`mt-2 w-full truncate text-center text-xs ${person.unseen ? "font-semibold" : "text-ink-soft"}`}>{name}</span>
             </li>

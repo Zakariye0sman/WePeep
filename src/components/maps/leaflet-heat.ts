@@ -31,8 +31,8 @@ import type { HeatPoint } from "@/components/maps/engine";
 /** The colours, by how much the posts at a spot add up to: a little a soft green, then lime and amber, and red for
  *  many. (The first stop is above 0: Mapbox's gradient has one of its own at 0.) */
 export const HEAT_COLOURS: [number, string][] = [
-  [0.02, "rgba(3, 130, 69, 0)"],
-  [0.2, "rgba(3, 130, 69, 0.85)"],
+  [0.02, "rgba(8, 117, 58, 0)"],
+  [0.2, "rgba(8, 117, 58, 0.85)"],
   [0.45, "#a3e635"],
   [0.7, "#f59e0b"],
   [1, "#dc2626"],

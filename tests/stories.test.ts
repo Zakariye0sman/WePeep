@@ -58,7 +58,7 @@ describe("stories", () => {
     expect(kept.background).toBeNull();   // (a colour is for words alone)
     // words alone stand on one of the colours, whatever was asked
     const words = await createStory(author.id, { text: "Hello", background: "url(evil)" });
-    expect((await db.story.findUniqueOrThrow({ where: { id: words.id } })).background).toBe("#038245");
+    expect((await db.story.findUniqueOrThrow({ where: { id: words.id } })).background).toBe("#08753a");
   });
 
   it("put what is new first in the row, leave out who is muted, and count each viewing once, never the author's own", async () => {

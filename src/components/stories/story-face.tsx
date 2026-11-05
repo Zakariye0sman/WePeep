@@ -34,7 +34,7 @@ export function StoryFace({ media, text, background, muted = true, loop = false,
     );
   }
   return (
-    <div className="flex h-full w-full items-center justify-center p-8 text-center" style={{ background: background ?? "#038245" }}>
+    <div className="flex h-full w-full items-center justify-center p-8 text-center" style={{ background: background ?? "#08753a" }}>
       <p className="whitespace-pre-wrap break-words font-display text-3xl font-semibold leading-snug text-white">{text}</p>
     </div>
   );

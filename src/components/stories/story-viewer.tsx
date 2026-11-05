@@ -281,7 +281,7 @@ export function StoryViewer({ author, stories: first, mine, next, before, highli
             <Avatar person={author} size={32} />
             <span className="truncate font-semibold">{heading ?? (mine ? "Your story" : name)}</span>
           </Link>
-          {story.closeFriends ? <span className="shrink-0 rounded-full bg-[#038245] px-2 py-0.5 text-xs font-semibold">Close friends</span> : null}
+          {story.closeFriends ? <span className="shrink-0 rounded-full bg-[#08753a] px-2 py-0.5 text-xs font-semibold">Close friends</span> : null}
           <span className="shrink-0 text-sm text-white/75" suppressHydrationWarning>{timeAgo(new Date(story.createdAt))}</span>
           {muted && story.media?.kind === "VIDEO" ? (
             <button type="button" className="ml-auto flex h-10 w-10 items-center justify-center rounded-full bg-black/40" onClick={() => { setMuted(false); if (video.current) video.current.muted = false; }} aria-label="Turn the sound on" title="Sound on">
@@ -310,7 +310,7 @@ export function StoryViewer({ author, stories: first, mine, next, before, highli
           <div className="mt-3 grid grid-cols-2 gap-2">
             {story.poll.options.map((option, index) => (
               <button key={option} type="button" disabled={mine || story.poll!.chosen !== null} onClick={() => void vote(index)} aria-pressed={story.poll!.chosen === index} className="relative overflow-hidden rounded-xl border border-rule px-3 py-2 font-semibold disabled:cursor-default">
-                {story.poll!.shares ? <span className="absolute inset-y-0 left-0 bg-[#038245]/20" style={{ width: `${story.poll!.shares[index]}%` }} aria-hidden="true" /> : null}
+                {story.poll!.shares ? <span className="absolute inset-y-0 left-0 bg-[#08753a]/20" style={{ width: `${story.poll!.shares[index]}%` }} aria-hidden="true" /> : null}
                 <span className="relative">{option}{story.poll!.shares ? ` · ${story.poll!.shares[index]}%` : ""}</span>
               </button>
             ))}
