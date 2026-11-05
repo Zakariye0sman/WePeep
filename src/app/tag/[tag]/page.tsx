@@ -19,7 +19,8 @@ function tagOf(raw: string): string | null {
 
 export async function generateMetadata({ params }: PageProps<"/tag/[tag]">): Promise<Metadata> {
   const tag = tagOf((await params).tag);
-  return { title: tag ? `#${tag}` : "Not found" };
+  // (its feed, for reader apps: ./rss/route.ts)
+  return tag ? { title: `#${tag}`, alternates: { types: { "application/rss+xml": `/tag/${encodeURIComponent(tag)}/rss` } } } : { title: "Not found" };
 }
 
 export default async function TagPage({ params }: PageProps<"/tag/[tag]">) {

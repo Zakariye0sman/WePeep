@@ -32,7 +32,8 @@ const KINDS = [
 export async function generateMetadata({ params }: PageProps<"/discover/[place]">): Promise<Metadata> {
   const { place: slug } = await params;
   const place = await db.location.findUnique({ where: { slug }, select: { name: true } });
-  return place ? shareMeta({ title: place.name, description: `What has been reported in ${place.name}.` }) : { title: "Discover" };
+  // (its feed, for reader apps: ./rss/route.ts)
+  return place ? { ...shareMeta({ title: place.name, description: `What has been reported in ${place.name}.` }), alternates: { types: { "application/rss+xml": `/discover/${slug}/rss` } } } : { title: "Discover" };
 }
 
 export default async function PlacePage({ params, searchParams }: PageProps<"/discover/[place]">) {
