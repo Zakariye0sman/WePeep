@@ -56,7 +56,7 @@ export async function reportersNear(placeId: string, viewerId: string | null, no
     ? new Set((await db.block.findMany({ where: { OR: [{ blockerId: viewerId }, { blockedId: viewerId }] }, select: { blockerId: true, blockedId: true } })).map((row) => (row.blockerId === viewerId ? row.blockedId : row.blockerId)))
     : new Set<string>();
   const people = await db.user.findMany({
-    where: { id: { in: reported.map((row) => row.authorId).filter((id) => !away.has(id)) }, searchable: true, username: { not: null } },
+    where: { id: { in: reported.map((row) => row.authorId).filter((id) => !away.has(id)) }, searchable: true, pausedAt: null, username: { not: null } },
     select: { id: true, username: true, displayName: true, avatarId: true, verifiedAs: true, reporterType: true },
   });
   // (their records, everywhere: checked reports and how many were verified, never anonymous ones)

@@ -7,12 +7,13 @@
 // - PENDING: a comment waiting for the post's author to approve it (lib/safety/comments.ts). Its writer and the post's
 //   author see it; nobody else does, not even as an empty place in the thread.
 // - BY_REPORTER: a comment the post's author took down (lib/safety/comments.ts); it says so where it was.
+// - PAUSED: its author paused their account (lib/accounts/pause.ts); it comes back when they do.
 // None is a moderator's decision: none is on the public record of take-downs (/flags), nor counted as one on a
 // profile, nor put back by a moderator.
 import { db } from "@/lib/db";
 import { PostError } from "@/lib/posts/create";
 
-export const OWN_REASONS = ["HIDDEN", "PENDING", "BY_REPORTER"] as const;
+export const OWN_REASONS = ["HIDDEN", "PENDING", "BY_REPORTER", "PAUSED"] as const;
 export type OwnReason = (typeof OWN_REASONS)[number];
 
 /** Whether a post out of view is so by its author's own choice (hidden, or a comment waiting), not a moderator's. */

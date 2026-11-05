@@ -11,7 +11,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 
-import { blockAction, briefingAction, findableAction, deleteAccountAction, emergencyContactAction, endSignInAction, feedSettingsAction, genresAction, messagesFromAction, muteAction, mutedWordAction, notificationChoicesAction, privacyAction, quietHoursAction, resetNotInterestedAction, restrictAction, safetySettingsAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
+import { blockAction, briefingAction, findableAction, deleteAccountAction, pauseAccountAction, unpauseAccountAction, emergencyContactAction, endSignInAction, feedSettingsAction, genresAction, messagesFromAction, muteAction, mutedWordAction, notificationChoicesAction, privacyAction, quietHoursAction, resetNotInterestedAction, restrictAction, safetySettingsAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
 import { AppLockSetup } from "@/components/safety/app-lock";
 import { PanicButton, PanicWipeChoice } from "@/components/safety/panic-button";
 import { WellbeingSettings } from "@/components/safety/wellbeing";
@@ -117,7 +117,7 @@ export default async function SettingsPage() {
       where: { id: viewer.id },
       select: {
         email: true, username: true, displayName: true, bio: true, avatarId: true, coverId: true, website: true, verifiedAs: true, messagesFrom: true, mutedNotifications: true, nearbyAlerts: true, nearbyRadiusKm: true, coverageAlerts: true, reporterType: true, homeLocation: { select: { name: true } }, ...privacySelect,
-        teen: true, findableByEmail: true, anonymousByDefault: true, placeDelayMinutes: true, panicHide: true, panicTell: true, panicSignOut: true, limitsUntil: true, approveComments: true, hiddenCommentWords: true, hideUnverified: true, defaultFeed: true, quietFrom: true, quietTo: true, quietZone: true, briefingHour: true, briefingZone: true,
+        teen: true, pausedAt: true, findableByEmail: true, anonymousByDefault: true, placeDelayMinutes: true, panicHide: true, panicTell: true, panicSignOut: true, limitsUntil: true, approveComments: true, hiddenCommentWords: true, hideUnverified: true, defaultFeed: true, quietFrom: true, quietTo: true, quietZone: true, briefingHour: true, briefingZone: true,
         _count: { select: { notInterested: true } },
       },
     }),
@@ -543,6 +543,28 @@ export default async function SettingsPage() {
           <a href="/api/account/export" download className="button button-small">Download your data</a>
         </p>
         <p className="hint mt-1">One file with everything WePeop holds about you. <Link href="/privacy#rights" className="link">Privacy Policy</Link></p>
+
+        {/* (a break, with nothing deleted: lib/accounts/pause.ts) */}
+        {me.pausedAt ? (
+          <div className="mt-5 rounded-2xl bg-surface p-4" data-paused>
+            <p className="font-semibold">Your account is paused.</p>
+            <p className="mt-1 text-sm">Your profile and posts are out of sight, and you cannot post, until you come back.</p>
+            <form action={unpauseAccountAction} data-acts>
+              <button type="submit" className="button button-primary mt-3">Come back</button>
+            </form>
+          </div>
+        ) : (
+          <details className="mt-5">
+            <summary className="link cursor-pointer">Pause your account</summary>
+            <div className="mt-3 rounded-2xl bg-surface p-4">
+              <ActionForm action={pauseAccountAction} submitLabel="Pause my account" submitClassName="button" resetOnSuccess={false}>
+                <p className="text-sm">
+                  A break, with nothing deleted. While it is paused, your profile says only that it is paused, nobody finds you in a search, and your posts are out of sight; your replies stay in their threads. You are signed out on this device. Sign in again whenever you want, and everything is back as you left it.
+                </p>
+              </ActionForm>
+            </div>
+          </details>
+        )}
 
         <details className="mt-5">
           <summary className="link cursor-pointer">Delete your account</summary>

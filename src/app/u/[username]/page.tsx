@@ -18,7 +18,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 
-import { blockAction, restrictAction, showPostAction } from "@/app/actions";
+import { blockAction, restrictAction, showPostAction, unpauseAccountAction } from "@/app/actions";
 import { Avatar } from "@/components/people/avatar";
 import { StatusBadge } from "@/components/claims/badge";
 import { FollowButton } from "@/components/people/follow-button";
@@ -59,8 +59,9 @@ type Tab = (typeof TABS)[number]["key"];
 export async function generateMetadata({ params }: PageProps<"/u/[username]">): Promise<Metadata> {
   const { username } = await params;
   const name = decodeURIComponent(username);
-  const person = await db.user.findUnique({ where: { username: name }, select: { username: true, displayName: true, bio: true, avatarId: true } });
-  if (!person?.username) return { title: `@${name}` };
+  const person = await db.user.findUnique({ where: { username: name }, select: { username: true, displayName: true, bio: true, avatarId: true, pausedAt: true } });
+  // (a paused account's name, bio and picture are not sent with a link to it either: lib/accounts/pause.ts)
+  if (!person?.username || person.pausedAt) return { title: `@${name}` };
   // (the page's title, and the app's bar, say the username; a link to it shown in another app says the name too)
   return {
     ...shareMeta({
@@ -91,12 +92,21 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   const asked = TABS.find((option) => option.key === one(query.tab));
   const person = await db.user.findUnique({
     where: { username: decodeURIComponent(username).toLowerCase() },
-    select: { id: true, username: true, displayName: true, bio: true, role: true, createdAt: true, avatarId: true, coverId: true, website: true, pinnedPostId: true, showPlace: true, showFollows: true, verifiedAs: true, officialAs: true, reporterType: true, homeLocation: { select: { slug: true, name: true } } },
+    select: { id: true, username: true, displayName: true, bio: true, role: true, createdAt: true, pausedAt: true, avatarId: true, coverId: true, website: true, pinnedPostId: true, showPlace: true, showFollows: true, verifiedAs: true, officialAs: true, reporterType: true, homeLocation: { select: { slug: true, name: true } } },
   });
   if (!person || !person.username) notFound();
   const viewer = await getViewer();
   const now = new Date();
   const own = viewer?.id === person.id;
+  // (paused, Settings, Account: nothing of theirs is shown until they come back, lib/accounts/pause.ts)
+  if (person.pausedAt && !own) {
+    return (
+      <div className="max-w-3xl">
+        <h1 className="headline text-2xl">@{person.username}</h1>
+        <p className="card mt-4 p-4" data-paused>This account is paused. What they posted will be back when they are.</p>
+      </div>
+    );
+  }
   // ("Corroborated" is theirs alone to see)
   const tab: Tab = asked && (!("own" in asked) || own) ? asked.key : "posts";
   const [record, reporter, counts, follow, block, mute, restricted] = await Promise.all([
@@ -163,6 +173,12 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
 
   return (
     <div className="max-w-3xl">
+      {person.pausedAt ? (
+        <form action={unpauseAccountAction} className="card mb-4 flex flex-wrap items-center justify-between gap-3 p-4" data-paused>
+          <span>Your account is paused: only you see this profile, and your posts are out of sight.</span>
+          <button type="submit" className="button button-small button-primary">Come back</button>
+        </form>
+      ) : null}
       {person.coverId ? (
         // eslint-disable-next-line @next/next/no-img-element -- an uploaded picture served by this site, stripped of its hidden details
         <img src={`/media/${person.coverId}`} alt="" className="mb-4 aspect-[3/1] w-full rounded-xl border border-rule object-cover app:-mx-4 app:-mt-5 app:w-[calc(100%+2rem)] app:max-w-none app:rounded-none app:border-x-0 app:border-t-0" />

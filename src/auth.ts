@@ -13,6 +13,7 @@ import { createTransport } from "nodemailer";
 import { appleIsConfigured as appleSettingsAreThere, currentAppleSecret } from "@/lib/accounts/apple";
 import { authAdapter } from "@/lib/accounts/auth-adapter";
 import { emailWasChecked } from "@/lib/accounts/checked-email";
+import { unpauseAccount } from "@/lib/accounts/pause";
 import { db } from "@/lib/db";
 import { mailIsConfigured, writeDevMail } from "@/lib/accounts/dev-mail";
 import { notify } from "@/lib/notifications";
@@ -108,10 +109,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   // Security notices (lib/notifications/index.ts; they cannot be switched off). A sign-in to an account that already
   // existed is told to that account, so that a sign-in its owner did not make is seen; so is a new way of signing in
   // being added to it. Nothing about the device or the connection is kept: only that it happened, and when.
+  // Signing in to a paused account brings it back (lib/accounts/pause.ts).
   events: {
     async signIn({ user, isNewUser }) {
       if (!user.id || isNewUser) return;
       await notify({ userId: user.id, kind: "SIGN_IN" }).catch((error: unknown) => console.error("a sign-in could not be noted", error));
+      const back = await unpauseAccount(user.id).catch((error: unknown) => (console.error("a paused account could not be brought back", error), null));
+      if (back !== null) await notify({ userId: user.id, kind: "ACCOUNT", detail: "Welcome back: your profile and posts can be seen again" }).catch(() => undefined);
     },
     async linkAccount({ user, account }) {
       if (!user.id) return;

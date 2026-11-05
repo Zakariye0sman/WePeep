@@ -93,6 +93,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       <h1 className="sr-only">WePeop</h1>
       {query.account === "deleted" ? (
         <p role="status" className="card mb-4 p-4">Your account and what you posted have been deleted. You are signed out.</p>
+      ) : query.account === "paused" ? (
+        <p role="status" className="card mb-4 p-4">Your account is paused, and you are signed out on this device. Sign in again whenever you want to come back: everything will be as you left it.</p>
       ) : null}
       {unfinished ? (
         <p className="card mb-4 flex flex-wrap items-center justify-between gap-3 p-4">

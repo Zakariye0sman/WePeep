@@ -98,7 +98,7 @@ export async function peopleToFollow(viewerId: string, limit = 5): Promise<Sugge
     .map((row) => ({ id: row.authorId, near: near.has(row.authorId), evidence: row._max.visibilityScore ?? 0, latest: row._max.createdAt?.getTime() ?? 0 }))
     .sort((a, b) => Number(b.near) - Number(a.near) || b.evidence - a.evidence || b.latest - a.latest);
   const people = await db.user.findMany({
-    where: { id: { in: order.map((row) => row.id) }, searchable: true, username: { not: null } },
+    where: { id: { in: order.map((row) => row.id) }, searchable: true, pausedAt: null, username: { not: null } },
     select: { id: true, username: true, displayName: true, avatarId: true, bio: true },
   });
   const byId = new Map(people.map((person) => [person.id, person]));

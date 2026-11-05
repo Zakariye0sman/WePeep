@@ -33,7 +33,7 @@ export async function peopleStartingWith(typed: string, viewerId: string): Promi
   const away = blocks.map((block) => (block.blockerId === viewerId ? block.blockedId : block.blockerId));
   const followed = new Set(follows.map((follow) => follow.userId));
   const found = await db.user.findMany({
-    where: { searchable: true, username: { startsWith: start, mode: "insensitive" as const }, id: { notIn: [viewerId, ...away] } },
+    where: { searchable: true, pausedAt: null, username: { startsWith: start, mode: "insensitive" as const }, id: { notIn: [viewerId, ...away] } },
     orderBy: { username: "asc" },
     take: 20,
     select: { id: true, username: true, displayName: true, avatarId: true },
@@ -64,7 +64,7 @@ export async function search(raw: string, filters: { kind?: SearchKind; when?: S
 
   const [people, posts, places, events] = await Promise.all([
     kind !== "all" && kind !== "people" ? nothing : db.user.findMany({
-      where: { username: { not: null }, searchable: true, OR: [{ username: { contains: handle, mode: "insensitive" as const } }, ...words.map((word) => ({ displayName: { contains: word, mode: "insensitive" as const } }))] },
+      where: { username: { not: null }, searchable: true, pausedAt: null, OR: [{ username: { contains: handle, mode: "insensitive" as const } }, ...words.map((word) => ({ displayName: { contains: word, mode: "insensitive" as const } }))] },
       orderBy: { createdAt: "asc" },
       take: 10,
       select: { id: true, username: true, displayName: true, bio: true, avatarId: true },

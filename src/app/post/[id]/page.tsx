@@ -223,7 +223,8 @@ function OwnerTools({ post, pinned = false, asked = [] }: { post: FullPost; pinn
 function Removed({ post }: { post: FullPost }) {
   // (out of view by its author's own choice, or the reporter's: lib/posts/hidden.ts)
   // (a comment waiting for approval is not there for anyone else yet: lib/safety/comments.ts)
-  if (post.removalReason === "HIDDEN" || post.removalReason === "PENDING") return <div className="card p-4"><p className="font-semibold">This post is not available.</p></div>;
+  // (and one whose author paused their account, until they come back: lib/accounts/pause.ts)
+  if (post.removalReason === "HIDDEN" || post.removalReason === "PENDING" || post.removalReason === "PAUSED") return <div className="card p-4"><p className="font-semibold">This post is not available.</p></div>;
   if (post.removalReason === "BY_REPORTER") {
     return (
       <div className="card p-4">

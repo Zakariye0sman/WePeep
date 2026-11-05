@@ -4,6 +4,7 @@
 // post gets its visibility, and a fact-check is queued for every claim whose evidence changed.
 import { Prisma } from "@/generated/prisma/client";
 import { claimChanged } from "@/lib/claims/changed";
+import { PAUSED_SAY } from "@/lib/accounts/pause";
 import { placeHeld } from "@/lib/posts/anonymous";
 import { secondsToWait, waitWords } from "@/lib/posts/slow-mode";
 import { CLIP_MAX_SECONDS } from "@/lib/clips/rules";
@@ -100,8 +101,10 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
   if (!allowed("postBurst", authorId)) throw new PostError(RULES.postBurst.say);
   const [lastHour, author] = await Promise.all([
     db.post.count({ where: { authorId, createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } } }),
-    db.user.findUnique({ where: { id: authorId }, select: { createdAt: true, anonymousByDefault: true, placeDelayMinutes: true, teen: true } }),
+    db.user.findUnique({ where: { id: authorId }, select: { createdAt: true, anonymousByDefault: true, placeDelayMinutes: true, teen: true, pausedAt: true } }),
   ]);
+  // (a paused account posts nothing until it comes back: lib/accounts/pause.ts)
+  if (author?.pausedAt) throw new PostError(PAUSED_SAY);
   if (lastHour >= limitFor(POSTS_PER_HOUR, author?.createdAt)) throw new PostError("You have posted a lot in the last hour. Please try again a little later.");
   if (await postedAlready(authorId, { headline: input.headline, body: input.body, files: input.mediaIds.length })) throw new PostError("You have just posted this, more than once. Say it once.", "body");
 

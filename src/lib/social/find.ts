@@ -37,7 +37,7 @@ export async function findByFingerprints(viewerId: string, fingerprints: readonl
   const blocks = await db.block.findMany({ where: { OR: [{ blockerId: viewerId }, { blockedId: viewerId }] }, select: { blockerId: true, blockedId: true } });
   const away = [viewerId, ...blocks.map((row) => (row.blockerId === viewerId ? row.blockedId : row.blockerId))];
   const found = await db.user.findMany({
-    where: { emailHash: { in: asked }, findableByEmail: true, username: { not: null }, id: { notIn: away } },
+    where: { emailHash: { in: asked }, findableByEmail: true, pausedAt: null, username: { not: null }, id: { notIn: away } },
     take: FIND_MAX,
     select: { id: true, username: true, displayName: true, avatarId: true, followers: { where: { followerId: viewerId }, select: { id: true } } },
   });

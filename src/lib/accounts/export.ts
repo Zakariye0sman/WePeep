@@ -6,6 +6,7 @@
 // Only what is theirs. Other people's posts, and the messages other people sent them, are those people's: a
 // conversation is named by who was in it and carries only the asker's own side.
 import { db } from "@/lib/db";
+import { byOwnChoice } from "@/lib/posts/hidden";
 
 export const EXPORT_FORMAT = 1;
 
@@ -49,6 +50,7 @@ export async function exportData(userId: string, site: string) {
       noteAt: true,
       findableByEmail: true,
       allowCopies: true,
+      pausedAt: true,
       briefingHour: true,
       communityNotes: { orderBy: { createdAt: "asc" }, select: { postId: true, text: true, sourceUrl: true, createdAt: true } },
       teamsJoined: { select: { role: true, acceptedAt: true, createdAt: true, outlet: { select: { username: true } } } },
@@ -163,6 +165,7 @@ export async function exportData(userId: string, site: string) {
       whoMayRespondToYourPostsWithFootage: user.footageFrom,
       peopleWhoHaveYourEmailMayFindYou: user.findableByEmail,
       peopleMaySaveCopiesOfYourFootage: user.allowCopies,
+      accountPausedSince: iso(user.pausedAt),
       dailyBriefingAtHour: user.briefingHour,
       postAnonymouslyUnlessYouChooseOtherwise: user.anonymousByDefault,
       minutesBeforeYourPostsPlaceIsShown: user.placeDelayMinutes,
@@ -202,7 +205,7 @@ export async function exportData(userId: string, site: string) {
       claims: post.claims.map((claim) => ({ text: claim.text, standing: claim.status })),
       links: post.links,
       files: post.media.map((item) => file(item.id)),
-      takenDown: post.removedAt && post.removalReason && !["HIDDEN", "PENDING", "BY_REPORTER"].includes(post.removalReason) ? { at: iso(post.removedAt), reason: post.removalReason } : null,
+      takenDown: post.removedAt && post.removalReason && !byOwnChoice(post.removalReason) ? { at: iso(post.removedAt), reason: post.removalReason } : null,
       hiddenByYou: post.removalReason === "HIDDEN" ? iso(post.removedAt) : null,
       waitingForApproval: post.removalReason === "PENDING",
     })),

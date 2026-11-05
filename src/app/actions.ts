@@ -8,6 +8,7 @@ import { redirect } from "next/navigation";
 
 import { signOut } from "@/auth";
 import { deleteAccount } from "@/lib/accounts/deletion";
+import { pauseAccount, unpauseAccount } from "@/lib/accounts/pause";
 import { ACCOUNTS_COOKIE, SESSION_COOKIE, clearCookie, cookieOptions, endKept, keepForAnother, switchTo, tokensIn, writeKept } from "@/lib/accounts/on-this-phone";
 import { attachEvidence } from "@/lib/claims/attach";
 import { db } from "@/lib/db";
@@ -406,6 +407,21 @@ export async function deleteAccountAction(_previous: ActionResult, form: FormDat
     return { error: "Your account could not be deleted just now. You have been signed out; sign in and try again, or email us and we will do it for you." };
   }
   redirect("/?account=deleted");
+}
+
+/** Pauses one's account (lib/accounts/pause.ts) and signs out on this device: signing in again brings it back. */
+export async function pauseAccountAction(): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/settings#settings-account");
+  await pauseAccount(viewer.id);
+  await signOut({ redirect: false });
+  redirect("/?account=paused");
+}
+
+/** Brings one's paused account back, for an account still signed in somewhere (lib/accounts/pause.ts). */
+export async function unpauseAccountAction(): Promise<void> {
+  const viewer = await viewerOrSignIn("/settings#settings-account");
+  await unpauseAccount(viewer.id);
+  refresh();
 }
 
 // ---------------------------------------------------------------- private messages
