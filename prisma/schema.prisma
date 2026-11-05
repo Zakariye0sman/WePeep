@@ -54,6 +54,12 @@ model User {
   cover              MediaAsset?  @relation("Cover", fields: [coverId], references: [id], onDelete: SetNull)
   /// A link of their own, shown on their profile (an https address).
   website            String?
+  /// The website's own name proved theirs by a DNS record holding `domainToken` (lib/accounts/domain.ts): shown as
+  /// "example.org" with a check mark once checked, and cleared when the website changes.
+  domainVerified     String?
+  domainToken        String?
+  /// Paused (Settings, Account): their profile and posts are out of sight until they come back (lib/accounts/pause.ts).
+  pausedAt           DateTime?
   /// What WePeop confirmed this account to be ("Reporter at the Star Tribune"; lib/verified.ts): a check mark beside
   /// the name. Given and taken only by an administrator; changing one's display name takes it away. Null: not verified.
   verifiedAs         String?
@@ -214,6 +220,13 @@ model User {
   passkeyChallenges    PasskeyChallenge[]
   nearCopiesDecided    NearCopy[]
   partialUploads       PartialUpload[]
+  /// The words and places they asked to be told of (lib/search/alerts.ts).
+  savedSearches        SavedSearch[]
+  /// Their lists of accounts, and the lists they are on (lib/social/lists.ts).
+  lists                List[]               @relation("ListOwner")
+  onLists              ListMember[]
+  /// As a news outlet: the tips sent to it (lib/accounts/tips.ts).
+  tipsReceived         Tip[]
   /// As a news outlet: its team, what its reporters sent it, and what was done in its name (lib/accounts/teams.ts).
   team                 TeamMember[]         @relation("OutletTeam")
   teamSubmissions      TeamSubmission[]     @relation("OutletSubmissions")
@@ -457,6 +470,7 @@ model VerificationToken {
 /// A place a post can be tagged to: a city, town or neighbourhood. Its coordinates are the centre of the PLACE (for
 /// the map on /local/[place]) -- never where a reporter stood.
 model Location {
+  savedSearches SavedSearch[]
   id         String    @id @default(cuid())
   slug       String    @unique
   name       String
@@ -552,11 +566,17 @@ enum RemovalReason {
   PENDING
   /// Not a moderator's: a comment the post's author took down (lib/safety/comments.ts).
   BY_REPORTER
+  /// Not a moderator's: out of sight while its author's account is paused (lib/accounts/pause.ts).
+  PAUSED
 }
 
 /// A report, a piece of footage, a local issue or a debate post -- and every reply to one (a reply is a Post with a
 /// parent). A reply may challenge one specific claim rather than the whole post.
 model Post {
+  /// A lost or found pet, or a missing person (lib/posts/appeals.ts): said on its card; a missing person only from an
+  /// official account. `appealClosedAt`: found, home, or no longer needed, as its author said.
+  appeal         Appeal?
+  appealClosedAt DateTime?
   id        String    @id @default(cuid())
   type      PostType
   authorId  String
@@ -1606,6 +1626,10 @@ enum NotificationKind {
   ASKED_NEARBY
   /// Someone they are an emergency contact for did not check in on time (lib/safety/check-in.ts).
   CHECK_IN_MISSED
+  /// Something new matched words or a place they asked to be told of (lib/search/alerts.ts).
+  SEARCH_ALERT
+  /// A tip came for the outlet they are an editor of (lib/accounts/tips.ts).
+  TIP_RECEIVED
 }
 
 /// Something a person is told about. Private to them.
@@ -2097,4 +2121,74 @@ model CheckIn {
 
   @@index([userId, doneAt])
   @@index([dueAt])
+}
+
+// ========================================================= the 5 November 2026 list
+
+/// What a post asks of the people near it, beside reporting (lib/posts/appeals.ts).
+enum Appeal {
+  LOST_PET
+  FOUND_PET
+  /// From an official account only: never an ordinary one, as such a post could be used to find someone who fled.
+  MISSING_PERSON
+}
+
+/// Words, a place, or both, someone asked to be told of when something new is posted (lib/search/alerts.ts; the owner,
+/// 5 November 2026: "Keyword and place alerts, plus saved searches").
+model SavedSearch {
+  id         String   @id @default(cuid())
+  userId     String
+  /// What to look for, as they typed it (empty: anything from the place).
+  words      String   @default("")
+  locationId String?
+  createdAt  DateTime @default(now())
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  location Location? @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// A list of accounts (lib/social/lists.ts; the owner, 5 November 2026: "Lists or custom feeds" and "Starter packs"): its
+/// own feed, for its owner; and, made public, a page anyone can open and follow all its people from.
+model List {
+  id        String   @id @default(cuid())
+  ownerId   String
+  name      String
+  about     String?
+  public    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  owner   User         @relation("ListOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members ListMember[]
+
+  @@index([ownerId])
+}
+
+model ListMember {
+  listId  String
+  userId  String
+  addedAt DateTime @default(now())
+
+  list List @relation(fields: [listId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([listId, userId])
+  @@index([userId])
+}
+
+/// A tip sent to a news outlet (lib/accounts/tips.ts; the owner, 5 November 2026: "Secure tip line to newsrooms"): kept
+/// with nothing of who sent it (no account, no address), unless they wrote a way to reach them; read by the outlet's
+/// editors; deleted after TIP_DAYS.
+model Tip {
+  id        String    @id @default(cuid())
+  outletId  String
+  body      String
+  contact   String?
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+
+  outlet User @relation(fields: [outletId], references: [id], onDelete: Cascade)
+
+  @@index([outletId, createdAt])
 }

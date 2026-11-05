@@ -273,6 +273,10 @@ export function notificationSentence(kind: NotificationKind, who: string, detail
       return `${who} asked you to be a co-author of their post`;
     case "COLLAB_ACCEPTED":
       return `${who} is now a co-author of your post`;
+    case "SEARCH_ALERT":
+      return `New ${detail ? `for "${detail}"` : "from a place you watch"}`;
+    case "TIP_RECEIVED":
+      return `A tip came for ${who}`;
     case "BRIEFING":
       return "Your daily briefing is ready";
     case "IMPACT_RECAP":
@@ -304,6 +308,7 @@ export function notificationHref(row: { kind: NotificationKind; claimId: string 
   if (row.kind === "FIRST_REPORT") return "/help#how-to-report";
   if (row.kind === "TEAM_INVITE" || row.kind === "TEAM_JOINED" || row.kind === "TEAM_SUBMITTED" || (row.kind === "TEAM_DECIDED" && !thread)) return "/you/team";
   if (row.kind === "CHECK_IN_MISSED" && row.actor?.username) return `/u/${row.actor.username}`;
+  if (row.kind === "TIP_RECEIVED" && row.actor?.username) return `/you/team/${row.actor.username}#tips`;
   if (thread && row.post) return `/post/${thread}${row.claimId ? `#claim-${row.claimId}` : row.post.rootId ? `#post-${row.post.id}` : ""}`;
   return "/";
 }
