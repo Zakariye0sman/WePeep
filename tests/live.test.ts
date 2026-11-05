@@ -40,6 +40,7 @@ describe("the site on the open internet", () => {
       { source: "/good-news", destination: "/tag/goodnews", permanent: true },
       { source: "/ask", destination: "/requests#ask", permanent: true },
       { source: "/board", destination: "/requests#coverage", permanent: true },
+      { source: "/flags", destination: "/transparency#record", permanent: true },
     ];
     vi.stubEnv("AUTH_URL", "https://prosophic.com");
     expect(await config.redirects!()).toEqual([{ source: "/:path*", has: [{ type: "host", value: "www.prosophic.com" }], destination: "https://prosophic.com/:path*", permanent: true }, ...closed]);

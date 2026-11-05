@@ -37,7 +37,7 @@ export default function RulesPage() {
         <h2 id="not-removed" className="headline text-2xl">What is never a reason</h2>
         <ul className="mt-3 list-disc space-y-2 pl-5">
           <li><strong>A viewpoint.</strong> No post is removed, hidden or ranked lower for the political, religious or other position it takes.</li>
-          <li><strong>Being wrong.</strong> A claim you believe is false stays up. Challenge it with counter-evidence: the claim is marked Disputed or Contradicted, and the evidence against it sits beside it for everyone to read. Or report the post as <em>false or misleading</em>: it stays up, its claims are checked again at once, and a moderator who agrees adds context, shown with it and on the <Link href="/flags" className="link">public record</Link>.</li>
+          <li><strong>Being wrong.</strong> A claim you believe is false stays up. Challenge it with counter-evidence: the claim is marked Disputed or Contradicted, and the evidence against it sits beside it for everyone to read. Or report the post as <em>false or misleading</em>: it stays up, its claims are checked again at once, and a moderator who agrees adds context, shown with it and on the <Link href="/transparency#record" className="link">public record</Link>.</li>
           <li><strong>Being unpopular, or offending someone.</strong></li>
           <li><strong>Criticising a government, a company, a public figure, or this site.</strong></li>
         </ul>
@@ -52,7 +52,7 @@ export default function RulesPage() {
           <li>A removed post leaves a notice in its place saying that it was removed, and under which rule.</li>
           <li>Flags on a fact-check Breakdown (“this breakdown is wrong”) are handled the same way, and both the flag and the decision are public.</li>
         </ul>
-        <p className="mt-3">Every decision is on the <Link href="/flags" className="link">public record</Link>.</p>
+        <p className="mt-3">Every decision is on the <Link href="/transparency#record" className="link">public record</Link>.</p>
       </section>
     </article>
   );

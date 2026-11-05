@@ -63,6 +63,8 @@ const nextConfig: NextConfig = {
       // ("What's happening?" and the assignment board are one page, Requests, since 5 November 2026: the owner)
       { source: "/ask", destination: "/requests#ask", permanent: true },
       { source: "/board", destination: "/requests#coverage", permanent: true },
+      // (the public record is on the Transparency page, under its numbers, since 5 November 2026: the owner)
+      { source: "/flags", destination: "/transparency#record", permanent: true },
     ];
     return site ? [{ source: "/:path*", has: [{ type: "host" as const, value: `www.${site}` }], destination: `https://${site}/:path*`, permanent: true }, ...closed] : closed;
   },

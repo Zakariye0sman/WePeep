@@ -31,4 +31,4 @@ An analysis is stored against a hash of its input (the claim's words and everyth
 
 **Fetching links safely** (`retrieve.ts`). Evidence links come from users, so the fetcher only requests `http`/`https` on standard ports, refuses addresses on this machine or its private network (including cloud metadata addresses), checks the address the connection is actually made to, re-checks after every redirect, and reads a limited amount of text.
 
-**Flags.** Every Breakdown has a "This breakdown is wrong" link. The flag, its reason and the moderator's decision are public (`/flags`). If upheld, the analysis is withdrawn, the badge returns to what the evidence alone gives, and a fresh analysis is queued.
+**Flags.** Every Breakdown has a "This breakdown is wrong" link. The flag, its reason and the moderator's decision are public (`/transparency#record`, the public record on the Transparency page since 5 November 2026). If upheld, the analysis is withdrawn, the badge returns to what the evidence alone gives, and a fresh analysis is queued.

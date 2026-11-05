@@ -174,7 +174,7 @@ export default function HowItWorksPage() {
             <li>When evidence is added, a new analysis is written. Earlier versions are kept and listed.</li>
           </ul>
           <p>
-            It can be wrong. Every Breakdown has a “This breakdown is wrong” link. Flags, their reasons and the moderator&apos;s decision are public: see the <Link href="/flags" className="link">public record</Link>. If a flag is upheld the analysis is withdrawn and the badge goes back to what the evidence alone gives.
+            It can be wrong. Every Breakdown has a “This breakdown is wrong” link. Flags, their reasons and the moderator&apos;s decision are public: see the <Link href="/transparency#record" className="link">public record</Link>. If a flag is upheld the analysis is withdrawn and the badge goes back to what the evidence alone gives.
           </p>
         </div>
       </section>

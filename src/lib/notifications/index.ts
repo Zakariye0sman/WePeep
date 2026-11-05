@@ -297,7 +297,7 @@ export function notificationHref(row: { kind: NotificationKind; claimId: string 
   if (row.incidentId) return `/events/${row.incidentId}${row.kind === "QUESTION_ANSWERED" ? "#questions" : ""}`;
   if (row.kind === "SIGN_IN" || row.kind === "ACCOUNT") return "/settings#settings-account";
   if ((row.kind === "FOLLOW" || row.kind === "PANIC" || row.kind === "EMERGENCY_CONTACT") && row.actor?.username) return `/u/${row.actor.username}`;
-  if (row.kind === "FLAG_DECIDED") return "/flags";
+  if (row.kind === "FLAG_DECIDED") return "/transparency#record";
   if (row.kind === "SCHEDULED_FAILED") return "/you/scheduled";
   if (row.kind === "BRIEFING") return "/briefing";
   if (row.kind === "IMPACT_RECAP") return "/you/dashboard";

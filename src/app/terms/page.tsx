@@ -141,7 +141,7 @@ const sections: PolicySection[] = [
     body: (
       <>
         <p>
-          Anyone signed in can report a post, naming which of the four rules it breaks. A moderator decides, and writes down why. A removed post leaves a notice saying that it was removed and under which rule. Decisions are listed on the <Link href="/flags" className="link">public record</Link>.
+          Anyone signed in can report a post, naming which of the four rules it breaks. A moderator decides, and writes down why. A removed post leaves a notice saying that it was removed and under which rule. Decisions are listed on the <Link href="/transparency#record" className="link">public record</Link>.
         </p>
         <p>We may close an account that is used to break these terms repeatedly or seriously.</p>
       </>

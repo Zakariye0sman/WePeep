@@ -66,7 +66,7 @@ test("every screen opens, at phone width, without anything breaking", async ({ p
   const addresses = [
     // reading
     "/", "/?tab=nearby", "/?tab=following", "/?tab=breaking", "/discover", "/clips", "/search?q=market", "/briefing", "/tag/goodnews", "/learn", "/transparency",
-    "/rules", "/flags", "/requests", "/communities", "/how-it-works", "/privacy", "/terms", "/cookies",
+    "/rules", "/requests", "/communities", "/how-it-works", "/privacy", "/terms", "/cookies",
     // acting
     "/new", "/capture", "/capture/sound", "/outbox", "/saved", "/notifications", "/messages",
     // their own

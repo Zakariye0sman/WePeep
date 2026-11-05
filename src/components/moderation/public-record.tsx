@@ -1,6 +1,7 @@
-// The public record: every flag on a fact-check Breakdown and how it was resolved, and every post removed and under
-// which rule. Reports of posts that were not upheld are not listed (they would only point at the post reported).
-import type { Metadata } from "next";
+// The public record, on the Transparency page under its numbers (the two were one page from 5 November 2026, the owner:
+// "Merge them into one Transparency page"): every flag on a fact-check Breakdown and how it was resolved, every post
+// removed and under which rule, and the context added to posts. Reports of posts that were not upheld are not listed
+// (they would only point at the post reported).
 import Link from "next/link";
 
 import { db } from "@/lib/db";
@@ -8,12 +9,9 @@ import { excerpt, fullDate } from "@/lib/site/format";
 import { OWN_REASONS } from "@/lib/posts/hidden";
 import { REMOVAL_LABEL, type RemovalReason } from "@/lib/moderation";
 
-export const metadata: Metadata = { title: "Public record" };
-export const dynamic = "force-dynamic";
-
 const STATUS: Record<string, string> = { OPEN: "Waiting to be looked at", UPHELD: "Upheld: the analysis was withdrawn", REJECTED: "Not upheld: the analysis stands" };
 
-export default async function FlagsPage() {
+export async function PublicRecord() {
   const [onBreakdowns, removals, contexts] = await Promise.all([
     db.flag.findMany({
       where: { kind: "BREAKDOWN_WRONG" },
@@ -41,13 +39,11 @@ export default async function FlagsPage() {
   ]);
 
   return (
-    <div className="max-w-3xl space-y-10">
-      <header>
-        <h1 className="headline text-4xl">Public record</h1>
-      </header>
+    <div id="record" className="mt-10 space-y-10 scroll-mt-20">
+      <h2 className="headline text-2xl">The public record</h2>
 
       <section aria-labelledby="breakdown-flags">
-        <h2 id="breakdown-flags" className="headline text-2xl">Flags on fact-checks</h2>
+        <h3 id="breakdown-flags" className="headline text-xl">Flags on fact-checks</h3>
         {onBreakdowns.length ? (
           <ol className="mt-3 space-y-3">
             {onBreakdowns.map((flag) => (
@@ -77,7 +73,7 @@ export default async function FlagsPage() {
       </section>
 
       <section aria-labelledby="removals">
-        <h2 id="removals" className="headline text-2xl">Posts removed</h2>
+        <h3 id="removals" className="headline text-xl">Posts removed</h3>
         {removals.length ? (
           <ol className="mt-3 space-y-3">
             {removals.map((post) => (
@@ -96,7 +92,7 @@ export default async function FlagsPage() {
       </section>
 
       <section aria-labelledby="contexts">
-        <h2 id="contexts" className="headline text-2xl">Context added</h2>
+        <h3 id="contexts" className="headline text-xl">Context added</h3>
         {contexts.length ? (
           <ol className="mt-3 space-y-3">
             {contexts.map((post) => (
