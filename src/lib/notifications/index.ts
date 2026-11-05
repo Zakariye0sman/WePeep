@@ -226,6 +226,10 @@ export function notificationSentence(kind: NotificationKind, who: string, detail
       return "A moderator put your post back up";
     case "FLAG_DECIDED":
       return "A moderator decided on a flag you raised";
+    // (retired on 5 November 2026 with stories and broadcast channels: never made now, and those made were deleted)
+    case "STORY_LIKE":
+    case "CHANNEL_POST":
+      return "Something that is no longer on WePeop";
     case "CONTEXT_ADDED":
       return "A moderator added context to your post";
     case "CORROBORATED":
