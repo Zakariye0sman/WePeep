@@ -144,7 +144,7 @@ export default async function YouPage() {
             <Row href="/outbox" icon="phone">On this device</Row>
             <Row href="/you/history" icon="eye">Watch history</Row>
             <Row href="/briefing" icon="sun">Daily briefing</Row>
-            <Row href="/good-news" icon="heart">Good news</Row>
+            <Row href="/tag/goodnews" icon="heart">Good news</Row>
           </Group>
 
           <Group title="Reporting">

@@ -117,7 +117,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           <CalmToggle look="button" />
           <Link href="/briefing" className="button button-small">Daily briefing</Link>
           {tab === "nearby" ? <Link href="/ask" className="button button-small" data-acts>What&apos;s happening?</Link> : null}
-          {tab === "following" ? <Link href="/good-news" className="button button-small">Good news</Link> : null}
+          {tab === "following" ? <Link href="/tag/goodnews" className="button button-small">Good news</Link> : null}
       </div>
       <CalmNote />
       {/* (on Breaking: the events still developing, along the top) */}

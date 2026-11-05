@@ -7,7 +7,7 @@ What the owner's spec of 29 October 2026 asked for under community, wellbeing an
 - **"What's happening?"** (`/ask`, Home's Nearby tab): a question to the people near a place, about sirens, a helicopter or a crowd. It is a post with `asking` set: it has no label, is not carried in Breaking, is not sent to verifiers, does not count on the asker's record or in a place's reporters. Those who asked to hear from that place are told (`ASKED_NEARBY`, which they can switch off), and they answer underneath.
 - **Watching a place** (a place's page; `Follow.alerts`, `src/lib/social/watch.ts`): each report from it tells them, as a report from their own place does. Questions and reports share one limit of three a day. Only places they chose are used, never where they are: this is as far as the spec's "travel mode" goes.
 - **Reporters near you** (Home's Nearby tab): the three most trusted from the local directory (`src/lib/social/directory.ts`), and only those with verified reports. Never who posts most.
-- **Good news** (`/good-news`): reports tagged #goodnews, the newest first. A reporter says so with the tag.
+- **Good news**: reports tagged #goodnews, on the tag's own page (`/tag/goodnews`), the newest first. A reporter says so with the tag. (A page of its own, `/good-news`, showed the same; on 5 November 2026 the owner kept the tag alone, and the old address goes to it.)
 
 ## Thanks and recognition
 

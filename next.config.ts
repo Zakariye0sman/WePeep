@@ -58,6 +58,8 @@ const nextConfig: NextConfig = {
       // (Local was renamed Discover on 14 October 2026, its address with it: a link to the old one still arrives)
       { source: "/local", destination: "/discover", permanent: true },
       { source: "/local/:place", destination: "/discover/:place", permanent: true },
+      // (the Good news page was the #goodnews tag's page twice over; on 5 November 2026 the owner kept the tag alone)
+      { source: "/good-news", destination: "/tag/goodnews", permanent: true },
     ];
     return site ? [{ source: "/:path*", has: [{ type: "host" as const, value: `www.${site}` }], destination: `https://${site}/:path*`, permanent: true }, ...closed] : closed;
   },
