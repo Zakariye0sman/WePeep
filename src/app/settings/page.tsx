@@ -4,8 +4,8 @@
 // again at the top of Safety). Each section is a line that opens where it is, as a phone's settings are (the owner, 31
 // October 2026: the look of the apps people know). Safety (the panic button and what it does, emergency contacts, the
 // app lock, posting anonymously and the place's delay, comments, Limits, where they are signed in); their profile; what
-// their feeds show; their privacy; notifications and quiet hours; who may message them; whom they blocked, restricted or
-// muted; wellbeing; how the app looks; and their account (a copy of their data, deleting it). Every control here does
+// their feeds show; their privacy; notifications; who may message them; whom they blocked, restricted or muted;
+// wellbeing (Calm mode, less data, quiet hours, time in the app); how the app looks; and their account (a copy of their data, deleting it). Every control here does
 // something: there are no switches for things the site does not do.
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
@@ -31,7 +31,8 @@ import { NEARBY_RADII } from "@/lib/notifications/nearby";
 import { REPORTER_TYPE_WORDS } from "@/lib/accounts/record";
 import { AvatarPicker } from "@/components/settings/avatar-picker";
 import { CoverPicker } from "@/components/settings/cover-picker";
-import { DeviceSettings } from "@/components/settings/device-settings";
+import { DeviceSettings, LessDataToggle } from "@/components/settings/device-settings";
+import { CalmToggle } from "@/components/settings/calm";
 import { HapticsToggle } from "@/components/settings/haptics-toggle";
 import { PhoneNotifications } from "@/components/settings/phone-notifications";
 import { PlaceField } from "@/components/accounts/place-field";
@@ -46,6 +47,7 @@ import { WORD_MAX } from "@/lib/moderation/mutes";
 import { pushPublicKey } from "@/lib/notifications/push";
 import { AUDIENCES, AUDIENCE_LABEL, WEBSITE_MAX, privacySelect } from "@/lib/accounts/profile";
 import { requireViewer } from "@/lib/accounts/session";
+import { supervisionOf } from "@/lib/accounts/teens";
 
 export const metadata: Metadata = { title: "Settings" };
 export const dynamic = "force-dynamic";
@@ -130,6 +132,8 @@ export default async function SettingsPage() {
     signInsOf(viewer.id, signedInWith),
   ]);
   const passkeys = await passkeysOf(viewer.id);
+  // (a teen's time limits, set with their parent: lib/accounts/teens.ts)
+  const teenLimits = me?.teen ? await supervisionOf(viewer.id) : null;
   if (!me) return null;
   const muted = mutedChoices(me.mutedNotifications);
   const now = new Date();
@@ -327,7 +331,7 @@ export default async function SettingsPage() {
             </select>
           </label>
         </ActionForm>
-        <p className="hint mt-3">Calm mode (summaries, no autoplay, upsetting pictures covered) is under <a href="#settings-look" className="link">Appearance</a>.</p>
+        <p className="hint mt-3">Calm mode (summaries, no autoplay, upsetting pictures covered) is under <a href="#settings-wellbeing" className="link">Wellbeing</a>.</p>
         {me._count.notInterested ? (
           <form action={resetNotInterestedAction} className="mt-3 flex items-center justify-between gap-3 text-sm" data-acts>
             <span>You said you are not interested in {me._count.notInterested === 1 ? "1 post" : `${me._count.notInterested} posts`}.</span>
@@ -413,22 +417,6 @@ export default async function SettingsPage() {
           <QuietZone saved={me.briefingZone} name="briefingZone" />
         </ActionForm>
         <p className="hint mt-1"><Link href="/briefing" className="link">Read today&apos;s</Link>: the last day from your place and what you follow.</p>
-
-        <h3 className="mt-5 font-semibold">Quiet hours</h3>
-        <ActionForm action={quietHoursAction} submitLabel="Save quiet hours" submitClassName="button button-small" className="mt-2 space-y-2" resetOnSuccess={false}>
-          <Tick name="quietHours" on={quietOn}>Nothing on my phone between</Tick>
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <select name="quietFrom" defaultValue={String(me.quietFrom ?? 22)} aria-label="From" className="field w-auto py-1">
-              {HOURS.map((hour) => <option key={hour} value={hour}>{String(hour).padStart(2, "0")}:00</option>)}
-            </select>
-            <span>and</span>
-            <select name="quietTo" defaultValue={String(me.quietTo ?? 7)} aria-label="Until" className="field w-auto py-1">
-              {HOURS.map((hour) => <option key={hour} value={hour}>{String(hour).padStart(2, "0")}:00</option>)}
-            </select>
-            <QuietZone saved={me.quietZone} />
-          </div>
-          <p className="hint">Notifications still wait in the app. An emergency contact&apos;s alert always comes through.</p>
-        </ActionForm>
       </Part>
 
       <Part id="settings-messages" title="Messages" icon="chat">
@@ -496,7 +484,37 @@ export default async function SettingsPage() {
       </Part>
 
       <Part id="settings-wellbeing" title="Wellbeing" icon="leaf">
+        {/* (everything that helps someone take in less, or less often, in one place: the owner, 5 November 2026) */}
+        <CalmToggle />
+        <LessDataToggle />
+        <h3 className="mt-5 font-semibold">Quiet hours</h3>
+        <ActionForm action={quietHoursAction} submitLabel="Save quiet hours" submitClassName="button button-small" className="mt-2 space-y-2" resetOnSuccess={false}>
+          <Tick name="quietHours" on={quietOn}>Nothing on my phone between</Tick>
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <select name="quietFrom" defaultValue={String(me.quietFrom ?? 22)} aria-label="From" className="field w-auto py-1">
+              {HOURS.map((hour) => <option key={hour} value={hour}>{String(hour).padStart(2, "0")}:00</option>)}
+            </select>
+            <span>and</span>
+            <select name="quietTo" defaultValue={String(me.quietTo ?? 7)} aria-label="Until" className="field w-auto py-1">
+              {HOURS.map((hour) => <option key={hour} value={hour}>{String(hour).padStart(2, "0")}:00</option>)}
+            </select>
+            <QuietZone saved={me.quietZone} />
+          </div>
+          <p className="hint">Notifications still wait in the app. An emergency contact&apos;s alert always comes through.</p>
+        </ActionForm>
+        <h3 className="mt-5 font-semibold">Time in the app</h3>
         <WellbeingSettings />
+        {teenLimits ? (
+          <p className="mt-3 text-sm" data-teen-limits>
+            Your limits, set with {teenLimits.parent.displayName || `@${teenLimits.parent.username}`}:{" "}
+            {[
+              teenLimits.dailyMinutes ? `${teenLimits.dailyMinutes} minutes a day` : null,
+              teenLimits.weeklyMinutes ? `${teenLimits.weeklyMinutes} minutes a week` : null,
+              teenLimits.allowedFrom !== null && teenLimits.allowedTo !== null ? `from ${String(teenLimits.allowedFrom).padStart(2, "0")}:00 to ${String(teenLimits.allowedTo).padStart(2, "0")}:00` : null,
+            ].filter(Boolean).join(", ") || "no limits yet"}.
+          </p>
+        ) : null}
+        <p className="hint mt-3">To hear reports read aloud, press Listen on Home; a long report offers Reading mode.</p>
       </Part>
 
       <Part id="settings-look" title="Appearance" icon="sun">

@@ -1,14 +1,15 @@
 "use client";
 
-// Two choices kept on this device (Settings, "Appearance"; the owner's list, 15 October 2026: "text size ... autoplay
-// or data saver"): how large the words are (everything on the page is measured from them, so it all grows), and
-// whether videos play by themselves (components/feed/autoplay.ts). Both apply at once.
+// Choices kept on this device (Settings, "Appearance"; the owner's list, 15 October 2026: "text size ... autoplay
+// or data saver"): how large the words are (everything on the page is measured from them, so it all grows), whether
+// videos play by themselves (components/feed/autoplay.ts), captions, and the camera's tips; they apply at once. Using
+// less data is under Wellbeing, with Calm mode (LessDataToggle; the owner, 5 November 2026: "Group them under one
+// 'Wellbeing' section").
 import { useEffect, useState } from "react";
 
 import { autoplayChosen, savingData } from "@/components/feed/autoplay";
 import { setCaptions, useCaptions } from "@/components/media/captions";
 import { lowDataChosen, setLowData } from "@/components/feed/low-data";
-import { CalmToggle } from "@/components/settings/calm";
 import { AUTOPLAY_KEY, CAMERA_TIPS_KEY, TEXT_SIZE_KEY, TEXT_SIZES, type TextSize } from "@/lib/site";
 
 const SIZE_LABEL: Record<TextSize, string> = { small: "Small", usual: "Usual", large: "Large", larger: "Larger" };
@@ -28,12 +29,10 @@ export function DeviceSettings() {
   const [autoplay, setAutoplay] = useState(true);
   const [saving, setSaving] = useState(false);
   const [tips, setTips] = useState(true);
-  const [low, setLow] = useState(false);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the choices live outside React (in the browser's storage): read once after mounting
     setAutoplay(autoplayChosen());
     setSaving(savingData());
-    setLow(lowDataChosen());
     try {
       const kept = localStorage.getItem(TEXT_SIZE_KEY) as TextSize | null;
       if (kept && kept in TEXT_SIZES) setSize(kept);
@@ -78,18 +77,6 @@ export function DeviceSettings() {
         />
       </label>
       <label className="mt-3 flex items-center justify-between gap-3">
-        <span>Use less data <span className="block text-sm text-ink-soft">Smaller pictures in the feeds, and no video plays by itself.</span></span>
-        <input
-          type="checkbox"
-          className="h-5 w-5 shrink-0 accent-[var(--brand)]"
-          checked={low}
-          onChange={(event) => {
-            setLow(event.target.checked);
-            setLowData(event.target.checked);
-          }}
-        />
-      </label>
-      <label className="mt-3 flex items-center justify-between gap-3">
         <span>Show the captions and labels reporters put on their videos</span>
         <input type="checkbox" className="h-5 w-5 shrink-0 accent-[var(--brand)]" checked={captions} onChange={(event) => setCaptions(event.target.checked)} />
       </label>
@@ -105,7 +92,29 @@ export function DeviceSettings() {
           }}
         />
       </label>
-      <CalmToggle />
     </>
+  );
+}
+
+/** Using less data (components/feed/low-data.ts): smaller pictures in the feeds, and no video playing by itself. */
+export function LessDataToggle() {
+  const [low, setLow] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the choice lives outside React (in the browser's storage): read once after mounting
+    setLow(lowDataChosen());
+  }, []);
+  return (
+    <label className="mt-3 flex items-center justify-between gap-3">
+      <span>Use less data <span className="block text-sm text-ink-soft">Smaller pictures in the feeds, and no video plays by itself.</span></span>
+      <input
+        type="checkbox"
+        className="h-5 w-5 shrink-0 accent-[var(--brand)]"
+        checked={low}
+        onChange={(event) => {
+          setLow(event.target.checked);
+          setLowData(event.target.checked);
+        }}
+      />
+    </label>
   );
 }
