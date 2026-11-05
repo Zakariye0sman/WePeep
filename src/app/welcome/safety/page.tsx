@@ -1,6 +1,6 @@
 // Setting up: staying safe (the owner's spec, 29 October 2026: "In settings, give Safety and source protection a prominent
 // spot near the top, and guide new users through it during onboarding. Use plain language, especially for safety
-// settings, so reporters understand exactly what each option protects"). What Prosophic does without being asked, and
+// settings, so reporters understand exactly what each option protects"). What WePeop does without being asked, and
 // the two choices worth making now. Everything here is also in Settings.
 import type { Metadata } from "next";
 
@@ -19,7 +19,7 @@ export default async function WelcomeSafetyPage({ searchParams }: PageProps<"/we
     <section className="rise-in max-w-md" aria-labelledby="safety-title">
       <StepHeader step="safety" />
       <h1 id="safety-title" className="headline text-3xl">Staying safe</h1>
-      <h2 className="mt-5 font-semibold">What Prosophic always does</h2>
+      <h2 className="mt-5 font-semibold">What WePeop always does</h2>
       <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm">
         <li>Takes the hidden details out of every picture and video before anyone sees it: where it was taken, and with which phone.</li>
         <li>Shows only the town or neighbourhood of a report. Its exact spot is shown only if you choose to, for that one report.</li>

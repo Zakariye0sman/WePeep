@@ -1,6 +1,6 @@
 // The check-in timer (the owner's spec, 29 October 2026: "Check-in timer: set a timer while reporting; if you don't
 // check in, your emergency contacts are alerted"). A reporter sets it before going somewhere; if they have not checked in
-// by then, their emergency contacts on Prosophic are told (CHECK_IN_MISSED: always told, through quiet hours too). One at
+// by then, their emergency contacts on WePeop are told (CHECK_IN_MISSED: always told, through quiet hours too). One at
 // a time. It runs on the server, so it holds whatever happens to their phone. Text messages to a phone number would need
 // a paid service: the owner's to decide.
 import { db } from "@/lib/db";

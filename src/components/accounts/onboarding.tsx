@@ -9,7 +9,7 @@ export function StepHeader({ step }: { step: OnboardingStep }) {
   const index = ONBOARDING_STEPS.findIndex((item) => item.key === step);
   return (
     <div className="mb-6">
-      <Link href="/" aria-label="Prosophic, home" className="mb-6 inline-block"><Logo className="h-12 w-12" /></Link>
+      <Link href="/" aria-label="WePeop, home" className="mb-6 inline-block"><Logo className="h-12 w-12" /></Link>
       <p className="kicker">
         Step {index + 1} of {ONBOARDING_STEPS.length}
       </p>

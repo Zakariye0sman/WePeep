@@ -1,4 +1,4 @@
-// Get the app: Prosophic installed on a phone. It is this site, with its own icon and its own screen (docs/decisions/app-plan.md);
+// Get the app: WePeop installed on a phone. It is this site, with its own icon and its own screen (docs/decisions/app-plan.md);
 // nothing is downloaded from an app store. The app is made for phones for now: a computer is told so, and not offered it.
 import type { Metadata } from "next";
 import { headers } from "next/headers";
@@ -13,11 +13,11 @@ export const metadata: Metadata = { title: "Get the app" };
 const STEPS: { device: string; steps: string[] }[] = [
   {
     device: "Android (Chrome)",
-    steps: ["Tap Install Prosophic above, or open the browser menu (the three dots).", "Choose Install app, or Add to Home screen.", "Open Prosophic from its icon on your home screen."],
+    steps: ["Tap Install WePeop above, or open the browser menu (the three dots).", "Choose Install app, or Add to Home screen.", "Open WePeop from its icon on your home screen."],
   },
   {
     device: "iPhone or iPad (Safari)",
-    steps: ["Tap the Share button (the square with an arrow).", "Scroll down and choose Add to Home Screen.", "Tap Add. Open Prosophic from its icon on your home screen."],
+    steps: ["Tap the Share button (the square with an arrow).", "Scroll down and choose Add to Home Screen.", "Tap Add. Open WePeop from its icon on your home screen."],
   },
 ];
 
@@ -27,7 +27,7 @@ async function ScanWithYourPhone() {
   const host = asked.get("x-forwarded-host") ?? asked.get("host");
   const address = phoneAddress(process.env.AUTH_URL) ?? phoneAddress(host ? `${asked.get("x-forwarded-proto") ?? "http"}://${host}` : null);
   // (on a computer of its own, as in development, there is no address a phone could open)
-  if (!address) return <p className="hint mt-2">Once Prosophic is online, a code to scan with your phone is shown here.</p>;
+  if (!address) return <p className="hint mt-2">Once WePeop is online, a code to scan with your phone is shown here.</p>;
   const code = await QRCode.toString(address, { type: "svg", margin: 2, errorCorrectionLevel: "M" });
   return (
     <div className="mt-4 flex flex-wrap items-center gap-4">
@@ -44,7 +44,7 @@ async function ScanWithYourPhone() {
 export default function GetTheAppPage() {
   return (
     <div className="max-w-2xl">
-      <h1 className="headline text-3xl">Get the Prosophic app</h1>
+      <h1 className="headline text-3xl">Get the WePeop app</h1>
 
       <div className="mt-4">
         <InstallButton onAComputer={<ScanWithYourPhone />} />
@@ -54,9 +54,9 @@ export default function GetTheAppPage() {
       <div className="app:hidden">
         <h2 className="mt-8 font-semibold">What you get</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5">
-          <li>An icon on your home screen, and Prosophic on a screen of its own, with tabs along the bottom.</li>
+          <li>An icon on your home screen, and WePeop on a screen of its own, with tabs along the bottom.</li>
           <li>Shortcuts from the icon (press and hold it): report something, Clips, Discover, Inbox.</li>
-          <li>On Android: Share a link from your browser or another app straight into a new Prosophic post.</li>
+          <li>On Android: Share a link from your browser or another app straight into a new WePeop post.</li>
           <li>Reporting with no connection: write a report where there is no signal, and it is kept on your phone and published when the connection is back.</li>
         </ul>
 

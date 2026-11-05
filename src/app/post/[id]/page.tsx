@@ -151,7 +151,7 @@ function OwnerTools({ post, pinned = false, asked = [] }: { post: FullPost; pinn
           <button type="submit" className="button button-small" title="Only you will see it, until you show it again">Hide</button>
         </form>
       )}
-      {post.parentId ? null : <a href={`/post/${post.id}/evidence`} className="button button-small" download title="Everything Prosophic holds about it, with its files' fingerprints">Evidence file</a>}
+      {post.parentId ? null : <a href={`/post/${post.id}/evidence`} className="button button-small" download title="Everything WePeop holds about it, with its files' fingerprints">Evidence file</a>}
       {/* (a heated discussion slowed: lib/posts/slow-mode.ts) */}
       {post.parentId ? null : (
         <form action={slowModeAction} className="flex items-center gap-1" data-slow-tools>
@@ -251,7 +251,7 @@ function Removed({ post }: { post: FullPost }) {
 
 const CREDENTIALS_TONE = { good: "text-brand-ink", warn: "text-ink", bad: "text-danger" } as const;
 
-/** What the file's own Content Credentials said when it arrived, and whether the copy shown carries Prosophic's. */
+/** What the file's own Content Credentials said when it arrived, and whether the copy shown carries WePeop's. */
 function Credentials({ file }: { file: FullPost["media"][number] }) {
   const read = asProvenance(file.provenance);
   const said = read ? describeProvenance(read) : null;
@@ -265,7 +265,7 @@ function Credentials({ file }: { file: FullPost["media"][number] }) {
       ) : null}
       {file.signedBySite ? (
         <p className="text-ink-soft">
-          This copy is signed by Prosophic, so anyone who has it can check that it has not been changed since it was published here.{" "}
+          This copy is signed by WePeop, so anyone who has it can check that it has not been changed since it was published here.{" "}
           <Link href="/how-it-works#credentials" className="link">What Content Credentials are</Link>
         </p>
       ) : null}
@@ -442,7 +442,7 @@ async function contextOf(post: FullPost, viewer: Viewer | null) {
     viewer?.id === post.authorId ? null : viewerVerifies(viewer),
     // (rights of reply a moderator published: lib/safety/complaints.ts)
     repliesOn(post.id),
-    // (notes from people on Prosophic: lib/posts/community-notes.ts)
+    // (notes from people on WePeop: lib/posts/community-notes.ts)
     notesOn(post.id, viewer?.id ?? null),
   ]);
   // (its reporter, or a verifier: the events it could be added to, if it is in none)
@@ -515,10 +515,10 @@ function Context({ post, known, viewer }: { post: FullPost; known: Known; viewer
           )}
         </div>
 
-        {/* (context from people on Prosophic, shown once others found it helpful: never the post's label) */}
+        {/* (context from people on WePeop, shown once others found it helpful: never the post's label) */}
         {known.notes.shown.length || known.notes.waiting.length || (viewer && !mine) ? (
           <div data-community-notes>
-            <h3 className="kicker">Notes from people on Prosophic</h3>
+            <h3 className="kicker">Notes from people on WePeop</h3>
             {known.notes.shown.length ? (
               <ul className="mt-2 space-y-3">
                 {known.notes.shown.map((note) => (
@@ -580,7 +580,7 @@ function Context({ post, known, viewer }: { post: FullPost; known: Known; viewer
                 <li key={reply.id} className="border-l-2 border-ink pl-3">
                   <p className="text-sm font-semibold">{reply.name} replies</p>
                   <p className="mt-1 whitespace-pre-wrap">{reply.replyText}</p>
-                  <p className="hint mt-1">A right of reply, published by Prosophic&apos;s moderators{reply.decidedAt ? ` ${fullDate(reply.decidedAt)}` : ""}.</p>
+                  <p className="hint mt-1">A right of reply, published by WePeop&apos;s moderators{reply.decidedAt ? ` ${fullDate(reply.decidedAt)}` : ""}.</p>
                 </li>
               ))}
             </ul>
@@ -927,7 +927,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
             {/* (context a moderator added, after it was reported as false or misleading and the report was upheld) */}
             {post.contextNote ? (
               <aside className="mt-3 rounded-lg border-2 border-ink p-3" aria-label="Context" data-context>
-                <p className="kicker">Context from Prosophic&apos;s moderators{post.contextAt ? ` · ${fullDate(post.contextAt)}` : ""}</p>
+                <p className="kicker">Context from WePeop&apos;s moderators{post.contextAt ? ` · ${fullDate(post.contextAt)}` : ""}</p>
                 <p className="mt-1 whitespace-pre-wrap">{post.contextNote}</p>
                 <p className="hint mt-1">Added after the post was reported as false or misleading. A post is never taken down for being wrong: its claims carry their evidence, and anyone can challenge one.</p>
               </aside>

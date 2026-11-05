@@ -16,7 +16,7 @@ function Find-Node {
 $node = Find-Node
 $env:PATH = "$(Split-Path -Parent $node);$env:PATH"
 Set-Location $repo
-$Host.UI.RawUI.WindowTitle = "Prosophic admin"
+$Host.UI.RawUI.WindowTitle = "WePeop admin"
 & npm.cmd run --silent admin -- --open
 # (it has stopped: whatever it said stays readable until the window is closed)
 Write-Host ""

@@ -15,7 +15,7 @@
 // - Either person can block the other, which stops two-person messages both ways, keeps them out of groups the other
 //   starts, and hides the other's messages in groups they share.
 // - A message can answer an earlier one in particular, and can carry something shared (a news article, or a post on
-//   Prosophic) and a photo, stripped of its hidden details like any other upload.
+//   WePeop) and a photo, stripped of its hidden details like any other upload.
 // - Whether a message has been SEEN is shown to its sender only when both people allow it, and so is when someone was
 //   last here (Settings, "Privacy"): anyone who hides theirs does not see other people's.
 // - A message can be deleted by whoever sent it. Deleting an account deletes the messages it sent.
@@ -45,7 +45,7 @@ export const GROUP_TITLE_MAX = 80;
 export const CHAT_POLL_ANSWER_MAX = 80;
 export const MESSAGES_FROM = ["EVERYONE", "FOLLOWING", "NOBODY"] as const;
 export type MessagesFrom = (typeof MESSAGES_FROM)[number];
-export const MESSAGES_FROM_LABEL: Record<MessagesFrom, string> = { EVERYONE: "Anyone on Prosophic", FOLLOWING: "Only people I follow", NOBODY: "Nobody" };
+export const MESSAGES_FROM_LABEL: Record<MessagesFrom, string> = { EVERYONE: "Anyone on WePeop", FOLLOWING: "Only people I follow", NOBODY: "Nobody" };
 
 /** A sentence the person can act on. */
 export class MessageError extends Error {}
@@ -103,7 +103,7 @@ const follows = async (followerId: string, userId: string): Promise<boolean> => 
 async function whyNotInvite(fromId: string, toId: string): Promise<string | null> {
   if (fromId === toId) return "That is you.";
   const target = await db.user.findUnique({ where: { id: toId }, select: { username: true, messagesFrom: true } });
-  if (!target?.username) return "That person is not on Prosophic.";
+  if (!target?.username) return "That person is not on WePeop.";
   const closed = `@${target.username} is not taking messages.`;
   if (await blockedEitherWay(fromId, toId)) return closed;
   if (target.messagesFrom === "NOBODY") return closed;
@@ -129,7 +129,7 @@ async function pairOf(a: string, b: string) {
 export async function whyNotMessage(fromId: string, toId: string): Promise<string | null> {
   if (fromId === toId) return "That is you.";
   const target = await db.user.findUnique({ where: { id: toId }, select: { username: true } });
-  if (!target?.username) return "That person is not on Prosophic.";
+  if (!target?.username) return "That person is not on WePeop.";
   if (await blockedEitherWay(fromId, toId)) return NOT_TAKING;
   const existing = await pairOf(fromId, toId);
   // someone who declined your request is not written to again (unless they write to you)
@@ -236,7 +236,7 @@ export async function sendMessage(senderId: string, raw: unknown, options: { for
     isGroup = conversation.isGroup;
     if (!conversation.isGroup) {
       toId = conversation.members.find((member) => member.userId !== senderId)?.userId ?? null;
-      if (!toId) throw new MessageError("The other person has left Prosophic.");
+      if (!toId) throw new MessageError("The other person has left WePeop.");
     }
   }
   if (toId) {
@@ -519,7 +519,7 @@ export type ConversationSummary = {
   isGroup: boolean;
   /** What the conversation is called: the group's name, or the other people's names. */
   name: string;
-  /** In a two-person conversation, the other person (null if they have left Prosophic). */
+  /** In a two-person conversation, the other person (null if they have left WePeop). */
   other: Person | null;
   last: { text: string; mine: boolean; at: string } | null;
   unread: number;
@@ -533,7 +533,7 @@ export type ConversationSummary = {
 
 function conversationName(isGroup: boolean, title: string | null, others: Person[]): string {
   if (isGroup) return title || (others.length ? others.slice(0, 3).map(nameOf).join(", ") + (others.length > 3 ? ` and ${others.length - 3} more` : "") : "A group");
-  return others[0] ? nameOf(others[0]) : "Someone who has left Prosophic";
+  return others[0] ? nameOf(others[0]) : "Someone who has left WePeop";
 }
 
 /**
@@ -770,7 +770,7 @@ export async function thread(viewerId: string, conversationId: string, options: 
   }
 
   const blockedByMe = other ? blocked.includes(other.id) : false;
-  const closed = conversation.isGroup ? null : !other ? "This person has left Prosophic." : blockedByMe ? "You have blocked this person." : await whyNotMessage(viewerId, other.id);
+  const closed = conversation.isGroup ? null : !other ? "This person has left WePeop." : blockedByMe ? "You have blocked this person." : await whyNotMessage(viewerId, other.id);
   const me = await db.user.findUnique({ where: { id: viewerId }, select: { readReceipts: true, showActive: true } });
   const sent = theirs && !theirs.acceptedAt ? await db.message.count({ where: { conversationId, senderId: viewerId } }) : 0;
   return {

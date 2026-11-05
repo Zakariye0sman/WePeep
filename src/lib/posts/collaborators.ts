@@ -19,7 +19,7 @@ export async function inviteCollaborator(authorId: string, postId: string, usern
   const name = username.trim().replace(/^@/, "").toLowerCase();
   if (!name) throw new CollabError("Write their username.");
   const person = await db.user.findFirst({ where: { username: name }, select: { id: true } });
-  if (!person) throw new CollabError(`There is nobody on Prosophic called @${name}.`);
+  if (!person) throw new CollabError(`There is nobody on WePeop called @${name}.`);
   if (person.id === authorId) throw new CollabError("You are its author already.");
   if (await db.block.count({ where: { OR: [{ blockerId: authorId, blockedId: person.id }, { blockerId: person.id, blockedId: authorId }] } })) throw new CollabError(`@${name} cannot be asked.`);
   if (await db.postCollaborator.count({ where: { postId, userId: person.id } })) return;

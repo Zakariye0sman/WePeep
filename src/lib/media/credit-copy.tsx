@@ -81,7 +81,7 @@ async function stripFor(width: number, height: number, credit: Credit): Promise<
   const made = new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "center", padding: `0 ${Math.round(big * 0.8)}px`, background: "rgba(0,0,0,0.62)", color: "#ffffff" }}>
-        <div style={{ display: "flex", fontSize: big }}>{`Prosophic · ${credit.by} · ${credit.label}`}</div>
+        <div style={{ display: "flex", fontSize: big }}>{`WePeop · ${credit.by} · ${credit.label}`}</div>
         <div style={{ display: "flex", fontSize: Math.round(big * 0.82) }}>{credit.link}</div>
       </div>
     ),

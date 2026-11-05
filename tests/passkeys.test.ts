@@ -68,7 +68,7 @@ describe("adding a passkey", () => {
     expect(JSON.stringify(options)).not.toContain("example.test");
     expect(options.attestation).toBe("none");
     expect(options.authenticatorSelection).toMatchObject({ residentKey: "required", userVerification: "required" });
-    expect(options.rp).toMatchObject({ id: siteBase().hostname, name: "Prosophic" });
+    expect(options.rp).toMatchObject({ id: siteBase().hostname, name: "WePeop" });
   });
 
   it("is refused when the sign-in is not recent, so a phone left signed in gives no way back in", async () => {

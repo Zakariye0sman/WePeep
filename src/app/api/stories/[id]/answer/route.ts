@@ -5,7 +5,7 @@ import { StoryError, answerStoryQuestion } from "@/lib/stories";
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const from = request.headers.get("sec-fetch-site");
-  if (from && from !== "same-origin") return Response.json({ error: "That did not come from Prosophic." }, { status: 403 });
+  if (from && from !== "same-origin") return Response.json({ error: "That did not come from WePeop." }, { status: 403 });
   const viewer = await getViewer();
   if (!viewer) return Response.json({ error: "Sign in to answer." }, { status: 401 });
   const { id } = await params;

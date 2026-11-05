@@ -22,9 +22,9 @@ export default async function AskAParentPage({ searchParams }: PageProps<"/welco
   return (
     <section className="rise-in mx-auto max-w-md" aria-labelledby="parent-title">
       <h1 id="parent-title" className="headline text-3xl">Ask a parent</h1>
-      <p className="mt-2 text-ink-soft">A parent or guardian needs to agree before you can use Prosophic.</p>
+      <p className="mt-2 text-ink-soft">A parent or guardian needs to agree before you can use WePeop.</p>
       <ol className="mt-5 list-decimal space-y-1 pl-5">
-        <li>They join Prosophic on their own phone, or sign in.</li>
+        <li>They join WePeop on their own phone, or sign in.</li>
         <li>They open You, then Family.</li>
         <li>They type this code:</li>
       </ol>

@@ -11,7 +11,7 @@ export class CloseFriendsError extends Error {}
 export async function setCloseFriend(userId: string, username: string, on: boolean): Promise<boolean> {
   const name = username.trim().replace(/^@/, "").toLowerCase();
   const friend = await db.user.findFirst({ where: { username: name }, select: { id: true } });
-  if (!friend) throw new CloseFriendsError(`There is nobody on Prosophic called @${name}.`);
+  if (!friend) throw new CloseFriendsError(`There is nobody on WePeop called @${name}.`);
   if (friend.id === userId) throw new CloseFriendsError("You are always among your own close friends.");
   if (!on) {
     await db.closeFriend.deleteMany({ where: { userId, friendId: friend.id } });

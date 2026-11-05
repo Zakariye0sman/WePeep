@@ -1,6 +1,6 @@
 "use client";
 
-// Prosophic as an installed app (docs/decisions/app-plan.md): starting its service worker (public/sw.js: the "You're offline" page), and
+// WePeop as an installed app (docs/decisions/app-plan.md): starting its service worker (public/sw.js: the "You're offline" page), and
 // the Install button, which works where the browser offers to install (Chrome and Edge, on Android and on computers).
 // On an iPhone there is no such offer to make: the person adds it from Safari's Share menu, and the page says how.
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -91,17 +91,17 @@ export function InstallButton({ onAComputer }: { onAComputer?: React.ReactNode }
   const on = useSyncExternalStore<"phone" | "other" | "unknown">(never, device, () => "unknown");
   const [outcome, setOutcome] = useState<"accepted" | "dismissed" | null>(null);
 
-  if (asApp) return <p role="status" className="card p-4">You are using the Prosophic app.</p>;
+  if (asApp) return <p role="status" className="card p-4">You are using the WePeop app.</p>;
   if (on === "unknown") return null;   // (until the page knows what it is running on)
   if (on === "other") {
     return (
       <div className="card p-4">
-        <p>The Prosophic app is made for phones. Open this page on your phone to install it.</p>
+        <p>The WePeop app is made for phones. Open this page on your phone to install it.</p>
         {onAComputer}
       </div>
     );
   }
-  if (outcome === "accepted") return <p role="status" className="card p-4">Installed. Look for the Prosophic icon on your home screen or in your apps.</p>;
+  if (outcome === "accepted") return <p role="status" className="card p-4">Installed. Look for the WePeop icon on your home screen or in your apps.</p>;
   if (!canInstall) {
     return <p className="py-10 text-center text-ink-soft">Your browser has not offered to install it here. Follow the steps for your device below.</p>;
   }
@@ -120,7 +120,7 @@ export function InstallButton({ onAComputer }: { onAComputer?: React.ReactNode }
           setOutcome(choice.outcome);
         }}
       >
-        Install Prosophic
+        Install WePeop
       </button>
       {outcome === "dismissed" ? <p role="status" className="hint mt-2">Not installed. You can install it later from your browser&apos;s menu.</p> : null}
     </div>

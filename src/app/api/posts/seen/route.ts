@@ -6,7 +6,7 @@ import { getViewer } from "@/lib/accounts/session";
 
 export async function POST(request: Request) {
   const from = request.headers.get("sec-fetch-site");
-  if (from && from !== "same-origin") return Response.json({ error: "That did not come from Prosophic." }, { status: 403 });
+  if (from && from !== "same-origin") return Response.json({ error: "That did not come from WePeop." }, { status: 403 });
   const viewer = await getViewer();
   const body = (await request.json().catch(() => null)) as { ids?: unknown } | null;
   const ids = Array.isArray(body?.ids) ? body.ids.filter((id): id is string => typeof id === "string") : [];

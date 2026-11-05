@@ -1,4 +1,4 @@
-// The data of a SQLite database (Prosophic's until 23 October 2026: live.db) copied into a Postgres one that has been
+// The data of a SQLite database (WePeop's until 23 October 2026: live.db) copied into a Postgres one that has been
 // migrated and is empty (the owner, 23 October 2026: the data moves to Supabase). Each value becomes what its Postgres
 // column holds: SQLite's 0 and 1 become false and true, its dates (written as text) stay as they are, its JSON
 // (written as text) is read as JSON. Everything goes in in one transaction: all of it, or none. Tables the new

@@ -7,7 +7,7 @@ import { getViewer } from "@/lib/accounts/session";
 
 export async function POST(request: Request, { params }: RouteContext<"/api/posts/[id]/view">) {
   const from = request.headers.get("sec-fetch-site");
-  if (from && from !== "same-origin") return Response.json({ error: "That did not come from Prosophic." }, { status: 403 });
+  if (from && from !== "same-origin") return Response.json({ error: "That did not come from WePeop." }, { status: 403 });
   const viewer = await getViewer();
   const { id } = await params;
   try {

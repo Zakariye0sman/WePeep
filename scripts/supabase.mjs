@@ -3,7 +3,7 @@
 //
 //   npm run db:supabase -- check   connects, and says what is there: tables, migrations applied, rows (nothing secret)
 //   npm run db:supabase -- move    the whole move, in order, stopping at the first thing that is not right:
-//                                    1. the database must be empty, or Prosophic's own (its migrations recorded);
+//                                    1. the database must be empty, or WePeop's own (its migrations recorded);
 //                                    2. it is brought up to date with the migrations (supabase/migrations);
 //                                    3. the live database on this computer is copied (to backups/ first, then into it),
 //                                       unless it holds data already, and the rows are counted on both sides;
@@ -84,9 +84,9 @@ async function check() {
   const total = Object.values(there.rows).reduce((sum, count) => sum + count, 0);
   console.log(`Connected: Postgres ${there.version}.`);
   console.log(`Tables in public: ${there.tables.length}${there.tables.length ? ` (${total} rows in all)` : ""}.`);
-  console.log(`Migrations recorded: ${there.recorded.length}, of which Prosophic's: ${recordedOurs} of ${ours.size}.`);
+  console.log(`Migrations recorded: ${there.recorded.length}, of which WePeop's: ${recordedOurs} of ${ours.size}.`);
   const strangers = there.recorded.filter((one) => !ours.has(one.version));
-  if (strangers.length) console.log(`Migrations recorded that are not Prosophic's: ${strangers.map((one) => `${one.version}_${one.name}`).join(", ")}`);
+  if (strangers.length) console.log(`Migrations recorded that are not WePeop's: ${strangers.map((one) => `${one.version}_${one.name}`).join(", ")}`);
   return { url, there, ours, strangers };
 }
 
@@ -95,9 +95,9 @@ async function move() {
   const found = await check();
   if (!found) return;
   const { url, there, strangers } = found;
-  // 1. empty, or Prosophic's own
+  // 1. empty, or WePeop's own
   if (strangers.length || (there.tables.length && there.recorded.length === 0)) {
-    console.log("It holds things Prosophic did not put there, so nothing was changed. Look at it in Supabase first.");
+    console.log("It holds things WePeop did not put there, so nothing was changed. Look at it in Supabase first.");
     process.exitCode = 1;
     return;
   }

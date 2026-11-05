@@ -113,7 +113,7 @@ export function MessageForm({ conversationId, to, share, replyTo, group = false,
       },
       () => {
         setLocating(false);
-        setProblem("Allow your location for Prosophic in your phone's settings, then try again.");
+        setProblem("Allow your location for WePeop in your phone's settings, then try again.");
       },
       { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
     );
@@ -128,7 +128,7 @@ export function MessageForm({ conversationId, to, share, replyTo, group = false,
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      return setProblem("Allow the microphone for Prosophic in your phone's settings, then try again.");
+      return setProblem("Allow the microphone for WePeop in your phone's settings, then try again.");
     }
     const media = new MediaRecorder(stream, { mimeType: kind });
     const pieces: Blob[] = [];

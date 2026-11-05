@@ -18,7 +18,7 @@ import { LOCK_KEY, PANIC_WIPE_KEY, TEXT_SIZE_KEY, THEME_KEY } from "@/lib/site";
 
 const HOLD_MS = 1500;
 
-/** What the phone keeps of the person, cleared: all of Prosophic's own keys but the lock and how the app looks. */
+/** What the phone keeps of the person, cleared: all of WePeop's own keys but the lock and how the app looks. */
 export async function wipePhone(): Promise<void> {
   const keep = new Set<string>([LOCK_KEY, PANIC_WIPE_KEY, THEME_KEY, TEXT_SIZE_KEY]);
   try {
@@ -120,7 +120,7 @@ export function PanicButton({ does }: { does: string }) {
     if (!done || "error" in done) {
       lockNow();
       setWorking(false);
-      setSaid(done && "error" in done ? done.error : "Prosophic could not be reached, so your posts are not hidden yet. Try again when there is a connection.");
+      setSaid(done && "error" in done ? done.error : "WePeop could not be reached, so your posts are not hidden yet. Try again when there is a connection.");
       return;
     }
     if (done.signedOut) await signOutPhoneAction().catch(() => undefined);

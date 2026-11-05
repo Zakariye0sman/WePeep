@@ -1,4 +1,4 @@
-// The look of Google's map on Prosophic: the site's own colours (light, or dark when the reader chose dark),
+// The look of Google's map on WePeop: the site's own colours (light, or dark when the reader chose dark),
 // quiet roads, and none of Google's own pins for shops and businesses, so that what is on the map is the news.
 // (A Google "style" is a list of rules: which kind of feature, which part of it, and what to do to it. Google applies
 // it to its map pictures; nothing of the page is sent to Google to do so.)

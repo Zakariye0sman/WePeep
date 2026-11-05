@@ -100,7 +100,7 @@ describe("joining a team", () => {
     await db.block.create({ data: { blockerId: blocked.id, blockedId: gazette.id } });
     await expect(inviteToTeam(gazette.id, blocked.username, "EDITOR")).rejects.toBeInstanceOf(TeamError);
     await expect(inviteToTeam(gazette.id, gazette.username, "EDITOR")).rejects.toBeInstanceOf(TeamError);
-    await expect(inviteToTeam(gazette.id, "nobody_here", "EDITOR")).rejects.toThrow(/nobody on Prosophic/);
+    await expect(inviteToTeam(gazette.id, "nobody_here", "EDITOR")).rejects.toThrow(/nobody on WePeop/);
     const once = await person("once");
     await inviteToTeam(gazette.id, once.username, "EDITOR");
     await expect(inviteToTeam(gazette.id, once.username, "EDITOR")).rejects.toThrow(/already/);

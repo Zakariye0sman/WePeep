@@ -12,7 +12,7 @@ import { db } from "@/lib/db";
 
 const SEARCH_URL = "https://nominatim.openstreetmap.org/search";
 const REVERSE_URL = "https://nominatim.openstreetmap.org/reverse";
-const USER_AGENT = "Prosophic/1.0 (+https://prosophic.com; contact@prosophic.com)";
+const USER_AGENT = "WePeop/1.0 (+https://prosophic.com; contact@prosophic.com)";
 const TIMEOUT_MS = 10_000;
 /** OpenStreetMap's search service asks for at most one request a second; this stays well under it. */
 const SECONDS_BETWEEN = 2;

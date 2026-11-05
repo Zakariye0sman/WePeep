@@ -92,7 +92,7 @@ export default async function ChannelPage({ params }: PageProps<"/u/[username]/c
         <ActionForm action={postToChannelAction} submitLabel="Send to your channel" className="card mt-5 space-y-2 p-4">
           <label htmlFor="channel-update" className="label">An update</label>
           <textarea id="channel-update" name="body" required rows={3} maxLength={UPDATE_MAX} className="field" />
-          <label htmlFor="channel-link" className="label">A link to a post on Prosophic (optional)</label>
+          <label htmlFor="channel-link" className="label">A link to a post on WePeop (optional)</label>
           <input id="channel-link" name="link" inputMode="url" autoComplete="off" className="field" />
           <p className="hint">Members are told of each update, unless they muted your channel.</p>
         </ActionForm>

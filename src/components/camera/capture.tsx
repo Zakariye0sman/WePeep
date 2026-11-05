@@ -1097,7 +1097,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
                 <>
                   <label className="flex items-start gap-3">
                     <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={anonymous} onChange={(event) => setAnonymous(event.target.checked)} />
-                    <span>Post as &ldquo;Anonymous source&rdquo; <span className="block text-sm text-ink-soft">Your name and profile are not shown with it. Prosophic&apos;s moderators can still see who posted it.</span></span>
+                    <span>Post as &ldquo;Anonymous source&rdquo; <span className="block text-sm text-ink-soft">Your name and profile are not shown with it. WePeop&apos;s moderators can still see who posted it.</span></span>
                   </label>
                   {place.trim() ? (
                     <label className="flex flex-wrap items-center justify-between gap-2">
@@ -1259,8 +1259,8 @@ export function Capture({ viewerId, homePlace, places, answering = null, story =
 
       {camera === "refused" || camera === "none" ? (
         <div className="absolute inset-x-6 top-1/3 rounded-xl bg-black/70 p-5 text-center backdrop-blur" role="status">
-          <p className="font-semibold">{camera === "refused" ? "Prosophic was not allowed to use the camera." : "No camera could be used on this device."}</p>
-          {camera === "refused" ? <p className="mt-2 text-sm text-white/80">Allow the camera and the microphone for Prosophic in your phone&apos;s settings, then open this screen again.</p> : null}
+          <p className="font-semibold">{camera === "refused" ? "WePeop was not allowed to use the camera." : "No camera could be used on this device."}</p>
+          {camera === "refused" ? <p className="mt-2 text-sm text-white/80">Allow the camera and the microphone for WePeop in your phone&apos;s settings, then open this screen again.</p> : null}
         </div>
       ) : null}
 

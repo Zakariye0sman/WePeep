@@ -1,4 +1,4 @@
-// A copy of everything Prosophic holds about a person, for that person (Settings, "Download your data"): their
+// A copy of everything WePeop holds about a person, for that person (Settings, "Download your data"): their
 // account and choices, what they posted, the evidence they attached, the messages THEY sent, whom they follow and
 // have blocked, what they liked and reposted, the flags they raised and the feedback they sent, and the list of their
 // uploaded files with the address of each.
@@ -124,7 +124,7 @@ export async function exportData(userId: string, site: string) {
 
   return {
     about: {
-      what: "A copy of what Prosophic holds about you.",
+      what: "A copy of what WePeop holds about you.",
       format: EXPORT_FORMAT,
       madeAt: new Date().toISOString(),
       notIncluded: "Other people's posts, and the messages other people sent you, are theirs and are not in this copy. Your sign-in sessions are not listed. Files are named by their address: open each address while signed in to save the file.",
@@ -223,7 +223,7 @@ export async function exportData(userId: string, site: string) {
     ],
     files: media.map((item) => ({ address: file(item.id), kind: item.kind, type: item.mimeType, bytes: item.bytes, description: item.altText, uploaded: iso(item.createdAt), taken: iso(item.capturedAt), facesBlurred: item.faceBlurApplied, recordedWithTheAppsCamera: item.capturedInApp, metresFromThePostsPlace: item.capturedDistance, usedInPost: page(item.postId) })),
     messagesYouSent: messages.map((message) => ({
-      to: message.conversation.isGroup ? { group: message.conversation.title, people: message.conversation.members.map((member) => handle(member.user)) } : handle(message.conversation.members[0]?.user) ?? "someone who has left Prosophic",
+      to: message.conversation.isGroup ? { group: message.conversation.title, people: message.conversation.members.map((member) => handle(member.user)) } : handle(message.conversation.members[0]?.user) ?? "someone who has left WePeop",
       text: message.removedAt ? null : message.body,
       at: iso(message.createdAt),
       shared: message.sharedUrl ? { address: message.sharedUrl, title: message.sharedTitle } : message.sharedPostId ? { post: page(message.sharedPostId) } : null,

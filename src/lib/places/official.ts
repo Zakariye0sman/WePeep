@@ -1,5 +1,5 @@
 // What official bodies are saying (the owner's spec: "Official alerts", map layers of "closures, outages, warnings",
-// "local essentials"), for the first area Prosophic is for (the owner, 1 November 2026: the United States, beginning
+// "local essentials"), for the first area WePeop is for (the owner, 1 November 2026: the United States, beginning
 // with Minnesota). None of these needs a key:
 // - warnings from the National Weather Service ("open data, free to use for any purpose");
 // - closed roads from MnDOT's work zone feed (public domain, CC0): only where every lane is closed;
@@ -41,7 +41,7 @@ const STATE = "MN";
 const BOX = { south: 43.4, north: 49.5, west: -97.3, east: -89.4 };
 
 const WEATHER = "National Weather Service";
-const USER_AGENT = `Prosophic/1.0 (+https://prosophic.com; ${CONTACT_EMAIL})`;
+const USER_AGENT = `WePeop/1.0 (+https://prosophic.com; ${CONTACT_EMAIL})`;
 const GEOJSON = "application/geo+json, application/json";
 const TIMEOUT_MS = 8_000;
 const MINUTE = 60_000;

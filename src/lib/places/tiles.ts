@@ -1,7 +1,7 @@
 // Map tiles from OpenStreetMap, fetched by this server for its readers (see app/map/tiles). Only real tile addresses
 // are asked for (whole numbers, within the map's zoom levels), a few at a time, and recent ones are kept in memory.
 const TILE_URL = (z: number, x: number, y: number) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
-const USER_AGENT = "Prosophic/1.0 (+https://prosophic.com; contact@prosophic.com)";
+const USER_AGENT = "WePeop/1.0 (+https://prosophic.com; contact@prosophic.com)";
 export const MAX_ZOOM = 18;
 const KEPT = 600;
 const AT_ONCE = 6;

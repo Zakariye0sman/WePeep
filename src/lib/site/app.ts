@@ -1,8 +1,8 @@
-// Prosophic as an app: the site installed on a phone or a computer, where it has its own icon and opens in its own
-// window (docs/decisions/app-plan.md). What is here is shared by the manifest (app/manifest.ts), "share to Prosophic" from another app,
+// WePeop as an app: the site installed on a phone or a computer, where it has its own icon and opens in its own
+// window (docs/decisions/app-plan.md). What is here is shared by the manifest (app/manifest.ts), "share to WePeop" from another app,
 // and the link between this site and the Android app when there is one.
 
-export const APP_NAME = "Prosophic";
+export const APP_NAME = "WePeop";
 /** The colours a phone shows while the app opens, and around it: the site's white paper. */
 export const APP_BACKGROUND = "#ffffff";
 
@@ -15,7 +15,7 @@ export const SHARE_PARAMS = { title: "title", text: "text", url: "link" } as con
 // The app is made for phones, and for now only for phones: there is no laptop or tablet layout of it (the owner's
 // decision, 3 October 2026). Installed on a computer anyway, it is the phone's layout in a phone-shaped window.
 //
-// Opened as the installed app, Prosophic must look like an app and not like a website in a window: tabs at the bottom
+// Opened as the installed app, WePeop must look like an app and not like a website in a window: tabs at the bottom
 // (the website's row of links is gone), a bar at the top with the screen's name and a back arrow, no website footer
 // (its links are on the "You" screen). In a browser tab nothing changes. The page is told which it is before it is
 // drawn (APP_BOOT puts data-app on <html>), and everything else is CSS: the `app:` variant in globals.css. The same
@@ -122,7 +122,7 @@ const APP_TITLES: Record<string, string> = {
 
 /**
  * The name shown in the app's top bar: the screen's own for the main ones (none on Home); otherwise the page's title
- * as the browser has it, without the " - Prosophic" every page's title ends in. Never the app's own name: a page with
+ * as the browser has it, without the " - WePeop" every page's title ends in. Never the app's own name: a page with
  * no title of its own shows none.
  */
 export function appTitle(path: string, pageTitle = ""): string {
@@ -130,7 +130,7 @@ export function appTitle(path: string, pageTitle = ""): string {
   if (own !== undefined) return own;
   // (a post says its own words right under the bar, its headline or its text: the bar does not say them first)
   if (path.startsWith("/post/")) return "";
-  const title = pageTitle.replace(/\s+-\s+Prosophic$/, "").trim();
+  const title = pageTitle.replace(/\s+-\s+WePeop$/, "").trim();
   return title === APP_NAME ? "" : title;
 }
 

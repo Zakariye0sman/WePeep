@@ -7,7 +7,7 @@
 // watched), and what they reposted.
 //
 // Since 29 October 2026 (the owner's spec: "make trust information as visible as follower counts"): the kind of
-// reporter they say they are, beside whether Prosophic confirmed who they are; a row of Reports, Followers, Accuracy
+// reporter they say they are, beside whether WePeop confirmed who they are; a row of Reports, Followers, Accuracy
 // and Corroborations; a trust card (member since, reports verified, corrections, posts a moderator took down, the
 // topics they cover, the evidence record); badges for what was done well, never for streaks (lib/accounts/record.ts);
 // and the tabs Articles (longer written reports) and Events (the event pages they reported on). "Corroborated", the
@@ -196,12 +196,12 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
               {person.displayName || `@${person.username}`}
               {person.verifiedAs ? <VerifiedMark as={person.verifiedAs} className="h-5 w-5 text-brand" /> : null}
             </h1>
-            {/* (what Prosophic confirmed the account to be: lib/accounts/verified.ts) */}
+            {/* (what WePeop confirmed the account to be: lib/accounts/verified.ts) */}
             {person.verifiedAs ? <p className="text-sm font-semibold text-brand-ink" data-verified-as>Verified: {person.verifiedAs}</p> : null}
             {person.officialAs ? <p className="text-sm font-semibold text-brand-ink" data-official>Official: {person.officialAs}</p> : null}
-            {/* (the kind of reporter they say they are: beside, never instead of, whether Prosophic confirmed who they are) */}
+            {/* (the kind of reporter they say they are: beside, never instead of, whether WePeop confirmed who they are) */}
             {person.reporterType ? (
-              <p className="text-sm" data-reporter-type title={person.verifiedAs ? undefined : "As they describe themselves: Prosophic has not confirmed it."}>
+              <p className="text-sm" data-reporter-type title={person.verifiedAs ? undefined : "As they describe themselves: WePeop has not confirmed it."}>
                 {REPORTER_TYPE_WORDS[person.reporterType]}
                 {person.verifiedAs ? null : <span className="text-ink-soft"> (as they say)</span>}
               </p>

@@ -15,7 +15,7 @@ import { excerpt, fullDate } from "@/lib/site/format";
 export const metadata: Metadata = { title: "Team" };
 export const dynamic = "force-dynamic";
 
-const name = (one: { displayName: string | null; username: string | null } | null) => (one ? one.displayName || `@${one.username}` : "Someone no longer on Prosophic");
+const name = (one: { displayName: string | null; username: string | null } | null) => (one ? one.displayName || `@${one.username}` : "Someone no longer on WePeop");
 /** What a report at the desk says, from what the editor sent. */
 const summary = (payload: unknown) => {
   const post = (payload ?? {}) as { headline?: unknown; body?: unknown };

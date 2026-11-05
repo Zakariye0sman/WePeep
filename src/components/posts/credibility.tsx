@@ -29,7 +29,7 @@ export function SourceLabels({ verifiedAs, officialAs = null, ai, context = fals
   const showStance = stance !== null && !(status && labelWords(status, stance) === "Opinion");
   return (
     <p className={`flex flex-wrap items-center gap-1.5 text-xs ${tone === "dark" ? "font-semibold" : "font-medium"} ${className}`} data-source-labels={tone}>
-      {officialAs ? <span className={`${chip} ${strong}`} title="An official account: the public body itself, confirmed by Prosophic." data-official>Official: {officialAs}</span> : null}
+      {officialAs ? <span className={`${chip} ${strong}`} title="An official account: the public body itself, confirmed by WePeop." data-official>Official: {officialAs}</span> : null}
       <span className={`${chip} ${reporter.verified ? strong : plain}`} title={reporter.why}>
         {reporter.verified ? "✓ " : ""}
         {reporter.words}

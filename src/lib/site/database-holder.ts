@@ -1,6 +1,6 @@
 // Who holds the database, read from its address (DATABASE_URL): Supabase, once the owner has given the site its
 // address there (23 October 2026: docs/running/database.md), with the country of the region it is in; or nobody but
-// the person who runs Prosophic, on this computer. The Privacy Policy follows it, so moving the data moves what it says.
+// the person who runs WePeop, on this computer. The Privacy Policy follows it, so moving the data moves what it says.
 // Server-side only (the address holds the password).
 
 /** The countries of the regions Supabase runs in (its pooler's address names the region: aws-0-us-east-1...). */

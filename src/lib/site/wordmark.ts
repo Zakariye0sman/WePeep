@@ -1,10 +1,9 @@
-// Written by scripts/make-icons.ts (npx tsx scripts/make-icons.ts) from assets/wordmark-source.png: not edited by hand.
+import { APP_NAME } from "@/lib/site/app";
 
 /**
- * The name as a picture, the logo as its P: whole (public/wordmark.png), and the same picture in two parts side by
- * side, the logo (public/wordmark-mark.png) and the letters after it (public/wordmark-name.png). `width`, `height`:
- * the whole picture's, in pixels. `split`: where the logo's part ends, as a share of the width. `markMiddle`: the
- * middle of the logo, likewise. `version`: changes whenever the pictures do; it is in their addresses, so that a
- * browser may keep them for good (next.config.ts).
+ * The name as it is shown, at the foot of the website and as the app opens: typed in the app's own font (Figtree) in
+ * the logo's green, with the logo itself as its last letter, the p (the owner, 5 November 2026: the app is called
+ * WePeop, its name "typed in Figtree for now", with the logo as its p, until lettering of their own). `letters`: what
+ * is typed, before the logo. How the two sit together is globals.css, "The name".
  */
-export const WORDMARK = { width: 1200, height: 241, split: 0.1825, markMiddle: 0.0889, version: "6c893c5c" } as const;
+export const WORDMARK = { letters: APP_NAME.slice(0, -1) } as const;

@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request, { params }: RouteContext<"/post/[id]/evidence">) {
   // (only this site's own pages may ask in someone's name: a browser says when a request comes from another site)
   const from = request.headers.get("sec-fetch-site");
-  if (from && from !== "same-origin" && from !== "none") return Response.json({ error: "That did not come from Prosophic." }, { status: 403 });
+  if (from && from !== "same-origin" && from !== "none") return Response.json({ error: "That did not come from WePeop." }, { status: 403 });
   const viewer = await getViewer();
   if (!viewer) return Response.json({ error: "Sign in first." }, { status: 401 });
   if (!allowed("evidenceFile", viewer.id)) return Response.json({ error: RULES.evidenceFile.say }, { status: 429 });

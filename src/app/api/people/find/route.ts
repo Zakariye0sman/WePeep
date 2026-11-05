@@ -4,7 +4,7 @@ import { FindError, findByFingerprints } from "@/lib/social/find";
 
 export async function POST(request: Request) {
   const from = request.headers.get("sec-fetch-site");
-  if (from && from !== "same-origin") return Response.json({ error: "That did not come from Prosophic." }, { status: 403 });
+  if (from && from !== "same-origin") return Response.json({ error: "That did not come from WePeop." }, { status: 403 });
   const viewer = await getViewer();
   if (!viewer) return Response.json({ error: "Sign in first." }, { status: 401 });
   const asked = (await request.json().catch(() => null)) as { fingerprints?: unknown } | null;

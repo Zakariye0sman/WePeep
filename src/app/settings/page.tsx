@@ -158,7 +158,7 @@ export default async function SettingsPage() {
           <fieldset>
             <legend className="label">Protecting you and your sources</legend>
             <Tick name="anonymousByDefault" on={me.anonymousByDefault}>Post as &ldquo;Anonymous source&rdquo; unless I choose otherwise</Tick>
-            <p className="hint">Your name, picture and profile are not shown with the post. Prosophic&apos;s moderators can still see who posted it, and the law can require Prosophic to say.</p>
+            <p className="hint">Your name, picture and profile are not shown with the post. WePeop&apos;s moderators can still see who posted it, and the law can require WePeop to say.</p>
             <label className="mt-3 flex items-center justify-between gap-3">
               <span>Show where my posts were made</span>
               <select name="placeDelayMinutes" defaultValue={String(me.placeDelayMinutes)} disabled={me.teen} className="field w-auto py-1">
@@ -189,7 +189,7 @@ export default async function SettingsPage() {
         <PanicWipeChoice />
 
         <h3 className="mt-5 font-semibold">Emergency contacts</h3>
-        <p className="mt-1 text-sm">People on Prosophic told when you use the panic button. Each is told when you add them. Up to {EMERGENCY_CONTACTS_MAX}.</p>
+        <p className="mt-1 text-sm">People on WePeop told when you use the panic button. Each is told when you add them. Up to {EMERGENCY_CONTACTS_MAX}.</p>
         {contacts.length ? (
           <ul className="mt-2 divide-y divide-rule" data-contacts>
             {contacts.map(({ contactId, contact }) => (
@@ -208,7 +208,7 @@ export default async function SettingsPage() {
             <input id="contact-username" name="username" required maxLength={40} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="@username" className="field" />
           </ActionForm>
         ) : null}
-        <p className="hint mt-1">A text message to a phone number is not sent: that needs a paid service Prosophic does not have yet.</p>
+        <p className="hint mt-1">A text message to a phone number is not sent: that needs a paid service WePeop does not have yet.</p>
 
         <h3 className="mt-5 font-semibold">App lock</h3>
         <div className="mt-1">
@@ -252,7 +252,7 @@ export default async function SettingsPage() {
 
         {/* (lib/accounts/passkeys.ts: a passkey stays after "Sign out everywhere", so one that is not theirs is removed here) */}
         <h3 className="mt-5 font-semibold">Passkeys</h3>
-        <p className="mt-1 text-sm">A passkey signs you in with your phone&apos;s fingerprint, face or PIN, instead of an emailed link. It stays on your phone or in your password manager. Prosophic keeps only a public key, and never sees your fingerprint or face.</p>
+        <p className="mt-1 text-sm">A passkey signs you in with your phone&apos;s fingerprint, face or PIN, instead of an emailed link. It stays on your phone or in your password manager. WePeop keeps only a public key, and never sees your fingerprint or face.</p>
         {passkeys.length ? (
           <ul className="mt-2 divide-y divide-rule" data-passkeys>
             {passkeys.map((passkey) => (
@@ -300,7 +300,7 @@ export default async function SettingsPage() {
               <option value="">Not said</option>
               {(Object.keys(REPORTER_TYPE_WORDS) as (keyof typeof REPORTER_TYPE_WORDS)[]).map((kind) => <option key={kind} value={kind}>{REPORTER_TYPE_WORDS[kind]}</option>)}
             </select>
-            <p className="hint mt-1">Shown on your profile, as you say it. A check mark is separate: Prosophic gives it once it has confirmed who runs an account.</p>
+            <p className="hint mt-1">Shown on your profile, as you say it. A check mark is separate: WePeop gives it once it has confirmed who runs an account.</p>
           </div>
           <div>
             <label htmlFor="website" className="label">Link (optional)</label>
@@ -545,7 +545,7 @@ export default async function SettingsPage() {
         <p className="mt-2" data-acts>
           <a href="/api/account/export" download className="button button-small">Download your data</a>
         </p>
-        <p className="hint mt-1">One file with everything Prosophic holds about you. <Link href="/privacy#rights" className="link">Privacy Policy</Link></p>
+        <p className="hint mt-1">One file with everything WePeop holds about you. <Link href="/privacy#rights" className="link">Privacy Policy</Link></p>
 
         <details className="mt-5">
           <summary className="link cursor-pointer">Delete your account</summary>

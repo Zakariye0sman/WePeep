@@ -1,4 +1,4 @@
-// Several accounts on one phone (17 October 2026, from the list of what other platforms have that Prosophic did not:
+// Several accounts on one phone (17 October 2026, from the list of what other platforms have that WePeop did not:
 // "continue working"). The account in use is Auth.js's own session cookie. The others signed in on this phone are kept
 // in one more cookie, holding their sign-in (session) tokens: as secret as the session cookie, and kept the same way
 // (this site's only, never readable by scripts, sent over https only on the live site). Switching swaps them, and this

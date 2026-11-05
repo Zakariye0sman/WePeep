@@ -9,9 +9,9 @@
 //      is the file still the one that was signed? A short record of the answer is kept with the upload and shown with
 //      the post. It is evidence about the footage that does not depend on anyone's word.
 //
-//   2. SIGNING. The copy Prosophic publishes is signed in turn, with a record of what was done to it here (metadata
+//   2. SIGNING. The copy WePeop publishes is signed in turn, with a record of what was done to it here (metadata
 //      removed, faces blurred) and of what the original's credentials said. Anyone who downloads it can check that it
-//      is the file Prosophic published and has not been changed since.
+//      is the file WePeop published and has not been changed since.
 //
 // Reporter safety comes first, as everywhere else: the original's credentials can hold a name, a position, a serial
 // number. None of that is kept or passed on. The record holds only what made the file, who signed it (a company, not
@@ -158,10 +158,10 @@ export type PublishedFacts = {
   original: Provenance | null;
 };
 
-/** The manifest Prosophic signs onto the copy it publishes. (Kept apart so that what it says can be tested.) */
+/** The manifest WePeop signs onto the copy it publishes. (Kept apart so that what it says can be tested.) */
 export function publishedManifest(facts: PublishedFacts): Record<string, unknown> {
   const actions: { action: string; description?: string }[] = [
-    { action: facts.rewritten === "repackaged" ? "c2pa.repackaged" : "c2pa.transcoded", description: "Rewritten by Prosophic before publishing." },
+    { action: facts.rewritten === "repackaged" ? "c2pa.repackaged" : "c2pa.transcoded", description: "Rewritten by WePeop before publishing." },
     { action: "c2pa.edited.metadata", description: "Location, time and device details were removed, for the safety of the person who made this." },
   ];
   if (facts.facesBlurred) actions.push({ action: "c2pa.edited", description: "Faces were blurred by the person who made this." });
@@ -172,10 +172,10 @@ export function publishedManifest(facts: PublishedFacts): Record<string, unknown
   if (facts.edits?.includes("join")) actions.push({ action: "c2pa.edited", description: "Joined from several recordings by the person who made this." });
   if (facts.edits?.includes("trim")) actions.push({ action: "c2pa.edited", description: "Trimmed by the person who made this: only part of the recording is here." });
   if (facts.edits?.includes("mute")) actions.push({ action: "c2pa.edited", description: "Its sound was taken off by the person who made this." });
-  actions.push({ action: "c2pa.published", description: "Published on Prosophic." });
+  actions.push({ action: "c2pa.published", description: "Published on WePeop." });
   const original = facts.original;
   return {
-    claim_generator_info: [{ name: "Prosophic", version: "1" }],
+    claim_generator_info: [{ name: "WePeop", version: "1" }],
     assertions: [
       { label: "c2pa.actions", data: { actions } },
       {
@@ -190,7 +190,7 @@ export function publishedManifest(facts: PublishedFacts): Record<string, unknown
 }
 
 /**
- * The file with Prosophic's own Content Credentials added, or the file as it was when this site has no certificate
+ * The file with WePeop's own Content Credentials added, or the file as it was when this site has no certificate
  * to sign with, or the kind of file cannot carry them. Never fails an upload: a file that cannot be signed is
  * published unsigned.
  */

@@ -22,7 +22,7 @@ function sameSite(request: Request): boolean {
 }
 
 export async function POST(request: Request) {
-  if (!sameSite(request)) return Response.json({ error: "That did not come from Prosophic." }, { status: 403 });
+  if (!sameSite(request)) return Response.json({ error: "That did not come from WePeop." }, { status: 403 });
   const viewer = await getViewer();
   const token = viewer ? await thisSignIn(viewer.id) : null;
   if (!viewer || !token) return Response.json({ error: "Sign in on this phone first." }, { status: 401 });
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  if (!sameSite(request)) return Response.json({ error: "That did not come from Prosophic." }, { status: 403 });
+  if (!sameSite(request)) return Response.json({ error: "That did not come from WePeop." }, { status: 403 });
   const viewer = await getViewer();
   if (!viewer) return Response.json({ error: "Sign in first." }, { status: 401 });
   const body = (await request.json().catch(() => null)) as { endpoint?: unknown } | null;

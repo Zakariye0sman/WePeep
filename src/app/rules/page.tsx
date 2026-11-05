@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { REMOVAL_LABEL, REMOVAL_REASONS, type RemovalReason } from "@/lib/moderation";
 
-export const metadata: Metadata = { title: "Rules", description: "The four reasons a post is removed from Prosophic, and what is never a reason." };
+export const metadata: Metadata = { title: "Rules", description: "The four reasons a post is removed from WePeop, and what is never a reason." };
 
 const MEANING: Record<RemovalReason, string> = {
   ILLEGAL_CONTENT: "Material that is against the law to publish, such as child sexual abuse material or content a court has ordered removed.",

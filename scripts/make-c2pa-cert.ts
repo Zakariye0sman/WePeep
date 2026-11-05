@@ -4,7 +4,7 @@
 //   C2PA_SIGN_CERT=.c2pa/sign-cert.pem
 //   C2PA_SIGN_KEY=.c2pa/sign-key.pem
 //
-// It is for development. Files signed with it check as unchanged since Prosophic published them, but a checker such
+// It is for development. Files signed with it check as unchanged since WePeop published them, but a checker such
 // as contentcredentials.org/verify will say the signer is not recognised: nobody else has vouched for a certificate
 // made here. The live site needs one bought from an authority on the C2PA trust list (docs/features/posts.md, "Content Credentials (C2PA)").
 import { existsSync } from "node:fs";
@@ -20,7 +20,7 @@ async function main() {
     console.log(`${files.key} is already there. To make a new one in its place: npx tsx scripts/make-c2pa-cert.ts --replace`);
     return;
   }
-  const made = await makeSigningCertificate("Prosophic (development)", { days: 730 });
+  const made = await makeSigningCertificate("WePeop (development)", { days: 730 });
   await mkdir(folder, { recursive: true });
   await writeFile(files.chain, made.chain);
   await writeFile(files.key, made.key, { mode: 0o600 });

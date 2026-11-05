@@ -45,9 +45,6 @@ const nextConfig: NextConfig = {
           ...(siteName() ? [{ key: "Strict-Transport-Security", value: "max-age=31536000" }] : []),
         ],
       },
-      // (the pictures of the name are asked for with their version in the address, src/lib/site/wordmark.ts, so a browser
-      // may keep them for good: the app's opening never waits for them)
-      { source: "/:file(wordmark(?:-mark|-name)?\\.png)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     ];
   },
   async redirects() {

@@ -78,7 +78,7 @@ export async function icsFor(eventId: string, site: URL): Promise<string | null>
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Prosophic//Events//EN",
+    "PRODID:-//WePeop//Events//EN",
     "BEGIN:VEVENT",
     `UID:${event.id}@${site.host}`,
     `DTSTAMP:${icsTime(event.createdAt)}`,

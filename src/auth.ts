@@ -33,7 +33,7 @@ declare module "next-auth" {
   }
 }
 
-const from = process.env.EMAIL_FROM ?? "Prosophic <no-reply@localhost>";
+const from = process.env.EMAIL_FROM ?? "WePeop <no-reply@localhost>";
 const server = {
   host: process.env.EMAIL_SERVER_HOST ?? "localhost",
   port: Number(process.env.EMAIL_SERVER_PORT ?? 587),
@@ -60,8 +60,8 @@ const providers: Provider[] = [
       await createTransport(server).sendMail({
         to: identifier,
         from,
-        subject: `Sign in to Prosophic`,
-        text: `Sign in to Prosophic (${host}):\n\n${url}\n\nThis link works once, for ${SIGNIN_LINK_MINUTES} minutes. If you did not ask for it, ignore this email: nothing happens without the link.`,
+        subject: `Sign in to WePeop`,
+        text: `Sign in to WePeop (${host}):\n\n${url}\n\nThis link works once, for ${SIGNIN_LINK_MINUTES} minutes. If you did not ask for it, ignore this email: nothing happens without the link.`,
       });
     },
   }),

@@ -162,7 +162,7 @@ export function AppLock() {
   if (!locked) return null;
   return (
     <div data-lock-screen className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-paper p-6 text-ink" role="dialog" aria-modal="true" aria-labelledby="lock-title">
-      <h1 id="lock-title" className="headline text-2xl">Prosophic is locked</h1>
+      <h1 id="lock-title" className="headline text-2xl">WePeop is locked</h1>
       <form onSubmit={(event) => void tryCode(event)} className="mt-6 w-full max-w-xs space-y-3">
         <label htmlFor="lock-code" className="label">Passcode</label>
         <input id="lock-code" type="password" inputMode="numeric" autoComplete="off" pattern="[0-9]*" maxLength={8} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} className="field text-center text-2xl tracking-[0.5em]" autoFocus />
@@ -211,8 +211,8 @@ export function AppLockSetup() {
       const made = (await navigator.credentials.create({
         publicKey: {
           challenge: crypto.getRandomValues(new Uint8Array(32)),
-          rp: { name: "Prosophic", id: window.location.hostname },
-          user: { id: crypto.getRandomValues(new Uint8Array(16)), name: "app-lock", displayName: "Prosophic app lock" },
+          rp: { name: "WePeop", id: window.location.hostname },
+          user: { id: crypto.getRandomValues(new Uint8Array(16)), name: "app-lock", displayName: "WePeop app lock" },
           pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
           authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" },
           timeout: 60_000,

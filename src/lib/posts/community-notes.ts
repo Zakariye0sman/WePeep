@@ -2,7 +2,7 @@
 // sources"). Anyone whose account is at least NOTE_ACCOUNT_DAYS old may propose a note on a post: what readers should
 // know, and a source if they have one. It waits, seen by those who may rate it, until NOTE_SHOWN_FROM other people found
 // it helpful and at least twice as many did as did not; then it is shown in the post's Context, saying it comes from
-// people on Prosophic. A note never changes a post's label or where it appears: labels come from verifiers and the
+// people on WePeop. A note never changes a post's label or where it appears: labels come from verifiers and the
 // evidence (lib/posts/labels.ts). Nobody rates their own note, and a post's author neither writes nor rates one on it.
 import { db } from "@/lib/db";
 import { LimitError, take } from "@/lib/moderation/limits";

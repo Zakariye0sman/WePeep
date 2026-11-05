@@ -4,7 +4,7 @@
 // chain; it is left off their profile and out of their public record; and the notifications it sends (a reply, a quote,
 // a mention) do not say who. A reporter's own additions to an anonymous thread are anonymous too.
 //
-// It hides who they are from the public, not from Prosophic: the account is kept with the post, its moderators can see
+// It hides who they are from the public, not from WePeop: the account is kept with the post, its moderators can see
 // it, and the law can require it. The composer and the Privacy Policy say so plainly.
 //
 // Nothing here reads a database. What reads posts to show them passes its results through hideWhoAndWhere (feeds,

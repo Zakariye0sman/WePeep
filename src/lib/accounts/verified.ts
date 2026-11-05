@@ -1,5 +1,5 @@
 // Verified accounts (17 October 2026, from the owner's list of what other platforms have). A check mark beside a name
-// means Prosophic confirmed who runs the account, and says as what ("Reporter at the Star Tribune", "City of Saint
+// means WePeop confirmed who runs the account, and says as what ("Reporter at the Star Tribune", "City of Saint
 // Paul"). Only an administrator gives it or takes it away (the admin portal, admin/). Changing one's display name takes
 // it away until it is confirmed again, so that a check mark never lends its weight to a new name.
 import { db } from "@/lib/db";

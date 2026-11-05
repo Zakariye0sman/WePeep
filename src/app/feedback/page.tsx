@@ -1,4 +1,4 @@
-// Feedback: anyone, signed in or not, tells the people who run Prosophic what is broken, what is missing, what they
+// Feedback: anyone, signed in or not, tells the people who run WePeop what is broken, what is missing, what they
 // would change (lib/site/feedback.ts). It is private, and it is not how a post or a person is reported.
 import type { Metadata } from "next";
 import { headers } from "next/headers";
@@ -10,7 +10,7 @@ import { FeedbackMessage } from "@/components/settings/feedback-form";
 import { FEEDBACK_KIND_LABEL, FEEDBACK_KINDS, FEEDBACK_MAX, pageOf } from "@/lib/site/feedback";
 import { getViewer } from "@/lib/accounts/session";
 
-export const metadata: Metadata = { title: "Feedback", description: "Tell the people who run Prosophic what is broken, what is missing, and what you would change." };
+export const metadata: Metadata = { title: "Feedback", description: "Tell the people who run WePeop what is broken, what is missing, and what you would change." };
 export const dynamic = "force-dynamic";
 
 export default async function FeedbackPage() {
@@ -25,7 +25,7 @@ export default async function FeedbackPage() {
     <div className="max-w-2xl">
       <h1 className="headline text-3xl">Feedback</h1>
       <p className="mt-2 text-ink-soft">
-        It is read by the people who run Prosophic, and never published.
+        It is read by the people who run WePeop, and never published.
       </p>
 
       <ActionForm action={sendFeedbackAction} submitLabel="Send feedback" className="mt-5 space-y-5">

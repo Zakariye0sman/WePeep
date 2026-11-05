@@ -122,19 +122,19 @@ export async function gatherMaterial(claim: LoadedClaim, readPage: PageReader): 
       }
       if (row.linkedPostId) {
         const cited = postById.get(row.linkedPostId);
-        if (!cited || cited.removedAt) return { ...base, label: row.title?.trim() || "A post on Prosophic", read: "not-read", content: null, contentNote: "the post cited is no longer available" };
+        if (!cited || cited.removedAt) return { ...base, label: row.title?.trim() || "A post on WePeop", read: "not-read", content: null, contentNote: "the post cited is no longer available" };
         // (an anonymous post's author is never named, to the AI either: lib/posts/anonymous.ts)
         const by = cited.author.username && !cited.anonymous ? ` by @${cited.author.username}` : "";
         return {
           ...base,
-          label: row.title?.trim() || `A post on Prosophic${by}${cited.headline ? `: ${cited.headline}` : ""}`,
+          label: row.title?.trim() || `A post on WePeop${by}${cited.headline ? `: ${cited.headline}` : ""}`,
           read: "read",
           content: [cited.headline, cited.body].filter(Boolean).join("\n\n").slice(0, MAX_CITED_POST_TEXT),
           contentNote: null,
         };
       }
       const file = row.mediaId ? mediaById.get(row.mediaId) : null;
-      const what = file ? `${MEDIA_WORDS[file.kind] ?? "A file"} uploaded to Prosophic` : "An uploaded file";
+      const what = file ? `${MEDIA_WORDS[file.kind] ?? "A file"} uploaded to WePeop` : "An uploaded file";
       const described = file?.altText ? `${what}, described by its uploader as: ${file.altText}` : what;
       return {
         ...base,

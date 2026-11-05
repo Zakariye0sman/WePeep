@@ -123,7 +123,7 @@ export default async function YouPage() {
                     </select>
                   </label>
                   <input name="note" maxLength={CHECK_IN_NOTE_MAX} aria-label="Where you are going (optional)" placeholder="Where you are going (optional): your contacts see this" className="field" />
-                  <p className="hint">If you do not check in by then, your emergency contacts on Prosophic are told.</p>
+                  <p className="hint">If you do not check in by then, your emergency contacts on WePeop are told.</p>
                 </ActionForm>
               )}
             </div>
@@ -166,7 +166,7 @@ export default async function YouPage() {
             <li className="-mx-4 flex min-h-14 items-center gap-3.5 pl-4 pr-2">
               <RowIcon name="send" />
               <span className="min-w-0 flex-1">Invite friends</span>
-              <ShareButton path="/app" title="Prosophic" text="Join me on Prosophic, where every claim carries its evidence." label="Invite" />
+              <ShareButton path="/app" title="WePeop" text="Join me on WePeop, where every claim carries its evidence." label="Invite" />
             </li>
           </Group>
         </>
@@ -183,7 +183,7 @@ export default async function YouPage() {
         </Group>
       )}
 
-      <Group title="About Prosophic">
+      <Group title="About WePeop">
         <Row href="/how-it-works" icon="question">How it works</Row>
         <Row href="/rules" icon="list">Rules</Row>
         <Row href="/learn" icon="book">How to report</Row>

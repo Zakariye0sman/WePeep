@@ -64,7 +64,7 @@ export function EvidenceRows({ rows, onChange, idPrefix, noteLabel = "What does 
               <div>
                 <label htmlFor={`${id}-url`} className="label">Link</label>
                 <input id={`${id}-url`} type="url" inputMode="url" maxLength={2000} placeholder="https://" className="field" value={row.url} onChange={(event) => change(row.key, { url: event.target.value })} />
-                <p className="hint mt-1">A page, a document, or a post on Prosophic.</p>
+                <p className="hint mt-1">A page, a document, or a post on WePeop.</p>
               </div>
             )}
             <div className="mt-3 grid gap-3 sm:grid-cols-2">

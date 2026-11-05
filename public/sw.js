@@ -1,4 +1,4 @@
-// Prosophic's service worker: the small program a browser keeps for an installed app. It does two things: when a page
+// WePeop's service worker: the small program a browser keeps for an installed app. It does two things: when a page
 // is asked for and there is no connection, it shows the "You're offline" page instead of the browser's error; and it
 // shows the notifications the site sends to this phone (lib/notifications/push.ts), with the number of things waiting on the app's
 // icon, opening the app where a notification leads when it is tapped.
@@ -44,7 +44,7 @@ self.addEventListener("push", (event) => {
   } catch {
     note = {};
   }
-  const shown = self.registration.showNotification(typeof note.title === "string" ? note.title : "Prosophic", {
+  const shown = self.registration.showNotification(typeof note.title === "string" ? note.title : "WePeop", {
     body: typeof note.body === "string" ? note.body : "",
     icon: "/icons/icon-192.png",
     badge: "/icons/monochrome-512.png",   // (the small one in the phone's status bar: the logo's shape alone)

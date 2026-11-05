@@ -156,7 +156,7 @@ export function WatchedList() {
         <h2 id="watched-title" className="font-semibold">Posts you watched that changed</h2>
         <button type="button" className="link text-sm" onClick={() => { write(FOUND_KEY, []); setChanges([]); }}>Clear</button>
       </div>
-      <p className="hint mt-1">Kept on this phone only: Prosophic does not keep what you watch.</p>
+      <p className="hint mt-1">Kept on this phone only: WePeop does not keep what you watch.</p>
       <ul className="mt-2 space-y-2">
         {changes.map((change) => (
           <li key={changeKey(change)} className="text-sm">

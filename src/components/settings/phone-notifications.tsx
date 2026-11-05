@@ -95,9 +95,9 @@ export function PhoneNotifications({ publicKey }: { publicKey: string | null }) 
     <div className="mt-5 border-t border-rule pt-4" data-acts>
       <h3 className="font-semibold">Notifications on this phone</h3>
       {can === "checking" ? null : can === "no" ? (
-        <p className="mt-1 text-ink-soft">This browser cannot show notifications from Prosophic.</p>
+        <p className="mt-1 text-ink-soft">This browser cannot show notifications from WePeop.</p>
       ) : state === "blocked" ? (
-        <p className="mt-1 text-ink-soft">Notifications are blocked for Prosophic on this phone. Allow them in the phone&apos;s settings, then come back here.</p>
+        <p className="mt-1 text-ink-soft">Notifications are blocked for WePeop on this phone. Allow them in the phone&apos;s settings, then come back here.</p>
       ) : (
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <span>{state === "on" ? "On." : state === "off" ? "Off." : ""}</span>

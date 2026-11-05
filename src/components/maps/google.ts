@@ -1,4 +1,4 @@
-// Google Maps, in Prosophic's own look (lib/places/map-style.ts), for when the site has a key for it (lib/places/map-provider.ts).
+// Google Maps, in WePeop's own look (lib/places/map-style.ts), for when the site has a key for it (lib/places/map-provider.ts).
 //
 // What Google's rules ask, and how it is met here:
 //   - its logo and its credit ("Map data ©Google", Terms) stay on the map, never covered, hidden or moved: the site's

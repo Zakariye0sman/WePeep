@@ -9,7 +9,7 @@ export default function WatchHistoryPage() {
   return (
     <div className="mx-auto max-w-xl">
       <h1 className="headline text-3xl app:sr-only">Watch history</h1>
-      <p className="mt-2 text-ink-soft">Kept on this phone only, for 60 days. Prosophic never sees it.</p>
+      <p className="mt-2 text-ink-soft">Kept on this phone only, for 60 days. WePeop never sees it.</p>
       <WatchHistory />
     </div>
   );

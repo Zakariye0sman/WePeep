@@ -1,4 +1,4 @@
-// Google's map in Prosophic's look (lib/places/map-style.ts), and what the site promises about it. The rules that must hold:
+// Google's map in WePeop's look (lib/places/map-style.ts), and what the site promises about it. The rules that must hold:
 // the look is a list Google accepts (each rule changes something), Google's own pins for businesses are off so that
 // what is on the map is the news, cream and dark are two looks; and wherever the site's maps are drawn, the map's own
 // credit is left where it is: the news is put beside the map, never over the foot of it (components/maps/news-map.tsx).

@@ -1,4 +1,4 @@
-// How Prosophic works, in plain words. The numbers on this page are read from the code that does the ranking
+// How WePeop works, in plain words. The numbers on this page are read from the code that does the ranking
 // (lib/posts/ranking.ts), so the page cannot say one thing while the site does another.
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -24,7 +24,7 @@ import {
   STATUS_WEIGHT,
 } from "@/lib/posts/ranking";
 
-export const metadata: Metadata = { title: "How it works", description: "How claims are rated, how posts are ranked, and how the fact-check works on Prosophic." };
+export const metadata: Metadata = { title: "How it works", description: "How claims are rated, how posts are ranked, and how the fact-check works on WePeop." };
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 const byWeight = <T extends string>(weights: Record<T, number>) => (Object.entries(weights) as [T, number][]).sort((a, b) => b[1] - a[1]);
@@ -39,7 +39,7 @@ export default function HowItWorksPage() {
       <section aria-labelledby="reporting">
         <h2 id="reporting" className="headline scroll-mt-20 text-2xl">1. Anyone can report</h2>
         <div className="mt-3 space-y-3">
-          <p>Reporting is done in the Prosophic app; the website is for reading.</p>
+          <p>Reporting is done in the WePeop app; the website is for reading.</p>
           <p>The camera icon at the bottom of the app opens the camera: tap for a picture or hold to record, then say in a line what it shows, and post. That is a clip. Clips are read one after another, newest first, and each is a post like any other, with a place, and room for claims, evidence and replies. Beside each clip you can like it, read and write its comments, repost it and report it.</p>
           <p>You can post a report, footage, or a local issue from your phone. A post says where it happened (the town or neighbourhood) and shows two times: when it was posted, and when you say it happened.</p>
           <p><strong>Your safety comes first.</strong></p>
@@ -53,27 +53,27 @@ export default function HowItWorksPage() {
           <h3 id="offline" className="scroll-mt-20 pt-2 font-semibold">Reporting with no connection</h3>
           <p>A report does not have to wait for a signal.</p>
           <ul className="list-disc space-y-1 pl-5">
-            <li>If the connection goes while you are writing, carry on. A file that cannot be sent is kept on your device, and when you publish, the report is kept there too. It is published by itself as soon as Prosophic is open with a connection.</li>
-            <li>If you open Prosophic with no connection, the &ldquo;You&apos;re offline&rdquo; page lets you write a report and choose its files. It is saved on your device. When you are back online you open it, blur any faces, mark its claims and publish it. It is never published without you: faces can only be blurred in the editor.</li>
+            <li>If the connection goes while you are writing, carry on. A file that cannot be sent is kept on your device, and when you publish, the report is kept there too. It is published by itself as soon as WePeop is open with a connection.</li>
+            <li>If you open WePeop with no connection, the &ldquo;You&apos;re offline&rdquo; page lets you write a report and choose its files. It is saved on your device. When you are back online you open it, blur any faces, mark its claims and publish it. It is never published without you: faces can only be blurred in the editor.</li>
             <li>A report is published once, however many times your device has to try.</li>
             <li>Until it is published a report is only on your device. You can see what is waiting, send it or delete it on the <Link href="/outbox" className="link">On this device</Link> page.</li>
-            <li>It is sent while Prosophic is open. Nothing sends it while the app is closed.</li>
+            <li>It is sent while WePeop is open. Nothing sends it while the app is closed.</li>
           </ul>
           <h3 id="credentials" className="scroll-mt-20 pt-2 font-semibold">Content Credentials: where a picture came from</h3>
           <p>
             Some cameras, phones and editing programs sign the files they make, using an open standard called Content Credentials (C2PA). The signature says what made the file, whether it is a capture or was made with AI, and it breaks if the file is changed afterwards.
           </p>
           <ul className="list-disc space-y-1 pl-5">
-            <li>When you upload a file that carries them, Prosophic checks them and shows the result with your post: what made the file, who signed it, and whether the signature holds.</li>
+            <li>When you upload a file that carries them, WePeop checks them and shows the result with your post: what made the file, who signed it, and whether the signature holds.</li>
             <li>A file whose credentials say it was made with AI is labelled as such. A file whose credentials do not hold is labelled too.</li>
             <li>Most files carry none. That says nothing against them: most cameras and phones do not sign yet.</li>
-            <li>Credentials can also hold a name or a position. Prosophic keeps none of that: only what made the file, the company that signed it, and what kind of thing it says it is. The credentials themselves are removed with the rest of the file&apos;s hidden details.</li>
-            <li>The copy Prosophic publishes is signed in turn, where the site has a certificate to sign with. It records that hidden details were removed and whether faces were blurred, so anyone who downloads it can check it has not been changed since.</li>
+            <li>Credentials can also hold a name or a position. WePeop keeps none of that: only what made the file, the company that signed it, and what kind of thing it says it is. The credentials themselves are removed with the rest of the file&apos;s hidden details.</li>
+            <li>The copy WePeop publishes is signed in turn, where the site has a certificate to sign with. It records that hidden details were removed and whether faces were blurred, so anyone who downloads it can check it has not been changed since.</li>
             <li>A photo whose faces you blur loses its camera&apos;s credentials, because the blurring happens on your device before the photo is sent. Your safety comes before the proof.</li>
           </ul>
           <h3 id="verified" className="scroll-mt-20 pt-2 font-semibold">Check marks</h3>
           <p>
-            A check mark beside a name means Prosophic confirmed who runs the account, and its profile says as what (a reporter at a paper, a council, an organisation). It says nothing about whether what they post is true: their claims carry their evidence like anyone&apos;s. Changing the display name takes the check mark away until the account is confirmed again.
+            A check mark beside a name means WePeop confirmed who runs the account, and its profile says as what (a reporter at a paper, a council, an organisation). It says nothing about whether what they post is true: their claims carry their evidence like anyone&apos;s. Changing the display name takes the check mark away until the account is confirmed again.
           </p>
         </div>
       </section>
@@ -106,7 +106,7 @@ export default function HowItWorksPage() {
           </ul>
           <p>Verifiers are trained reviewers, trusted members of the community and partner newsrooms. A verifier&apos;s decision shows their name, says what was checked and links the sources. Nobody labels their own post. A reporter can appeal a Disputed or False label, and a verifier who did not make the decision looks at it again.</p>
           <p><strong>Popularity never changes a label.</strong> A post with a million likes and nothing behind it still says Unverified. People who say &ldquo;I saw this too&rdquo; add to how well supported a post is (the bar beside its label, with its sources and other angles), never to the label itself.</p>
-          <p>A post also says whether it is firsthand, analysis or opinion. An opinion says Opinion instead of Unverified, and can still be found disputed or false. A picture or video recorded with Prosophic&apos;s camera within {ON_SCENE_METRES} m of the place it is about says On scene: the reporter&apos;s phone works out the distance, and where they stood is never kept. One chosen from a phone says Uploaded, not recorded in app.</p>
+          <p>A post also says whether it is firsthand, analysis or opinion. An opinion says Opinion instead of Unverified, and can still be found disputed or false. A picture or video recorded with WePeop&apos;s camera within {ON_SCENE_METRES} m of the place it is about says On scene: the reporter&apos;s phone works out the distance, and where they stood is never kept. One chosen from a phone says Uploaded, not recorded in app.</p>
           <p>When a post&apos;s label gets worse, or its reporter corrects it, the people who saw or shared it are told.</p>
         </div>
       </section>
@@ -187,12 +187,12 @@ export default function HowItWorksPage() {
           </p>
           <p>Each report has a <strong>Reliability</strong> from 0% to 100%, and the words beside it say what it rests on:</p>
           <ul className="list-disc space-y-1 pl-5">
-            <li><strong>Single report</strong>: no other newsroom Prosophic follows is reporting it yet.</li>
+            <li><strong>Single report</strong>: no other newsroom WePeop follows is reporting it yet.</li>
             <li><strong>Corroborated</strong>: another newsroom is independently reporting the same story.</li>
             <li><strong>Widely corroborated</strong>: several newsrooms are, or newsrooms on every side.</li>
           </ul>
           <p>
-            The number is decided by Prosophic&apos;s AI, with its reasons shown. It is given the headline, the publisher&apos;s own summary and which other newsrooms are reporting the same story. It cannot look anything up, and it is told to judge the report and not the name on it: an outlet&apos;s reputation or side is never a reason. Until it has scored a report there is no number, and opinion pieces are never given one.
+            The number is decided by WePeop&apos;s AI, with its reasons shown. It is given the headline, the publisher&apos;s own summary and which other newsrooms are reporting the same story. It cannot look anything up, and it is told to judge the report and not the name on it: an outlet&apos;s reputation or side is never a reason. Until it has scored a report there is no number, and opinion pieces are never given one.
           </p>
           <p>
             A low number means little stands behind a report <em>yet</em>, which is normal for a new or exclusive story. It is not a finding that the report is wrong. Two newsrooms with one owner count as one.

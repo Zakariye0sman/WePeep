@@ -1,10 +1,9 @@
-// Prosophic as an installed app: what the manifest promises a phone is really there, a link shared from another app
+// WePeop as an installed app: what the manifest promises a phone is really there, a link shared from another app
 // becomes the story a post is about, the offline page needs nothing it cannot have offline, and the Android link file
 // says nothing until there is an Android app.
 // And its own look: the page is told before it is drawn whether it is the installed app (and whether it has just been
 // opened, for the opening), and the tabs, the top bar's back arrow and its title follow from where the person is. And
 // the name, as the owner lettered it, with the logo as its P.
-import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -12,7 +11,7 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 import manifest from "@/app/manifest";
-import { APP_BACKGROUND, APP_BOOT, APP_TABS, OPENING_KEY, SHARE_PARAMS, appTabFor, appTitle, assetLinks, barTitle, isAppOnly, isAppRoot, phoneAddress, sharedStory } from "@/lib/site/app";
+import { APP_BACKGROUND, APP_BOOT, APP_NAME,APP_TABS, OPENING_KEY, SHARE_PARAMS, appTabFor, appTitle, assetLinks, barTitle, isAppOnly, isAppRoot, phoneAddress, sharedStory } from "@/lib/site/app";
 import { CHOOSABLE_TOPICS, DEFAULT_TOPIC, TOPICS, topicsInOrder } from "@/lib/news/topics";
 import { LOCK_AFTER_MS, LOCK_BOOT, LOCK_KEY, THEME_BOOT, THEME_KEY, UNLOCKED_KEY } from "@/lib/site";
 import { WORDMARK } from "@/lib/site/wordmark";
@@ -23,7 +22,7 @@ describe("the manifest", () => {
   const app = manifest();
 
   it("makes the site installable: a name, its own window, a start page, and icons that exist at the sizes it says", async () => {
-    expect([app.name, app.display, app.start_url, app.scope]).toEqual(["Prosophic", "standalone", "/", "/"]);   // (it opens on Home; the camera is the icon in the middle)
+    expect([app.name, app.display, app.start_url, app.scope]).toEqual(["WePeop", "standalone", "/", "/"]);   // (it opens on Home; the camera is the icon in the middle)
     const icons = app.icons ?? [];
     expect(icons.map((icon) => icon.sizes)).toEqual(expect.arrayContaining(["192x192", "512x512"]));
     expect(icons.some((icon) => icon.purpose === "maskable")).toBe(true);
@@ -152,123 +151,30 @@ describe("the manifest", () => {
   });
 });
 
-describe("the name, as the owner lettered it", () => {
+describe("the name, typed with the logo as its last letter", () => {
   const at = (...parts: string[]) => path.join(process.cwd(), ...parts);
 
-  /** How solid each pixel of a picture is (0 to 1): by its see-through, or, for one on paper, by how dark it is. */
-  async function inkOf(file: string) {
-    const { hasAlpha } = await sharp(file).metadata();
-    const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-    const ink = new Float64Array(info.width * info.height);
-    for (let pixel = 0; pixel < ink.length; pixel += 1) ink[pixel] = hasAlpha ? data[pixel * 4 + 3] / 255 : Math.min(1, Math.max(0, (250 - data[pixel * 4]) / 240));
-    return { ink, width: info.width, height: info.height };
-  }
-
-  /** A picture's shapes (where its more-than-half-solid pixels touch), left to right, and which pixel is in which. */
-  function shapesOf({ ink, width, height }: { ink: Float64Array; width: number; height: number }) {
-    const owner = new Int32Array(width * height);
-    const found: { id: number; left: number; right: number; top: number; bottom: number; area: number }[] = [];
-    for (let start = 0; start < ink.length; start += 1) {
-      if (ink[start] <= 0.5 || owner[start]) continue;
-      const shape = { id: found.length + 1, left: width, right: 0, top: height, bottom: 0, area: 0 };
-      const waiting = [start];
-      owner[start] = shape.id;
-      while (waiting.length) {
-        const pixel = waiting.pop()!;
-        const [x, y] = [pixel % width, Math.floor(pixel / width)];
-        shape.area += 1;
-        [shape.left, shape.right, shape.top, shape.bottom] = [Math.min(shape.left, x), Math.max(shape.right, x), Math.min(shape.top, y), Math.max(shape.bottom, y)];
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-          const [nx, ny] = [x + dx, y + dy];
-          if (nx < 0 || ny < 0 || nx >= width || ny >= height || owner[ny * width + nx] || ink[ny * width + nx] <= 0.5) continue;
-          owner[ny * width + nx] = shape.id;
-          waiting.push(ny * width + nx);
-        }
-      }
-      found.push(shape);
-    }
-    return { owner, shapes: found.filter((shape) => shape.area > 20).sort((a, b) => a.left - b.left) };
-  }
-
-  /** How far the dot of the i is from the middle of its stem, in pixels, by where their ink is (soft edges and all). */
-  async function dotOffMiddle(file: string) {
-    const picture = await inkOf(file);
-    const { ink, width, height } = picture;
-    const { shapes } = shapesOf(picture);
-    const under = (dot: (typeof shapes)[number]) => shapes.find((stem) => stem.top > dot.bottom && stem.left <= dot.right && stem.right >= dot.left && stem.bottom - stem.top > 2 * (dot.bottom - dot.top) && stem.area > dot.area);
-    const dot = shapes.find((shape) => under(shape));
-    const stem = dot && under(dot);
-    if (!dot || !stem) throw new Error(`${file}: no i found`);
-    const middle = (left: number, right: number, top: number, bottom: number) => {
-      let [weighted, total] = [0, 0];
-      for (let y = Math.max(0, top); y <= Math.min(height - 1, bottom); y += 1) {
-        for (let x = Math.max(0, left); x <= Math.min(width - 1, right); x += 1) {
-          weighted += ink[y * width + x] * x;
-          total += ink[y * width + x];
-        }
-      }
-      return weighted / total;
-    };
-    const tall = stem.bottom - stem.top;
-    return middle(dot.left - 3, dot.right + 3, dot.top - 3, dot.bottom + 3) - middle(stem.left - 3, stem.right + 3, stem.top + Math.round(tall / 20), stem.top + Math.round(tall / 5));
-  }
-
-  it("has the site's own logo as its P: the logo, made the size of the P, covers the same ground", async () => {
-    const coverage = async (file: string) => {
-      const name = await inkOf(file);
-      const { owner, shapes } = shapesOf(name);
-      const letterP = shapes[0];
-      const [width, height] = [letterP.right - letterP.left + 1, letterP.bottom - letterP.top + 1];
-      const logo = await inkOf(at("public", "logo-512.png"));
-      const mark = shapesOf(logo).shapes[0];
-      const { data } = await sharp(at("public", "logo-512.png"))
-        .extract({ left: mark.left, top: mark.top, width: mark.right - mark.left + 1, height: mark.bottom - mark.top + 1 })
-        .resize(width, height, { fit: "fill" })
-        .ensureAlpha()
-        .raw()
-        .toBuffer({ resolveWithObject: true });
-      let [both, either] = [0, 0];
-      for (let y = 0; y < height; y += 1) {
-        for (let x = 0; x < width; x += 1) {
-          const inName = owner[(letterP.top + y) * name.width + letterP.left + x] === letterP.id;
-          const inLogo = data[(y * width + x) * 4 + 3] > 127;
-          if (inName && inLogo) both += 1;
-          if (inName || inLogo) either += 1;
-        }
-      }
-      return both / either;
-    };
-    // (the owner's own P was drawn a little differently: it is the one that was replaced)
-    expect(await coverage(at("public", "wordmark.png"))).toBeGreaterThan(0.9);
-    expect(await coverage(at("assets", "wordmark-source.png"))).toBeLessThan(0.8);
+  it("is the app's name, WePeop: its letters typed in the app's font and the logo's green, the logo as its p", async () => {
+    // (the owner, 5 November 2026: the app is called WePeop, the name "typed in Figtree for now", the logo as its p)
+    expect(APP_NAME).toBe("WePeop");
+    expect(`${WORDMARK.letters}p`).toBe(APP_NAME);
+    const logo = await readFile(at("src", "components", "shell", "logo.tsx"), "utf8");
+    expect(logo).toContain('<span className={`wordmark ${className}`} role="img" aria-label={APP_NAME}>');
+    expect(logo).toMatch(/<span className="wordmark-letters">\{WORDMARK\.letters\}<\/span>\s*<span className="wordmark-logo" \/>/);
+    const css = await readFile(at("src", "app", "globals.css"), "utf8");
+    const rule = (selector: string) => new RegExp(`^${selector.replace(".", "\\.")} \\{([^}]*)\\}`, "m").exec(css)?.[1] ?? "";
+    expect(rule(".wordmark")).toContain("var(--font-display)");
+    expect(rule(".wordmark")).toContain("color: var(--brand)");
+    expect(rule(".wordmark-logo")).toContain("url(/logo-512.png)");
   });
 
-  it("has the dot of its i over the middle of the stem (in the lettering it was off to the left)", async () => {
-    expect(Math.abs(await dotOffMiddle(at("public", "wordmark.png")))).toBeLessThan(0.25);
-    expect(await dotOffMiddle(at("assets", "wordmark-source.png"))).toBeLessThan(-3);
-  });
-
-  it("is in the logo's green, the size its measurements say, and in two parts that make up the whole", async () => {
-    const [whole, logoPart, letters] = await Promise.all(["wordmark.png", "wordmark-mark.png", "wordmark-name.png"].map(async (file) => sharp(at("public", file)).ensureAlpha().raw().toBuffer({ resolveWithObject: true })));
-    expect([whole.info.width, whole.info.height]).toEqual([WORDMARK.width, WORDMARK.height]);
-    expect([logoPart.info.height, letters.info.height]).toEqual([WORDMARK.height, WORDMARK.height]);
-    expect(logoPart.info.width + letters.info.width).toBe(WORDMARK.width);
-    expect(Math.abs(logoPart.info.width / WORDMARK.width - WORDMARK.split)).toBeLessThan(0.001);
-    // side by side, the two parts are the whole, pixel for pixel; and the cut runs through paper, not through a letter
-    for (let y = 0; y < WORDMARK.height; y += 1) {
-      const row = whole.data.subarray(y * WORDMARK.width * 4, (y + 1) * WORDMARK.width * 4);
-      const joined = Buffer.concat([logoPart.data.subarray(y * logoPart.info.width * 4, (y + 1) * logoPart.info.width * 4), letters.data.subarray(y * letters.info.width * 4, (y + 1) * letters.info.width * 4)]);
-      expect(joined.equals(row), `row ${y}`).toBe(true);
-      expect(row[logoPart.info.width * 4 + 3], `row ${y} at the cut`).toBe(0);
-    }
-    expect(WORDMARK.markMiddle).toBeLessThan(WORDMARK.split);
-    // the version in the pictures' addresses is that of these very pictures
-    const files = await Promise.all(["wordmark.png", "wordmark-mark.png", "wordmark-name.png"].map((file) => readFile(at("public", file))));
-    expect(createHash("sha256").update(files[0]).update(files[1]).update(files[2]).digest("hex").slice(0, 8)).toBe(WORDMARK.version);
-    // its solid pixels are the logo's green
-    const colours = new Set<string>();
-    for (let pixel = 0; pixel < whole.data.length; pixel += 4) if (whole.data[pixel + 3] === 255) colours.add(whole.data.subarray(pixel, pixel + 3).toString("hex"));
-    expect([...colours]).toEqual(["08753a"]);
+  it("comes out of the logo as the app opens: the letters before it, opening to the left as wide as they are", async () => {
+    const opening = await readFile(at("src", "components", "shell", "app-opening.tsx"), "utf8");
+    expect(opening.indexOf("wordmark-letters")).toBeGreaterThan(-1);
+    expect(opening.indexOf("wordmark-letters")).toBeLessThan(opening.indexOf("app-opening-logo"));
+    const css = await readFile(at("src", "app", "globals.css"), "utf8");
+    expect(css).toContain("@keyframes opening-letters { to { grid-template-columns: 1fr; } }");
+    expect(css).toMatch(/\.app-opening-letters \{ display: grid; grid-template-columns: 0fr;/);
   });
 
   it("stands at the very foot of the website, after everything else there", async () => {
@@ -533,26 +439,26 @@ describe("the app's tabs and top bar", () => {
 
   it("name the screen: its own name for the main ones, the page's title for the rest, and nothing on Home", () => {
     expect([appTitle("/messages"), appTitle("/you"), appTitle("/settings")]).toEqual(["Messages", "You", "Settings"]);
-    expect(appTitle("/messages", "Something else - Prosophic")).toBe("Messages");
+    expect(appTitle("/messages", "Something else - WePeop")).toBe("Messages");
     // (the clips and the Inbox have bars of their own: the app's says nothing over them)
-    expect([appTitle("/clips", "Clips - Prosophic"), appTitle("/inbox", "Inbox - Prosophic")]).toEqual(["", ""]);
-    expect(appTitle("/post/abc", "Footbridge closed - Prosophic")).toBe("");   // (a post says its own words, under the bar)
-    expect(appTitle("/u/someone", "someone - Prosophic")).toBe("someone");
+    expect([appTitle("/clips", "Clips - WePeop"), appTitle("/inbox", "Inbox - WePeop")]).toEqual(["", ""]);
+    expect(appTitle("/post/abc", "Footbridge closed - WePeop")).toBe("");   // (a post says its own words, under the bar)
+    expect(appTitle("/u/someone", "someone - WePeop")).toBe("someone");
     // Home shows the logo alone, and the app's own name is never used as a screen's name
     expect(appTitle("/")).toBe("");
-    expect(appTitle("/", "Prosophic")).toBe("");
+    expect(appTitle("/", "WePeop")).toBe("");
     expect(appTitle("/post/abc")).toBe("");          // (until the page has said what it is)
-    expect(appTitle("/flags", "Prosophic")).toBe("");
+    expect(appTitle("/flags", "WePeop")).toBe("");
   });
 
   it("say nothing in the bar that the page already says in its own large heading", () => {
-    expect(barTitle("/messages", "Messages - Prosophic", "Messages")).toBe("");
-    expect(barTitle("/search", "Search - Prosophic", "  Search ")).toBe("");
-    expect(barTitle("/notifications", "Notifications - Prosophic", "notifications")).toBe("");
+    expect(barTitle("/messages", "Messages - WePeop", "Messages")).toBe("");
+    expect(barTitle("/search", "Search - WePeop", "  Search ")).toBe("");
+    expect(barTitle("/notifications", "Notifications - WePeop", "notifications")).toBe("");
     // a page whose heading is something else, or that shows none: the bar names it
-    expect(barTitle("/u/someone", "@someone - Prosophic", "Someone Else")).toBe("@someone");
-    expect(barTitle("/settings", "Settings - Prosophic", "")).toBe("Settings");
-    expect(barTitle("/you", "You - Prosophic", "")).toBe("You");
+    expect(barTitle("/u/someone", "@someone - WePeop", "Someone Else")).toBe("@someone");
+    expect(barTitle("/settings", "Settings - WePeop", "")).toBe("Settings");
+    expect(barTitle("/you", "You - WePeop", "")).toBe("You");
   });
 });
 

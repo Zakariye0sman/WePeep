@@ -79,7 +79,7 @@ describe("what is sent", () => {
     const job = await db.job.findFirstOrThrow({ where: { type: PUSH_NOTIFICATION_JOB } });
     sent.length = 0;
     expect(await deliverNotification((job.payload as { notificationId: string }).notificationId)).toBe(1);
-    expect(sent[0].payload).toMatchObject({ title: "Prosophic", body: "Dora mentioned you", url: "/", badge: await waitingFor(carl) });
+    expect(sent[0].payload).toMatchObject({ title: "WePeop", body: "Dora mentioned you", url: "/", badge: await waitingFor(carl) });
     expect(await waitingFor(carl)).toBe(2);
     // seen already, on another screen: nothing to say
     await db.notification.updateMany({ where: { userId: carl }, data: { readAt: new Date() } });

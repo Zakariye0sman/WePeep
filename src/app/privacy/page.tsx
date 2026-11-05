@@ -13,14 +13,14 @@ import { PARTS_KEPT_HOURS } from "@/lib/media/part-rules";
 import { DATA_LOCATION, OPERATOR_COUNTRY, SESSION_DAYS, SIGNIN_LINK_MINUTES } from "@/lib/site";
 import { databaseHolder } from "@/lib/site/database-holder";
 
-/** Who holds the database: Supabase once the data is there (lib/site/database-holder.ts), or the person who runs Prosophic. */
+/** Who holds the database: Supabase once the data is there (lib/site/database-holder.ts), or the person who runs WePeop. */
 const holder = databaseHolder();
 import { googleMaps, mapboxMaps } from "@/lib/places/map-provider";
 import { STORY_HOURS } from "@/lib/stories/rules";
 import { NOTE_HOURS } from "@/lib/social/notes";
 import { WATCHED_DAYS } from "@/lib/posts/changes";
 
-export const metadata: Metadata = { title: "Privacy Policy", description: "What Prosophic collects, why, who else sees it, how long it is kept, and what you can do about it." };
+export const metadata: Metadata = { title: "Privacy Policy", description: "What WePeop collects, why, who else sees it, how long it is kept, and what you can do about it." };
 
 const GLANCE = [
   "We don't sell your data.",
@@ -38,7 +38,7 @@ const sections: PolicySection[] = [
     title: "Who we are",
     body: (
       <p>
-        Prosophic is run by an individual in the {OPERATOR_COUNTRY}, who is responsible for your personal data (the “controller” under data-protection law). “We” and “us” in this policy mean the person who runs Prosophic. You can reach us at <ContactLink />.
+        WePeop is run by an individual in the {OPERATOR_COUNTRY}, who is responsible for your personal data (the “controller” under data-protection law). “We” and “us” in this policy mean the person who runs WePeop. You can reach us at <ContactLink />.
       </p>
     ),
   },
@@ -59,7 +59,7 @@ const sections: PolicySection[] = [
           <li>Your sign-in sessions, and whether you are a moderator.</li>
           <li>If you add a passkey: its public key and id, the name you gave it, how many times your phone says it has been used, and when it was added and last used. Its private key stays on your phone or in your password manager. We never see your fingerprint or face, and we learn nothing about the device.</li>
           <li>The choices you make in Settings: who may message you, reply to your posts, mention you and respond to your posts with footage; whether your place is on your profile and whether you are found by a search for people; whether others see that you have read their message and when you were last here; whether others may see who follows you and whom you follow; and which kinds of notification you have switched off.</li>
-          <li>When you were last using Prosophic, to the minute. Only the latest time is kept. It is shown only to someone you are in a conversation with, and only if you and they both allow it.</li>
+          <li>When you were last using WePeop, to the minute. Only the latest time is kept. It is shown only to someone you are in a conversation with, and only if you and they both allow it.</li>
           <li>If you sign in with Google: the account identifier, name, email address and picture Google sends us. We use the email address; the name and picture are not displayed.</li>
           <li>If you sign in with Apple: the account identifier and the email address Apple sends us. We do not ask Apple for your name. If you choose Apple&apos;s &ldquo;Hide My Email&rdquo;, the address we get is the private one Apple makes for you, and that is all we know.</li>
         </Points>
@@ -69,13 +69,13 @@ const sections: PolicySection[] = [
           <li>The place a post is tagged to, the time you posted it, and the time you say it happened.</li>
           <li>An exact position, <strong>only</strong> if you choose to share one for that post. By default a post carries the name of a town or neighbourhood and nothing more precise.</li>
           <li>Whether a post is firsthand, analysis or opinion, as you say when you write it. Its label (Verified, Unverified, Disputed or False) is worked out from its claims&apos; evidence and from verifiers, and shown with it.</li>
-          <li>Whether each picture or video was recorded with Prosophic&apos;s camera or chosen from your phone, and, only if you let your phone work it out, how far from the post&apos;s place it was recorded, in metres. Your phone works out the distance; your position is not sent. The post shows it as &ldquo;On scene&rdquo; or, rounded, how far.</li>
+          <li>Whether each picture or video was recorded with WePeop&apos;s camera or chosen from your phone, and, only if you let your phone work it out, how far from the post&apos;s place it was recorded, in metres. Your phone works out the distance; your position is not sent. The post shows it as &ldquo;On scene&rdquo; or, rounded, how far.</li>
           <li>If a file you post is the same file someone else posted here before, that it is: your post then credits them as the first to post it.</li>
           <li>A sound recording you post as a report (&ldquo;Sound only&rdquo;), like any file: without its hidden details. A voice can identify the person speaking, yours too.</li>
           <li>The words you put on a video (captions and labels) and the descriptions you give your pictures and videos for people who cannot see them: shown with them.</li>
           <li>If you ask someone to be a co-author of your post, or are asked: who, and whether they accepted. A co-authored post says so and is on each co-author&apos;s profile.</li>
           <li>If you respond to someone&apos;s post with footage: your post quotes theirs, and joins its event.</li>
-          <li>A note you propose on a post, and how you rated others&apos; notes. A note that is shown says it comes from people on Prosophic, without your name; moderators can see whose it is.</li>
+          <li>A note you propose on a post, and how you rated others&apos; notes. A note that is shown says it comes from people on WePeop, without your name; moderators can see whose it is.</li>
           <li>The posts you said you are not interested in, and the hour you chose for your daily briefing. Only you see them; you can clear them in Settings.</li>
           <li>The communities you start or join, and whether you are an admin of one. What you post in a community is public, as every post is.</li>
           <li>Your broadcast channel and its updates, the channels you join and mute, and your reactions to their updates. Channels are open to read; reactions are shown as numbers, and who made them is not.</li>
@@ -90,18 +90,18 @@ const sections: PolicySection[] = [
           <li>The events you follow, and when you last opened each one, so that its page can say what is new since then. Only you see what you follow.</li>
           <li>The kind of reporter you say you are, if you say (citizen reporter, professional journalist, news outlet): shown on your profile as you say it.</li>
           <li>Your record as your profile and your dashboard show it is counted from the above as it stands: how many reports, how many of those checked were verified, how often people said they saw what you reported, the corrections you marked, and posts a moderator took down. It is not stored apart, and it ranks nobody.</li>
-          <li>Whether your account is an official one (a police force, a fire service, a council), as Prosophic confirmed: shown on your posts.</li>
+          <li>Whether your account is an official one (a police force, a fire service, a council), as WePeop confirmed: shown on your posts.</li>
           <li>Your likes, what you repost, the evidence you marked as helpful, the people and places you follow, and the flags you raise.</li>
           <li>If you are on a news outlet&apos;s team: which outlet, your role, what you sent its editors, and what you published or edited in its name, which its editors can see. Readers see only the outlet. A post for an outlet is never anonymous, and its team cannot see which anonymous posts are the outlet&apos;s.</li>
           <li>Whether you let people save a copy of your footage (off unless you choose it). A copy is made when asked for and kept by nobody here. It carries your @name, its label when saved and a link back to your post. Nobody but you can save your anonymous posts, and nobody can save a post labelled False. Copies already saved stay with those who saved them.</li>
           <li>The thanks you give for a report, and the comments you mark helpful. Other readers see how many; the person you thanked or marked helpful is told it was you.</li>
           <li>Your questions to the people near a place (&ldquo;What&apos;s happening?&rdquo;): public posts like any other, with your name and that place, and without a label.</li>
           <li>The community notes you write, and how you rate others. A note is public once people find it helpful; your name is not shown with it, and moderators can see who wrote it.</li>
-          <li>The places you watch, to be told of reports from them. Only you see which they are. They are only the places you chose: Prosophic does not use where you are for this.</li>
+          <li>The places you watch, to be told of reports from them. Only you see which they are. They are only the places you chose: WePeop does not use where you are for this.</li>
           <li>The posts you save, to find again, and the names of the folders you keep them in. Only you see them: nobody is told, and nothing anyone sees depends on them.</li>
           <li>The people, words and phrases you mute. Only you see them; nobody is told they were muted.</li>
           <li>How many times each post was opened, or each clip watched (two seconds on the screen), and how many times its card was seen in a feed (a second): numbers only, which its author sees under &ldquo;Insights&rdquo; (a clip&apos;s views are shown to everyone). Who looked is never kept, and an author&apos;s own looking is not counted.</li>
-          <li>Whether your account is verified, and what Prosophic confirmed it to be (&ldquo;Reporter at &hellip;&rdquo;): shown to everyone beside your name. Only an administrator gives it, once they have confirmed who runs the account; changing your display name takes it away.</li>
+          <li>Whether your account is verified, and what WePeop confirmed it to be (&ldquo;Reporter at &hellip;&rdquo;): shown to everyone beside your name. Only an administrator gives it, once they have confirmed who runs the account; changing your display name takes it away.</li>
           <li>If you edit a post, its earlier wording is kept and stays public beside it, so that an edit never quietly changes what people answered. An edit you mark as a correction says so on the post, with your note.</li>
         </Points>
         <h3 className="pt-2 font-semibold">Notifications</h3>
@@ -133,7 +133,7 @@ const sections: PolicySection[] = [
         </Points>
         <h3 className="pt-2 font-semibold">The camera, in the app</h3>
         <Points>
-          <li>The app&apos;s camera icon opens its camera, so that a picture can be taken or a clip recorded at once. Your phone asks you first whether Prosophic may use the camera and the microphone, and you can take that back in your phone&apos;s settings at any time.</li>
+          <li>The app&apos;s camera icon opens its camera, so that a picture can be taken or a clip recorded at once. Your phone asks you first whether WePeop may use the camera and the microphone, and you can take that back in your phone&apos;s settings at any time.</li>
           <li>What the camera sees stays on your phone. Nothing is taken or recorded until you press the camera&apos;s button, and nothing is sent to us until you press Post. A picture or a recording you do not post is thrown away.</li>
           <li>A clip you post is a picture or a video like any other upload: everything below about files applies to it.</li>
         </Points>
@@ -146,7 +146,7 @@ const sections: PolicySection[] = [
           <li>
             If the file carries Content Credentials (a signature some cameras, phones and programs add, saying what made the file), they are checked before that too. We keep, and show with the post: whether the signature holds, the device or program that made the file, the company that signed it, whether it says it is a capture or made with AI, and the kinds of edit it records. We do not keep any name, position, serial number or picture those credentials hold. While checking them, our server contacts no one.
           </li>
-          <li>The copy we publish may be signed with Prosophic&apos;s own Content Credentials. They say what we did to the file (removed its hidden details, and blurred faces if you asked) and repeat the short record above. They name Prosophic, not you.</li>
+          <li>The copy we publish may be signed with WePeop&apos;s own Content Credentials. They say what we did to the file (removed its hidden details, and blurred faces if you asked) and repeat the short record above. They name WePeop, not you.</li>
           <li>If you edit a picture in the app before posting it (words, a drawing, a filter, cropping or turning it), that happens on your phone and only the edited picture reaches us. We keep which kinds of edit you made, and say on the post, on its picture and in its Content Credentials that it was edited. The picture as it was before is not kept by us.</li>
           <li>If you blur faces in a photo, that happens in your browser. The unblurred photo never reaches us.</li>
           <li>
@@ -158,7 +158,7 @@ const sections: PolicySection[] = [
         <h3 className="pt-2 font-semibold">Reports written with no connection</h3>
         <Points>
           <li>If you publish a report, or write one on the &ldquo;You&apos;re offline&rdquo; page, while there is no connection, it is kept on your own device with the files you chose. We do not have it, and cannot see it, until it is sent.</li>
-          <li>It is sent when Prosophic is next open with a connection and you are signed in. Once it is published it is removed from the device; a line saying it was published stays for a few days.</li>
+          <li>It is sent when WePeop is next open with a connection and you are signed in. Once it is published it is removed from the device; a line saying it was published stays for a few days.</li>
           <li>Until then its files are on your device as you chose them. A photo whose faces you blurred is kept blurred; other files still carry their hidden details (location, device), which are removed when they reach us, as with every upload. Anyone who can open your browser on that device could open them.</li>
           <li>A clip you take in the app is kept on your device in the same way, from the moment you press Post until it has been sent. With a connection that takes moments. One you keep as a draft stays on your device until you post it or delete it (with the picture as it was before your edits, if you edited it, so that you can change them).</li>
           <li>You can see and delete what is kept on the <Link href="/outbox" className="link">On this device</Link> page. Clearing this site&apos;s data in your browser removes it too, for good.</li>
@@ -173,10 +173,10 @@ const sections: PolicySection[] = [
         </Points>
         <h3 className="pt-2 font-semibold">Safety and protecting your sources</h3>
         <Points>
-          <li><strong>A post you make as &ldquo;Anonymous source&rdquo;</strong> is kept with your account, like any other. Everyone else sees it without your name, picture or profile; it is left off your profile and out of your record; and what it sends people (a reply, a mention) does not say who. Prosophic&apos;s moderators can see who posted it, and the law can require us to say.</li>
+          <li><strong>A post you make as &ldquo;Anonymous source&rdquo;</strong> is kept with your account, like any other. Everyone else sees it without your name, picture or profile; it is left off your profile and out of your record; and what it sends people (a reply, a mention) does not say who. WePeop&apos;s moderators can see who posted it, and the law can require us to say.</li>
           <li><strong>A delay before your post&apos;s place is shown</strong>, if you choose one: the time it may be shown. Until then the post is on no map, in no place&apos;s list and on no event&apos;s page, and its place is not said.</li>
           <li><strong>The panic button</strong>: what you chose it to do. Used, it hides your posts of the last day (kept, not deleted: you can show them again), tells your emergency contacts, and signs you out everywhere, as you chose.</li>
-          <li><strong>Emergency contacts</strong>: who they are (people on Prosophic), and since when. Each is told when you add them, when you use the panic button, and when a check-in timer of yours runs out.</li>
+          <li><strong>Emergency contacts</strong>: who they are (people on WePeop), and since when. Each is told when you add them, when you use the panic button, and when a check-in timer of yours runs out.</li>
           <li><strong>The check-in timer</strong>: when it is due, what you wrote about where you are going, and whether you checked in. If you do not, your emergency contacts are told, with what you wrote. Only they see it.</li>
           <li><strong>Who you restricted, your Limits</strong> and when they end, whether you approve comments first, and the words you hold. A comment held for your approval is kept, and seen only by you and its writer, until you approve it or decline it; declined, it is deleted.</li>
           <li><strong>Quiet hours</strong>: the hours, and your phone&apos;s time zone.</li>
@@ -188,7 +188,7 @@ const sections: PolicySection[] = [
         <Points>
           <li>What you write on the <Link href="/feedback" className="link">Feedback</Link> page, the kind of feedback you chose, the page you came from, and whether you wrote it in the app or on the website.</li>
           <li>If you are signed in, it is kept with your account, so we know who to ask if we need to know more. If you are not, it is kept with no name, and with your email address only if you gave one to be answered at.</li>
-          <li>It is not published. It is read only by the people who run Prosophic, not by moderators.</li>
+          <li>It is not published. It is read only by the people who run WePeop, not by moderators.</li>
         </Points>
         <h3 className="pt-2 font-semibold">Checks on what is posted</h3>
         <Points>
@@ -203,7 +203,7 @@ const sections: PolicySection[] = [
     title: "What we don't collect",
     body: (
       <Points>
-        <li>A password, your date of birth, or any payment details. Prosophic is free.</li>
+        <li>A password, your date of birth, or any payment details. WePeop is free.</li>
         <li>Your IP address or browser details: the site does not store them in its database. Cloudflare, which carries the traffic between you and the site, handles IP addresses as that traffic passes through it.</li>
         <li>One use is made of an address, and nothing is written down: to slow a program that asks for sign-in links by the hundred, the server counts how many have been asked for from one connection in the last hour. It counts under a key that cannot be turned back into the address, in its memory only, and the count is gone within the hour or when the server restarts.</li>
         {googleMaps || mapboxMaps ? (
@@ -221,7 +221,7 @@ const sections: PolicySection[] = [
     body: (
       <>
         <Points>
-          <li><strong>To run Prosophic</strong>: signing you in, publishing what you post, and showing each claim with its evidence (legal basis where the GDPR applies: our agreement with you, the Terms).</li>
+          <li><strong>To run WePeop</strong>: signing you in, publishing what you post, and showing each claim with its evidence (legal basis where the GDPR applies: our agreement with you, the Terms).</li>
           <li><strong>To help people judge what they read</strong>: working out badges, writing the fact-check, and ordering the feeds by evidence (our legitimate interest in a trustworthy service).</li>
           <li><strong>To keep it safe</strong>: limiting how fast posts, uploads, messages, likes, follows and flags can be made (and holding an account made today to less), refusing the same words posted or sent over and over, keeping a message from someone you do not follow as a request until you accept it, and acting on reports under the four published rules (our legitimate interest in a safe service). These checks count what was done; they do not judge what a post says.</li>
           <li><strong>To tell you about your own account</strong>: a notice when it is signed in to or changed, so that something you did not do is seen.</li>
@@ -244,7 +244,7 @@ const sections: PolicySection[] = [
         <li><strong>Shown without your name:</strong> a post you make as &ldquo;Anonymous source&rdquo;. Moderators can see who made it.</li>
         <li><strong>Public, if you can be found by a search:</strong> that you reported from a place lately, with your record, in that place&apos;s list of reporters. Anonymous posts are never counted there.</li>
         <li><strong>Not shown to other members:</strong> who you restricted, your emergency contacts (each knows only that they are one), your safety settings, your email address, the people and places you follow, who you have blocked, that you declined someone&apos;s request or muted or deleted a conversation, and that it was you who reported a post. Moderators see who reported a post while the report is open.</li>
-        <li><strong>The person who runs Prosophic</strong> has access to the database and so to everything stored in it, including email addresses.</li>
+        <li><strong>The person who runs WePeop</strong> has access to the database and so to everything stored in it, including email addresses.</li>
       </Points>
     ),
   },
@@ -262,18 +262,18 @@ const sections: PolicySection[] = [
           <li><strong>The push service of your phone&apos;s browser</strong> (Google&apos;s for Chrome and Android, Apple&apos;s for an iPhone, Mozilla&apos;s for Firefox, Microsoft&apos;s for Edge on Windows), only if you turn on notifications on that phone. It carries each notification to your phone, sealed so that it cannot read it, and it knows the address it gave your phone.</li>
           {googleMaps ? (
             <li>
-              <strong>Google</strong> draws the maps (on the Discover page and on a place&apos;s page). When you open one of those pages, your browser fetches the map from Google, so Google receives your IP address, details of your browser, the address of the page, and the part of the map you look at, and handles them under <a href="https://policies.google.com/privacy" className="link" target="_blank" rel="noopener noreferrer">Google&apos;s Privacy Policy</a>. Nothing else is sent to it: not who you are on Prosophic, and not the news shown on the map, which Prosophic draws on it in your browser. Using the map you are also bound by the <a href="https://maps.google.com/help/terms_maps/" className="link" target="_blank" rel="noopener noreferrer">Google Maps Additional Terms of Service</a>.
+              <strong>Google</strong> draws the maps (on the Discover page and on a place&apos;s page). When you open one of those pages, your browser fetches the map from Google, so Google receives your IP address, details of your browser, the address of the page, and the part of the map you look at, and handles them under <a href="https://policies.google.com/privacy" className="link" target="_blank" rel="noopener noreferrer">Google&apos;s Privacy Policy</a>. Nothing else is sent to it: not who you are on WePeop, and not the news shown on the map, which WePeop draws on it in your browser. Using the map you are also bound by the <a href="https://maps.google.com/help/terms_maps/" className="link" target="_blank" rel="noopener noreferrer">Google Maps Additional Terms of Service</a>.
             </li>
           ) : null}
           {mapboxMaps ? (
             <li>
-              <strong>Mapbox</strong> draws the maps (on the Discover page and on a place&apos;s page). When you open one of those pages, your browser fetches the map from Mapbox, so Mapbox receives your IP address, details of your browser, this site&apos;s address, and the part of the map you look at, and handles them under <a href="https://www.mapbox.com/legal/privacy" className="link" target="_blank" rel="noopener noreferrer">Mapbox&apos;s Privacy Policy</a>. To count how often its maps are loaded, Mapbox also keeps a random identifier in your browser, which it replaces every day, and your browser sends it to Mapbox with a note of each map it loads (see the <Link href="/cookies#maps" className="link">Cookie Policy</Link>). Nothing else is sent to it: not who you are on Prosophic, and not the news shown on the map, which Prosophic draws on it in your browser.
+              <strong>Mapbox</strong> draws the maps (on the Discover page and on a place&apos;s page). When you open one of those pages, your browser fetches the map from Mapbox, so Mapbox receives your IP address, details of your browser, this site&apos;s address, and the part of the map you look at, and handles them under <a href="https://www.mapbox.com/legal/privacy" className="link" target="_blank" rel="noopener noreferrer">Mapbox&apos;s Privacy Policy</a>. To count how often its maps are loaded, Mapbox also keeps a random identifier in your browser, which it replaces every day, and your browser sends it to Mapbox with a note of each map it loads (see the <Link href="/cookies#maps" className="link">Cookie Policy</Link>). Nothing else is sent to it: not who you are on WePeop, and not the news shown on the map, which WePeop draws on it in your browser.
             </li>
           ) : null}
           {holder ? (
-            <li><strong>Supabase</strong> holds the database: everything on this page but the uploaded files, on its servers{holder.country ? ` in ${holder.country}` : ""}. It stores it for Prosophic and does nothing else with it.</li>
+            <li><strong>Supabase</strong> holds the database: everything on this page but the uploaded files, on its servers{holder.country ? ` in ${holder.country}` : ""}. It stores it for WePeop and does nothing else with it.</li>
           ) : null}
-          <li><strong>Cloudflare</strong> carries the traffic between you and Prosophic, so what you send and receive passes through it, with your IP address. {holder ? "The uploaded files are not held by a hosting or storage company: they are on a server run by the person who runs Prosophic." : "The database and the uploaded files are not held by a hosting or storage company: they are on a server run by the person who runs Prosophic."}</li>
+          <li><strong>Cloudflare</strong> carries the traffic between you and WePeop, so what you send and receive passes through it, with your IP address. {holder ? "The uploaded files are not held by a hosting or storage company: they are on a server run by the person who runs WePeop." : "The database and the uploaded files are not held by a hosting or storage company: they are on a server run by the person who runs WePeop."}</li>
         </Points>
         <p>
           When a link is attached as evidence, our server visits that address to read the page, so the site at that address sees a request from our server, not from you; and so it does when a post gives a link, to show it as a card with the page&apos;s own title, a line from it and its picture (a small copy, shown from our own site). To put a place on the map, our server sends its name (only its name: never who typed it) to OpenStreetMap&apos;s search service; to find your town when you use your location, it sends that position, rounded to about a kilometre and without anything about you; when you share an exact position for a post, it sends that position, to about ten metres and without anything about you, to name the street it is on (the post shows the position anyway){googleMaps || mapboxMaps ? "." : "; and the map pictures are fetched from OpenStreetMap by our server and shown to you from our own site."} The newsroom reports in the feed, and the pictures that come with them, are fetched from news organisations and from GNews by our server in the same way, and the pictures are shown to you as small copies from our own site. Nothing about you is sent, and the publisher does not see that you looked.
@@ -344,9 +344,9 @@ const sections: PolicySection[] = [
     title: "Children and teens",
     body: (
       <>
-        <p>Prosophic is not directed at children under 13. We do not knowingly collect personal data from children under 13; if we learn that we have, we delete it. Someone who says they are under 13 when joining is turned away, and what they typed is not kept. If you think a child under 13 has an account, email <ContactLink />.</p>
+        <p>WePeop is not directed at children under 13. We do not knowingly collect personal data from children under 13; if we learn that we have, we delete it. Someone who says they are under 13 when joining is turned away, and what they typed is not kept. If you think a child under 13 has an account, email <ContactLink />.</p>
         <p>We ask everyone for the month and year they were born, once, and show it to nobody. We do not keep the day.</p>
-        <p>If you are under 17, a parent or guardian has to agree before your account can be used. For as long as they supervise you, they can see who you are on Prosophic, how many minutes you use the app each day (we keep this for 8 days), and the limits they set. They cannot see your messages or anything else you do. Your account has the strongest privacy settings, which stay on: nobody finds you by searching, your place is not on your profile, only people you follow can reply to you or message you, your place on a post is held back 3 hours, and an exact position is never kept. Nothing is sent to your phone, and no video plays by itself. We show you no advertising based on what you do, and we do not sell your data.</p>
+        <p>If you are under 17, a parent or guardian has to agree before your account can be used. For as long as they supervise you, they can see who you are on WePeop, how many minutes you use the app each day (we keep this for 8 days), and the limits they set. They cannot see your messages or anything else you do. Your account has the strongest privacy settings, which stay on: nobody finds you by searching, your place is not on your profile, only people you follow can reply to you or message you, your place on a post is held back 3 hours, and an exact position is never kept. Nothing is sent to your phone, and no video plays by itself. We show you no advertising based on what you do, and we do not sell your data.</p>
         <p>When you turn 17 your account is your own, what your parent could see ends, and the minutes counted are deleted. An account no parent or guardian agrees for within 30 days is deleted.</p>
       </>
     ),
@@ -372,10 +372,10 @@ const sections: PolicySection[] = [
     body: (
       <p>
         {holder?.country && DATA_LOCATION && holder.country !== DATA_LOCATION
-          ? `Prosophic's database is in ${holder.country}, and its uploaded files in ${DATA_LOCATION}. If you use it from elsewhere, your data is transferred to and stored in those countries.`
+          ? `WePeop's database is in ${holder.country}, and its uploaded files in ${DATA_LOCATION}. If you use it from elsewhere, your data is transferred to and stored in those countries.`
           : DATA_LOCATION
-          ? `Prosophic's servers are in ${DATA_LOCATION}. If you use it from elsewhere, your data is transferred to and stored in ${DATA_LOCATION}.`
-          : `Prosophic is run from the ${OPERATOR_COUNTRY}, and its data is held by the hosting provider that runs its servers. If you use Prosophic from another country, your data is transferred to and stored in the country where those servers are.`}
+          ? `WePeop's servers are in ${DATA_LOCATION}. If you use it from elsewhere, your data is transferred to and stored in ${DATA_LOCATION}.`
+          : `WePeop is run from the ${OPERATOR_COUNTRY}, and its data is held by the hosting provider that runs its servers. If you use WePeop from another country, your data is transferred to and stored in the country where those servers are.`}
       </p>
     ),
   },
@@ -391,7 +391,7 @@ export default function PrivacyPage() {
   return (
     <Policy
       title="Privacy Policy"
-      lead={<p>What Prosophic collects when you use it, why, who else sees it, how long it is kept, and what you can do about it. It describes what the software actually does.</p>}
+      lead={<p>What WePeop collects when you use it, why, who else sees it, how long it is kept, and what you can do about it. It describes what the software actually does.</p>}
       glance={GLANCE}
       sections={sections}
     />

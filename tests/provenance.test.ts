@@ -1,6 +1,6 @@
 // Content Credentials (C2PA). What a file's own credentials say must be read and checked before the file is rewritten:
-// a genuine one recognised, a tampered one caught, nothing about a person kept. And the copy Prosophic publishes must
-// carry Prosophic's own, valid, saying what was done to it. Real files signed here with certificates made here (one
+// a genuine one recognised, a tampered one caught, nothing about a person kept. And the copy WePeop publishes must
+// carry WePeop's own, valid, saying what was done to it. Real files signed here with certificates made here (one
 // stands in for a camera maker), the real library, a real (temporary) database and storage folder.
 import { spawnSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
@@ -37,7 +37,7 @@ let stranger: SigningCertificate;
 let reporter: string;
 let work: string;
 beforeAll(async () => {
-  [camera, site, stranger] = await Promise.all([makeSigningCertificate("ExampleCam"), makeSigningCertificate("Prosophic Test"), makeSigningCertificate("Someone Else")]);
+  [camera, site, stranger] = await Promise.all([makeSigningCertificate("ExampleCam"), makeSigningCertificate("WePeop Test"), makeSigningCertificate("Someone Else")]);
   reporter = (await db.user.create({ data: { email: "reporter@example.test", username: "field_reporter" }, select: { id: true } })).id;
   work = await mkdtemp(path.join(tmpdir(), "prosophic-provenance-test-"));
 });
@@ -141,7 +141,7 @@ describe("what is said about them", () => {
     expect(said.detail).toContain("has not been checked against a list");
     expect(said.detail).not.toContain("edits");
     const trusted = describeProvenance({ state: "trusted", signer: "ExampleCam", generator: null, source: "capture", actions: ["created", "cropped"], signedAt: null });
-    expect(trusted.detail).toContain("a signer Prosophic recognises");
+    expect(trusted.detail).toContain("a signer WePeop recognises");
     expect(trusted.detail).toContain("Its history records edits");
   });
 
@@ -162,7 +162,7 @@ describe("what is said about them", () => {
   });
 });
 
-describe("signing what Prosophic publishes", () => {
+describe("signing what WePeop publishes", () => {
   it("is off until the site has a certificate and its key", async () => {
     expect(signingConfigured({})).toBe(false);
     expect(signingConfigured({ C2PA_SIGN_CERT: "x" })).toBe(false);
@@ -201,14 +201,14 @@ describe("signing what Prosophic publishes", () => {
       expect(result.data.length - file.length, `${format}: what signing adds`).toBeLessThan(24_000);
       const credentials = await credentialsOf(result.data, mimeType);
       expect(credentials!.state, format).toBe("Valid");
-      expect(credentials!.active.signature_info?.issuer, format).toBe("Prosophic Test");
+      expect(credentials!.active.signature_info?.issuer, format).toBe("WePeop Test");
       expect((await sharp(result.data).metadata()).width, `${format} still opens`).toBe(96);
     }
   });
 });
 
 describe("an upload", () => {
-  it("records what the camera's credentials said, then publishes a copy with Prosophic's own and none of the original's", async () => {
+  it("records what the camera's credentials said, then publishes a copy with WePeop's own and none of the original's", async () => {
     process.env.C2PA_SIGN_CERT = site.chain;
     process.env.C2PA_SIGN_KEY = site.key;
     try {
@@ -230,23 +230,23 @@ describe("an upload", () => {
 
       const credentials = (await credentialsOf(stored, "image/jpeg"))!;
       expect(credentials.state).toBe("Valid");
-      expect(credentials.active.claim_generator_info?.[0].name).toBe("Prosophic");
-      expect(credentials.active.signature_info?.issuer).toBe("Prosophic Test");
+      expect(credentials.active.claim_generator_info?.[0].name).toBe("WePeop");
+      expect(credentials.active.signature_info?.issuer).toBe("WePeop Test");
       expect(actionsOf(credentials)).toEqual(expect.arrayContaining(["c2pa.edited.metadata", "c2pa.published"]));
       expect(actionsOf(credentials)).not.toContain("c2pa.edited");
       const source = credentials.active.assertions!.find((assertion) => assertion.label === "com.prosophic.source")!;
       expect(source.data).toMatchObject({ credentials: "valid", signer: "ExampleCam", source: "capture" });
       expect(credentials.text).not.toMatch(/Named Person|IMG_0412/);
 
-      // and Prosophic's own signature is what a later reader finds on the published copy
-      expect(await readProvenance(stored, "image/jpeg")).toMatchObject({ state: "valid", signer: "Prosophic Test", generator: "Prosophic 1" });
+      // and WePeop's own signature is what a later reader finds on the published copy
+      expect(await readProvenance(stored, "image/jpeg")).toMatchObject({ state: "valid", signer: "WePeop Test", generator: "WePeop 1" });
     } finally {
       delete process.env.C2PA_SIGN_CERT;
       delete process.env.C2PA_SIGN_KEY;
     }
   });
 
-  it("with no credentials of its own is recorded as having none, and says so in what Prosophic signs", async () => {
+  it("with no credentials of its own is recorded as having none, and says so in what WePeop signs", async () => {
     process.env.C2PA_SIGN_CERT = site.chain;
     process.env.C2PA_SIGN_KEY = site.key;
     try {
@@ -290,7 +290,7 @@ describe("an upload", () => {
       expect([plainRow.signedBySite, plainRow.mimeType]).toEqual([true, "video/mp4"]);
       const plainStored = (await getStorage().get(plainRow.storageKey))!;
       const plainCredentials = (await credentialsOf(plainStored, "video/mp4"))!;
-      expect([plainCredentials.state, plainCredentials.active.signature_info?.issuer]).toEqual(["Valid", "Prosophic Test"]);
+      expect([plainCredentials.state, plainCredentials.active.signature_info?.issuer]).toEqual(["Valid", "WePeop Test"]);
       expect(actionsOf(plainCredentials)).toEqual(expect.arrayContaining(["c2pa.repackaged", "c2pa.published"]));
       expect(plainStored.includes(Buffer.from("A Named Person"))).toBe(false);
 

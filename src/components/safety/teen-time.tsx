@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 type Stop = "hours" | "day" | "week" | null;
 
 const WORDS: Record<Exclude<Stop, null>, string> = {
-  hours: "Prosophic is closed at this hour",
+  hours: "WePeop is closed at this hour",
   day: "That is your time for today",
   week: "That is your time for this week",
 };

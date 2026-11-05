@@ -24,7 +24,7 @@ export function SiteHeader({ viewer }: { viewer: Viewer | null }) {
       {/* On a phone the places sit on a row of their own under the logo and the buttons, so none is squeezed out. */}
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 px-4 py-2 app:gap-x-1">
         <AppBarLead>
-          <Link href="/" aria-label="Prosophic, home" className="flex shrink-0 items-center app:mr-2">
+          <Link href="/" aria-label="WePeop, home" className="flex shrink-0 items-center app:mr-2">
             <Logo className="h-9 w-9" />
           </Link>
         </AppBarLead>

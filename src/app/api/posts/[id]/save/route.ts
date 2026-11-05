@@ -7,7 +7,7 @@ import { getViewer } from "@/lib/accounts/session";
 export async function POST(request: Request, { params }: RouteContext<"/api/posts/[id]/save">) {
   // only this site's own pages may act in someone's name: a browser says when a request comes from another site
   const from = request.headers.get("sec-fetch-site");
-  if (from && from !== "same-origin") return Response.json({ error: "That did not come from Prosophic." }, { status: 403 });
+  if (from && from !== "same-origin") return Response.json({ error: "That did not come from WePeop." }, { status: 403 });
   const viewer = await getViewer();
   if (!viewer) return Response.json({ error: "Sign in to save a post." }, { status: 401 });
   const { id } = await params;

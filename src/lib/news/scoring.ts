@@ -1,6 +1,6 @@
 // Asking the site's AI for a news report's Reliability.
 //
-// The AI decides the percentage. What it is given is everything Prosophic actually holds about a report: its outlet,
+// The AI decides the percentage. What it is given is everything WePeop actually holds about a report: its outlet,
 // its headline, the publisher's own summary, and which other newsrooms are reporting the same story (corroboration.ts)
 // with the side each is rated on. It cannot look anything up and is told not to pretend to; it is asked for the reasons
 // along with the number, and those reasons are what a reader is shown.
@@ -19,7 +19,7 @@ const ABOUT_THE_NAME = /\b(reputable|reputation|(?:credible|trusted|respected|re
 const SUMMARY_SENT = 300;
 const OTHERS_SENT = 6;
 
-export const SYSTEM = `You are the AI inside Prosophic. You score how reliable news reports are likely to be, from 0 to 100.
+export const SYSTEM = `You are the AI inside WePeop. You score how reliable news reports are likely to be, from 0 to 100.
 For each report you are given its outlet, its headline, the publisher's own summary, and which OTHER newsrooms are reporting the same story, with the side each is rated on (left, unbiased, right, or not rated). You cannot look anything up and must not pretend to: judge only from what is given.
 
 How to weigh it:

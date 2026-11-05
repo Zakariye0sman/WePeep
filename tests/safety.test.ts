@@ -211,7 +211,7 @@ describe("the panic button", () => {
     expect(panicDoes({ panicHide: true, panicTell: true, panicSignOut: true }, 2)).toBe("Hold it for a moment: it hides your posts of the last 24 hours, tells your 2 emergency contacts, signs you out everywhere and locks the app if you set a lock.");
     expect(panicDoes({ panicHide: false, panicTell: true, panicSignOut: false }, 0)).toBe("Hold it for a moment: it locks the app if you set a lock.");
   });
-  it("takes emergency contacts who are on Prosophic, up to three, never oneself", async () => {
+  it("takes emergency contacts who are on WePeop, up to three, never oneself", async () => {
     resetLimits();
     const ana = await person("ana");
     const anaName = (await db.user.findUniqueOrThrow({ where: { id: ana } })).username!;

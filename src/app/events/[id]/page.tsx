@@ -42,7 +42,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: PageProps<"/events/[id]">): Promise<Metadata> {
   const { id } = await params;
   const incident = await db.incident.findUnique({ where: { id }, select: { title: true } });
-  return incident ? shareMeta({ title: incident.title, description: "Every report of it, what is known and what is not, on Prosophic." }) : { title: "Event" };
+  return incident ? shareMeta({ title: incident.title, description: "Every report of it, what is known and what is not, on WePeop." }) : { title: "Event" };
 }
 
 const name = (person: { username: string | null; displayName: string | null }) => person.displayName || (person.username ? `@${person.username}` : "Someone");

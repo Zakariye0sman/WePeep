@@ -2,7 +2,7 @@
 //
 // A rating here describes the OUTLET as a whole, on the five-step scale media-bias reviewers commonly publish (left,
 // lean left, center, lean right, right). It is never a judgment of a single article, of its accuracy, or of anyone who
-// shares it. The table is Prosophic's own, compiled from such widely published ratings, and is meant to be edited: an
+// shares it. The table is WePeop's own, compiled from such widely published ratings, and is meant to be edited: an
 // outlet missing from it is shown as not rated rather than guessed at.
 //
 // Outlets are matched by web address ("www." and other subdomains ignored), since a name is spelled many ways.

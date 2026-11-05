@@ -112,10 +112,10 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
           level of the logo across from it, not half-way down the page, and stays in view as the other side scrolls. */}
       <section aria-labelledby="signin-title" className="flex items-center lg:order-2 lg:items-start lg:border-l lg:border-rule lg:pl-14">
         <div className="w-full max-w-md lg:sticky lg:top-6 lg:mt-[5.5rem]">
-          <Link href="/" aria-label="Prosophic, home" className="mb-6 inline-block lg:hidden">
+          <Link href="/" aria-label="WePeop, home" className="mb-6 inline-block lg:hidden">
             <Logo className="h-12 w-12" />
           </Link>
-          <h1 id="signin-title" className="text-xl font-bold">{creating ? "Create your Prosophic account" : "Sign in to Prosophic"}</h1>
+          <h1 id="signin-title" className="text-xl font-bold">{creating ? "Create your WePeop account" : "Sign in to WePeop"}</h1>
           {kept.length && !creating ? (
             <div className="mt-4 space-y-2">
               {kept.map((account) => (
@@ -190,13 +190,13 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
       </section>
 
       {/* ---- the brand, and what is really on the site today */}
-      <section aria-label="About Prosophic" className="flex flex-col justify-between gap-8 lg:order-1 lg:pr-14">
-        <Link href="/" aria-label="Prosophic, home" className="hidden lg:inline-block">
+      <section aria-label="About WePeop" className="flex flex-col justify-between gap-8 lg:order-1 lg:pr-14">
+        <Link href="/" aria-label="WePeop, home" className="hidden lg:inline-block">
           <Logo className="h-14 w-14" />
         </Link>
 
         {headlines.length || photos.length ? (
-          <div className="grid gap-3 sm:grid-cols-2" aria-label="On Prosophic today">
+          <div className="grid gap-3 sm:grid-cols-2" aria-label="On WePeop today">
             {photos.map((photo) => (
               <Link key={photo.id} href={`/post/${photo.post!.id}`} className="card block overflow-hidden hover:border-rule-strong">
                 {/* eslint-disable-next-line @next/next/no-img-element -- a photo a member posted, served by this site */}

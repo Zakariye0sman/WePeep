@@ -45,7 +45,7 @@ export async function inviteToTeam(outletId: string, username: string, role: Tea
   const name = username.trim().replace(/^@/, "").toLowerCase();
   if (!name) throw new TeamError("Write their username.");
   const person = await db.user.findFirst({ where: { username: name }, select: { id: true } });
-  if (!person) throw new TeamError(`There is nobody on Prosophic called @${name}.`);
+  if (!person) throw new TeamError(`There is nobody on WePeop called @${name}.`);
   if (person.id === outletId) throw new TeamError("This is the outlet's own account.");
   if (await db.block.count({ where: { OR: [{ blockerId: outletId, blockedId: person.id }, { blockerId: person.id, blockedId: outletId }] } })) throw new TeamError(`@${name} cannot be asked.`);
   if (await db.teamMember.count({ where: { outletId, userId: person.id } })) throw new TeamError(`@${name} is on your team already, or has been asked.`);

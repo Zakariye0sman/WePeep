@@ -3,11 +3,11 @@
 // the post as it stands and every earlier wording with when it was replaced (and whether as a correction), when it was
 // posted and when it happened, where (the place, and the exact position if they shared it), each picture or video's
 // fingerprints (as it arrived, and as published), when it was recorded and whether with the app's camera, how near the
-// place, what its own Content Credentials said, whether Prosophic signed the published copy, and what was done to it
+// place, what its own Content Credentials said, whether WePeop signed the published copy, and what was done to it
 // (blurring, trimming, edits); its claims with their evidence; its labels and the verifiers' decisions.
 //
 // The file the reporter recorded is theirs, on their phone: its fingerprint as it arrived (sourceSha256) is here, so the
-// two can be shown to be the same. Prosophic keeps only the published copy, with its metadata removed.
+// two can be shown to be the same. WePeop keeps only the published copy, with its metadata removed.
 import { db } from "@/lib/db";
 
 export const EVIDENCE_FORMAT = 1;
@@ -49,7 +49,7 @@ export async function evidenceFile(postId: string, userId: string, origin: strin
   });
   if (!post || post.authorId !== userId) return null;
   return {
-    about: "Prosophic evidence file: one post, as Prosophic holds it. Fingerprints are SHA-256 of the file's bytes.",
+    about: "WePeop evidence file: one post, as WePeop holds it. Fingerprints are SHA-256 of the file's bytes.",
     format: EVIDENCE_FORMAT,
     madeAt: now.toISOString(),
     post: {

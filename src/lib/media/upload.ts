@@ -3,7 +3,7 @@
 // A video with faces to blur is not shown until the blurred copy has been made and the unblurred one deleted; nor is
 // one to trim, or to take the sound off, until that copy has been made and the whole one deleted.
 // Either side of the rewriting, the file's Content Credentials (provenance.ts): what the original's said is read and
-// recorded before they are removed, and the copy that is published is signed as Prosophic's.
+// recorded before they are removed, and the copy that is published is signed as WePeop's.
 import { createHash, randomUUID } from "node:crypto";
 
 import sharp from "sharp";

@@ -1,6 +1,6 @@
 "use client";
 
-// What Prosophic looks like as the installed app (lib/site/app.ts): tabs, and the top bar's title and back arrow. Every
+// What WePeop looks like as the installed app (lib/site/app.ts): tabs, and the top bar's title and back arrow. Every
 // piece here is in the page in a browser too, put away by CSS (`hidden`, shown by the `app:` variant), so the same HTML
 // serves both and nothing jumps when the page loads.
 import Link from "next/link";

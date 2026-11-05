@@ -68,7 +68,7 @@ export default async function CommunitiesPage() {
               <input id="community-place" name="place" list="community-places" maxLength={80} autoComplete="off" className="field" />
               <datalist id="community-places">{places.map((name) => <option key={name} value={name} />)}</datalist>
             </div>
-            <p className="hint">You look after it: you can take a post out of it, or a member out. The rules of Prosophic apply here as everywhere.</p>
+            <p className="hint">You look after it: you can take a post out of it, or a member out. The rules of WePeop apply here as everywhere.</p>
           </ActionForm>
         </details>
       ) : null}

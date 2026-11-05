@@ -38,7 +38,7 @@ export default async function SourcePage({ params }: PageProps<"/post/[id]/sourc
         <Link href={`/post/${post.id}`} className="link">← {title}</Link>
       </p>
       <h1 className="headline mt-3 text-3xl">How it spread</h1>
-      <p className="hint mt-1">Where it first appeared, then each repost and quote, in order.{chain.first ? "" : " Nobody posted its footage on Prosophic before this post."}</p>
+      <p className="hint mt-1">Where it first appeared, then each repost and quote, in order.{chain.first ? "" : " Nobody posted its footage on WePeop before this post."}</p>
       <ol className="mt-5 space-y-3 border-l-2 border-rule pl-4">
         {steps.map((step) => (
           <li key={step.key} className="relative" data-step={step.key}>

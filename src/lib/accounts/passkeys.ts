@@ -4,7 +4,7 @@
 // kept here, and no attestation is asked for, so nothing about the device is learned.
 //
 // This is not Auth.js's own Passkey provider. That one is experimental, it lets someone signed out register a passkey
-// with an address not yet on Prosophic that they never proved is theirs (whoever really owns the address would later
+// with an address not yet on WePeop that they never proved is theirs (whoever really owns the address would later
 // sign in to an account with a stranger's passkey on it), and it answers differently for an address that has an account,
 // which says who is here. So: a passkey only ever joins an account that is signed in, and signing in names no address.
 //
@@ -43,7 +43,7 @@ export class PasskeyError extends Error {}
 /** Who the passkey is for: the site's own address, never one a request claims. Passkeys belong to that address. */
 function relyingParty() {
   const site = siteBase();
-  return { id: site.hostname, origin: site.origin, name: "Prosophic" };
+  return { id: site.hostname, origin: site.origin, name: "WePeop" };
 }
 
 /** Keeps a question for its answer. */

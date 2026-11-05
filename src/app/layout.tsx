@@ -39,7 +39,7 @@ import { CONTACT_EMAIL, LOCK_BOOT, TEXT_BOOT, THEME_BOOT } from "@/lib/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Prosophic", template: "%s - Prosophic" },
+  title: { default: "WePeop", template: "%s - WePeop" },
   description: "Citizen journalism where reach is earned by evidence. Every claim shows why it is rated the way it is.",
   applicationName: APP_NAME,
   // (an iPhone's home screen: opens in a window of its own, under this name. The manifest, src/app/manifest.ts, says
@@ -123,7 +123,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         </ExceptOn>
         <footer className="border-t border-rule app:hidden">
           <div className="mx-auto max-w-6xl px-4 py-6 text-sm text-ink-soft">
-            <nav aria-label="About Prosophic" className="flex flex-wrap gap-x-6 gap-y-2">
+            <nav aria-label="About WePeop" className="flex flex-wrap gap-x-6 gap-y-2">
               <Link href="/how-it-works" className="hover:text-ink">How it works</Link>
               <Link href="/rules" className="hover:text-ink">Rules</Link>
               <Link href="/learn" className="hover:text-ink">How to report</Link>
@@ -138,7 +138,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             </nav>
             <p className="mt-3">Reach is earned by evidence.</p>
             {/* (the name, at the very foot: the owner's lettering, with the logo as its P) */}
-            <Wordmark className="mt-8 w-48 sm:w-56" />
+            <Wordmark className="mt-8 text-5xl sm:text-6xl" />
           </div>
         </footer>
         <CookieNotice />

@@ -46,7 +46,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
     <div className="max-w-3xl">
       <h1 className="headline text-3xl">Search</h1>
       <form role="search" action="/search" className="mt-4 flex gap-2">
-        <label htmlFor="q" className="sr-only">Search Prosophic</label>
+        <label htmlFor="q" className="sr-only">Search WePeop</label>
         <input id="q" name="q" type="search" defaultValue={results.query} maxLength={SEARCH_MAX} autoFocus={!results.query} placeholder="People, posts, places, #tags" className="field" />
         {kind !== "all" ? <input type="hidden" name="kind" value={kind} /> : null}
         {when !== "any" ? <input type="hidden" name="when" value={when} /> : null}

@@ -1,3 +1,4 @@
+import { APP_NAME } from "@/lib/site/app";
 import { WORDMARK } from "@/lib/site/wordmark";
 
 /**
@@ -14,12 +15,14 @@ export function Logo({ className = "h-8 w-8", large = false }: { className?: str
 }
 
 /**
- * The name, as the owner lettered it, with the logo as its P (made by `scripts/make-icons.ts` from
- * `assets/wordmark-source.png`): at the foot of the website. Its address carries the picture's version, so a browser
- * keeps it for good and fetches it again only when it changes (lib/site/wordmark.ts, next.config.ts).
+ * The name, typed, with the logo as its last letter (lib/site/wordmark.ts): at the foot of the website. Its size is the
+ * font size `className` gives it.
  */
-export function Wordmark({ className = "w-52" }: { className?: string }) {
-  // (at the foot of the page: fetched when it is nearly in view)
-  // eslint-disable-next-line @next/next/no-img-element -- a small picture of this site's own, the same on every page
-  return <img src={`/wordmark.png?v=${WORDMARK.version}`} alt="Prosophic" width={WORDMARK.width} height={WORDMARK.height} loading="lazy" decoding="async" className={`${className} h-auto`} />;
+export function Wordmark({ className = "text-5xl" }: { className?: string }) {
+  return (
+    <span className={`wordmark ${className}`} role="img" aria-label={APP_NAME}>
+      <span className="wordmark-letters">{WORDMARK.letters}</span>
+      <span className="wordmark-logo" />
+    </span>
+  );
 }

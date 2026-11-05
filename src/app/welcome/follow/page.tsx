@@ -45,7 +45,7 @@ export default async function WelcomeFollowPage({ searchParams }: PageProps<"/we
         <input type="hidden" name="next" value={next} />
         {nothing ? (
           <p className="card mt-5 p-4 text-ink-soft">
-            There is nothing to follow yet: Prosophic is new. As people post, places and reporters appear, and you can follow them from their pages.
+            There is nothing to follow yet: WePeop is new. As people post, places and reporters appear, and you can follow them from their pages.
           </p>
         ) : (
           <>
