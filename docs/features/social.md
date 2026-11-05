@@ -20,6 +20,15 @@ Groups for a place or a topic (`Community`, `/communities`, `/c/<slug>`; `src/li
 
 You, "Find friends" (Search, "People you know" (`/search#people-you-know`), `src/lib/social/find.ts`). Only people who switched on "Let people who have my email address find me" can be found (off unless switched on; a fingerprint of their address is kept only while it is on). The phone's contact picker where there is one (Chrome on Android), or addresses pasted in; the phone sends SHA-256 fingerprints of the addresses, never the addresses, and the server keeps nothing of them. Five searches a day, 500 addresses a search. Inviting friends is the share button on the You screen.
 
+## Lists, which are also starter packs
+
+The owner's list, 5 November 2026: "Lists / custom feeds" and "Starter packs", made one thing (`src/lib/social/lists.ts`, `List`, `ListMember`).
+
+- **Where**: a person's lists are the third tab beside their followers and following (`/u/<them>/follows?tab=lists`, linked from their profile when they have any); each list has its own page (`/lists/<id>`). No other new page.
+- **A list** is people its owner chose by username (up to 150; up to 20 lists): its page is their posts, newest first, never a reply or an anonymous post (who is on it would say whose that was), with who is on it. Nobody is told they were put on one; nobody who blocked the owner, or whom the owner blocked, can be.
+- **Public or private**: a private list is its owner's alone. A public one anyone may see and share, and "Follow all" follows everyone on it at once (a starter pack): each as a follow made by hand, with the follow limit (it stops, and says so, at the hour's limit), never oneself, never anyone blocked either way, never twice.
+- A paused account (`src/lib/accounts/pause.ts`) is left off every list while it is paused, and its own lists are not shown.
+
 ## Not built
 
 Stories tied to an event (an event's page is that live record), live streaming (the owner's decision (a)), and text-message or phone-number matching (a paid service).

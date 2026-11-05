@@ -11,6 +11,7 @@ import { deleteAccount } from "@/lib/accounts/deletion";
 import { pauseAccount, unpauseAccount } from "@/lib/accounts/pause";
 import { DomainError, domainRecord, keepProofFor, proveDomain } from "@/lib/accounts/domain";
 import { SavedSearchError, removeSavedSearch, saveSearch } from "@/lib/search/saved";
+import { ListError, addToList, createList, deleteList, followAll, removeFromList, updateList } from "@/lib/social/lists";
 import { ACCOUNTS_COOKIE, SESSION_COOKIE, clearCookie, cookieOptions, endKept, keepForAnother, switchTo, tokensIn, writeKept } from "@/lib/accounts/on-this-phone";
 import { attachEvidence } from "@/lib/claims/attach";
 import { db } from "@/lib/db";
@@ -301,6 +302,81 @@ export async function saveSearchAction(_previous: ActionResult, form: FormData):
   }
   refresh();
   return { ok: "Saved. You will be told about new posts for it." };
+}
+
+// ---------------------------------------------------------------- lists, which are also starter packs (lib/social/lists.ts)
+
+const listFields = (form: FormData) => ({ name: text(form, "name"), about: text(form, "about"), public: form.has("public") });
+
+/** Makes a list, and opens it. */
+export async function createListAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/");
+  let id: string;
+  try {
+    take("settings", viewer.id);
+    id = await createList(viewer.id, listFields(form));
+  } catch (error) {
+    if (error instanceof ListError || error instanceof LimitError) return { error: error.message };
+    throw error;
+  }
+  redirect(`/lists/${id}`);
+}
+
+/** Changes a list's name, what it is about, and who may see it. */
+export async function updateListAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const id = text(form, "listId");
+  const viewer = await viewerOrSignIn(`/lists/${id}`);
+  try {
+    await updateList(viewer.id, id, listFields(form));
+  } catch (error) {
+    if (error instanceof ListError) return { error: error.message };
+    throw error;
+  }
+  refresh();
+  return { ok: "Saved." };
+}
+
+export async function deleteListAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn("/");
+  await deleteList(viewer.id, text(form, "listId"));
+  redirect(`/u/${viewer.username}/follows?tab=lists`);
+}
+
+/** Puts someone on one's list, by their username. */
+export async function addToListAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const id = text(form, "listId");
+  const viewer = await viewerOrSignIn(`/lists/${id}`);
+  try {
+    take("settings", viewer.id);
+    await addToList(viewer.id, id, text(form, "username"));
+  } catch (error) {
+    if (error instanceof ListError || error instanceof LimitError) return { error: error.message };
+    throw error;
+  }
+  refresh();
+  return { ok: "Added." };
+}
+
+export async function removeFromListAction(form: FormData): Promise<void> {
+  const id = text(form, "listId");
+  const viewer = await viewerOrSignIn(`/lists/${id}`);
+  await removeFromList(viewer.id, id, text(form, "userId"));
+  refresh();
+}
+
+/** Follows everyone on a list (a starter pack). */
+export async function followAllAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const id = text(form, "listId");
+  const viewer = await viewerOrSignIn(`/lists/${id}`);
+  try {
+    const { added, left } = await followAll(viewer.id, id);
+    refresh();
+    if (left) return { ok: `You followed ${added} of them. You have followed a lot in the last hour: press again later for the rest.` };
+    return { ok: added ? `You follow ${added} more ${added === 1 ? "person" : "people"} now.` : "You already follow everyone on it." };
+  } catch (error) {
+    if (error instanceof ListError) return { error: error.message };
+    throw error;
+  }
 }
 
 /** Stops a saved search. */

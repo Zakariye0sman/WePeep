@@ -110,7 +110,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   }
   // ("Corroborated" is theirs alone to see)
   const tab: Tab = asked && (!("own" in asked) || own) ? asked.key : "posts";
-  const [record, reporter, counts, follow, block, mute, restricted] = await Promise.all([
+  const [record, reporter, counts, follow, block, mute, restricted, lists] = await Promise.all([
     trackRecord(person.id),
     reporterRecord(person.id),
     followCounts(person.id),
@@ -119,6 +119,8 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
     viewer && !own ? db.mute.findUnique({ where: { muterId_mutedId: { muterId: viewer.id, mutedId: person.id } }, select: { mutedId: true } }) : null,
     // (restricted: their comments on your posts wait for your approval; they cannot start a conversation with you: lib/safety/comments.ts)
     viewer && !own ? db.restrict.findUnique({ where: { restricterId_restrictedId: { restricterId: viewer.id, restrictedId: person.id } }, select: { restrictedId: true } }) : null,
+    // (the lists of people they made, public ones to anyone: lib/social/lists.ts)
+    db.list.count({ where: { ownerId: person.id, ...(own ? {} : { public: true }) } }),
   ]);
   // what the tab shows
   let cards: PostCard[] = [];
@@ -283,6 +285,12 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
               <span className="sr-only">Proved theirs</span>
             </span>
           ) : null}
+        </p>
+      ) : null}
+
+      {lists || own ? (
+        <p className="mt-2 text-sm">
+          <Link href={`${here}/follows?tab=lists`} className="link">{own ? (lists ? `Your lists (${lists})` : "Make a list") : plural(lists, "list")}</Link>
         </p>
       ) : null}
 
