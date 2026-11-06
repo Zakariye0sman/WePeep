@@ -34,7 +34,7 @@ import { EVENT_PLACE_MAX } from "@/lib/posts/event-rules";
 import { POLL_DAYS, POLL_OPTION_MAX, POLL_OPTIONS_MAX, POLL_OPTIONS_MIN } from "@/lib/posts/poll-rules";
 import { submitPost } from "@/lib/outbox/send";
 import { askToKeep, getItem, kickOutbox, putItem, removeItem } from "@/lib/outbox/store";
-import { LIMITS, POST_TYPES, REPLY_TYPE, type PostType } from "@/lib/posts/input";
+import { LIMITS, POST_TYPES, REPLY_TYPE, THREAD_PARTS_MAX, type PostType } from "@/lib/posts/input";
 import { STANCE_MEANING, STANCE_WORDS, type Stance } from "@/lib/posts/labels";
 import { splitSentences } from "@/lib/site/text";
 import { clock, type VideoEdits } from "@/lib/media/video-edits";
@@ -83,6 +83,8 @@ type StoredPost = {
   communityId?: string;
   /** A lost or found pet, or a missing person (lib/posts/appeals.ts). */
   appeal?: PostAppeal;
+  /** The rest of a thread written before it is posted: each a part after the post, in order (lib/posts/create.ts). */
+  parts?: string[];
 };
 
 type PollDays = (typeof POLL_DAYS)[number];
@@ -144,6 +146,9 @@ export type ComposerProps = {
   official?: boolean;
 };
 
+/** How long a post waits, once Publish is pressed, for an Undo: nothing reaches the site meanwhile. */
+const UNDO_SECONDS = 5;
+
 const TYPE_HELP: Record<PostType, string> = {
   REPORT: "Something you saw or found out. Say what happened, where and when.",
   FOOTAGE: "A photo or video you took, with a line on what it shows.",
@@ -203,6 +208,12 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   const [held, setHeld] = useState<OutboxFile[]>([]);
   /** Files of a report written offline, each still to be offered the face-blur step. */
   const [incoming, setIncoming] = useState<File[]>([]);
+  /** More photos and videos picked at once, each offered the face-blur step in turn after the one at it. */
+  const [picked, setPicked] = useState<File[]>([]);
+  /** The rest of a thread, written now, posted after the post as its parts. */
+  const [parts, setParts] = useState<string[]>([]);
+  /** Seconds left before it is sent, with Undo (the owner, 5 November 2026: "a few seconds to undo after posting"). */
+  const [holding, setHolding] = useState<number | null>(null);
   /** The video at the face-blur step: the part to keep and whether its sound goes (chosen in the trimmer, open or not). */
   const [videoEdits, setVideoEdits] = useState<VideoEdits | null>(null);
   const [trimming, setTrimming] = useState(false);
@@ -284,6 +295,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
         if (post.sensitive) setSensitive(true);
         if (post.aiMade) setAiMade(true);
         if (post.appeal && (post.appeal !== "MISSING_PERSON" || mayAppealForPeople.current)) setAppeal(post.appeal);
+        if (post.parts?.length) setParts(post.parts);
         if (typeof post.anonymous === "boolean") setAnonymous(post.anonymous);
         if (post.communityId && joined.current.some((one) => one.id === post.communityId)) setInCommunity(post.communityId);
         if (post.team && onTeams.current.some((one) => one.id === post.team)) setTeam(post.team);
@@ -332,11 +344,14 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
 
   // The file at the face-blur step: one just picked, or the next of a report written offline.
   const fromDraft = !pending && incoming.length > 0;
-  const reviewing = pending ?? (fromDraft ? { file: incoming[0], kind: blurKind(incoming[0]) } : null);
+  const fromPicked = !pending && !fromDraft && picked.length > 0;
+  const reviewing = pending ?? (fromDraft ? { file: incoming[0], kind: blurKind(incoming[0]) } : fromPicked ? { file: picked[0], kind: blurKind(picked[0]) } : null);
   const doneReviewing = () => {
     setVideoEdits(null);
     setTrimming(false);
-    return fromDraft ? setIncoming((current) => current.slice(1)) : setPending(null);
+    if (fromDraft) return setIncoming((current) => current.slice(1));
+    if (fromPicked) return setPicked((current) => current.slice(1));
+    return setPending(null);
   };
 
   // a video the site is blurring, trimming or taking the sound off: asked after every few seconds until it is ready (or
@@ -421,6 +436,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
       placeDelay: !isReply && place.trim() ? placeDelay : undefined,
       communityId: !isReply && inCommunity ? inCommunity : undefined,
       appeal: !isReply && appeal ? appeal : undefined,
+      parts: !isReply && parts.some((part) => part.trim()) ? parts.map((part) => part.trim()).filter(Boolean) : undefined,
     };
     return payload;
   }
@@ -434,6 +450,10 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
       setResult({ error: `${asked} Publish again to post it as it is.` });
       return;
     }
+    // (then a few seconds in which it can still be taken back, before anything reaches the site: Gmail's and X's Undo)
+    setHolding(UNDO_SECONDS);
+  }
+  function sendNow() {
     const payload = payloadOf();
     const id = draftId ?? (clientId.current ||= newClientId());
     finished.current = true;   // (nothing kept as a draft meanwhile; again if it is not published)
@@ -501,6 +521,17 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   // that leaving the page loses nothing: not a reply or a challenge, nor a post already waiting to go. Emptied, it is
   // deleted; published or scheduled, it goes.
   const keeps = Boolean(viewerId) && !isReply && !challenge && openedFrom !== "post" && !queued;
+  // (a post waiting out its seconds for an Undo is sent when they are up: publish, above)
+  const sendWhenDue = useEffectEvent(() => sendNow());
+  useEffect(() => {
+    if (holding === null) return;
+    const timer = setTimeout(() => {
+      if (holding > 1) return setHolding(holding - 1);
+      setHolding(null);
+      sendWhenDue();
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [holding]);
   const keepDraft = useEffectEvent(() => {
     if (!keeps || finished.current || !viewerId) return;
     const id = draftId ?? (clientId.current ||= newClientId());
@@ -530,7 +561,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   useEffect(() => {
     const timer = setTimeout(() => keepDraft(), 1000);
     return () => clearTimeout(timer);
-  }, [headline, body, place, type, stance, marked, media, held, poll, event, sensitive, aiMade, quote, eventAt, exact, about, anonymous, placeDelay, inCommunity, team, appeal]);
+  }, [headline, body, place, type, stance, marked, media, held, poll, event, sensitive, aiMade, quote, eventAt, exact, about, anonymous, placeDelay, inCommunity, team, appeal, parts]);
   // Opened afresh: the newest draft the editor kept, offered to be finished.
   const items = useOutbox();
   const afresh = keeps && !draftId && !aboutStory && !quoting && !headline && !body && media.length === 0 && held.length === 0;
@@ -595,6 +626,26 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
               {mention.list}
             </div>
           </div>
+
+          {/* (a whole thread written before it is posted, as X, Threads and Bluesky have it: each part after the post) */}
+          {!isReply ? (
+            <div className="space-y-2" data-thread-parts>
+              {parts.map((part, index) => (
+                <div key={index} className="rounded-2xl border border-rule p-2">
+                  <div className="flex items-center justify-between">
+                    <label htmlFor={`part-${index}`} className="text-sm font-semibold text-ink-soft">Part {index + 2}</label>
+                    <button type="button" className="link text-sm" onClick={() => setParts((current) => current.filter((_, at) => at !== index))}>Take it out</button>
+                  </div>
+                  <textarea id={`part-${index}`} className="field-plain" rows={3} maxLength={LIMITS.body} value={part} onChange={(event) => setParts((current) => current.map((one, at) => (at === index ? event.target.value : one)))} />
+                </div>
+              ))}
+              {parts.length < THREAD_PARTS_MAX ? (
+                <button type="button" className="button button-small" onClick={() => setParts((current) => [...current, ""])}>
+                  {parts.length ? "Add another part" : "Add a part: make it a thread"}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
 
           {!isReply ? (
             <fieldset>
@@ -676,6 +727,8 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                     From the report you wrote offline: {reviewing.file.name}
                     {incoming.length > 1 ? ` (${incoming.length - 1} more after this)` : ""}
                   </p>
+                ) : picked.length > (fromPicked ? 1 : 0) ? (
+                  <p className="text-sm font-semibold" data-picked>{reviewing.file.name} ({picked.length - (fromPicked ? 1 : 0)} more after this)</p>
                 ) : null}
                 {reviewing.kind === "photo" ? (
                   <FaceBlur
@@ -734,19 +787,33 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
             <input
               ref={picker}
               type="file"
+              multiple
               accept={ACCEPTED_FILES}
               className="sr-only"
               tabIndex={-1}
               aria-hidden="true"
               onChange={(event) => {
-                const file = event.target.files?.[0];
+                const chosen = [...(event.target.files ?? [])];
                 event.target.value = "";
-                if (!file) return;
+                if (chosen.length === 0) return;
                 setUploadProblem(null);
-                // a photo or a video is offered the face-blur step first; a document is uploaded at once
-                const kind = blurKind(file);
-                if (kind === "other") void send(file, file.name, false);
-                else setPending({ file, kind });
+                // (several at once, as Instagram and X take them, up to what a post holds)
+                const room = LIMITS.media - media.length - held.length - (reviewing ? 1 : 0) - picked.length;
+                const taken = chosen.slice(0, Math.max(0, room));
+                if (taken.length < chosen.length) setUploadProblem(`A post holds ${LIMITS.media} files: ${taken.length ? `the first ${taken.length} were added` : "it has them already"}.`);
+                // a photo or a video is offered the face-blur step first, one after another; a document is uploaded at once
+                const documents = taken.filter((file) => blurKind(file) === "other");
+                const shown = taken.filter((file) => blurKind(file) !== "other");
+                void (async () => {
+                  for (const file of documents) await send(file, file.name, false);
+                })();
+                if (shown.length === 0) return;
+                const first = shown[0];
+                const kind = blurKind(first);
+                if (!reviewing && kind !== "other") {
+                  setPending({ file: first, kind });
+                  setPicked((current) => [...current, ...shown.slice(1)]);
+                } else setPicked((current) => [...current, ...shown]);
               }}
             />
             {uploadProblem ? <p role="alert" className="error mt-2">{uploadProblem}</p> : null}
@@ -1003,9 +1070,15 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
             <button type="button" className="button" onClick={() => setStep("write")} disabled={publishing}>Back to the text</button>
             {scheduling === null ? (
               <>
-                <button type="button" className="button button-primary" onClick={publish} disabled={publishing}>
-                  {publishing ? "Publishing…" : isReply ? (replyTo?.thread ? "Add to thread" : "Publish reply") : forEditors ? "Send to the editors" : "Publish"}
-                </button>
+                {holding !== null ? (
+                  <button type="button" className="button button-primary" onClick={() => setHolding(null)} aria-live="polite" data-undo>
+                    Undo · sending in {holding}
+                  </button>
+                ) : (
+                  <button type="button" className="button button-primary" onClick={publish} disabled={publishing}>
+                    {publishing ? "Publishing…" : isReply ? (replyTo?.thread ? "Add to thread" : "Publish reply") : forEditors ? "Send to the editors" : "Publish"}
+                  </button>
+                )}
                 {canSchedule && !team ? <button type="button" className="button" onClick={() => setScheduling(asLocalInput(new Date(Date.now() + 3_600_000).toISOString()))} disabled={publishing}>Schedule</button> : null}
               </>
             ) : (

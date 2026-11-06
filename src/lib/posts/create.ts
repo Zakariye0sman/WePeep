@@ -21,7 +21,7 @@ import { closesAfter } from "@/lib/posts/poll-rules";
 import { enqueue } from "@/lib/jobs/queue";
 import { queueLanguage } from "@/lib/posts/translation";
 import { notify, notifyMentions } from "@/lib/notifications";
-import { postInput, type EvidenceInput } from "@/lib/posts/input";
+import { REPLY_TYPE, postInput, type EvidenceInput } from "@/lib/posts/input";
 import { whyNotReply } from "@/lib/posts/replies";
 import { holdFor } from "@/lib/safety/comments";
 import { postedAlready } from "@/lib/moderation/spam";
@@ -356,5 +356,13 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
   // Badges and visibility, then the analysis in the background.
   for (const claimId of [...created.claimIds, ...(created.challengedClaimId ? [created.challengedClaimId] : [])]) await claimChanged(claimId);
   if (created.claimIds.length === 0) await refreshPostScore(created.id);
+
+  // The rest of a thread written before it was posted: each part after the one before, as its author adding to their
+  // own thread would (lib/posts/threads.ts), and kept once however often it is sent (each its own clientId).
+  let after = created.id;
+  for (const [index, part] of (input.parentId ? [] : input.parts ?? []).entries()) {
+    const again = options.clientId ? { clientId: `${options.clientId}:part-${index + 2}` } : {};
+    after = (await createPost(authorId, { type: REPLY_TYPE, body: part, parentId: after }, { ...again, ...(options.team ? { team: options.team } : {}) })).id;
+  }
   return { id: created.id, rootId: created.rootId };
 }

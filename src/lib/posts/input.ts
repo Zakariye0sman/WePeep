@@ -17,6 +17,8 @@ export type PostType = (typeof POST_TYPES)[number];
  */
 export const REPLY_TYPE = "DEBATE";
 
+/** How many parts may follow a post, written with it as a thread. */
+export const THREAD_PARTS_MAX = 9;
 export const LIMITS = { clipCaption: 300, headline: 160, body: 20_000, claims: 30, evidencePerClaim: 12, media: 10, links: 10, note: 1000, title: 200, altText: 500 } as const;
 
 const webAddress = z
@@ -107,6 +109,8 @@ export const postInput = z
     asking: z.boolean().optional(),
     /** An appeal: a lost or found pet, or (an official account's) a missing person (lib/posts/appeals.ts). */
     appeal: z.enum(APPEALS).optional(),
+    /** The rest of a thread written before it is posted: each a part after the post (lib/posts/create.ts). */
+    parts: z.array(z.string().trim().min(1, "A part of the thread is empty.").max(LIMITS.body)).max(THREAD_PARTS_MAX).optional(),
     /** The community it is posted in (lib/social/communities.ts): its author is a member. */
     communityId: z.string().min(1).max(64).optional(),
     /** Posted anonymously (lib/posts/anonymous.ts); not said: as the author's Settings say. */
@@ -140,6 +144,11 @@ export const postInput = z
     }
     if (post.challenge && !post.parentId) problem("challenge", "A challenge is a reply to the post whose claim it challenges.");
     if (post.poll && (post.parentId || post.clip)) problem("poll", "A poll is asked in a post of your own.");
+    if (post.parts?.length) {
+      if (post.parentId) problem("parts", "A thread starts with a post of its own.");
+      const said = [post.body.trim(), ...post.parts];
+      if (new Set(said).size < said.length) problem("parts", "Two parts of the thread say the same thing.");
+    }
     // (a clip may quote: that is a clip made to answer a post, "Respond with footage")
     if (post.quoteOfId && post.parentId) problem("quoteOfId", "A quote is a post of your own.");
     if (post.event && (post.parentId || post.clip)) problem("event", "An event is announced in a post of your own.");
