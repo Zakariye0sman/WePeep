@@ -86,13 +86,33 @@ export function websiteFrom(raw: string): string | null {
   return kept;
 }
 
-/** Pins one of the person's own posts to the top of their profile (one at a time), or unpins it (null). */
-export async function pinPost(userId: string, postId: string | null): Promise<void> {
-  if (postId) {
-    const post = await db.post.findUnique({ where: { id: postId }, select: { authorId: true, parentId: true, removedAt: true } });
-    if (!post || post.authorId !== userId || post.parentId || post.removedAt) throw new ProfileError("Only a post of your own can be pinned to your profile.");
+/** How many posts can be pinned to the top of a profile at once (the owner, 6 November 2026: three, as Instagram). */
+export const PIN_MAX = 3;
+
+/**
+ * Pins one of the person's own posts to the top of their profile, or unpins it (`pin` false). Pinning one more than
+ * PIN_MAX unpins the one pinned longest ago. The pinned ones are shown newest pinned first (pinnedPosts).
+ */
+export async function pinPost(userId: string, postId: string, pin = true): Promise<void> {
+  if (!pin) {
+    await db.post.updateMany({ where: { id: postId, authorId: userId }, data: { pinnedAt: null } });
+    return;
   }
-  await db.user.update({ where: { id: userId }, data: { pinnedPostId: postId } });
+  const post = await db.post.findUnique({ where: { id: postId }, select: { authorId: true, parentId: true, removedAt: true, pinnedAt: true } });
+  if (!post || post.authorId !== userId || post.parentId || post.removedAt) throw new ProfileError("Only a post of your own can be pinned to your profile.");
+  if (post.pinnedAt) return;
+  const pinned = await db.post.findMany({ where: { authorId: userId, pinnedAt: { not: null } }, orderBy: { pinnedAt: "asc" }, select: { id: true } });
+  const over = pinned.slice(0, Math.max(0, pinned.length - (PIN_MAX - 1))).map((one) => one.id);
+  await db.$transaction([
+    ...(over.length ? [db.post.updateMany({ where: { id: { in: over } }, data: { pinnedAt: null } })] : []),
+    db.post.update({ where: { id: postId }, data: { pinnedAt: new Date() } }),
+  ]);
+}
+
+/** The posts a person pinned to the top of their profile that are still up, newest pinned first. */
+export async function pinnedPosts(userId: string): Promise<string[]> {
+  const pinned = await db.post.findMany({ where: { authorId: userId, pinnedAt: { not: null }, removedAt: null, parentId: null }, orderBy: { pinnedAt: "desc" }, take: PIN_MAX, select: { id: true } });
+  return pinned.map((one) => one.id);
 }
 
 // ---------------------------------------------------------------- who follows them, and whom they follow

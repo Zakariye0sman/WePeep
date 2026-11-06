@@ -267,13 +267,13 @@ export async function coverAction(mediaId: string | null): Promise<ActionResult>
   return { ok: mediaId ? "Cover saved." : "Cover taken off." };
 }
 
-/** Pins one of one's own posts to the top of one's profile, or unpins it. */
+/** Pins one of one's own posts to the top of one's profile (three at most: a fourth unpins the oldest), or unpins it. */
 export async function pinAction(form: FormData): Promise<void> {
   const postId = text(form, "postId");
   const viewer = await viewerOrSignIn(`/post/${postId}`);
   await unlessFlooding(async () => {
     take("settings", viewer.id);
-    await pinPost(viewer.id, text(form, "pin") === "yes" ? postId : null).catch((error: unknown) => {
+    await pinPost(viewer.id, postId, text(form, "pin") === "yes").catch((error: unknown) => {
       if (!(error instanceof ProfileError)) throw error;
     });
   });

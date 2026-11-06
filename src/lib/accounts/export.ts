@@ -30,7 +30,6 @@ export async function exportData(userId: string, site: string) {
       nearbyAlerts: true,
       nearbyRadiusKm: true,
       coverageAlerts: true,
-      pinnedPostId: true,
       showFollows: true,
       // (a teen's account, and whom they supervise: lib/accounts/teens.ts)
       birthYear: true,
@@ -144,7 +143,7 @@ export async function exportData(userId: string, site: string) {
       verifiesAs: user.verifierAs,
       officialAs: user.officialAs,
       reporterYouSayYouAre: user.reporterType,
-      pinnedPost: page(user.pinnedPostId),
+      pinnedPosts: (await db.post.findMany({ where: { authorId: userId, pinnedAt: { not: null } }, orderBy: { pinnedAt: "desc" }, select: { id: true } })).map((one) => page(one.id)),
       role: user.role,
       joined: iso(user.createdAt),
       born: user.birthYear ? { year: user.birthYear, month: user.birthMonth } : null,

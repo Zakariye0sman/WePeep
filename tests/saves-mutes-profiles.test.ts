@@ -11,7 +11,7 @@ const { deletePost } = await import("@/lib/posts/manage");
 const { feed } = await import("@/lib/posts/queries");
 const { savedAmong, savedPosts, toggleSave } = await import("@/lib/posts/saves");
 const { MuteError, addMutedWord, hasMutedWord, quietFor, removeMutedWord, tidyWord, toggleMute } = await import("@/lib/moderation/mutes");
-const { ProfileError, followCounts, followersOf, followingOf, pinPost, websiteFrom } = await import("@/lib/accounts/profile");
+const { PIN_MAX, ProfileError, followCounts, followersOf, followingOf, pinPost, pinnedPosts, websiteFrom } = await import("@/lib/accounts/profile");
 const { toggleFollow, toggleRepost } = await import("@/lib/posts/votes");
 const { notify } = await import("@/lib/notifications");
 const { commentsOn } = await import("@/lib/posts/comments");
@@ -114,16 +114,23 @@ describe("a profile", () => {
     expect(() => websiteFrom(`https://example.com/${"x".repeat(200)}`)).toThrow(ProfileError);
   });
 
-  it("pins one post of the person's own, never someone else's or a reply", async () => {
+  it("pins the person's own posts, three at most (a fourth unpins the oldest), never someone else's or a reply", async () => {
     const own = await report(ana, "My report");
     const others = await report(ben, "Their report");
     const reply = (await createPost(ana, { type: "DEBATE", parentId: others, body: "A reply." })).id;
     await pinPost(ana, own);
-    expect((await db.user.findUniqueOrThrow({ where: { id: ana }, select: { pinnedPostId: true } })).pinnedPostId).toBe(own);
+    expect(await pinnedPosts(ana)).toEqual([own]);
     await expect(pinPost(ana, others)).rejects.toBeInstanceOf(ProfileError);
     await expect(pinPost(ana, reply)).rejects.toBeInstanceOf(ProfileError);
-    await pinPost(ana, null);
-    expect((await db.user.findUniqueOrThrow({ where: { id: ana }, select: { pinnedPostId: true } })).pinnedPostId).toBeNull();
+    expect(PIN_MAX).toBe(3);
+    const more = [await report(ana, "Second"), await report(ana, "Third"), await report(ana, "Fourth")];
+    for (const id of more) {
+      await new Promise((resolve) => setTimeout(resolve, 5));   // (each pinned a moment after the one before)
+      await pinPost(ana, id);
+    }
+    expect(await pinnedPosts(ana)).toEqual([...more].reverse());   // (the first one pinned made way for the fourth)
+    await pinPost(ana, more[1], false);
+    expect(await pinnedPosts(ana)).toEqual([more[2], more[0]]);
   });
 
   it("counts and lists who follows the person and whom (and which places) they follow, never their news topics", async () => {

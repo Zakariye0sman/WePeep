@@ -3,7 +3,7 @@
 //
 // Since 15 October 2026 (the owner's list of what other platforms have): a cover picture across the top, a link of
 // their own, how many follow them and how many people and places they follow (each a list, unless they keep the lists
-// to themselves), and three tabs: their posts (the one they pinned first), their clips (a grid, with how often each was
+// to themselves), and three tabs: their posts (the ones they pinned first, three at most), their clips (a grid, with how often each was
 // watched), and what they reposted.
 //
 // Since 29 October 2026 (the owner's spec: "make trust information as visible as follower counts"): the kind of
@@ -34,7 +34,7 @@ import type { ClaimStatus } from "@/lib/claims/status";
 import { db } from "@/lib/db";
 import { dayOnly, excerpt, plural, timeAgo, viewsWord } from "@/lib/site/format";
 import { CLIP_GRID, PAGE_SIZE, cardOf, profileClips, profilePosts, profileReposts, trackRecord, type PostCard } from "@/lib/posts/queries";
-import { followCounts } from "@/lib/accounts/profile";
+import { followCounts, pinnedPosts } from "@/lib/accounts/profile";
 import { savedAmong } from "@/lib/posts/saves";
 import { getViewer } from "@/lib/accounts/session";
 import { shareMeta, siteBase } from "@/lib/site/share";
@@ -94,7 +94,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   const asked = TABS.find((option) => option.key === one(query.tab));
   const person = await db.user.findUnique({
     where: { username: decodeURIComponent(username).toLowerCase() },
-    select: { id: true, username: true, displayName: true, bio: true, role: true, createdAt: true, pausedAt: true, domainVerified: true, pronouns: true, verifiedAt: true, nameChanges: true, nameChangedAt: true, avatarId: true, coverId: true, website: true, pinnedPostId: true, showPlace: true, showFollows: true, verifiedAs: true, officialAs: true, reporterType: true, homeLocation: { select: { slug: true, name: true } } },
+    select: { id: true, username: true, displayName: true, bio: true, role: true, createdAt: true, pausedAt: true, domainVerified: true, pronouns: true, verifiedAt: true, nameChanges: true, nameChangedAt: true, avatarId: true, coverId: true, website: true, showPlace: true, showFollows: true, verifiedAs: true, officialAs: true, reporterType: true, homeLocation: { select: { slug: true, name: true } } },
   });
   if (!person || !person.username) notFound();
   const viewer = await getViewer();
@@ -127,7 +127,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   ]);
   // what the tab shows
   let cards: PostCard[] = [];
-  let pinned: PostCard | null = null;
+  let pinned: PostCard[] = [];
   let clips: Awaited<ReturnType<typeof profileClips>> = [];
   let hidden: Awaited<ReturnType<typeof hiddenPosts>> = [];
   let more = false;
@@ -141,11 +141,13 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
     const found = tab === "reposts" ? await profileReposts(person.id, page) : await profilePosts(person.id, page, own);
     more = found.length > PAGE_SIZE;
     cards = found.slice(0, PAGE_SIZE);
-    if (tab === "posts" && person.pinnedPostId) {
-      // (the post they pinned comes first, on the first page, and is not listed again below it)
-      pinned = page === 0 ? await cardOf(person.pinnedPostId, person.id) : null;
-      cards = cards.filter((card) => card.id !== person.pinnedPostId);
-      if (pinned) cards = [pinned, ...cards];
+    if (tab === "posts") {
+      // (the posts they pinned come first, on the first page, newest pinned first, and are not listed again below them)
+      const pins = await pinnedPosts(person.id);
+      if (pins.length) {
+        pinned = page === 0 ? (await Promise.all(pins.map((id) => cardOf(id, person.id)))).filter((card): card is PostCard => card !== null) : [];
+        cards = [...pinned, ...cards.filter((card) => !pins.includes(card.id))];
+      }
     }
   }
   // (anonymous posts among them show nobody in particular, a place still held back is not said: lib/posts/anonymous.ts)
@@ -431,7 +433,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             posts={cards}
             now={now}
             saved={saved}
-            pinnedId={pinned?.id ?? null}
+            pinnedIds={new Set(pinned.map((card) => card.id))}
             empty={tab === "reposts" ? "Nothing reposted yet." : "Nothing posted yet."}
             emptyIcon={tab === "reposts" ? "repost" : "document"}
             emptyAction={own && tab === "posts" ? { href: "/new", label: "Report something", acts: true } : null}

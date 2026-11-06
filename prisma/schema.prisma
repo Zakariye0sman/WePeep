@@ -77,9 +77,6 @@ model User {
   /// they can label posts Verified, Disputed or False and decide appeals (lib/posts/verification.ts). Given and taken
   /// only by an administrator. Null: not a verifier.
   verifierAs         VerifierKind?
-  /// One of their own posts, shown first on their profile.
-  pinnedPostId       String?      @unique
-  pinnedPost         Post?        @relation("Pinned", fields: [pinnedPostId], references: [id], onDelete: SetNull)
   /// Their own choices about what others see and may do (Settings, "Privacy"). Each one changes something real:
   /// whether their place is on their profile; whether they are found by a search for people; who may reply to their
   /// posts; who may mention them (and so have them told); whether others see that they have read a message, and
@@ -660,6 +657,8 @@ model Post {
   pinnedCommentId String?
   pinnedComment   Post?   @relation("PinnedComment", fields: [pinnedCommentId], references: [id], onDelete: SetNull)
   pinnedOn        Post[]  @relation("PinnedComment")
+  /// When its author pinned it to the top of their profile: up to three at a time (lib/accounts/profile.ts pinPost).
+  pinnedAt        DateTime?
   /// The event it is part of (lib/events): every report of one incident, together on its page.
   /// Posted anonymously: shown as "Anonymous source" to everyone but its author (and WePeop's moderators, who can see
   /// who posted it; the law can require it too). lib/posts/anonymous.ts.
@@ -724,8 +723,6 @@ model Post {
   saves              Save[]
   verifications      Verification[]
   appeals            Appeal[]
-  /// The person who pinned it to the top of their profile (its author).
-  pinnedBy           User?             @relation("Pinned")
 
   @@unique([authorId, clientId])
   @@index([type, createdAt])

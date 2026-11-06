@@ -210,10 +210,10 @@ export function PostCard({ post, now, saved = false, liked = false, pinned = fal
 }
 
 /**
- * `saved`: which of the posts the reader saved (lib/posts/saves.ts). `pinnedId`: the post its author pinned, said so. The
+ * `saved`: which of the posts the reader saved (lib/posts/saves.ts). `pinnedIds`: the posts their author pinned, said so. The
  * cards seen are counted for their authors' Insights (components/feed/seen-in-feed.tsx).
  */
-export async function PostList({ posts: read, now, empty, emptyIcon, emptyAction = null, saved, pinnedId, between }: { posts: Card[]; now: Date; empty: React.ReactNode; emptyIcon?: RowIconName; emptyAction?: EmptyAction | null; saved?: ReadonlySet<string>; pinnedId?: string | null; between?: ReadonlyMap<number, { key: string; card: React.ReactNode }> }) {
+export async function PostList({ posts: read, now, empty, emptyIcon, emptyAction = null, saved, pinnedIds, between }: { posts: Card[]; now: Date; empty: React.ReactNode; emptyIcon?: RowIconName; emptyAction?: EmptyAction | null; saved?: ReadonlySet<string>; pinnedIds?: ReadonlySet<string>; between?: ReadonlyMap<number, { key: string; card: React.ReactNode }> }) {
   // (nothing said for an empty list: nothing shown, as where the list is a part of a page that says so itself)
   if (read.length === 0) return empty === null || empty === undefined ? null : <EmptyState icon={emptyIcon} action={emptyAction}>{empty}</EmptyState>;
   const viewer = await getViewer();
@@ -227,7 +227,7 @@ export async function PostList({ posts: read, now, empty, emptyIcon, emptyAction
           {posts.map((post, index) => (
             <Fragment key={post.id}>
               <li>
-                <PostCard post={post} now={now} saved={saved?.has(post.id)} liked={liked.has(post.id)} pinned={post.id === pinnedId} />
+                <PostCard post={post} now={now} saved={saved?.has(post.id)} liked={liked.has(post.id)} pinned={pinnedIds?.has(post.id)} />
               </li>
               {/* (something else the feed has, after this post: a newsroom's story on Home) */}
               {between?.has(index) ? <li key={between.get(index)!.key} className="py-3">{between.get(index)!.card}</li> : null}

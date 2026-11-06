@@ -211,7 +211,7 @@ function OwnerTools({ post, pinned = false, asked = [] }: { post: FullPost; pinn
         <form action={pinAction}>
           <input type="hidden" name="postId" value={post.id} />
           <input type="hidden" name="pin" value={pinned ? "no" : "yes"} />
-          <button type="submit" className="button button-small" aria-pressed={pinned}>{pinned ? "Unpin from your profile" : "Pin to your profile"}</button>
+          <button type="submit" className="button button-small" aria-pressed={pinned} title={pinned ? undefined : "Up to three: pinning a fourth unpins the one pinned longest ago."}>{pinned ? "Unpin from your profile" : "Pin to your profile"}</button>
         </form>
       )}
       <details className="relative">
@@ -788,8 +788,6 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
   // (a reply by someone the reader muted, or with a word they muted, is folded: lib/moderation/mutes.ts)
   const quiet = await quietFor(viewer?.id);
   const isMuted = (reply: FullPost) => quiet.people.includes(reply.authorId) || hasMutedWord(`${reply.headline ?? ""} ${reply.body}`, quiet.words);
-  // (the post its author pinned to their profile: they see Pin or Unpin)
-  const pinnedId = viewer?.id === post.authorId ? ((await db.user.findUnique({ where: { id: viewer.id }, select: { pinnedPostId: true } }))?.pinnedPostId ?? null) : null;
   // every earlier wording of anything in the thread that was edited
   const edited = [post, ...replies].filter((item) => item.editedAt).map((item) => item.id);
   const revisionRows = edited.length ? await db.postRevision.findMany({ where: { postId: { in: edited } }, orderBy: { replacedAt: "desc" }, select: { id: true, postId: true, headline: true, body: true, replacedAt: true, correction: true, note: true } }) : [];
@@ -1050,7 +1048,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
                 <details className="w-full" data-acts>
                   <summary className="button button-small button-quiet cursor-pointer list-none">Manage post</summary>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <OwnerTools post={post} pinned={pinnedId === post.id} asked={coAuthors} />
+                    <OwnerTools post={post} pinned={Boolean(post.pinnedAt)} asked={coAuthors} />
                     {post.media.length ? <MediaMarks post={post} /> : null}
                   </div>
                 </details>
