@@ -54,6 +54,8 @@ model User {
   cover              MediaAsset?  @relation("Cover", fields: [coverId], references: [id], onDelete: SetNull)
   /// A link of their own, shown on their profile (an https address).
   website            String?
+  /// Their other links, after the website, up to four (LINKS_MAX in all: lib/accounts/profile.ts linksFrom).
+  links              String[]     @default([])
   /// The website's own name proved theirs by a DNS record holding `domainToken` (lib/accounts/domain.ts): shown as
   /// "example.org" with a check mark once checked, and cleared when the website changes.
   domainVerified     String?

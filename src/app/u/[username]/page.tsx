@@ -38,7 +38,7 @@ import { followCounts, pinnedPosts } from "@/lib/accounts/profile";
 import { savedAmong } from "@/lib/posts/saves";
 import { getViewer } from "@/lib/accounts/session";
 import { shareMeta, siteBase } from "@/lib/site/share";
-import { hostOf } from "@/lib/site/text";
+import { hostOf, linkWords } from "@/lib/site/text";
 import { reporterRecord } from "@/lib/accounts/record";
 import { hideWhoAndWhere } from "@/lib/posts/anonymous";
 import { hiddenPosts } from "@/lib/posts/hidden";
@@ -94,7 +94,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   const asked = TABS.find((option) => option.key === one(query.tab));
   const person = await db.user.findUnique({
     where: { username: decodeURIComponent(username).toLowerCase() },
-    select: { id: true, username: true, displayName: true, bio: true, role: true, createdAt: true, pausedAt: true, domainVerified: true, pronouns: true, verifiedAt: true, nameChanges: true, nameChangedAt: true, avatarId: true, coverId: true, website: true, showPlace: true, showFollows: true, verifiedAs: true, officialAs: true, reporterType: true, homeLocation: { select: { slug: true, name: true } } },
+    select: { id: true, username: true, displayName: true, bio: true, role: true, createdAt: true, pausedAt: true, domainVerified: true, pronouns: true, verifiedAt: true, nameChanges: true, nameChangedAt: true, avatarId: true, coverId: true, website: true, links: true, showPlace: true, showFollows: true, verifiedAs: true, officialAs: true, reporterType: true, homeLocation: { select: { slug: true, name: true } } },
   });
   if (!person || !person.username) notFound();
   const viewer = await getViewer();
@@ -213,6 +213,19 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             {domainProved(person) ? <span className="sr-only"> (its own records name this account)</span> : null}
           </a>
         </p>
+      ) : null}
+      {/* (their other links, folded under the first, as Instagram says "and 2 more") */}
+      {person.links.length ? (
+        <details className="mt-1 text-sm" data-more-links>
+          <summary className="w-fit cursor-pointer font-semibold text-ink-soft">{person.links.length === 1 ? "1 more link" : `${person.links.length} more links`}</summary>
+          <ul className="mt-1 space-y-1">
+            {person.links.map((link) => (
+              <li key={link}>
+                <a href={link} target="_blank" rel="nofollow ugc noopener noreferrer" className="link">{linkWords(link)}</a>
+              </li>
+            ))}
+          </ul>
+        </details>
       ) : null}
       {/* (what can be known about who is behind it, each saying who vouches for it: lib/accounts/about.ts) */}
       <details className="mt-2 text-sm" data-about>

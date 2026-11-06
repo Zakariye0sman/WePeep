@@ -51,7 +51,7 @@ import { CollabError, answerInvitation, inviteCollaborator, removeCollaborator }
 import { SafetyError, addContact, panic, removeContact } from "@/lib/safety/panic";
 import { ComplaintError, decideComplaint, fileComplaint } from "@/lib/safety/complaints";
 import { EventError, addNote, addToEvent, answerQuestion, approveNote, askQuestion, claimCoverage, closeRequest, mergeEvents, removeNote, requestCoverage, setMemorial, setSerious, startEvent, takeOutOfEvent, toggleFollowEvent, toggleSafe } from "@/lib/events";
-import { ProfileError, pinPost, removeAvatar, removeCover, setAvatar, setCover, setPrivacy, websiteFrom } from "@/lib/accounts/profile";
+import { ProfileError, linksFrom, pinPost, removeAvatar, removeCover, setAvatar, setCover, setPrivacy, websiteFrom } from "@/lib/accounts/profile";
 import { getViewer, safeReturnPath, type Viewer } from "@/lib/accounts/session";
 import { ownPostId } from "@/lib/site/text";
 import { keptOn } from "@/lib/accounts/teens";
@@ -230,9 +230,13 @@ export async function handleFeedbackAction(_previous: ActionResult, form: FormDa
 export async function updateProfileAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
   const viewer = await viewerOrSignIn("/");
   let website: string | null;
+  let links: string[] = [];
   try {
     take("settings", viewer.id);
     website = websiteFrom(text(form, "website"));
+    // (up to four more after it; with no website, the first of them is the website)
+    links = linksFrom(form.getAll("link").map(String)).filter((link) => link !== website);
+    if (!website && links.length) website = links.shift() ?? null;
   } catch (error) {
     return { error: (error as Error).message };
   }
@@ -244,7 +248,7 @@ export async function updateProfileAction(_previous: ActionResult, form: FormDat
   const reporterType = kind === "CITIZEN" || kind === "JOURNALIST" || kind === "OUTLET" ? kind : null;
   // (a display name that changes is counted, for "About this account": lib/accounts/about.ts)
   const changed = await nameChange(viewer.id, displayName);
-  await db.user.update({ where: { id: viewer.id }, data: { displayName, bio: text(form, "bio").slice(0, 500) || null, website, ...(form.has("reporterType") ? { reporterType } : {}), ...(form.has("pronouns") ? { pronouns: pronounsFrom(text(form, "pronouns")) } : {}), ...changed } });
+  await db.user.update({ where: { id: viewer.id }, data: { displayName, bio: text(form, "bio").slice(0, 500) || null, website, ...(form.has("link") ? { links } : {}), ...(form.has("reporterType") ? { reporterType } : {}), ...(form.has("pronouns") ? { pronouns: pronounsFrom(text(form, "pronouns")) } : {}), ...changed } });
   await keepProofFor(viewer.id, website);
   if (form.has("place")) await setHomePlace(viewer.id, text(form, "place"));
   refresh();

@@ -86,6 +86,19 @@ export function websiteFrom(raw: string): string | null {
   return kept;
 }
 
+/** How many links a profile can have, the website first (the owner, 6 November 2026: five, as Instagram). */
+export const LINKS_MAX = 5;
+
+/** The links after the website, as kept: each as websiteFrom keeps it, the same one once, LINKS_MAX - 1 at most. */
+export function linksFrom(raws: readonly string[]): string[] {
+  const kept: string[] = [];
+  for (const raw of raws) {
+    const link = websiteFrom(raw);
+    if (link && !kept.includes(link)) kept.push(link);
+  }
+  return kept.slice(0, LINKS_MAX - 1);
+}
+
 /** How many posts can be pinned to the top of a profile at once (the owner, 6 November 2026: three, as Instagram). */
 export const PIN_MAX = 3;
 

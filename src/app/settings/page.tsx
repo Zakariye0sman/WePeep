@@ -45,7 +45,7 @@ import { NOTIFICATION_CHOICES, mutedChoices } from "@/lib/notifications";
 import { knownPlaceNames } from "@/lib/places/home";
 import { WORD_MAX } from "@/lib/moderation/mutes";
 import { pushPublicKey } from "@/lib/notifications/push";
-import { AUDIENCES, AUDIENCE_LABEL, WEBSITE_MAX, privacySelect } from "@/lib/accounts/profile";
+import { AUDIENCES, AUDIENCE_LABEL, LINKS_MAX, WEBSITE_MAX, privacySelect } from "@/lib/accounts/profile";
 import { domainProved, recordName } from "@/lib/accounts/domain";
 import { PRONOUNS_MAX } from "@/lib/accounts/about";
 import { CHECK_HOW_MAX, VERIFIED_AS_MAX, checkMarkAsked } from "@/lib/accounts/verified";
@@ -125,7 +125,7 @@ export default async function SettingsPage() {
     db.user.findUnique({
       where: { id: viewer.id },
       select: {
-        email: true, username: true, displayName: true, bio: true, avatarId: true, coverId: true, website: true, domainVerified: true, domainToken: true, pronouns: true, verifiedAs: true, messagesFrom: true, mutedNotifications: true, nearbyAlerts: true, nearbyRadiusKm: true, coverageAlerts: true, reporterType: true, homeLocation: { select: { name: true } }, ...privacySelect,
+        email: true, username: true, displayName: true, bio: true, avatarId: true, coverId: true, website: true, links: true, domainVerified: true, domainToken: true, pronouns: true, verifiedAs: true, messagesFrom: true, mutedNotifications: true, nearbyAlerts: true, nearbyRadiusKm: true, coverageAlerts: true, reporterType: true, homeLocation: { select: { name: true } }, ...privacySelect,
         teen: true, pausedAt: true, language: true, findableByEmail: true, anonymousByDefault: true, placeDelayMinutes: true, panicHide: true, panicTell: true, panicSignOut: true, limitsUntil: true, approveComments: true, hiddenCommentWords: true, hideUnverified: true, defaultFeed: true, quietFrom: true, quietTo: true, quietZone: true, briefingHour: true, briefingZone: true,
         _count: { select: { notInterested: true } },
       },
@@ -325,8 +325,17 @@ export default async function SettingsPage() {
             <p className="hint mt-1">Shown on your profile, as you say it. A check mark is separate: WePeop gives it once it has confirmed who runs an account.</p>
           </div>
           <div>
-            <label htmlFor="website" className="label">Link (optional)</label>
+            <label htmlFor="website" className="label">Links (optional)</label>
             <input id="website" name="website" inputMode="url" autoComplete="url" maxLength={WEBSITE_MAX} defaultValue={me.website ?? ""} placeholder="example.com" className="field" />
+            {/* (up to four more, as Instagram and TikTok allow several: an outlet has several sites and accounts) */}
+            <details className="mt-2" open={me.links.length > 0}>
+              <summary className="link w-fit cursor-pointer text-sm">More links</summary>
+              <div className="mt-2 space-y-2">
+                {Array.from({ length: LINKS_MAX - 1 }, (_, at) => (
+                  <input key={at} name="link" inputMode="url" autoComplete="off" maxLength={WEBSITE_MAX} defaultValue={me.links[at] ?? ""} placeholder="Another link" aria-label={`Link ${at + 2}`} className="field" />
+                ))}
+              </div>
+            </details>
           </div>
           <PlaceField
             id="home-place"

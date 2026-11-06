@@ -52,6 +52,15 @@ export function ownPostId(url: string, origin: string): string | null {
 }
 
 /** The registrable-looking host of an address, for naming its source: "https://www.Example.org/a" -> "example.org". */
+/** A link as it is shown: its site and its path ("instagram.com/ashbynews"), not the whole address; shortened if long. */
+export function linkWords(url: string): string {
+  const host = hostOf(url);
+  if (!host) return url;
+  const path = new URL(url).pathname.replace(/\/+$/, "");
+  const words = `${host}${path}`;
+  return words.length > 42 ? `${words.slice(0, 41)}…` : words;
+}
+
 export function hostOf(url: string): string | null {
   try {
     const parsed = new URL(url);

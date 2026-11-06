@@ -11,7 +11,7 @@ const { deletePost } = await import("@/lib/posts/manage");
 const { feed } = await import("@/lib/posts/queries");
 const { savedAmong, savedPosts, toggleSave } = await import("@/lib/posts/saves");
 const { MuteError, addMutedWord, hasMutedWord, quietFor, removeMutedWord, tidyWord, toggleMute } = await import("@/lib/moderation/mutes");
-const { PIN_MAX, ProfileError, followCounts, followersOf, followingOf, pinPost, pinnedPosts, websiteFrom } = await import("@/lib/accounts/profile");
+const { LINKS_MAX, PIN_MAX, ProfileError, followCounts, followersOf, followingOf, linksFrom, pinPost, pinnedPosts, websiteFrom } = await import("@/lib/accounts/profile");
 const { toggleFollow, toggleRepost } = await import("@/lib/posts/votes");
 const { notify } = await import("@/lib/notifications");
 const { commentsOn } = await import("@/lib/posts/comments");
@@ -112,6 +112,17 @@ describe("a profile", () => {
     expect(() => websiteFrom("javascript:alert(1)")).toThrow(ProfileError);
     expect(() => websiteFrom("not a link")).toThrow(ProfileError);
     expect(() => websiteFrom(`https://example.com/${"x".repeat(200)}`)).toThrow(ProfileError);
+  });
+
+  it("keeps up to four more links after the website, each once, as a link is kept", () => {
+    expect(LINKS_MAX).toBe(5);
+    expect(linksFrom(["instagram.com/ashby", "", "https://instagram.com/ashby", "  ", "example.org", "a.example", "b.example", "c.example"])).toEqual([
+      "https://instagram.com/ashby",
+      "https://example.org/",
+      "https://a.example/",
+      "https://b.example/",
+    ]);
+    expect(() => linksFrom(["javascript:alert(1)"])).toThrow(ProfileError);
   });
 
   it("pins the person's own posts, three at most (a fourth unpins the oldest), never someone else's or a reply", async () => {
