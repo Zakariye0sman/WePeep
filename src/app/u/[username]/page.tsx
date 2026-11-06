@@ -19,7 +19,7 @@ import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 
 import { bellAction, blockAction, restrictAction, sendTipAction, showPostAction, unpauseAccountAction } from "@/app/actions";
-import { aboutLines } from "@/lib/accounts/about";
+import { aboutLines, checkMarkOf } from "@/lib/accounts/about";
 import { ActionForm } from "@/components/shell/action-form";
 import { TIP_CONTACT_MAX, TIP_MAX, TIP_MIN, takesTips } from "@/lib/accounts/tips";
 import { Avatar } from "@/components/people/avatar";
@@ -31,14 +31,14 @@ import { ShareButton } from "@/components/posts/share-button";
 import { VerifiedMark } from "@/components/people/verified-mark";
 import type { ClaimStatus } from "@/lib/claims/status";
 import { db } from "@/lib/db";
-import { LONG_READ_FROM, dayOnly, excerpt, plural, timeAgo, viewsWord } from "@/lib/site/format";
-import { CLIP_GRID, PAGE_SIZE, cardOf, cardSelect, profileClips, profilePosts, profileReposts, trackRecord, type PostCard } from "@/lib/posts/queries";
+import { dayOnly, excerpt, plural, timeAgo, viewsWord } from "@/lib/site/format";
+import { CLIP_GRID, PAGE_SIZE, cardOf, profileClips, profilePosts, profileReposts, trackRecord, type PostCard } from "@/lib/posts/queries";
 import { followCounts } from "@/lib/accounts/profile";
 import { savedAmong } from "@/lib/posts/saves";
 import { getViewer } from "@/lib/accounts/session";
 import { shareMeta, siteBase } from "@/lib/site/share";
 import { hostOf } from "@/lib/site/text";
-import { REPORTER_TYPE_WORDS, articleIds, eventsReportedOn, reporterRecord } from "@/lib/accounts/record";
+import { reporterRecord } from "@/lib/accounts/record";
 import { hideWhoAndWhere } from "@/lib/posts/anonymous";
 import { hiddenPosts } from "@/lib/posts/hidden";
 import { domainProved } from "@/lib/accounts/domain";
@@ -46,13 +46,12 @@ import { domainProved } from "@/lib/accounts/domain";
 export const dynamic = "force-dynamic";
 
 const ORDER: ClaimStatus[] = ["CORROBORATED", "SUPPORTED", "DISPUTED", "CONTRADICTED", "UNSUPPORTED"];
+// (since 6 November 2026, the owner: three, and one of one's own. "Articles" showed the same posts again, the long ones;
+// "Events" was made from the same posts; "Corroborated" was a list of one's own. An old link to any of them opens Posts.)
 const TABS = [
   { key: "posts", label: "Posts" },
   { key: "clips", label: "Clips" },
-  { key: "articles", label: "Articles" },
-  { key: "events", label: "Events" },
   { key: "reposts", label: "Reposts" },
-  { key: "corroborated", label: "Corroborated", own: true },
   // (posts they took out of everyone's sight, to show again when it is safe: lib/posts/hidden.ts)
   { key: "hidden", label: "Hidden", own: true },
 ] as const;
@@ -127,28 +126,10 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   let cards: PostCard[] = [];
   let pinned: PostCard | null = null;
   let clips: Awaited<ReturnType<typeof profileClips>> = [];
-  let events: Awaited<ReturnType<typeof eventsReportedOn>> = [];
   let hidden: Awaited<ReturnType<typeof hiddenPosts>> = [];
   let more = false;
-  if (tab === "events") {
-    events = await eventsReportedOn(person.id, 30, own);
-  } else if (tab === "hidden") {
+  if (tab === "hidden") {
     hidden = await hiddenPosts(person.id, 100);
-  } else if (tab === "articles") {
-    const ids = await articleIds(person.id, LONG_READ_FROM, PAGE_SIZE + 1, page * PAGE_SIZE, own);
-    more = ids.length > PAGE_SIZE;
-    const found = await db.post.findMany({ where: { id: { in: ids.slice(0, PAGE_SIZE) } }, select: cardSelect });
-    cards = ids.slice(0, PAGE_SIZE).map((id) => found.find((card) => card.id === id)).filter((card): card is PostCard => Boolean(card));
-  } else if (tab === "corroborated") {
-    const said = await db.vote.findMany({
-      where: { userId: person.id, kind: "CORROBORATE", post: { removedAt: null } },
-      orderBy: { createdAt: "desc" },
-      skip: page * PAGE_SIZE,
-      take: PAGE_SIZE + 1,
-      select: { post: { select: cardSelect } },
-    });
-    more = said.length > PAGE_SIZE;
-    cards = said.slice(0, PAGE_SIZE).flatMap((one) => (one.post ? [one.post] : []));
   } else if (tab === "clips") {
     const found = await profileClips(person.id, page, own);
     clips = found.slice(0, CLIP_GRID);
@@ -198,26 +179,15 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
       </div>
       <div className="mt-3 min-w-0">
             {/* (a long name with no spaces in it goes onto a second line, not off the side of a phone) */}
+            {/* (the name and one mark, no more: WePeop's check mark, for an account it confirmed or an official one, saying
+                as what. Who vouches for what else is said once, in "About this account" below: the owner, 6 November 2026) */}
             <h1 className="headline break-words text-lg">
               {person.displayName || `@${person.username}`}
-              {person.verifiedAs ? <VerifiedMark as={person.verifiedAs} className="h-5 w-5 text-brand" /> : null}
+              {checkMarkOf(person) ? <VerifiedMark as={checkMarkOf(person)!} className="h-5 w-5 text-brand" /> : null}
             </h1>
             {/* (as they write them: lib/accounts/about.ts) */}
             {person.pronouns ? <p className="text-sm text-ink-soft" data-pronouns>{person.pronouns}</p> : null}
-            {/* (what WePeop confirmed the account to be: lib/accounts/verified.ts) */}
-            {person.verifiedAs ? <p className="text-sm font-semibold text-brand-ink" data-verified-as>Verified: {person.verifiedAs}</p> : null}
-            {person.officialAs ? <p className="text-sm font-semibold text-brand-ink" data-official>Official: {person.officialAs}</p> : null}
-            {/* (the kind of reporter they say they are: beside, never instead of, whether WePeop confirmed who they are) */}
-            {person.reporterType ? (
-              <p className="text-sm" data-reporter-type title={person.verifiedAs ? undefined : "As they describe themselves: WePeop has not confirmed it."}>
-                {REPORTER_TYPE_WORDS[person.reporterType]}
-                {person.verifiedAs ? null : <span className="text-ink-soft"> (as they say)</span>}
-              </p>
-            ) : null}
-            <p className="text-ink-soft">
-              @{person.username}
-              {person.role !== "USER" ? ` · ${person.role === "ADMIN" ? "Administrator" : "Moderator"}` : ""} · joined {dayOnly(person.createdAt)}
-            </p>
+            <p className="text-ink-soft">@{person.username}</p>
             {place ? (
               <p className="text-sm text-ink-soft">
                 Reports from <Link href={`/discover/${place.slug}`} className="link">{place.name}</Link>
@@ -301,15 +271,13 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
         )}
       {person.website ? (
         <p className="mt-2 flex items-center gap-1.5 text-sm">
-          <svg viewBox="0 0 24 24" className="h-4 w-4 text-ink-soft" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>
-          <a href={person.website} target="_blank" rel="nofollow ugc noopener noreferrer" className="link">{hostOf(person.website) ?? person.website}</a>
-          {/* (its own records name this account: lib/accounts/domain.ts) */}
-          {domainProved(person) ? (
-            <span className="inline-flex items-center gap-1 text-brand-ink" title="This website's own records name this account" data-domain-proved>
-              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor" /><path d="M4.6 8.2l2.3 2.3 4.5-4.8" fill="none" stroke="var(--paper)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              <span className="sr-only">Proved theirs</span>
-            </span>
-          ) : null}
+          {/* (a website whose own records name this account has its link in green, not a second check mark that could be
+              taken for WePeop's: lib/accounts/domain.ts; "About this account" says it in words) */}
+          <svg viewBox="0 0 24 24" className={`h-4 w-4 ${domainProved(person) ? "text-brand-ink" : "text-ink-soft"}`} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>
+          <a href={person.website} target="_blank" rel="nofollow ugc noopener noreferrer" className={domainProved(person) ? "link font-semibold text-brand-ink" : "link"} title={domainProved(person) ? "This website's own records name this account" : undefined} data-domain-proved={domainProved(person) || undefined}>
+            {hostOf(person.website) ?? person.website}
+            {domainProved(person) ? <span className="sr-only"> (its own records name this account)</span> : null}
+          </a>
         </p>
       ) : null}
 
@@ -412,21 +380,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
         ))}
       </nav>
       <div className="mt-4">
-        {tab === "events" ? (
-          events.length === 0 ? (
-            <div className="py-10 text-center text-ink-soft">No event pages yet.</div>
-          ) : (
-            <ul className="space-y-3">
-              {events.map((event) => (
-                <li key={event.id} className="card p-4">
-                  <p className="kicker">Event{event.location ? ` · ${event.location.name}` : ""}</p>
-                  <h3 className="headline mt-1 text-lg"><Link href={`/events/${event.id}`} className="hover:underline">{event.title}</Link></h3>
-                  <p className="mt-1 text-sm text-ink-soft">{plural(event._count.posts, "report")} · last added {timeAgo(event.updatedAt, now)}</p>
-                </li>
-              ))}
-            </ul>
-          )
-        ) : tab === "hidden" ? (
+        {tab === "hidden" ? (
           hidden.length === 0 ? (
             <div className="py-10 text-center text-ink-soft">Nothing hidden. A post you hide (from its page, or with the panic button) waits here until you show it again. Only you see this list.</div>
           ) : (
@@ -472,7 +426,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             now={now}
             saved={saved}
             pinnedId={pinned?.id ?? null}
-            empty={tab === "reposts" ? "Nothing reposted yet." : tab === "articles" ? "No longer written reports yet." : tab === "corroborated" ? "You have not said you saw any report yet. Only you see this list." : "Nothing posted yet."}
+            empty={tab === "reposts" ? "Nothing reposted yet." : "Nothing posted yet."}
           />
         )}
       </div>

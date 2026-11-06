@@ -354,12 +354,12 @@ export default async function SettingsPage() {
         {/* (for a newsroom or an organisation: its website's own records say the account is its own, lib/accounts/domain.ts) */}
         {me.website && hostOf(me.website) ? (
           domainProved(me) ? (
-            <p className="mt-5 text-sm" data-domain-proved>{me.domainVerified} is proved yours: your profile shows it with a check mark.</p>
+            <p className="mt-5 text-sm" data-domain-proved>{me.domainVerified} is proved yours: your profile shows its link in green, and says so under &ldquo;About this account&rdquo;.</p>
           ) : (
             <details className="mt-5">
               <summary className="link cursor-pointer">Prove {hostOf(me.website)} is yours</summary>
               <div className="mt-3 rounded-2xl bg-surface p-4 text-sm">
-                <p>For a newsroom or an organisation: once your website&apos;s own records name this account, your profile shows the website with a check mark. Only someone who runs the website can add the record.</p>
+                <p>For a newsroom or an organisation: once your website&apos;s own records name this account, your profile shows the website&apos;s link in green, and says so under &ldquo;About this account&rdquo;. Only someone who runs the website can add the record.</p>
                 {me.domainToken ? (
                   <>
                     <p className="mt-3">Where your website&apos;s domain is managed, add a TXT record:</p>

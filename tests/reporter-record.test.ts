@@ -11,8 +11,7 @@ const { createPost } = await import("@/lib/posts/create");
 const { editPost } = await import("@/lib/posts/manage");
 const { decide } = await import("@/lib/posts/verification");
 const { toggleCorroborate } = await import("@/lib/posts/corroboration");
-const { startEvent } = await import("@/lib/events");
-const { accuracyOf, articleIds, badgesFor, eventsReportedOn, reporterRecord } = await import("@/lib/accounts/record");
+const { accuracyOf, badgesFor, reporterRecord } = await import("@/lib/accounts/record");
 const { resetLimits } = await import("@/lib/moderation/limits");
 
 let made = 0;
@@ -64,13 +63,4 @@ describe("a reporter's record", () => {
     expect(record.badges.map((badge) => badge.key)).toEqual(["verified-1", "corrects"]);
   });
 
-  it("lists their longer written reports as articles, and the events they reported on", async () => {
-    resetLimits();
-    const ben = await person("ben");
-    const short = await report(ben);
-    const long = await report(ben, "A long account of the ferry delay. ".repeat(30));
-    expect(await articleIds(ben, 600, 10)).toEqual([long]);
-    const event = await startEvent(ben, short);
-    expect((await eventsReportedOn(ben)).map((one) => one.id)).toEqual([event]);
-  });
 });

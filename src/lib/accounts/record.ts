@@ -87,21 +87,3 @@ export async function reporterRecord(userId: string): Promise<ReporterRecord> {
   return { ...record, badges: badgesFor(record) };
 }
 
-/** Their reports of some length or more ("Articles": longer written stories), the newest first (anonymous ones only for them). */
-export async function articleIds(userId: string, minimum: number, take: number, skip = 0, mine = false): Promise<string[]> {
-  const rows = await db.$queryRaw<{ id: string }[]>`
-    SELECT "id" FROM "Post"
-    WHERE "authorId" = ${userId} AND "parentId" IS NULL AND "removedAt" IS NULL AND "clip" = false AND length("body") >= ${minimum} AND ("anonymous" = false OR ${mine})
-    ORDER BY "createdAt" DESC LIMIT ${take} OFFSET ${skip}`;
-  return rows.map((row) => row.id);
-}
-
-/** The events they reported on, the latest first (on an anonymous report's strength only for them). */
-export function eventsReportedOn(userId: string, take = 30, mine = false) {
-  return db.incident.findMany({
-    where: { mergedIntoId: null, posts: { some: { authorId: userId, removedAt: null, ...(mine ? {} : { anonymous: false }) } } },
-    orderBy: { updatedAt: "desc" },
-    take,
-    select: { id: true, title: true, updatedAt: true, serious: true, location: { select: { name: true } }, _count: { select: { posts: { where: { removedAt: null } } } } },
-  });
-}

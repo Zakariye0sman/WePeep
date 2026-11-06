@@ -21,6 +21,7 @@ export async function nameChange(userId: string, displayName: string | null, now
 
 type Account = {
   createdAt: Date;
+  role?: string;
   verifiedAs: string | null;
   verifiedAt: Date | null;
   officialAs: string | null;
@@ -34,9 +35,15 @@ type Account = {
 const month = (date: Date) => date.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 const day = (date: Date) => date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
+/** The one mark beside a name, and what it says: WePeop's check mark, for an account it confirmed or an official one. */
+export const checkMarkOf = (account: { verifiedAs: string | null; officialAs: string | null }): string | null =>
+  account.verifiedAs ?? (account.officialAs ? `Official: ${account.officialAs}` : null);
+
 /** The lines of "About this account", in order, each saying who vouches for it. */
 export function aboutLines(account: Account): string[] {
   const lines = [`Joined ${month(account.createdAt)}.`];
+  if (account.role === "ADMIN") lines.push("Runs WePeop: an administrator.");
+  else if (account.role === "MODERATOR") lines.push("A WePeop moderator.");
   if (account.verifiedAs) lines.push(`Verified by WePeop as ${account.verifiedAs}${account.verifiedAt ? `, since ${day(account.verifiedAt)}` : ""}.`);
   if (account.officialAs) lines.push(`An official account: ${account.officialAs}.`);
   if (domainProved(account)) lines.push(`Its website, ${account.domainVerified}, names this account in its own records.`);
