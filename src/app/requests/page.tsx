@@ -1,5 +1,6 @@
-// Requests (the owner, 5 November 2026, from the review of what the app had twice over: "Merge /ask and /board into one
-// 'Requests' place"): the two ways of asking the people near a place for something, on one page.
+// Ask nearby (the owner, 5 November 2026, from the review of what the app had twice over: "Merge /ask and /board into one
+// 'Requests' place"; named Ask nearby on 6 November 2026, apart from the requests in Messages, which are messages from
+// people one does not follow): the two ways of asking the people near a place for something, on one page.
 //   - "What's happening?" (the owner's spec, 29 October 2026: "ask about sirens, helicopters or a crowd near you, and
 //     people nearby answer"): a question to the people near a place. It is posted there, not as a report, so it has no
 //     label and is not carried in Breaking; those who asked to hear from that place are told
@@ -21,7 +22,7 @@ import { knownPlaceNames } from "@/lib/places/home";
 import { LIMITS } from "@/lib/posts/input";
 import { plural, timeAgo } from "@/lib/site/format";
 
-export const metadata: Metadata = { title: "Requests" };
+export const metadata: Metadata = { title: "Ask nearby" };
 export const dynamic = "force-dynamic";
 
 const name = (person: { username: string | null; displayName: string | null }) => person.displayName || (person.username ? `@${person.username}` : "Someone");
@@ -36,7 +37,7 @@ export default async function RequestsPage() {
   const now = new Date();
   return (
     <div className="max-w-3xl">
-      <h1 className="headline text-3xl">Requests</h1>
+      <h1 className="headline text-3xl">Ask nearby</h1>
 
       <section id="ask" aria-labelledby="ask-title" className="mt-6 max-w-xl scroll-mt-20">
         <h2 id="ask-title" className="headline text-xl">What&apos;s happening?</h2>

@@ -51,7 +51,7 @@ export const ES: Readonly<Record<string, string>> = {
   "Saved and watched": "Guardado y visto",
   "Not posted yet": "Sin publicar",
   "Daily briefing": "Resumen del día",
-  Requests: "Solicitudes",
+  "Ask nearby": "Preguntar cerca",
   Team: "Equipo",
   "Verification queue": "Cola de verificación",
   Moderation: "Moderación",
