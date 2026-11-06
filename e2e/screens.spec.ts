@@ -130,6 +130,30 @@ test("every screen opens, at phone width, without anything breaking", async ({ p
     problems.push(`${at}: could not be opened: ${error instanceof Error ? error.message.split("\n")[0] : error}`);
   }
 
+  // the feed going on as it is scrolled (components/feed/more-posts.tsx): more posts than a page holds (copies of their own
+  // post, older than it), and the next page coming in under the first as its end comes near
+  at = "/ (the next page, scrolled to)";
+  try {
+    const more = new pg.Client({ connectionString: E2E_DATABASE_URL });
+    await more.connect();
+    await more.query(`CREATE TEMP TABLE copied AS SELECT * FROM "Post" WITH NO DATA`);
+    for (let copy = 1; copy <= 24; copy += 1) {
+      await more.query(`INSERT INTO copied SELECT * FROM "Post" WHERE id = $1`, [own]);
+      await more.query(`UPDATE copied SET id = $1, "clientId" = NULL, headline = $2, "createdAt" = now() - make_interval(mins => $3::int)`, [randomUUID(), `An older report, ${copy}`, 60 + copy]);
+      await more.query(`INSERT INTO "Post" SELECT * FROM copied`);
+      await more.query(`DELETE FROM copied`);
+    }
+    await more.end();
+    await page.goto("/?tab=breaking");
+    await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);
+    await page.mouse.wheel(0, 20_000);
+    await expect(page.locator("[data-more-page]").first().locator("article").first()).toBeVisible({ timeout: 20_000 });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(SHOTS, `${addresses.length + 4}-home-next-page.png`), timeout: 60_000 });
+  } catch (error) {
+    problems.push(`${at}: ${error instanceof Error ? error.message.split("\n")[0] : error}`);
+  }
+
   writeFileSync(path.join(SHOTS, "console.txt"), noted.join("\n"));
   writeFileSync(path.join(SHOTS, "problems.txt"), problems.join("\n"));
   expect(problems, problems.join("\n")).toEqual([]);
