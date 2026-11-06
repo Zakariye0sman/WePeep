@@ -28,7 +28,7 @@ const GLANCE = [
   "What you post is public. Location is a town or neighbourhood unless you choose to share more.",
   "Location, time and device details are removed from every file you upload.",
   "Claims and their evidence go to our AI provider for the fact-check, and a post's words to tell its language and translate it, without your email.",
-  "Private messages are read only by the people in the conversation, and are never sent to the AI.",
+  "Private messages are read only by the people in the conversation, and go to the AI only when one of them taps Translate under a message.",
   "Delete your account at any time from Settings, and what you posted goes with it.",
 ];
 
@@ -239,7 +239,7 @@ const sections: PolicySection[] = [
         <li><strong>Shown to someone you are in a conversation with, only if you and they both allow it:</strong> that you have seen their message, and when you were last here. Never in a request you have not accepted: the sender is not told you have read it.</li>
         <li><strong>Public, without your username:</strong> a flag you raise saying a fact-check is wrong, with your reason and the moderator&apos;s decision.</li>
         <li><strong>Shown as a number only:</strong> likes, how many times a clip was watched, and “this evidence helped” marks. Who gave them is not shown.</li>
-        <li><strong>Private messages</strong> are shown only to the people in the conversation. They are not public, they are not ranked or fact-checked, and they are never sent to the AI provider. Moderators cannot open a conversation. If someone in it reports a message, the moderators see that one message (and its photo, if it has one), and nothing else of the conversation.</li>
+        <li><strong>Private messages</strong> are shown only to the people in the conversation. They are not public, they are not ranked or fact-checked, and they are not sent to the AI provider, except one message at a time when someone in the conversation taps Translate under it: then that message&apos;s words alone, and the translation is not kept. Moderators cannot open a conversation. If someone in it reports a message, the moderators see that one message (and its photo, if it has one), and nothing else of the conversation.</li>
         <li><strong>Shown without your name:</strong> a post you make as &ldquo;Anonymous source&rdquo;. Moderators can see who made it.</li>
         <li><strong>Public, if you can be found by a search:</strong> that you reported from a place lately, with your record, in that place&apos;s list of reporters. Anonymous posts are never counted there.</li>
         <li><strong>Not shown to other members:</strong> who you restricted, your emergency contacts (each knows only that they are one), your safety settings, your email address, the people and places you follow, who you have blocked, that you declined someone&apos;s request or muted or deleted a conversation, and that it was you who reported a post. Moderators see who reported a post while the report is open.</li>
@@ -254,7 +254,7 @@ const sections: PolicySection[] = [
       <>
         <p>Only these receive personal data, and only what their job needs:</p>
         <Points>
-          <li><strong>Our AI provider</strong> (Groq today; Anthropic if we switch to it) writes the fact-check. It receives the text of a claim, the post it is in, and the text of the evidence attached to it, including any post cited as evidence. It also receives the headline and text of a post, to tell which language it is in and to translate it for someone who asks (never who asked). It does not receive your email address or your account. Everything it receives is already public on the site.</li>
+          <li><strong>Our AI provider</strong> (Groq today; Anthropic if we switch to it) writes the fact-check. It receives the text of a claim, the post it is in, and the text of the evidence attached to it, including any post cited as evidence. It also receives the headline and text of a post, to tell which language it is in and to translate it for someone who asks (never who asked). It does not receive your email address or your account. Everything it receives is already public on the site, except a private message that someone in its conversation asked to have translated: then it receives that message&apos;s words alone, never who wrote or read it, and the translation is not kept.</li>
           <li><strong>An email delivery service</strong>, where signing in by an emailed link is offered: it receives your email address and the message, to deliver the link.</li>
           <li><strong>Google</strong>, if you choose to sign in with Google.</li>
           <li><strong>Apple</strong>, if you choose to sign in with Apple.</li>

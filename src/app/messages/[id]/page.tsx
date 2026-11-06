@@ -21,6 +21,7 @@ import { DISAPPEAR_HOURS, DISAPPEAR_LABEL, GROUP_MAX, REACTIONS, thread, type Sh
 import { REMOVAL_LABEL, REMOVAL_REASONS } from "@/lib/moderation";
 import { requireViewer } from "@/lib/accounts/session";
 import { SwipeToReply } from "@/components/messages/swipes";
+import { TranslateMessage } from "@/components/messages/translate-message";
 
 export const metadata: Metadata = { title: "Messages" };
 export const dynamic = "force-dynamic";
@@ -232,6 +233,8 @@ export default async function ConversationPage({ params, searchParams }: PagePro
                     </span>
                   </details>
                 ) : null}
+                {/* (someone else's words in the reader's language, when they ask: components/messages/translate-message.tsx) */}
+                {!message.mine && !message.removed && message.body ? <TranslateMessage messageId={message.id} /> : null}
                 {message.editable ? (
                   <details className="text-left" data-acts>
                     <summary className="cursor-pointer underline">Edit</summary>
