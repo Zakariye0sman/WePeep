@@ -14,6 +14,8 @@ export const ES: Readonly<Record<string, string>> = {
   Following: "Siguiendo",
   Nearby: "Cerca",
   Breaking: "Última hora",
+  Map: "Mapa",
+  List: "Lista",
   // a post's label, and what each means
   Verified: "Verificado",
   Unverified: "Sin verificar",

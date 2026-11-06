@@ -1329,7 +1329,7 @@ export async function feedSettingsAction(_previous: ActionResult, form: FormData
     return { error: (error as Error).message };
   }
   const feed = text(form, "defaultFeed");
-  await db.user.update({ where: { id: viewer.id }, data: { hideUnverified: form.has("hideUnverified"), defaultFeed: ["following", "nearby", "breaking"].includes(feed) ? feed : null } });
+  await db.user.update({ where: { id: viewer.id }, data: { hideUnverified: form.has("hideUnverified"), defaultFeed: ["following", "breaking"].includes(feed) ? feed : null } });
   refresh();
   return { ok: "Saved." };
 }

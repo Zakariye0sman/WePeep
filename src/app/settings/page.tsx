@@ -395,7 +395,6 @@ export default async function SettingsPage() {
             <select name="defaultFeed" defaultValue={me.defaultFeed ?? ""} className="field w-auto py-1">
               <option value="">Breaking (the usual)</option>
               <option value="following">Following</option>
-              <option value="nearby">Nearby</option>
             </select>
           </label>
         </ActionForm>

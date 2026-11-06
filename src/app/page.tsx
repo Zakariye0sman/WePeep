@@ -16,13 +16,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 
-import { setHomePlaceAction } from "@/app/actions";
-import { PlaceField } from "@/components/accounts/place-field";
 import { ListenButton } from "@/components/feed/listen";
 import { DevelopingEvents } from "@/components/events/developing-events";
 import { developingEvents } from "@/lib/events";
 import { LiteracyTip } from "@/components/feed/literacy-tip";
-import { reportersNear } from "@/lib/social/directory";
 import { tipFor } from "@/lib/site/literacy";
 import { CalmNote, CalmToggle } from "@/components/settings/calm";
 import { SignInOrGetApp } from "@/components/shell/app-only";
@@ -35,8 +32,7 @@ import { newsService } from "@/lib/news";
 import { stepHref } from "@/lib/accounts/onboarding";
 import { feed } from "@/lib/posts/queries";
 import { labelWords } from "@/lib/posts/labels";
-import { excerpt, placeWord, postKind, plural } from "@/lib/site/format";
-import { knownPlaceNames } from "@/lib/places/home";
+import { excerpt, placeWord, postKind } from "@/lib/site/format";
 import { savedAmong } from "@/lib/posts/saves";
 import { Suspense } from "react";
 
@@ -50,12 +46,14 @@ export const dynamic = "force-dynamic";
 /** On Breaking, a newsroom's story after every this many posts. */
 const STORY_EVERY = 3;
 
-/** Home's tabs. (Following and Nearby are the app's: nobody is signed in on the website, so they are not offered there.) */
-const HOME_TABS = ["following", "nearby", "breaking"] as const;
+/**
+ * Home's tabs. (Following is the app's: nobody is signed in on the website, so it is not offered there.) What is near a
+ * person is on Discover, as a map or a list, since 6 November 2026: Nearby was here too, the same news twice.
+ */
+const HOME_TABS = ["following", "breaking"] as const;
 type HomeTab = (typeof HOME_TABS)[number];
 const TABS: Record<HomeTab, { label: string; appOnly?: boolean }> = {
   following: { label: "Following", appOnly: true },
-  nearby: { label: "Nearby", appOnly: true },
   breaking: { label: "Breaking" },
 };
 
@@ -64,8 +62,9 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const asked = Array.isArray(query.tab) ? query.tab[0] : query.tab;
   // (Local used to be a tab here too: an old link to it goes to Discover, as the map of places is called now)
   if (asked === "local") redirect("/discover");
-  // (and one to the tab Nearby took the place of)
+  // (and one to the tab Nearby took the place of; and to Nearby, which is Discover's list)
   if (asked === "corroborated") redirect("/?tab=breaking");
+  if (asked === "nearby") redirect("/discover?view=list");
   const page = Math.max(0, Number(Array.isArray(query.page) ? query.page[0] : query.page) || 0);
   const viewer = await getViewer();
   const now = new Date();
@@ -84,9 +83,6 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const each = result.posts.length ? Math.ceil(result.posts.length / STORY_EVERY) : 6;
   const stories = tab === "breaking" ? ((await newsService().headlines(each * (page + 1)).catch(() => ({ headlines: [] }))).headlines.slice(each * page)) : [];
   after(() => newsService().page("top").catch(() => undefined));
-  // (on Nearby: the most trusted reporters around their place)
-  const homePlace = tab === "nearby" && viewer ? (await db.user.findUnique({ where: { id: viewer.id }, select: { homeLocationId: true } }))?.homeLocationId : null;
-  const featured = homePlace ? (await reportersNear(homePlace, viewer?.id ?? null, now)).filter((one) => one.verified > 0).slice(0, 3) : [];
   const between = new Map(stories.map((story, at) => [Math.min(result.posts.length, (at + 1) * STORY_EVERY) - 1, { key: `story-${story.id}`, card: <StoryCard story={story} now={now} /> }]));
   const href = (to: HomeTab, toPage = 0) => `/?tab=${to}${toPage ? `&page=${toPage}` : ""}`;
 
@@ -120,21 +116,11 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           <ListenButton items={result.posts.map((post) => ({ id: post.id, words: [labelWords(post.status, post.stance), `${postKind(post)}${post.location ? ` ${placeWord(post.type)} ${post.location.name}` : ""}`, post.headline, excerpt(post.body, 600)].filter(Boolean).join(". ") }))} />
           <CalmToggle look="button" />
           <Link href="/briefing" className="button button-small">Daily briefing</Link>
-          {tab === "nearby" ? <Link href="/requests#ask" className="button button-small" data-acts>What&apos;s happening?</Link> : null}
           {tab === "following" ? <Link href="/tag/goodnews" className="button button-small">Good news</Link> : null}
       </div>
       <CalmNote />
       {/* (on Breaking: the events still developing, along the top) */}
       {tab === "breaking" && page === 0 ? <DevelopingEvents events={await developingEvents(now)} now={now} /> : null}
-      {/* (the reporters most trusted near them: lib/social/directory.ts, never who posts most) */}
-      {tab === "nearby" && page === 0 && featured.length ? (
-        <aside className="card mb-4 p-3 text-sm" aria-label="Reporters near you" data-featured>
-          <p className="kicker">Reporters near you</p>
-          <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
-            {featured.map((one) => <li key={one.id}><Link href={`/u/${one.username}`} className="font-semibold hover:underline">{one.displayName || `@${one.username}`}</Link> <span className="text-ink-soft">{plural(one.verified, "verified report")}</span></li>)}
-          </ul>
-        </aside>
-      ) : null}
       {/* (one a day, put away with a tap: lib/site/literacy.ts) */}
       {page === 0 ? <LiteracyTip {...tipFor(now)} /> : null}
 
@@ -148,15 +134,6 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             <p className="mt-3 flex flex-wrap gap-3 app:hidden">
               <SignInOrGetApp returnTo={href(tab)} className="button button-primary" />
             </p>
-          </div>
-        ) : result.empty === "no-place" ? (
-          <div className="card p-6">
-            <p>Nearby shows what is reported around your place. Choose it first.</p>
-            <form action={setHomePlaceAction} className="mt-3 space-y-3" data-acts>
-              <input type="hidden" name="returnTo" value={href("nearby")} />
-              <PlaceField id="nearby-place" label="Your place" places={await knownPlaceNames()} hint="A town, city or neighbourhood. Only its name is kept." />
-              <button type="submit" className="button button-primary">Show what is nearby</button>
-            </form>
           </div>
         ) : result.empty === "nothing-followed" ? (
           <>
@@ -172,8 +149,6 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             empty={
               tab === "breaking" ? (
                 <>No one has posted yet<span className="hidden app:inline">. <Link href="/new" className="link">Be the first to report</Link></span>.</>
-              ) : tab === "nearby" ? (
-                <>Nothing has been reported around {result.place ?? "your place"} lately<span className="hidden app:inline">. <Link href="/new" className="link">Report something</Link></span>.</>
               ) : (
                 "Nothing here yet."
               )

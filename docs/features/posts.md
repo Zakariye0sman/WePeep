@@ -42,7 +42,7 @@ claimScore = statusWeight × (0.4 + 0.6 × evidenceStrength)
 
 **What each feed does with it:**
 
-Home's tabs since 29 October 2026 are Following, Nearby and Breaking (the owner's spec: "Replace 'Following / For You' with something like Following / Nearby / Breaking"; "Rank by accuracy, relevance, recency, and the reporter's track record ... During breaking events, switch to chronological order"). Most corroborated made way for Nearby.
+Home's tabs since 6 November 2026 are Following and Breaking; Nearby is Discover's list, beside its map (the owner: the same news twice). From 29 October 2026 they were Following, Nearby and Breaking (the owner's spec: "Replace 'Following / For You' with something like Following / Nearby / Breaking"; "Rank by accuracy, relevance, recency, and the reporter's track record ... During breaking events, switch to chronological order"). Most corroborated made way for Nearby.
 
 | Feed | Order |
 | --- | --- |
