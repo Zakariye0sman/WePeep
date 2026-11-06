@@ -36,7 +36,8 @@ import { siteBase } from "@/lib/site/share";
 import type { PostCard as Card } from "@/lib/posts/queries";
 import { AppealMark } from "@/components/posts/appeal-mark";
 import { EventBlock } from "@/components/posts/event-block";
-import { EmptyState } from "@/components/shell/empty-state";
+import { EmptyState, type EmptyAction } from "@/components/shell/empty-state";
+import type { RowIconName } from "@/components/shell/row-icon";
 
 /** Who wrote it; with `picture`, their profile picture before the name. */
 export function Byline({ author, picture = false }: { author: { username: string | null; displayName: string | null; avatarId?: string | null; verifiedAs?: string | null }; picture?: boolean }) {
@@ -212,8 +213,9 @@ export function PostCard({ post, now, saved = false, liked = false, pinned = fal
  * `saved`: which of the posts the reader saved (lib/posts/saves.ts). `pinnedId`: the post its author pinned, said so. The
  * cards seen are counted for their authors' Insights (components/feed/seen-in-feed.tsx).
  */
-export async function PostList({ posts: read, now, empty, saved, pinnedId, between }: { posts: Card[]; now: Date; empty: React.ReactNode; saved?: ReadonlySet<string>; pinnedId?: string | null; between?: ReadonlyMap<number, { key: string; card: React.ReactNode }> }) {
-  if (read.length === 0) return <EmptyState>{empty}</EmptyState>;
+export async function PostList({ posts: read, now, empty, emptyIcon, emptyAction = null, saved, pinnedId, between }: { posts: Card[]; now: Date; empty: React.ReactNode; emptyIcon?: RowIconName; emptyAction?: EmptyAction | null; saved?: ReadonlySet<string>; pinnedId?: string | null; between?: ReadonlyMap<number, { key: string; card: React.ReactNode }> }) {
+  // (nothing said for an empty list: nothing shown, as where the list is a part of a page that says so itself)
+  if (read.length === 0) return empty === null || empty === undefined ? null : <EmptyState icon={emptyIcon} action={emptyAction}>{empty}</EmptyState>;
   const viewer = await getViewer();
   // (whatever list this is, and whatever its query did: the last line before a name reaches a page, lib/posts/anonymous.ts)
   const posts = hideWhoAndWhere(read, viewer?.id, now);

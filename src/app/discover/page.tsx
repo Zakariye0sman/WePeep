@@ -84,7 +84,7 @@ async function NearbyList({ viewerId, page }: { viewerId: string | null; page: n
             </form>
           </div>
         ) : (
-          <PostList posts={result.posts} now={now} saved={saved} empty={<>Nothing has been reported around {result.place ?? "your place"} lately<span className="hidden app:inline">. <Link href="/new" className="link">Report something</Link></span>.</>} />
+          <PostList posts={result.posts} now={now} saved={saved} empty={<>Nothing has been reported around {result.place ?? "your place"} lately.</>} emptyIcon="pin" emptyAction={{ href: "/new", label: "Report something", acts: true }} />
         )}
       </div>
       {/* (the pages after it come in as the reader scrolls: components/feed/more-posts.tsx) */}

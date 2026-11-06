@@ -2,10 +2,11 @@
 import Link from "next/link";
 
 import { Avatar } from "@/components/people/avatar";
+import { EmptyState } from "@/components/shell/empty-state";
 import type { Listed } from "@/lib/accounts/profile";
 
 export function PeopleList({ people, empty }: { people: Listed[]; empty: string }) {
-  if (people.length === 0) return <p className="py-10 text-center text-ink-soft">{empty}</p>;
+  if (people.length === 0) return <EmptyState icon="people">{empty}</EmptyState>;
   return (
     <ul className="card divide-y divide-rule overflow-hidden">
       {people.map((person) => (

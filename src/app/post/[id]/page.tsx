@@ -22,6 +22,8 @@ import { AppealMark } from "@/components/posts/appeal-mark";
 import { postMuted } from "@/lib/notifications/post-mutes";
 import { APPEAL_CLOSE } from "@/lib/posts/appeal-words";
 import { ReadingMode } from "@/components/posts/reading-mode";
+import { ReadingProgress } from "@/components/posts/reading-progress";
+import { EmptyState } from "@/components/shell/empty-state";
 import { DevelopingMark } from "@/components/posts/developing-mark";
 import { isDeveloping, latestPart } from "@/lib/posts/developing";
 import { SignInOrGetApp } from "@/components/shell/app-only";
@@ -978,6 +980,8 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
             </SensitiveCover>
             {/* (a long post can be read on its own, its words larger: components/posts/reading-mode.tsx) */}
             {post.body.length >= LONG_READ_FROM ? <div className="mt-4" data-reading-hide><ReadingMode /></div> : null}
+            {/* (how far through it the reader is, a line along the top, as Medium and the news apps show it) */}
+            {post.body.length >= LONG_READ_FROM ? <ReadingProgress /> : null}
             <div className="mt-4" data-reading-body><ClaimText body={post.body} claims={post.claims} /></div>
             <TranslatePost postId={post.id} language={post.language} />
             {post.media.length === 0 && !post.poll && !post.event && !post.quoteOf && linkOf(post, siteBase().host) ? <LinkCard postId={post.id} /> : null}
@@ -1101,7 +1105,11 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
             ))}
           </nav>
         ) : null}
-        {discussion.length ? tree(post.id, 0) : <p className="mt-3 text-ink-soft">No replies yet.</p>}
+        {discussion.length ? tree(post.id, 0) : (
+          <EmptyState icon="chat" action={viewer?.id === post.authorId || post.removedAt ? null : { href: `/new?replyTo=${post.id}`, label: "Write the first reply", acts: true }}>
+            No replies yet.
+          </EmptyState>
+        )}
       </section>
     </div>
   );

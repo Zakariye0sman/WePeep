@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 
 import { toast } from "@/components/shell/toasts";
 import { changeKey, changeWords, changesToTell, keptWatched, type Change } from "@/lib/posts/changes";
+import { EmptyState } from "@/components/shell/empty-state";
 
 const WATCHED_KEY = "prosophic.watched";
 const CHECKED_KEY = "prosophic.watched.checked";
@@ -57,7 +58,7 @@ export function WatchHistory() {
     setRows(Object.entries(keptWatched(read<Record<string, number>>(WATCHED_KEY, {}), Date.now())).map(([id, at]) => ({ id, at, title: titles[id] ?? "A post" })));
   }, []);
   if (rows === null) return null;
-  if (rows.length === 0) return <div className="card mt-3 p-6 text-ink-soft">Nothing yet. Posts you open and clips you watch are listed here, on this phone only.</div>;
+  if (rows.length === 0) return <EmptyState icon="eye">Nothing yet. Posts you open and clips you watch are listed here, on this phone only.</EmptyState>;
   return (
     <>
       <ul className="card mt-3 divide-y divide-rule" data-watch-history>

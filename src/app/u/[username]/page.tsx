@@ -388,7 +388,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
       <div className="mt-4">
         {tab === "hidden" ? (
           hidden.length === 0 ? (
-            <div className="py-10 text-center text-ink-soft">Nothing hidden. A post you hide (from its page, or with the panic button) waits here until you show it again. Only you see this list.</div>
+            <EmptyState icon="eye">Nothing hidden. A post you hide (from its page, or with the panic button) waits here until you show it again. Only you see this list.</EmptyState>
           ) : (
             <ul className="space-y-3" data-hidden-list>
               {hidden.map((post) => (
@@ -407,7 +407,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
           )
         ) : tab === "clips" ? (
           clips.length === 0 ? (
-            <EmptyState icon="camera">No clips yet.</EmptyState>
+            <EmptyState icon="camera" action={own ? { href: "/capture", label: "Record a clip", acts: true } : null}>No clips yet.</EmptyState>
           ) : (
             <ul className="grid grid-cols-3 gap-0.5 app:-mx-4">
               {clips.map((clip) => (
@@ -433,6 +433,8 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             saved={saved}
             pinnedId={pinned?.id ?? null}
             empty={tab === "reposts" ? "Nothing reposted yet." : "Nothing posted yet."}
+            emptyIcon={tab === "reposts" ? "repost" : "document"}
+            emptyAction={own && tab === "posts" ? { href: "/new", label: "Report something", acts: true } : null}
           />
         )}
       </div>

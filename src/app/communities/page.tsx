@@ -10,6 +10,7 @@ import { getViewer } from "@/lib/accounts/session";
 import { knownPlaceNames } from "@/lib/places/home";
 import { COMMUNITY_ABOUT_MAX, COMMUNITY_NAME_MAX, communitiesOf, communitiesToFind } from "@/lib/social/communities";
 import { plural } from "@/lib/site/format";
+import { EmptyState } from "@/components/shell/empty-state";
 
 export const metadata: Metadata = { title: "Communities" };
 export const dynamic = "force-dynamic";
@@ -47,7 +48,7 @@ export default async function CommunitiesPage() {
             ))}
           </ul>
         ) : (
-          <div className="card mt-2 p-6 text-ink-soft">No communities yet. Start the first.</div>
+          <EmptyState icon="people">No communities yet. Start the first.</EmptyState>
         )}
       </section>
 

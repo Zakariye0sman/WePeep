@@ -11,6 +11,7 @@ import { SaveFolderPicker } from "@/components/posts/save-folder-picker";
 import { WatchHistory } from "@/components/posts/watched";
 import { foldersOf, savedPosts } from "@/lib/posts/saves";
 import { requireViewer } from "@/lib/accounts/session";
+import { EmptyState } from "@/components/shell/empty-state";
 
 export const metadata: Metadata = { title: "Saved posts" };
 export const dynamic = "force-dynamic";
@@ -43,7 +44,7 @@ export default async function SavedPage({ searchParams }: PageProps<"/saved">) {
       ) : null}
       <div className="mt-4 app:mt-2">
         {posts.length === 0 ? (
-          <div className="py-10 text-center text-ink-soft">Nothing saved yet.</div>
+          <EmptyState icon="bookmark" action={{ href: "/", label: "Look around" }}>Nothing saved yet.</EmptyState>
         ) : (
           <FeedVideos watch={posts.map((post) => post.id).join(" ")}>
             <ol className="space-y-3">

@@ -136,7 +136,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           </div>
         ) : result.empty === "nothing-followed" ? (
           <>
-            <EmptyState icon="friends">You are not following anyone yet. Follow a reporter from their profile, or a place from its page.</EmptyState>
+            <EmptyState icon="friends" action={{ href: "/search", label: "Find people to follow", acts: true }}>You are not following anyone yet. Follow a reporter from their profile, or a place from its page.</EmptyState>
             {viewer ? <PeopleToFollow people={await peopleToFollow(viewer.id)} returnTo={href(tab)} /> : null}
           </>
         ) : (
@@ -145,13 +145,9 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             now={now}
             saved={saved}
             between={between}
-            empty={
-              tab === "breaking" ? (
-                <>No one has posted yet<span className="hidden app:inline">. <Link href="/new" className="link">Be the first to report</Link></span>.</>
-              ) : (
-                "Nothing here yet."
-              )
-            }
+            empty={tab === "breaking" ? "No one has posted yet." : "Nothing here yet."}
+            emptyIcon={tab === "breaking" ? "camera" : "friends"}
+            emptyAction={tab === "breaking" ? { href: "/new", label: "Be the first to report", acts: true } : { href: "/search", label: "Find more to follow", acts: true }}
           />
         )}
         {result.posts.length === 0 && stories.length ? (
