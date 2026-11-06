@@ -92,6 +92,7 @@ export function AppTabs({ waiting = 0, me = null }: { waiting?: number; me?: { a
             <li key={tab.href} className="flex flex-1">
               <Link
                 href={tab.href}
+                transitionTypes={["nav-tab"]}
                 aria-current={here ? "page" : undefined}
                 onClick={(event) => {
                   if (!here || path !== tab.href) return;   // (another screen, or a page within this tab: go there)

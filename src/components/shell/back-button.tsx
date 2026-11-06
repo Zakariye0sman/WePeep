@@ -35,6 +35,8 @@ const visited: string[] = [];
 /** Back to the page before, or (with none before on this site) to the page above: the arrow, and a swipe from the
  *  left edge on an iPhone (components/shell/swipe-back.tsx). */
 export function goBack(router: ReturnType<typeof useRouter>, path: string): void {
+  // (the screens slide back, whichever way it goes: app/template.tsx)
+  document.documentElement.dataset.navBack = "1";
   if (visited.length > 1) router.back();
   else router.push(parentOf(path));
 }

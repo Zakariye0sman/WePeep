@@ -524,6 +524,30 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
   pointer-events: none;
 }
 
+/* ---- Screens that slide (app/template.tsx) ----
+   As a phone app's do: a screen opened comes in from the right over the one left, which moves a little to the left and
+   dims; going back (.nav-back, or html[data-nav-back]) the other way, the screen left going off to the right over the
+   one before. Only what is under the bar moves; the bar and the tabs stay. A screen's box takes its new size at once,
+   so neither is stretched. A tap during it goes to the screen. */
+::view-transition { pointer-events: none; }
+::view-transition-group(.nav-slide),
+::view-transition-group(.nav-back) { animation: none; }
+::view-transition-new(.nav-slide) { animation: nav-in 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+::view-transition-old(.nav-slide) { animation: nav-out 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+::view-transition-old(.nav-back),
+:root[data-nav-back]::view-transition-old(.nav-slide) { z-index: 1; animation: nav-out-back 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+::view-transition-new(.nav-back),
+:root[data-nav-back]::view-transition-new(.nav-slide) { animation: nav-in-back 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes nav-in { from { transform: translateX(100%); } }
+@keyframes nav-out { to { transform: translateX(-25%); opacity: 0.55; } }
+@keyframes nav-in-back { from { transform: translateX(-25%); opacity: 0.55; } }
+@keyframes nav-out-back { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+}
+
 /* setting up an account: the step you are on fills its part of the line at the top */
 @keyframes step-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .step-fill { transform-origin: 0 50%; animation: step-fill 0.6s ease-out both; }

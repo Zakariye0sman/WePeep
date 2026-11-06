@@ -24,6 +24,7 @@ import { SwipeBack } from "@/components/shell/swipe-back";
 import { Toasts } from "@/components/shell/toasts";
 import { WatchedChanges } from "@/components/posts/watched";
 import { OfflineSaved } from "@/components/posts/offline-saved";
+import { NavDirection } from "@/components/shell/nav-direction";
 import { ViewerProvider } from "@/components/shell/signed-in";
 import { APP_BACKGROUND, APP_BOOT, APP_NAME } from "@/lib/site/app";
 import { db } from "@/lib/db";
@@ -151,6 +152,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <WatchedChanges />
         {/* (copies of the posts they saved, to read with no connection: components/posts/offline-saved.tsx) */}
         <OfflineSaved />
+        {/* (which way the screens slide: app/template.tsx) */}
+        <NavDirection />
         <RegisterApp />
         {/* (this phone's own lock, and its reminders to take a break: components/safety/) */}
         <AppLock />

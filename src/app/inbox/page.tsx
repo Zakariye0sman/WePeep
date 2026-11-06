@@ -58,7 +58,7 @@ function Back({ title, end = null, children }: { title: string; end?: React.Reac
   return (
     <div className="mx-auto max-w-2xl">
       <div data-own-bar className="sticky top-0 z-40 -mx-4 -mt-5 grid grid-cols-[3rem_1fr_3rem] items-center border-b border-rule bg-paper/95 px-2 py-1.5 backdrop-blur">
-        <Link href="/inbox" className={ICON} aria-label="Back to the Inbox" title="Inbox">
+        <Link href="/inbox" transitionTypes={["nav-back"]} className={ICON} aria-label="Back to the Inbox" title="Inbox">
           <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" {...stroke}>
             <path d="M15 5l-7 7 7 7" />
           </svg>
