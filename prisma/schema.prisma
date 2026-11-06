@@ -60,6 +60,12 @@ model User {
   domainToken        String?
   /// Paused (Settings, Account): their profile and posts are out of sight until they come back (lib/accounts/pause.ts).
   pausedAt           DateTime?
+  /// Their pronouns as they write them (Settings, Profile), beside their name on their profile. Optional.
+  pronouns           String?
+  /// How many times their display name changed, and when last: "About this account" on their profile, as X and
+  /// Instagram show a username's changes (a username here is chosen once and never changes).
+  nameChanges        Int          @default(0)
+  nameChangedAt      DateTime?
   /// What WePeop confirmed this account to be ("Reporter at the Star Tribune"; lib/verified.ts): a check mark beside
   /// the name. Given and taken only by an administrator; changing one's display name takes it away. Null: not verified.
   verifiedAs         String?
@@ -220,8 +226,10 @@ model User {
   passkeyChallenges    PasskeyChallenge[]
   nearCopiesDecided    NearCopy[]
   partialUploads       PartialUpload[]
-  /// The words and places they asked to be told of (lib/search/alerts.ts).
+  /// The words they asked to be told of (lib/search/saved.ts).
   savedSearches        SavedSearch[]
+  /// The posts they turned notifications off for (lib/notifications/post-mutes.ts).
+  postMutes            PostMute[]
   /// Their lists of accounts, and the lists they are on (lib/social/lists.ts).
   lists                List[]               @relation("ListOwner")
   onLists              ListMember[]
@@ -666,6 +674,7 @@ model Post {
   /// Slow mode on its discussion: each person may comment once in this many seconds (lib/posts/slow-mode.ts).
   slowSeconds     Int?
   notInterested   NotInterested[]
+  mutedBy         PostMute[]
   communityNotes  CommunityNote[]
   teamLog         TeamLog[]
   fromSubmission  TeamSubmission[]
@@ -1209,6 +1218,8 @@ model Follow {
   userId     String?
   locationId String?
   topicId    String?
+  /// A hashtag followed (lib/posts/tags.ts, as it is kept: small letters, no "#"): its posts come into Following.
+  tag        String?
   /// "Watch a place": told of each report from it, as of one's own place (lib/notifications/nearby.ts).
   alerts     Boolean  @default(false)
   createdAt  DateTime @default(now())
@@ -1221,6 +1232,7 @@ model Follow {
   @@unique([followerId, userId])
   @@unique([followerId, locationId])
   @@unique([followerId, topicId])
+  @@unique([followerId, tag])
 }
 
 enum VoteKind {
@@ -1626,10 +1638,12 @@ enum NotificationKind {
   ASKED_NEARBY
   /// Someone they are an emergency contact for did not check in on time (lib/safety/check-in.ts).
   CHECK_IN_MISSED
-  /// Something new matched words or a place they asked to be told of (lib/search/alerts.ts).
+  /// A new post matched words they saved (lib/search/saved.ts).
   SEARCH_ALERT
   /// A tip came for the outlet they are an editor of (lib/accounts/tips.ts).
   TIP_RECEIVED
+  /// Someone whose bell they turned on posted (lib/notifications/followed.ts).
+  FOLLOWED_POSTED
 }
 
 /// Something a person is told about. Private to them.
@@ -1663,6 +1677,8 @@ enum FeedbackKind {
   IDEA
   PRAISE
   OTHER
+  /// Asking for a check mark (lib/accounts/verified.ts): what to confirm, and how; for an administrator.
+  VERIFICATION
 }
 
 enum FeedbackStatus {
@@ -2064,6 +2080,20 @@ model CommunityMember {
 // ============================================================ batch 8: discovery, integrity, community
 
 /// "Not interested": this post is left out of their feeds. Only they know. Cleared in Settings.
+/// Notifications turned off for one post and its thread (the owner, 5 November 2026, as X's "Mute this conversation"):
+/// what happens on it is not told to them (lib/notifications/post-mutes.ts). Only they know.
+model PostMute {
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+  @@index([postId])
+}
+
 model NotInterested {
   userId    String
   postId    String

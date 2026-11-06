@@ -29,6 +29,14 @@ The owner's list, 5 November 2026: "Lists / custom feeds" and "Starter packs", m
 - **Public or private**: a private list is its owner's alone. A public one anyone may see and share, and "Follow all" follows everyone on it at once (a starter pack): each as a follow made by hand, with the follow limit (it stops, and says so, at the hour's limit), never oneself, never anyone blocked either way, never twice.
 - A paused account (`src/lib/accounts/pause.ts`) is left off every list while it is paused, and its own lists are not shown.
 
+## Following more, as other apps let you
+
+The owner, 5 November 2026, from what other apps have.
+
+- **A hashtag** can be followed from its page (`Follow.tag`, `src/lib/posts/votes.ts`): its new posts come into Following, each checked for the tag itself (`postIdsTagged`, `src/lib/posts/queries.ts`), so that #flood never brings #flooding. The tags someone follows are listed with the places they follow.
+- **The bell** beside Follow on a profile (`src/lib/notifications/followed.ts`, `Follow.alerts`, as watching a place): told each time that person posts (`FOLLOWED_POSTED`), five a day from one person at most, never a reply or an anonymous post, and with a place delay not until the place is shown.
+- **One post quiet** (`src/lib/notifications/post-mutes.ts`, `PostMute`): "Turn off notifications for this post" in its "…" stops what happens on it and in its thread being told, as X's "Mute this conversation"; notices about the account itself still come.
+
 ## Not built
 
 Stories tied to an event (an event's page is that live record), live streaming (the owner's decision (a)), and text-message or phone-number matching (a paid service).

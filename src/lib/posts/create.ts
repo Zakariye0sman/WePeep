@@ -13,6 +13,7 @@ import { GENRES, genreSlug } from "@/lib/clips/genres";
 import { EVENT_REMINDER_JOB, REMIND_BEFORE_MS } from "@/lib/posts/events";
 import { NEARBY_JOB } from "@/lib/notifications/nearby";
 import { SEARCH_JOB, anySavedSearch } from "@/lib/search/saved";
+import { FOLLOWED_JOB, anyBellFor } from "@/lib/notifications/followed";
 import { refreshPostScore } from "@/lib/claims/refresh";
 import { creditOriginals, NEAR_COPY_JOB } from "@/lib/media/originals";
 import { db } from "@/lib/db";
@@ -334,6 +335,8 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
       : 0;
     if (listening > 0) await enqueue(NEARBY_JOB, { postId: created.id }, { dedupeKey: created.id, ...when }).catch((error: unknown) => console.error("a report's place could not be told", error));
     if (await anySavedSearch()) await enqueue(SEARCH_JOB, { postId: created.id }, { dedupeKey: created.id, ...when }).catch((error: unknown) => console.error("saved searches could not be told of a post", error));
+    // (and the followers who turned their bell on for the author: never for an anonymous post, lib/notifications/followed.ts)
+    if (!created.anonymous && (await anyBellFor(authorId))) await enqueue(FOLLOWED_JOB, { postId: created.id }, { dedupeKey: created.id, ...when }).catch((error: unknown) => console.error("bells could not be rung for a post", error));
   }
 
   // Footage someone else posted first is credited to them (lib/media/originals.ts).

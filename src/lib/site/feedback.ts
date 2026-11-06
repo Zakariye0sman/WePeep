@@ -85,7 +85,7 @@ export async function feedbackInbox(viewer: Reader | null, show: "new" | "done" 
     where: { status: show === "done" ? "DONE" : "NEW" },
     orderBy: { createdAt: "desc" },
     take: 200,
-    select: { id: true, kind: true, message: true, page: true, fromApp: true, replyTo: true, status: true, createdAt: true, handledAt: true, user: { select: { username: true } } },
+    select: { id: true, kind: true, message: true, page: true, fromApp: true, replyTo: true, status: true, createdAt: true, handledAt: true, user: { select: { username: true, verifiedAs: true } } },
   });
 }
 

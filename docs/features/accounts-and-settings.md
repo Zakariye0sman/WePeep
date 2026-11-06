@@ -46,6 +46,14 @@ The owner's spec: "Team accounts for news outlets, with editor roles" (`TeamMemb
 - **Team powers stop at anonymous posts.** A post for an outlet is never anonymous, and no member can open, edit or list one the outlet made itself: that would tell its team which anonymous posts are the outlet's. To protect themselves or a source, a member posts from their own account.
 - Replies and scheduled posts are not done for an outlet. A team's members do not share its notifications or messages.
 
+## About an account, and asking for a check mark
+
+The owner, 5 November 2026, as X, Instagram and Meta Verified have it (`src/lib/accounts/about.ts`, `src/lib/accounts/verified.ts`).
+
+- **About this account**, folded on every profile: when it joined; WePeop's check mark and since when; an official account; a website proved its own; what it says it is (its own word); and how often its display name changed (`User.nameChanges`; a username is chosen once and never changes).
+- **Pronouns** (Settings, Profile, 30 characters), under the name on the profile.
+- **Ask for a check mark** (Settings, Profile, for an account without one): what it would say and how it can be checked. It goes to the feedback inbox as a `VERIFICATION`, which only an administrator reads, with "Give the check mark" (as asked or in other words); the account is told. One open at a time.
+
 ## The tip line to news outlets
 
 The owner's list, 5 November 2026: "A secure tip line to newsrooms" (`src/lib/accounts/tips.ts`, `Tip`).

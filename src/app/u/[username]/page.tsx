@@ -18,7 +18,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 
-import { blockAction, restrictAction, sendTipAction, showPostAction, unpauseAccountAction } from "@/app/actions";
+import { bellAction, blockAction, restrictAction, sendTipAction, showPostAction, unpauseAccountAction } from "@/app/actions";
+import { aboutLines } from "@/lib/accounts/about";
 import { ActionForm } from "@/components/shell/action-form";
 import { TIP_CONTACT_MAX, TIP_MAX, TIP_MIN, takesTips } from "@/lib/accounts/tips";
 import { Avatar } from "@/components/people/avatar";
@@ -93,7 +94,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   const asked = TABS.find((option) => option.key === one(query.tab));
   const person = await db.user.findUnique({
     where: { username: decodeURIComponent(username).toLowerCase() },
-    select: { id: true, username: true, displayName: true, bio: true, role: true, createdAt: true, pausedAt: true, domainVerified: true, avatarId: true, coverId: true, website: true, pinnedPostId: true, showPlace: true, showFollows: true, verifiedAs: true, officialAs: true, reporterType: true, homeLocation: { select: { slug: true, name: true } } },
+    select: { id: true, username: true, displayName: true, bio: true, role: true, createdAt: true, pausedAt: true, domainVerified: true, pronouns: true, verifiedAt: true, nameChanges: true, nameChangedAt: true, avatarId: true, coverId: true, website: true, pinnedPostId: true, showPlace: true, showFollows: true, verifiedAs: true, officialAs: true, reporterType: true, homeLocation: { select: { slug: true, name: true } } },
   });
   if (!person || !person.username) notFound();
   const viewer = await getViewer();
@@ -114,7 +115,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
     trackRecord(person.id),
     reporterRecord(person.id),
     followCounts(person.id),
-    viewer && !own ? db.follow.findFirst({ where: { followerId: viewer.id, userId: person.id }, select: { id: true } }) : null,
+    viewer && !own ? db.follow.findFirst({ where: { followerId: viewer.id, userId: person.id }, select: { id: true, alerts: true } }) : null,
     viewer && !own ? db.block.findUnique({ where: { blockerId_blockedId: { blockerId: viewer.id, blockedId: person.id } }, select: { blockerId: true } }) : null,
     viewer && !own ? db.mute.findUnique({ where: { muterId_mutedId: { muterId: viewer.id, mutedId: person.id } }, select: { mutedId: true } }) : null,
     // (restricted: their comments on your posts wait for your approval; they cannot start a conversation with you: lib/safety/comments.ts)
@@ -201,6 +202,8 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
               {person.displayName || `@${person.username}`}
               {person.verifiedAs ? <VerifiedMark as={person.verifiedAs} className="h-5 w-5 text-brand" /> : null}
             </h1>
+            {/* (as they write them: lib/accounts/about.ts) */}
+            {person.pronouns ? <p className="text-sm text-ink-soft" data-pronouns>{person.pronouns}</p> : null}
             {/* (what WePeop confirmed the account to be: lib/accounts/verified.ts) */}
             {person.verifiedAs ? <p className="text-sm font-semibold text-brand-ink" data-verified-as>Verified: {person.verifiedAs}</p> : null}
             {person.officialAs ? <p className="text-sm font-semibold text-brand-ink" data-official>Official: {person.officialAs}</p> : null}
@@ -222,6 +225,15 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             ) : null}
       </div>
       {person.bio ? <p className="mt-3 whitespace-pre-wrap">{person.bio}</p> : null}
+      {/* (what can be known about who is behind it, each saying who vouches for it: lib/accounts/about.ts) */}
+      <details className="mt-2 text-sm" data-about>
+        <summary className="link w-fit cursor-pointer">About this account</summary>
+        <ul className="mt-2 space-y-1 text-ink-soft">
+          {aboutLines(person).map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </details>
         {own ? (
           // (your own profile: changing your name, a line about you, your place, and the rest is on the Settings screen;
           // how your reports are doing, and what is kept on this phone to finish)
@@ -247,6 +259,19 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
         ) : (
           <div className="mt-3 flex items-center gap-2 [&>a]:flex-1 [&>form]:flex-1 [&>form>button]:w-full">
             <FollowButton kind="user" id={person.id} following={Boolean(follow)} returnTo={here} what={`@${person.username}`} />
+            {/* (followed: the bell, told each time they post, as X and Instagram have it: lib/notifications/followed.ts) */}
+            {follow ? (
+              <span className="contents">
+                <form action={bellAction} data-acts>
+                  <input type="hidden" name="userId" value={person.id} />
+                  <input type="hidden" name="on" value={follow.alerts ? "no" : "yes"} />
+                  <input type="hidden" name="returnTo" value={here} />
+                  <button type="submit" className="action" aria-pressed={follow.alerts} aria-label={follow.alerts ? `Stop telling me when @${person.username} posts` : `Tell me when @${person.username} posts`} title={follow.alerts ? "You are told each time they post" : "Be told each time they post"} data-bell>
+                    <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill={follow.alerts ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0" /></svg>
+                  </button>
+                </form>
+              </span>
+            ) : null}
             <Link href={`/messages/new?to=${person.username}`} className="button button-small" data-acts>Message</Link>
             <ShareButton look="icon" path={here} title={person.displayName || `@${person.username}`} />
             {viewer ? (

@@ -71,6 +71,8 @@ export async function notify(note: { userId: string | null | undefined; kind: No
   if (!ALWAYS_TOLD.includes(note.kind)) {
     const person = await db.user.findUnique({ where: { id: note.userId }, select: { mutedNotifications: true } });
     if (!person || isMuted(note.kind, person.mutedNotifications)) return false;
+    // (nor anything on a post, or in its thread, they turned notifications off for: lib/notifications/post-mutes.ts)
+    if (note.postId && (await db.postMute.count({ where: { userId: note.userId, post: { OR: [{ id: note.postId }, { thread: { some: { id: note.postId } } }] } } })) > 0) return false;
   }
   const detail = note.detail ? note.detail.replace(/\s+/g, " ").trim().slice(0, DETAIL_MAX) : null;
   const made = await db.notification.create({
@@ -275,6 +277,8 @@ export function notificationSentence(kind: NotificationKind, who: string, detail
       return `${who} is now a co-author of your post`;
     case "SEARCH_ALERT":
       return `A new post for "${detail ?? ""}", a search you saved`;
+    case "FOLLOWED_POSTED":
+      return `${who} posted`;
     case "TIP_RECEIVED":
       return `A tip came for @${detail ?? "your outlet"}`;
     case "BRIEFING":

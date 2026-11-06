@@ -4,7 +4,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { handleFeedbackAction } from "@/app/actions";
+import { giveCheckMarkAction, handleFeedbackAction } from "@/app/actions";
+import { VERIFIED_AS_MAX, askedAs } from "@/lib/accounts/verified";
 import { ActionForm } from "@/components/shell/action-form";
 import { FEEDBACK_KEPT_DAYS, FEEDBACK_KIND_LABEL, HANDLED_FEEDBACK_KEPT_DAYS, feedbackInbox, newFeedbackCount, type FeedbackKind } from "@/lib/site/feedback";
 import { fullDate } from "@/lib/site/format";
@@ -36,7 +37,7 @@ export default async function FeedbackInboxPage({ searchParams }: PageProps<"/fe
       <ol className="mt-5 space-y-4">
         {items.map((item) => (
           <li key={item.id} className="card p-4" data-feedback={item.status}>
-            <p className="kicker">{FEEDBACK_KIND_LABEL[item.kind as FeedbackKind]}</p>
+            <p className="kicker">{item.kind === "VERIFICATION" ? "Asking for a check mark" : FEEDBACK_KIND_LABEL[item.kind as FeedbackKind]}</p>
             <p className="mt-2 whitespace-pre-wrap break-words font-display text-lg">{item.message}</p>
             <p className="mt-3 text-sm text-ink-soft">
               From{" "}
@@ -50,6 +51,16 @@ export default async function FeedbackInboxPage({ searchParams }: PageProps<"/fe
               , {fullDate(item.createdAt)}, in the {item.fromApp ? "app" : "website"}
               {item.page ? <>, coming from <Link href={item.page} className="link">{item.page}</Link></> : null}.
             </p>
+            {/* (an account asking for a check mark: given here, as asked or in other words, and they are told) */}
+            {item.kind === "VERIFICATION" && item.status === "NEW" && item.user && !item.user.verifiedAs ? (
+              <ActionForm action={giveCheckMarkAction} submitLabel="Give the check mark" submitClassName="button button-small button-primary" className="mt-3 flex flex-wrap items-end gap-2" resetOnSuccess={false}>
+                <input type="hidden" name="feedbackId" value={item.id} />
+                <label className="grow">
+                  <span className="label">It says</span>
+                  <input name="as" required maxLength={VERIFIED_AS_MAX} defaultValue={askedAs(item.message)} className="field" />
+                </label>
+              </ActionForm>
+            ) : null}
             <div className="mt-1 flex flex-wrap gap-x-3">
               <ActionForm action={handleFeedbackAction} submitLabel={item.status === "NEW" ? "Mark as dealt with" : "Put back among the new"} submitClassName="button button-small">
                 <input type="hidden" name="id" value={item.id} />

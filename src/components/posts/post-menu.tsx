@@ -14,7 +14,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef } from "react";
 
-import { notInterestedAction } from "@/app/actions";
+import { mutePostAction, notInterestedAction } from "@/app/actions";
 import { buzz } from "@/components/shell/haptics";
 import { mutedNote, setMuted } from "@/components/people/mute-button";
 import { saveCopy } from "@/components/posts/save-copy";
@@ -35,7 +35,7 @@ const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLin
 const ROW = "flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left hover:bg-surface";
 
 /** What can be done from a post's own page alone. (Its author changes it under "Manage post" there, so Edit is not here.) */
-type OnItsPage = { privately: string | null; answer: boolean; complaint: boolean };
+type OnItsPage = { privately: string | null; answer: boolean; complaint: boolean; muted?: boolean };
 
 export function PostMenu({ postId, title, author, reply = false, footage = false, onItsPage }: { postId: string; title: string; author: Author; reply?: boolean; footage?: boolean; onItsPage?: OnItsPage }) {
   const viewer = useViewer();
@@ -116,6 +116,17 @@ export function PostMenu({ postId, title, author, reply = false, footage = false
   }
 
   /** Left out of their feeds from now on (lib/posts/not-interested.ts). Only they know. */
+  /** Notifications for it, and its thread, off or on again (lib/notifications/post-mutes.ts). */
+  async function quiet(off: boolean) {
+    close();
+    try {
+      await mutePostAction(postId, off);
+      toast({ text: off ? "You will not be told about this post any more" : "You will be told about this post again" });
+      router.refresh();
+    } catch {
+      toast({ text: "That could not be done just now. Please try again." });
+    }
+  }
   async function notInterested() {
     close();
     try {
@@ -190,6 +201,15 @@ export function PostMenu({ postId, title, author, reply = false, footage = false
                   <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg>
                   Reply privately
                 </Link>
+              </li>
+            ) : null}
+            {/* (as X's "Mute this conversation": replies, likes and the rest on it are not told) */}
+            {onItsPage && viewer ? (
+              <li>
+                <button type="button" className={ROW} onClick={() => void quiet(!onItsPage.muted)} data-post-mute>
+                  <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><path d="M6 16V11a6 6 0 0 1 9.5-4.9M18 11v5l2 2H8M10 20a2 2 0 0 0 4 0M3 3l18 18" /></svg>
+                  {onItsPage.muted ? "Turn notifications for this post on" : "Turn off notifications for this post"}
+                </button>
               </li>
             ) : null}
             {/* (another angle on it, from the camera: it quotes this post and joins its event) */}

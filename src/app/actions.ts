@@ -11,6 +11,10 @@ import { deleteAccount } from "@/lib/accounts/deletion";
 import { pauseAccount, unpauseAccount } from "@/lib/accounts/pause";
 import { DomainError, domainRecord, keepProofFor, proveDomain } from "@/lib/accounts/domain";
 import { SavedSearchError, removeSavedSearch, saveSearch } from "@/lib/search/saved";
+import { setBell } from "@/lib/notifications/followed";
+import { mutePost } from "@/lib/notifications/post-mutes";
+import { nameChange, pronounsFrom } from "@/lib/accounts/about";
+import { CheckMarkError, askForCheckMark, giveAskedCheckMark } from "@/lib/accounts/verified";
 import { ListError, addToList, createList, deleteList, followAll, removeFromList, updateList } from "@/lib/social/lists";
 import { TipError, sendTip } from "@/lib/accounts/tips";
 import { AppealError, closeAppeal } from "@/lib/posts/appeals";
@@ -121,7 +125,21 @@ export async function followAction(form: FormData): Promise<void> {
   const kind = text(form, "kind");
   if (kind === "user") await unlessFlooding(() => toggleFollow(viewer.id, { userId: id }));
   else if (kind === "place") await unlessFlooding(() => toggleFollow(viewer.id, { locationId: id }));
+  else if (kind === "tag") await unlessFlooding(() => toggleFollow(viewer.id, { tag: id }));
   refresh();
+}
+
+/** The bell on a profile: told each time someone one follows posts, or not (lib/notifications/followed.ts). */
+export async function bellAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn(text(form, "returnTo"));
+  await setBell(viewer.id, text(form, "userId"), text(form, "on") === "yes");
+  refresh();
+}
+
+/** Notifications for one post and its thread turned off, or on again (lib/notifications/post-mutes.ts). Whether they are off now. */
+export async function mutePostAction(postId: string, off: boolean): Promise<boolean> {
+  const viewer = await viewerOrSignIn(`/post/${postId}`);
+  return mutePost(viewer.id, String(postId), Boolean(off));
 }
 
 /** Makes a place a person's own: the one Local shows first. An empty name clears it. */
@@ -223,7 +241,9 @@ export async function updateProfileAction(_previous: ActionResult, form: FormDat
   // (the kind of reporter they say they are: shown beside, never instead of, whether WePeop confirmed who they are)
   const kind = text(form, "reporterType");
   const reporterType = kind === "CITIZEN" || kind === "JOURNALIST" || kind === "OUTLET" ? kind : null;
-  await db.user.update({ where: { id: viewer.id }, data: { displayName, bio: text(form, "bio").slice(0, 500) || null, website, ...(form.has("reporterType") ? { reporterType } : {}) } });
+  // (a display name that changes is counted, for "About this account": lib/accounts/about.ts)
+  const changed = await nameChange(viewer.id, displayName);
+  await db.user.update({ where: { id: viewer.id }, data: { displayName, bio: text(form, "bio").slice(0, 500) || null, website, ...(form.has("reporterType") ? { reporterType } : {}), ...(form.has("pronouns") ? { pronouns: pronounsFrom(text(form, "pronouns")) } : {}), ...changed } });
   await keepProofFor(viewer.id, website);
   if (form.has("place")) await setHomePlace(viewer.id, text(form, "place"));
   refresh();
@@ -545,6 +565,33 @@ export async function proveWebsiteAction(_previous: ActionResult, form: FormData
     if (error instanceof DomainError) return { error: error.message };
     throw error;
   }
+}
+
+/** Asks for a check mark (lib/accounts/verified.ts): what WePeop should confirm the account is, and how. */
+export async function askCheckMarkAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/settings#settings-profile");
+  try {
+    take("settings", viewer.id);
+    await askForCheckMark(viewer.id, { as: text(form, "as"), how: text(form, "how") });
+  } catch (error) {
+    if (error instanceof CheckMarkError || error instanceof LimitError) return { error: error.message };
+    throw error;
+  }
+  refresh();
+  return { ok: "Sent. An administrator will look at it, and you will be told what they decide." };
+}
+
+/** An administrator gives the check mark an account asked for, from the feedback inbox. */
+export async function giveCheckMarkAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/feedback/inbox");
+  try {
+    await giveAskedCheckMark(viewer, text(form, "feedbackId"), text(form, "as"));
+  } catch (error) {
+    if (error instanceof CheckMarkError) return { error: error.message };
+    throw error;
+  }
+  refresh();
+  return { ok: "Given. They have been told." };
 }
 
 /** Pauses one's account (lib/accounts/pause.ts) and signs out on this device: signing in again brings it back. */

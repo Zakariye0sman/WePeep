@@ -15,6 +15,7 @@ import { db } from "@/lib/db";
 import { followersOf, followingOf } from "@/lib/accounts/profile";
 import { getViewer } from "@/lib/accounts/session";
 import { plural } from "@/lib/site/format";
+import { tagHref } from "@/lib/posts/tags";
 import { LISTS_MAX, LIST_ABOUT_MAX, LIST_NAME_MAX, listsOf } from "@/lib/social/lists";
 
 export const dynamic = "force-dynamic";
@@ -102,14 +103,14 @@ export default async function FollowsPage({ params, searchParams }: PageProps<"/
       </div>
     );
   }
-  const shown = tab === "followers" ? { ...(await followersOf(person.id, page)), places: [] } : await followingOf(person.id, page);
+  const shown = tab === "followers" ? { ...(await followersOf(person.id, page)), places: [], tags: [] } : await followingOf(person.id, page);
   const pageAt = (at: number) => `${here}?tab=${tab}&page=${at}`;
   return (
     <div className="max-w-2xl">
       <h1 className="headline text-3xl app:sr-only">{title}</h1>
       {tabs}
       <div className="mt-4">
-        <PeopleList people={shown.people} empty={tab === "followers" ? "Nobody follows them yet." : shown.places.length ? "No people." : "They follow nobody yet."} />
+        <PeopleList people={shown.people} empty={tab === "followers" ? "Nobody follows them yet." : shown.places.length || shown.tags.length ? "No people." : "They follow nobody yet."} />
       </div>
       {shown.places.length ? (
         <section aria-labelledby="places-title" className="mt-6">
@@ -118,6 +119,18 @@ export default async function FollowsPage({ params, searchParams }: PageProps<"/
             {shown.places.map((place) => (
               <li key={place.slug}>
                 <Link href={`/discover/${place.slug}`} className="button button-small">{place.name}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {shown.tags.length ? (
+        <section aria-labelledby="tags-title" className="mt-6">
+          <h2 id="tags-title" className="kicker">Hashtags</h2>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {shown.tags.map((tag) => (
+              <li key={tag}>
+                <Link href={tagHref(tag)} className="button button-small">#{tag}</Link>
               </li>
             ))}
           </ul>

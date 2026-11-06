@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { breakdown as breakdownSchema, type Breakdown } from "@/lib/factcheck/schema";
 import { quietFor, quietWhere, type Quiet } from "@/lib/moderation/mutes";
 import { hideWhoAndWhere, placeShown } from "@/lib/posts/anonymous";
+import { hashtagsIn } from "@/lib/posts/tags";
 import { coAuthorsSelect } from "@/lib/posts/collaborators";
 import { metresBetween } from "@/lib/posts/capture";
 import { localScore, NEARBY_KM, nearbyScore, WIDE_FEED_THRESHOLD, type LabelRecord } from "@/lib/posts/ranking";
@@ -89,6 +90,21 @@ export type PostCard = Prisma.PostGetPayload<{ select: typeof cardSelect }> & { 
 
 /** A top-level post that has not been taken down. */
 const live = { parentId: null, removedAt: null } satisfies Prisma.PostWhereInput;
+
+/**
+ * The latest posts with any of these hashtags (their ids), each checked for the tag itself, as a tag's page does, so that
+ * "#flood" followed never brings "#flooding": what the tags someone follows add to Following (lib/posts/tags.ts).
+ */
+export async function postIdsTagged(tags: readonly string[], since?: Date, take = 200): Promise<string[]> {
+  if (tags.length === 0) return [];
+  const found = await db.post.findMany({
+    where: { ...live, ...(since ? { createdAt: { gt: since } } : {}), OR: tags.flatMap((tag) => [{ body: { contains: `#${tag}`, mode: "insensitive" as const } }, { headline: { contains: `#${tag}`, mode: "insensitive" as const } }]) },
+    orderBy: { createdAt: "desc" },
+    take,
+    select: { id: true, headline: true, body: true },
+  });
+  return found.filter((post) => hashtagsIn(`${post.headline ?? ""} ${post.body}`).some((tag) => tags.includes(tag))).map((post) => post.id);
+}
 const REPORTS = ["REPORT", "FOOTAGE", "LOCAL_ISSUE"] as const;
 
 /**
@@ -185,15 +201,17 @@ async function feedOf(request: FeedRequest): Promise<Feed> {
   // What they chose to follow is shown whatever its score; this is the one feed that is not weighted.
   if (!request.viewerId) return { posts: [], hasMore: false, empty: "sign-in" };
   const [follows, joined] = await Promise.all([
-    db.follow.findMany({ where: { followerId: request.viewerId, OR: [{ userId: { not: null } }, { locationId: { not: null } }] }, select: { userId: true, locationId: true } }),
+    db.follow.findMany({ where: { followerId: request.viewerId, OR: [{ userId: { not: null } }, { locationId: { not: null } }, { tag: { not: null } }] }, select: { userId: true, locationId: true, tag: true } }),
     // (and what is posted in the communities they joined: lib/social/communities.ts)
     db.communityMember.findMany({ where: { userId: request.viewerId }, select: { communityId: true } }),
   ]);
-  const pick = (key: "userId" | "locationId") => follows.map((follow) => follow[key]).filter((id): id is string => Boolean(id));
+  const pick = (key: "userId" | "locationId" | "tag") => follows.map((follow) => follow[key]).filter((id): id is string => Boolean(id));
   if (follows.length === 0 && joined.length === 0) return { posts: [], hasMore: false, empty: "nothing-followed" };
+  // (and the posts with the hashtags they follow, the latest of them; an anonymous one says nobody's name, as on the tag's page)
+  const tagged = await postIdsTagged(pick("tag"));
   const reposters = pick("userId").filter((id) => !quiet.people.includes(id));
   // (never an anonymous post for whom it is by, nor one from a place whose place is still held back: either would say)
-  const posts = await withReposts({ ...live, OR: [{ authorId: { in: pick("userId") }, anonymous: false }, { AND: [{ OR: [{ locationId: { in: pick("locationId") } }, { communityId: { in: joined.map((row) => row.communityId) } }] }, placeShown(now)] }] }, reposters, page, keep);
+  const posts = await withReposts({ ...live, OR: [{ authorId: { in: pick("userId") }, anonymous: false }, { AND: [{ OR: [{ locationId: { in: pick("locationId") } }, { communityId: { in: joined.map((row) => row.communityId) } }, { id: { in: tagged } }] }, placeShown(now)] }] }, reposters, page, keep);
   return { posts: posts.slice(0, PAGE_SIZE), hasMore: posts.length > PAGE_SIZE, empty: null };
 }
 
@@ -206,10 +224,11 @@ export async function newPostsSince(request: { tab: FeedTab; viewerId?: string |
   const recent: Prisma.PostWhereInput = { AND: [{ ...live, createdAt: { gt: request.since }, ...(request.viewerId ? { authorId: { not: request.viewerId } } : {}) }, quietWhere(await quietFor(request.viewerId))] };
   if (request.tab === "breaking") return db.post.count({ where: { ...recent, type: { in: [...REPORTS] }, status: { not: "FALSE" }, author: { createdAt: { lt: oldEnough(new Date()) } } } });
   if (request.tab !== "following" || !request.viewerId) return 0;
-  const follows = await db.follow.findMany({ where: { followerId: request.viewerId, OR: [{ userId: { not: null } }, { locationId: { not: null } }] }, select: { userId: true, locationId: true } });
-  const pick = (key: "userId" | "locationId") => follows.map((follow) => follow[key]).filter((id): id is string => Boolean(id));
+  const follows = await db.follow.findMany({ where: { followerId: request.viewerId, OR: [{ userId: { not: null } }, { locationId: { not: null } }, { tag: { not: null } }] }, select: { userId: true, locationId: true, tag: true } });
+  const pick = (key: "userId" | "locationId" | "tag") => follows.map((follow) => follow[key]).filter((id): id is string => Boolean(id));
   if (follows.length === 0) return 0;
-  return db.post.count({ where: { AND: [recent, { OR: [{ authorId: { in: pick("userId") }, anonymous: false }, { AND: [{ locationId: { in: pick("locationId") } }, placeShown()] }] }] } });
+  const tagged = await postIdsTagged(pick("tag"), request.since);
+  return db.post.count({ where: { AND: [recent, { OR: [{ authorId: { in: pick("userId") }, anonymous: false }, { AND: [{ OR: [{ locationId: { in: pick("locationId") } }, { id: { in: tagged } }] }, placeShown()] }] }] } });
 }
 
 /** Everything reported from one place: recent first, better evidenced above worse among posts of the same age. */

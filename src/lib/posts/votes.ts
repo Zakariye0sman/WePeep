@@ -12,6 +12,7 @@ import { refreshPostScore } from "@/lib/claims/refresh";
 import { db } from "@/lib/db";
 import { take } from "@/lib/moderation/limits";
 import { notify } from "@/lib/notifications";
+import { tagOfAddress } from "@/lib/posts/tags";
 
 /** Which of these posts the person likes. */
 export async function likedAmong(userId: string | null | undefined, postIds: string[]): Promise<Set<string>> {
@@ -77,9 +78,9 @@ export async function toggleHelpful(userId: string, target: { evidenceId: string
   return !existing;
 }
 
-export type FollowTarget = { userId: string } | { locationId: string };
+export type FollowTarget = { userId: string } | { locationId: string } | { tag: string };
 
-/** Follows or unfollows a person or a place. Returns whether it is now followed. */
+/** Follows or unfollows a person, a place or a hashtag (as it is kept: lib/posts/tags.ts). Returns whether it is now followed. */
 export async function toggleFollow(followerId: string, target: FollowTarget): Promise<boolean> {
   if ("userId" in target && target.userId === followerId) return false;
   // (an account made today may follow a third as many in an hour: accounts made to follow are how follower counts are faked)
@@ -90,7 +91,7 @@ export async function toggleFollow(followerId: string, target: FollowTarget): Pr
     await db.follow.delete({ where: { id: existing.id } });
     return false;
   }
-  const exists = "userId" in target ? await db.user.count({ where: { id: target.userId } }) : await db.location.count({ where: { id: target.locationId } });
+  const exists = "userId" in target ? await db.user.count({ where: { id: target.userId } }) : "locationId" in target ? await db.location.count({ where: { id: target.locationId } }) : Number(tagOfAddress(target.tag) === target.tag);
   if (!exists) return false;
   await db.follow.create({ data: { followerId, ...target } });
   if ("userId" in target) {

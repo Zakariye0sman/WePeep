@@ -8,6 +8,8 @@ import { postsTagged } from "@/lib/search/discovery";
 import { savedAmong } from "@/lib/posts/saves";
 import { getViewer } from "@/lib/accounts/session";
 import { tagOfAddress } from "@/lib/posts/tags";
+import { FollowButton } from "@/components/people/follow-button";
+import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -21,11 +23,15 @@ export default async function TagPage({ params }: PageProps<"/tag/[tag]">) {
   const tag = tagOfAddress((await params).tag);
   if (!tag) notFound();
   const viewer = await getViewer();
-  const posts = await postsTagged(tag, viewer?.id);
+  const [posts, follow] = await Promise.all([postsTagged(tag, viewer?.id), viewer ? db.follow.findFirst({ where: { followerId: viewer.id, tag }, select: { id: true } }) : null]);
   const saved = await savedAmong(viewer?.id, posts.map((post) => post.id));
   return (
     <div className="max-w-3xl">
-      <h1 className="headline text-3xl">#{tag}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="headline text-3xl">#{tag}</h1>
+        {/* (followed, its new posts come into Following, as Instagram's and Mastodon's tags do: lib/posts/tags.ts) */}
+        <FollowButton kind="tag" id={tag} following={Boolean(follow)} returnTo={`/tag/${encodeURIComponent(tag)}`} what={`#${tag}`} />
+      </div>
       <div className="mt-5">
         <PostList posts={posts} now={new Date()} saved={saved} empty={`No post has #${tag} yet.`} />
       </div>

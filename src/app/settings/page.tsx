@@ -11,7 +11,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 
-import { blockAction, briefingAction, findableAction, deleteAccountAction, pauseAccountAction, proveWebsiteAction, removeSavedSearchAction, unpauseAccountAction, emergencyContactAction, endSignInAction, feedSettingsAction, genresAction, messagesFromAction, muteAction, mutedWordAction, notificationChoicesAction, privacyAction, quietHoursAction, resetNotInterestedAction, restrictAction, safetySettingsAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
+import { askCheckMarkAction, blockAction, briefingAction, findableAction, deleteAccountAction, pauseAccountAction, proveWebsiteAction, removeSavedSearchAction, unpauseAccountAction, emergencyContactAction, endSignInAction, feedSettingsAction, genresAction, messagesFromAction, muteAction, mutedWordAction, notificationChoicesAction, privacyAction, quietHoursAction, resetNotInterestedAction, restrictAction, safetySettingsAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
 import { AppLockSetup } from "@/components/safety/app-lock";
 import { PanicButton, PanicWipeChoice } from "@/components/safety/panic-button";
 import { WellbeingSettings } from "@/components/safety/wellbeing";
@@ -47,6 +47,8 @@ import { WORD_MAX } from "@/lib/moderation/mutes";
 import { pushPublicKey } from "@/lib/notifications/push";
 import { AUDIENCES, AUDIENCE_LABEL, WEBSITE_MAX, privacySelect } from "@/lib/accounts/profile";
 import { domainProved, recordName } from "@/lib/accounts/domain";
+import { PRONOUNS_MAX } from "@/lib/accounts/about";
+import { CHECK_HOW_MAX, VERIFIED_AS_MAX, checkMarkAsked } from "@/lib/accounts/verified";
 import { SAVED_SEARCHES_MAX, SEARCH_ALERTS_PER_DAY, savedSearchesOf } from "@/lib/search/saved";
 import { hostOf } from "@/lib/site/text";
 import { requireViewer } from "@/lib/accounts/session";
@@ -119,7 +121,7 @@ export default async function SettingsPage() {
     db.user.findUnique({
       where: { id: viewer.id },
       select: {
-        email: true, username: true, displayName: true, bio: true, avatarId: true, coverId: true, website: true, domainVerified: true, domainToken: true, verifiedAs: true, messagesFrom: true, mutedNotifications: true, nearbyAlerts: true, nearbyRadiusKm: true, coverageAlerts: true, reporterType: true, homeLocation: { select: { name: true } }, ...privacySelect,
+        email: true, username: true, displayName: true, bio: true, avatarId: true, coverId: true, website: true, domainVerified: true, domainToken: true, pronouns: true, verifiedAs: true, messagesFrom: true, mutedNotifications: true, nearbyAlerts: true, nearbyRadiusKm: true, coverageAlerts: true, reporterType: true, homeLocation: { select: { name: true } }, ...privacySelect,
         teen: true, pausedAt: true, findableByEmail: true, anonymousByDefault: true, placeDelayMinutes: true, panicHide: true, panicTell: true, panicSignOut: true, limitsUntil: true, approveComments: true, hiddenCommentWords: true, hideUnverified: true, defaultFeed: true, quietFrom: true, quietTo: true, quietZone: true, briefingHour: true, briefingZone: true,
         _count: { select: { notInterested: true } },
       },
@@ -134,7 +136,7 @@ export default async function SettingsPage() {
     waitingComments(viewer.id),
     signInsOf(viewer.id, signedInWith),
   ]);
-  const [passkeys, searches] = await Promise.all([passkeysOf(viewer.id), savedSearchesOf(viewer.id)]);
+  const [passkeys, searches, asked] = await Promise.all([passkeysOf(viewer.id), savedSearchesOf(viewer.id), checkMarkAsked(viewer.id)]);
   // (a teen's time limits, set with their parent: lib/accounts/teens.ts)
   const teenLimits = me?.teen ? await supervisionOf(viewer.id) : null;
   if (!me) return null;
@@ -296,6 +298,11 @@ export default async function SettingsPage() {
             <p className="hint mt-1">It does not have to be your real name.</p>
           </div>
           <div>
+            <label htmlFor="pronouns" className="label">Pronouns (optional)</label>
+            <input id="pronouns" name="pronouns" maxLength={PRONOUNS_MAX} defaultValue={me.pronouns ?? ""} placeholder="she/her, they/them" autoComplete="off" className="field" />
+            <p className="hint mt-1">Shown under your name on your profile.</p>
+          </div>
+          <div>
             <label htmlFor="bio" className="label">About you (optional)</label>
             <textarea id="bio" name="bio" rows={3} maxLength={500} defaultValue={me.bio ?? ""} className="field" />
           </div>
@@ -319,6 +326,27 @@ export default async function SettingsPage() {
             hint="Discover opens on it. Empty it to remove it. Only the place's name is kept, never where you are."
           />
         </ActionForm>
+        {/* (a check mark, asked of an administrator: lib/accounts/verified.ts) */}
+        {me.verifiedAs ? null : asked ? (
+          <p className="mt-5 text-sm" data-check-asked>You asked for a check mark. An administrator will look at it, and you will be told what they decide.</p>
+        ) : (
+          <details className="mt-5">
+            <summary className="link cursor-pointer">Ask for a check mark</summary>
+            <div className="mt-3 rounded-2xl bg-surface p-4 text-sm">
+              <p>A check mark says WePeop confirmed who runs this account, and as what. Tell us what to confirm, and how we can check it. Only an administrator reads it.</p>
+              <ActionForm action={askCheckMarkAction} submitLabel="Ask for it" submitClassName="button button-small" className="mt-3 space-y-3">
+                <label className="block">
+                  <span className="label">What it would say</span>
+                  <input name="as" required maxLength={VERIFIED_AS_MAX} placeholder="Reporter at the Kelso Gazette" className="field" />
+                </label>
+                <label className="block">
+                  <span className="label">How we can check it</span>
+                  <textarea name="how" required rows={3} maxLength={CHECK_HOW_MAX} placeholder="A staff page that names this account, a work email address we can write to, a press card" className="field" />
+                </label>
+              </ActionForm>
+            </div>
+          </details>
+        )}
         {/* (for a newsroom or an organisation: its website's own records say the account is its own, lib/accounts/domain.ts) */}
         {me.website && hostOf(me.website) ? (
           domainProved(me) ? (

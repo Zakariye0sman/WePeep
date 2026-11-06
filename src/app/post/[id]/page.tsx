@@ -19,6 +19,7 @@ import { ConfidenceMeter } from "@/components/posts/confidence-meter";
 import { CorroborateButton } from "@/components/posts/corroborate-button";
 import { StatusLabel } from "@/components/posts/status-label";
 import { AppealMark } from "@/components/posts/appeal-mark";
+import { postMuted } from "@/lib/notifications/post-mutes";
 import { APPEAL_CLOSE } from "@/lib/posts/appeal-words";
 import { ReadingMode } from "@/components/posts/reading-mode";
 import { DevelopingMark } from "@/components/posts/developing-mark";
@@ -1033,7 +1034,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
                 author={post.author}
                 reply={Boolean(post.parentId)}
                 footage={!post.parentId && post.status !== "FALSE" && post.media.some((file) => file.kind === "IMAGE" || file.kind === "VIDEO")}
-                onItsPage={{ privately: viewer?.id === post.authorId ? null : post.author.username, answer: !post.parentId && viewer?.id !== post.authorId, complaint: !post.parentId }}
+                onItsPage={{ privately: viewer?.id === post.authorId ? null : post.author.username, answer: !post.parentId && viewer?.id !== post.authorId, complaint: !post.parentId, muted: await postMuted(viewer?.id, post.id) }}
               />
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2 empty:hidden" data-reading-hide>

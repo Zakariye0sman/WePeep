@@ -104,7 +104,7 @@ export const LIST_PAGE = 50;
 export async function followCounts(userId: string): Promise<{ followers: number; following: number }> {
   const [followers, following] = await Promise.all([
     db.follow.count({ where: { userId } }),
-    db.follow.count({ where: { followerId: userId, OR: [{ userId: { not: null } }, { locationId: { not: null } }] } }),
+    db.follow.count({ where: { followerId: userId, OR: [{ userId: { not: null } }, { locationId: { not: null } }, { tag: { not: null } }] } }),
   ]);
   return { followers, following };
 }
@@ -122,18 +122,20 @@ export async function followersOf(userId: string, page = 0): Promise<{ people: L
 }
 
 /** The people and places someone follows, the latest first. (The news topics they chose are not shown.) */
-export async function followingOf(userId: string, page = 0): Promise<{ people: Listed[]; places: { slug: string; name: string }[]; more: boolean }> {
+export async function followingOf(userId: string, page = 0): Promise<{ people: Listed[]; places: { slug: string; name: string }[]; tags: string[]; more: boolean }> {
   const rows = await db.follow.findMany({
-    where: { followerId: userId, OR: [{ user: { username: { not: null } } }, { locationId: { not: null } }] },
+    where: { followerId: userId, OR: [{ user: { username: { not: null } } }, { locationId: { not: null } }, { tag: { not: null } }] },
     orderBy: { createdAt: "desc" },
     skip: Math.max(0, page) * LIST_PAGE,
     take: LIST_PAGE + 1,
-    select: { user: { select: { id: true, username: true, displayName: true, avatarId: true } }, location: { select: { slug: true, name: true } } },
+    select: { user: { select: { id: true, username: true, displayName: true, avatarId: true } }, location: { select: { slug: true, name: true } }, tag: true },
   });
   const shown = rows.slice(0, LIST_PAGE);
   return {
     people: shown.flatMap(({ user }) => (user?.username ? [{ ...user, username: user.username }] : [])),
     places: shown.flatMap(({ location }) => (location ? [location] : [])),
+    // (the hashtags they follow: lib/posts/tags.ts)
+    tags: shown.flatMap(({ tag }) => (tag ? [tag] : [])),
     more: rows.length > LIST_PAGE,
   };
 }
