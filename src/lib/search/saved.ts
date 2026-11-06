@@ -51,7 +51,9 @@ export async function saveSearch(userId: string, raw: string, home = false): Pro
   const words = searchWords(raw);
   // (a word of a letter or two is in nearly every post: it would tell of everything)
   if (!words.split(" ").some((word) => word.length >= 3)) throw new SavedSearchError("Give at least one word of three letters or more.");
-  if (words.startsWith("#") || words.startsWith("@")) throw new SavedSearchError("A tag or a person is followed from its own page.");
+  // (the word alone finds its tag too: "flood" is in "#flood")
+  if (words.startsWith("#")) throw new SavedSearchError("Save the word without the #: it finds the tag too.");
+  if (words.startsWith("@")) throw new SavedSearchError("A person is followed from their profile.");
   const [me, kept] = await Promise.all([
     db.user.findUnique({ where: { id: userId }, select: { homeLocationId: true } }),
     db.savedSearch.findMany({ where: { userId }, select: { words: true, locationId: true } }),

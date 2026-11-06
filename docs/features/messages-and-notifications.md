@@ -30,7 +30,7 @@ Code in `src/lib/messages/index.ts`; pages under `/messages`.
 
 The owner's list, 5 November 2026: "Keyword & place alerts + saved searches" (`src/lib/search/saved.ts`, `SavedSearch`).
 
-- **Saving one**: on Search, under the filters, "Tell me about new posts for this" (with "Only from <their place>" when they have one). Up to ten; listed in Settings, Notifications, "Saved searches", each with a Stop button. Not for `#tags` (they have pages) or `@people` (followed from their profiles).
+- **Saving one**: on Search, under the filters, "Tell me about new posts for this" (with "Only from <their place>" when they have one). Up to ten; listed in Settings, Notifications, "Saved searches", each with a Stop button. Not for `@people` (followed from their profiles); for a `#tag`, the word alone, which finds the tag too.
 - **Being told**: each new post (not a reply) is checked in the background (`search:alert`, queued only when anyone has a saved search, and with a place's delay not until the place is shown). A post with every word of a search in its headline or text, as Search finds them, tells its person once, `SEARCH_ALERT`, with the search's words. Five a day at most for each person; never their own post, nor one by an account made in the last day, nor by someone they muted or blocked; an anonymous post says nobody's name.
 - **A place alone** is not a saved search: following a place, with its alerts on, already tells of every post from it (`src/lib/notifications/nearby.ts`). Since 5 November 2026 that is queued for a place someone watches even when nobody has "Near you" alerts on.
 
