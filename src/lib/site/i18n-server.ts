@@ -5,7 +5,7 @@ import { cache } from "react";
 
 import { getViewer } from "@/lib/accounts/session";
 import { db } from "@/lib/db";
-import { isLang, langFrom, translate, type Lang } from "@/lib/site/i18n";
+import { isLang, langFrom, translate, type Lang, type Words } from "@/lib/site/i18n";
 
 export const currentLang = cache(async (): Promise<Lang> => {
   const viewer = await getViewer();
@@ -14,9 +14,9 @@ export const currentLang = cache(async (): Promise<Lang> => {
 });
 
 /** Words for a server page: each English phrase in the page's language (or English, where there is none yet). */
-export async function serverT(): Promise<(phrase: string) => string> {
+export async function serverT(): Promise<Words> {
   const lang = await currentLang();
-  return (phrase) => translate(lang, phrase);
+  return (phrase, values) => translate(lang, phrase, values);
 }
 
 /** The language someone chose, kept with their account; null: their phone's. */

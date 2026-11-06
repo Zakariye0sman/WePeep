@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { createContext, useContext, useTransition } from "react";
 
 import { languageAction } from "@/app/actions";
-import { LANGUAGES, translate, type Lang } from "@/lib/site/i18n";
+import { LANGUAGES, translate, type Lang, type Words } from "@/lib/site/i18n";
 
 const Language = createContext<Lang>("en");
 
@@ -15,9 +15,14 @@ export function LanguageProvider({ lang, children }: { lang: Lang; children: Rea
 }
 
 /** Words in the page's language: each English phrase as it is said in it (or the English, where there is none yet). */
-export function useT(): (phrase: string) => string {
+export function useT(): Words {
   const lang = useContext(Language);
-  return (phrase) => translate(lang, phrase);
+  return (phrase, values) => translate(lang, phrase, values);
+}
+
+/** The page's language itself (for times and dates said in it: lib/site/format.ts). */
+export function useLang(): Lang {
+  return useContext(Language);
 }
 
 /** Settings, Appearance: the language the app is shown in, or the phone's. `chosen`: what is kept now (null: the phone's). */

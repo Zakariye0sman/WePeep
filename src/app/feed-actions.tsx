@@ -11,6 +11,7 @@ import { getViewer } from "@/lib/accounts/session";
 import { feed, type FeedTab } from "@/lib/posts/queries";
 import { savedAmong } from "@/lib/posts/saves";
 import { WHY_FEEDS, whyShown, type WhyFeed } from "@/lib/posts/why";
+import { serverT } from "@/lib/site/i18n-server";
 
 /** How far a feed goes this way: the page after it is opened by its own address ("More"). */
 const LAST_PAGE = 50;
@@ -38,7 +39,7 @@ export async function moreOfHome(tab: string, page: number, shown: string[]): Pr
 export async function whyShownAction(postId: string, feed: string): Promise<string[]> {
   if (typeof postId !== "string" || !(WHY_FEEDS as readonly string[]).includes(feed)) return [];
   const viewer = await getViewer();
-  return whyShown(postId, viewer?.id ?? null, feed as WhyFeed);
+  return whyShown(postId, viewer?.id ?? null, feed as WhyFeed, new Date(), await serverT());
 }
 
 /** The next page of Discover's list: what is reported around one's own place. */

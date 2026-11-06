@@ -30,7 +30,7 @@ describe("the language a page is in", () => {
 
 describe("the Spanish words", () => {
   it("are never empty, nor left the same as the English (but for words Spanish takes as they are)", () => {
-    const same = new Set(["Clips", "Legal"]);
+    const same = new Set(["Clips", "Clip", "Legal"]);
     for (const [english, spanish] of Object.entries(ES)) {
       expect(spanish.trim(), english).not.toBe("");
       if (!same.has(english)) expect(spanish, english).not.toBe(english);

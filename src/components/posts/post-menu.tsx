@@ -22,6 +22,7 @@ import { mutedNote, setMuted } from "@/components/people/mute-button";
 import { saveCopy } from "@/components/posts/save-copy";
 import { toast } from "@/components/shell/toasts";
 import { useViewer } from "@/components/shell/signed-in";
+import { useT } from "@/components/shell/language";
 
 /** How long a finger is held still before the menu opens, and how far it may wander meanwhile (pixels). */
 const HOLD_MS = 500;
@@ -42,6 +43,7 @@ type OnItsPage = { privately: string | null; answer: boolean; complaint: boolean
 /** `feed`: the feed the post is shown in (Home's, Discover's list), which "Why am I seeing this?" answers for. */
 export function PostMenu({ postId, title, author, reply = false, footage = false, onItsPage, feed }: { postId: string; title: string; author: Author; reply?: boolean; footage?: boolean; onItsPage?: OnItsPage; feed?: WhyFeed }) {
   const viewer = useViewer();
+  const t = useT();
   const path = usePathname();
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -201,7 +203,7 @@ export function PostMenu({ postId, title, author, reply = false, footage = false
               <li>
                 <Link href={`/new?quote=${postId}`} className={ROW} onClick={close}>
                   <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><path d="M7 7h4v4c0 3-1.5 5-4 6M15 7h4v4c0 3-1.5 5-4 6" /></svg>
-                  Quote
+                  {t("Quote")}
                 </Link>
               </li>
             )}
@@ -210,7 +212,7 @@ export function PostMenu({ postId, title, author, reply = false, footage = false
               <li>
                 <button type="button" className={ROW} onClick={() => { close(); void saveCopy(postId); }}>
                   <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg>
-                  Save a copy
+                  {t("Save a copy")}
                 </button>
               </li>
             ) : null}
@@ -219,7 +221,7 @@ export function PostMenu({ postId, title, author, reply = false, footage = false
               <li>
                 <Link href={`/messages/new?to=${encodeURIComponent(onItsPage.privately)}`} className={ROW} onClick={close}>
                   <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg>
-                  Reply privately
+                  {t("Reply privately")}
                 </Link>
               </li>
             ) : null}
@@ -228,7 +230,7 @@ export function PostMenu({ postId, title, author, reply = false, footage = false
               <li>
                 <button type="button" className={ROW} onClick={() => void quiet(!onItsPage.muted)} data-post-mute>
                   <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><path d="M6 16V11a6 6 0 0 1 9.5-4.9M18 11v5l2 2H8M10 20a2 2 0 0 0 4 0M3 3l18 18" /></svg>
-                  {onItsPage.muted ? "Turn notifications for this post on" : "Turn off notifications for this post"}
+                  {t(onItsPage.muted ? "Turn notifications for this post on" : "Turn off notifications for this post")}
                 </button>
               </li>
             ) : null}
@@ -237,7 +239,7 @@ export function PostMenu({ postId, title, author, reply = false, footage = false
               <li>
                 <Link href={`/capture?answer=${postId}`} className={ROW} onClick={close}>
                   <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2" /></svg>
-                  Respond with footage
+                  {t("Respond with footage")}
                 </Link>
               </li>
             ) : null}
@@ -246,7 +248,7 @@ export function PostMenu({ postId, title, author, reply = false, footage = false
               <li>
                 <button type="button" className={ROW} onClick={() => void explain()} data-why>
                   <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8v.1" /></svg>
-                  Why am I seeing this?
+                  {t("Why am I seeing this?")}
                 </button>
               </li>
             ) : null}
@@ -255,7 +257,7 @@ export function PostMenu({ postId, title, author, reply = false, footage = false
                 <li>
                   <Link href={`/post/${postId}/edit`} className={ROW} onClick={close}>
                     <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg>
-                    Edit
+                    {t("Edit")}
                   </Link>
                 </li>
               )
@@ -265,7 +267,7 @@ export function PostMenu({ postId, title, author, reply = false, footage = false
                   <li>
                     <button type="button" className={ROW} onClick={() => void notInterested()}>
                       <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><circle cx="12" cy="12" r="9" /><path d="M6 6l12 12" /></svg>
-                      Not interested
+                      {t("Not interested")}
                     </button>
                   </li>
                 ) : null}
@@ -274,7 +276,7 @@ export function PostMenu({ postId, title, author, reply = false, footage = false
                   <li>
                     <button type="button" className={ROW} onClick={() => void mute()}>
                       <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><path d="M11 5 6 9H3v6h3l5 4zM16 9l5 6M21 9l-5 6" /></svg>
-                      Mute {who}
+                      {t("Mute {who}", { who })}
                     </button>
                   </li>
                 ) : null}
@@ -283,21 +285,21 @@ export function PostMenu({ postId, title, author, reply = false, footage = false
                   <li>
                     <Link href={`/post/${postId}/complaint`} className={ROW} onClick={close}>
                       <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.8 2.1c-.8.5-1.3 1-1.3 1.9M12 16.8v.1" /></svg>
-                      Is it about you?
+                      {t("Is it about you?")}
                     </Link>
                   </li>
                 ) : null}
                 <li>
                   <Link href={`/post/${postId}?report=1#report`} className={`${ROW} text-danger`} onClick={close}>
                     <svg viewBox="0 0 24 24" className={ICON} aria-hidden="true" {...stroke}><path d="M5 21V4h11l-1.5 4L16 12H5" /></svg>
-                    Report this post
+                    {t("Report this post")}
                   </Link>
                 </li>
               </>
             )}
             <li className="mt-1 border-t border-rule pt-1">
               <button type="button" className={`${ROW} justify-center font-semibold`} onClick={close}>
-                Cancel
+                {t("Cancel")}
               </button>
             </li>
           </ul>
@@ -314,16 +316,16 @@ export function PostMenu({ postId, title, author, reply = false, footage = false
           data-why-sheet
         >
           <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <h2 id={`${heading}-why`} className="text-lg font-semibold">Why you are seeing this</h2>
+            <h2 id={`${heading}-why`} className="text-lg font-semibold">{t("Why you are seeing this")}</h2>
             <ul className="mt-2 space-y-2 text-[0.9375rem]">
               {why.map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>
             <p className="mt-3 text-sm">
-              <Link href="/help#how-it-works" className="link" onClick={() => whySheet.current?.close()}>How WePeop works</Link>
+              <Link href="/help#how-it-works" className="link" onClick={() => whySheet.current?.close()}>{t("How WePeop works")}</Link>
             </p>
-            <button type="button" className="button mt-4 w-full" onClick={() => whySheet.current?.close()}>Done</button>
+            <button type="button" className="button mt-4 w-full" onClick={() => whySheet.current?.close()}>{t("Done")}</button>
           </div>
         </dialog>
       ) : null}

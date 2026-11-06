@@ -1,4 +1,6 @@
-// How things are worded on the page: times, excerpts, counts.
+// How things are worded on the page: times, excerpts, counts. Times and dates are said in the page's language where one
+// is given (lib/site/i18n.ts), and in English otherwise.
+import type { Lang } from "@/lib/site/i18n";
 
 const UNITS: [number, string][] = [
   [60, "second"],
@@ -10,28 +12,30 @@ const UNITS: [number, string][] = [
   [Number.POSITIVE_INFINITY, "year"],
 ];
 
-/** "3 hours ago", "just now", "2 weeks ago". */
-export function timeAgo(date: Date, now = new Date()): string {
+/** "3 hours ago", "just now", "2 weeks ago" (in Spanish "hace 3 horas", "justo ahora"). */
+export function timeAgo(date: Date, now = new Date(), lang: Lang = "en"): string {
   let value = Math.max(0, (now.getTime() - date.getTime()) / 1000);
-  if (value < 45) return "just now";
+  if (value < 45) return lang === "es" ? "justo ahora" : "just now";
   for (const [size, name] of UNITS) {
     if (value < size) {
       const whole = Math.max(1, Math.round(value));
+      if (lang !== "en") return new Intl.RelativeTimeFormat(lang, { numeric: "always" }).format(-whole, name as Intl.RelativeTimeFormatUnit);
       return `${whole} ${name}${whole === 1 ? "" : "s"} ago`;
     }
     value /= size;
   }
-  return "long ago";
+  return lang === "es" ? "hace mucho" : "long ago";
 }
 
 /** The same as the feeds people know say it: "now", "5m", "2h", "3d", and after a week the date. */
-export function shortAgo(date: Date, now = new Date()): string {
+export function shortAgo(date: Date, now = new Date(), lang: Lang = "en"): string {
   const seconds = Math.max(0, (now.getTime() - date.getTime()) / 1000);
-  if (seconds < 45) return "now";
-  if (seconds < 3_600) return `${Math.max(1, Math.round(seconds / 60))}m`;
-  if (seconds < 86_400) return `${Math.round(seconds / 3_600)}h`;
-  if (seconds < 7 * 86_400) return `${Math.round(seconds / 86_400)}d`;
-  return dayOnly(date);
+  const es = lang === "es";
+  if (seconds < 45) return es ? "ahora" : "now";
+  if (seconds < 3_600) return `${Math.max(1, Math.round(seconds / 60))}${es ? " min" : "m"}`;
+  if (seconds < 86_400) return `${Math.round(seconds / 3_600)}${es ? " h" : "h"}`;
+  if (seconds < 7 * 86_400) return `${Math.round(seconds / 86_400)}${es ? " d" : "d"}`;
+  return dayOnly(date, lang);
 }
 
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC", timeZoneName: "short" });
@@ -39,7 +43,8 @@ const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", y
 
 /** "2 Oct 2026, 14:05 UTC": one clock for everyone, stated. */
 export const fullDate = (date: Date) => DATE.format(date);
-export const dayOnly = (date: Date) => DAY.format(date);
+const DAY_ES = new Intl.DateTimeFormat("es", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+export const dayOnly = (date: Date, lang: Lang = "en") => (lang === "es" ? DAY_ES : DAY).format(date);
 
 /** The start of a text, cut at a word, for a card. */
 export function excerpt(text: string, max = 240): string {
@@ -54,10 +59,11 @@ export const plural = (count: number, one: string, many = `${one}s`) => `${count
 /** A post this long (in characters) is long-form: an article on its author's profile, with reading mode on its page. */
 export const LONG_READ_FROM = 600;
 /** How long a long post takes to read ("4 min read", as Medium and Substack say it), at 220 words a minute; null for a short one. */
-export function readingTime(text: string): string | null {
+export function readingTime(text: string, lang: Lang = "en"): string | null {
   if (text.length < LONG_READ_FROM) return null;
   const words = text.trim().split(/\s+/).length;
-  return `${Math.max(1, Math.round(words / 220))} min read`;
+  const minutes = Math.max(1, Math.round(words / 220));
+  return lang === "es" ? `${minutes} min de lectura` : `${minutes} min read`;
 }
 
 /** (DEBATE: the few posts made in the Debate section before it was closed. A reply is kept under the same name.) */

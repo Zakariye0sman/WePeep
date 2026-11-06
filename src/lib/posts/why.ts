@@ -5,6 +5,9 @@
 import { db } from "@/lib/db";
 import { placeHeld } from "@/lib/posts/anonymous";
 import { hashtagsIn, normalTag } from "@/lib/posts/tags";
+import { translate, type Words } from "@/lib/site/i18n";
+
+const english: Words = (phrase, values) => translate("en", phrase, values);
 
 /** The feeds a post's menu can be asked about: Home's two, and Discover's list. */
 export const WHY_FEEDS = ["following", "breaking", "nearby"] as const;
@@ -16,7 +19,8 @@ const FEED_WORDS: Record<WhyFeed, string> = {
   nearby: "Nearby is what is reported around your place: the better supported, the closer and the newer first, and reporters with a good record.",
 };
 
-export async function whyShown(postId: string, viewerId: string | null, feed: WhyFeed, now = new Date()): Promise<string[]> {
+/** `t`: the reader's words (lib/site/i18n.ts), English when not given. */
+export async function whyShown(postId: string, viewerId: string | null, feed: WhyFeed, now = new Date(), t: Words = english): Promise<string[]> {
   const post = await db.post.findUnique({
     where: { id: postId },
     select: {
@@ -26,12 +30,12 @@ export async function whyShown(postId: string, viewerId: string | null, feed: Wh
   });
   if (!post) return [];
   const reasons: string[] = [];
-  if (viewerId && post.authorId === viewerId) reasons.push("It is your own post.");
+  if (viewerId && post.authorId === viewerId) reasons.push(t("It is your own post."));
   // (where it is from, unless that is still held back; who wrote it, unless they posted it as an anonymous source)
   const place = post.location && !placeHeld(post, now) ? post.location.name : null;
   if (feed === "nearby") {
     const home = viewerId ? (await db.user.findUnique({ where: { id: viewerId }, select: { homeLocation: { select: { name: true } } } }))?.homeLocation?.name : null;
-    reasons.push(place && home && place !== home ? `It was reported from ${place}, near your place, ${home}.` : `It was reported around your place${home ? `, ${home}` : ""}.`);
+    reasons.push(place && home && place !== home ? t("It was reported from {place}, near your place, {home}.", { place, home }) : home ? t("It was reported around your place, {home}.", { home }) : t("It was reported around your place."));
   }
   if (feed === "following" && viewerId) {
     const tags = hashtagsIn(`${post.headline ?? ""} ${post.body}`).map(normalTag);
@@ -40,13 +44,13 @@ export async function whyShown(postId: string, viewerId: string | null, feed: Wh
       post.communityId ? db.communityMember.findFirst({ where: { userId: viewerId, communityId: post.communityId }, select: { userId: true } }) : null,
     ]);
     const people = follows.flatMap((follow) => (follow.userId ? [follow.userId] : []));
-    if (!post.anonymous && people.includes(post.authorId) && post.author.username) reasons.push(`You follow @${post.author.username}.`);
-    if (place && follows.some((follow) => follow.locationId === post.locationId)) reasons.push(`You follow ${place}.`);
-    for (const tag of tags) if (follows.some((follow) => follow.tag === tag)) reasons.push(`You follow #${tag}.`);
-    if (joined && post.community) reasons.push(`You joined ${post.community.name}.`);
+    if (!post.anonymous && people.includes(post.authorId) && post.author.username) reasons.push(t("You follow @{name}.", { name: post.author.username }));
+    if (place && follows.some((follow) => follow.locationId === post.locationId)) reasons.push(t("You follow {place}.", { place }));
+    for (const tag of tags) if (follows.some((follow) => follow.tag === tag)) reasons.push(t("You follow #{tag}.", { tag }));
+    if (joined && post.community) reasons.push(t("You joined {name}.", { name: post.community.name }));
     const repost = people.length ? await db.vote.findFirst({ where: { kind: "REPOST", postId, userId: { in: people } }, orderBy: { createdAt: "desc" }, select: { user: { select: { username: true } } } }) : null;
-    if (repost?.user.username) reasons.push(`@${repost.user.username} reposted it, and you follow them.`);
+    if (repost?.user.username) reasons.push(t("@{name} reposted it, and you follow them.", { name: repost.user.username }));
   }
-  reasons.push(FEED_WORDS[feed]);
+  reasons.push(t(FEED_WORDS[feed]));
   return reasons;
 }

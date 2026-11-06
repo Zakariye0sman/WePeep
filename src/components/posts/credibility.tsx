@@ -2,8 +2,13 @@
 // unverified eyewitness), whether it is firsthand, analysis or opinion (lib/posts/labels.ts), where its pictures and
 // videos were made (on scene, or uploaded: lib/posts/capture.ts), whether they were made with AI, and whether a
 // moderator added context. On cards, a post's page, and the clips (`tone` "dark", over a picture). Its label (Verified,
-// Unverified...) is apart from these, first: components/posts/status-label.tsx.
+// Unverified...) is apart from these, first: components/posts/status-label.tsx. In the page's language (useT): a client
+// part, so that the clips, drawn in the browser, have it as the cards do.
+"use client";
+
 import Link from "next/link";
+
+import { useT } from "@/components/shell/language";
 
 import { reporterLabel } from "@/lib/posts/credibility";
 import { labelWords, STANCE_MEANING, STANCE_WORDS, type PostStatus, type Stance } from "@/lib/posts/labels";
@@ -22,6 +27,7 @@ export function SourceLabels({ verifiedAs, officialAs = null, ai, context = fals
   tone?: "light" | "dark";
   className?: string;
 }) {
+  const t = useT();
   const reporter = reporterLabel(verifiedAs);
   const chip = tone === "dark" ? "rounded-full px-2 py-0.5" : "";
   const plain = tone === "dark" ? "bg-white/20 text-white" : "text-ink-soft";
@@ -29,15 +35,15 @@ export function SourceLabels({ verifiedAs, officialAs = null, ai, context = fals
   const showStance = stance !== null && !(status && labelWords(status, stance) === "Opinion");
   return (
     <p className={`flex flex-wrap items-center gap-1.5 text-xs ${tone === "dark" ? "font-semibold" : "font-medium"} ${className}`} data-source-labels={tone}>
-      {officialAs ? <span className={`${chip} ${strong}`} title="An official account: the public body itself, confirmed by WePeop." data-official>Official: {officialAs}</span> : null}
+      {officialAs ? <span className={`${chip} ${strong}`} title="An official account: the public body itself, confirmed by WePeop." data-official>{t("Official: {name}", { name: officialAs })}</span> : null}
       <span className={`${chip} ${reporter.verified ? strong : plain}`} title={reporter.why}>
         {reporter.verified ? "✓ " : ""}
-        {reporter.words}
+        {t(reporter.words)}
       </span>
-      {showStance ? <span className={`${chip} ${plain}`} title={STANCE_MEANING[stance]} data-stance={stance.toLowerCase()}>{STANCE_WORDS[stance]}</span> : null}
-      {capture ? <span className={`${chip} ${capture.kind === "on-scene" ? strong : plain}`} title={capture.why} data-capture={capture.kind}>{capture.words}</span> : null}
-      {ai ? <span className={`${chip} ${tone === "dark" ? "bg-amber-300 text-black" : "text-[color:var(--unverified-ink)]"}`} title="Its pictures or videos were made or changed with AI.">Made with AI</span> : null}
-      {context ? <span className={`${chip} ${tone === "dark" ? "bg-white text-black" : "text-ink"}`} title="A moderator added context to it, after it was reported as false or misleading.">Context added</span> : null}
+      {showStance ? <span className={`${chip} ${plain}`} title={STANCE_MEANING[stance]} data-stance={stance.toLowerCase()}>{t(STANCE_WORDS[stance])}</span> : null}
+      {capture ? <span className={`${chip} ${capture.kind === "on-scene" ? strong : plain}`} title={capture.why} data-capture={capture.kind}>{t(capture.words)}</span> : null}
+      {ai ? <span className={`${chip} ${tone === "dark" ? "bg-amber-300 text-black" : "text-[color:var(--unverified-ink)]"}`} title="Its pictures or videos were made or changed with AI.">{t("Made with AI")}</span> : null}
+      {context ? <span className={`${chip} ${tone === "dark" ? "bg-white text-black" : "text-ink"}`} title="A moderator added context to it, after it was reported as false or misleading.">{t("Context added")}</span> : null}
     </p>
   );
 }
@@ -50,12 +56,13 @@ type Copied = { original?: { post: { id: string; removedAt: Date | null; author:
  * reporter". Nothing when its files are its author's own, or the first post is gone.
  */
 export function FirstPosted({ media, className = "" }: { media: readonly Copied[]; className?: string }) {
+  const t = useT();
   const first = media.map((file) => file.original?.post).find((post) => post && !post.removedAt);
   if (!first) return null;
   const who = first.author.displayName || (first.author.username ? `@${first.author.username}` : "another reporter");
   return (
     <p className={`text-sm text-ink-soft ${className}`} data-first-posted={first.id}>
-      Footage first posted by{" "}
+      {t("Footage first posted by")}{" "}
       <Link href={`/post/${first.id}`} className="font-semibold text-ink hover:underline">
         {who}
       </Link>

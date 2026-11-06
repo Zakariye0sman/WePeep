@@ -36,6 +36,8 @@ import { siteBase } from "@/lib/site/share";
 import type { PostCard as Card } from "@/lib/posts/queries";
 import { AppealMark } from "@/components/posts/appeal-mark";
 import { EventBlock } from "@/components/posts/event-block";
+import { translate, type Words } from "@/lib/site/i18n";
+import { currentLang } from "@/lib/site/i18n-server";
 import { EmptyState, type EmptyAction } from "@/components/shell/empty-state";
 import type { RowIconName } from "@/components/shell/row-icon";
 import type { WhyFeed } from "@/lib/posts/why";
@@ -98,20 +100,23 @@ export function Times({ createdAt, eventAt, now }: { createdAt: Date; eventAt: D
 }
 
 /** `feed`: the feed it is in (Home's, Discover's list), for "Why am I seeing this?" in its menu. */
-export function PostCard({ post, now, saved = false, liked = false, pinned = false, feed }: { post: Card; now: Date; saved?: boolean; liked?: boolean; pinned?: boolean; feed?: WhyFeed }) {
+export async function PostCard({ post, now, saved = false, liked = false, pinned = false, feed }: { post: Card; now: Date; saved?: boolean; liked?: boolean; pinned?: boolean; feed?: WhyFeed }) {
   // (a thread: the post and what its author added to it, lib/posts/threads.ts; the replies are everyone else's)
   const replies = post._count.thread - post.threadParts;
+  // (in the page's language: lib/site/i18n.ts)
+  const lang = await currentLang();
+  const t: Words = (phrase, values) => translate(lang, phrase, values);
   return (
     <article className="post scroll-mt-20" data-hold-menu data-seen={post.id}>
       {pinned ? (
         <p className="mb-1 flex items-center gap-1.5 pl-[3.25rem] text-[0.8125rem] font-semibold text-ink-soft">
           <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7" /></svg>
-          Pinned
+          {t("Pinned")}
         </p>
       ) : null}
       {post.repostedBy ? (
         <p className="mb-1 pl-[3.25rem] text-[0.8125rem] text-ink-soft">
-          Reposted by <Byline author={post.repostedBy} />
+          {t("Reposted by")} <Byline author={post.repostedBy} />
         </p>
       ) : null}
       <div className="flex gap-3">
@@ -124,11 +129,11 @@ export function PostCard({ post, now, saved = false, liked = false, pinned = fal
               <span className="min-w-0 truncate">
                 <Byline author={post.author} />
                 <CoAuthors people={post.collaborators} />
-                {post.community ? <> in <Link href={`/c/${post.community.slug}`} className="font-semibold text-ink hover:underline" data-community>{post.community.name}</Link></> : null}
+                {post.community ? <> {t("in")} <Link href={`/c/${post.community.slug}`} className="font-semibold text-ink hover:underline" data-community>{post.community.name}</Link></> : null}
               </span>
               <span className="shrink-0">
                 {"· "}
-                <time dateTime={post.createdAt.toISOString()} title={fullDate(post.createdAt)}>{shortAgo(post.createdAt, now)}</time>
+                <time dateTime={post.createdAt.toISOString()} title={fullDate(post.createdAt)}>{shortAgo(post.createdAt, now, lang)}</time>
               </span>
             </p>
             {/* (also opened by a finger held on the post: components/posts/post-menu.tsx) */}
@@ -140,22 +145,22 @@ export function PostCard({ post, now, saved = false, liked = false, pinned = fal
               label: what is known about it, on its page.) */}
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
             {/* (a question to people nearby is not a report: it has no label, /ask) */}
-            {post.asking ? <span className="kicker" data-asking>Someone asks</span> : <StatusLabel status={post.status} stance={post.stance} href={`/post/${post.id}#context`} />}
+            {post.asking ? <span className="kicker" data-asking>{t("Someone asks")}</span> : <StatusLabel status={post.status} stance={post.stance} href={`/post/${post.id}#context`} />}
             <AppealMark appeal={post.appeal} closedAt={post.appealClosedAt} />
             {isDeveloping({ ...post, latestPartAt: latestPart(post.author.id, post.thread) }, now) ? <DevelopingMark /> : null}
             <p className="kicker">
-              {postKind(post)}
+              {t(postKind(post))}
               {post.location ? (
                 <>
                   {" "}
-                  {placeWord(post.type)}{" "}
+                  {t(placeWord(post.type))}{" "}
                   <Link href={`/discover/${post.location.slug}`} className="hover:text-ink hover:underline">
                     {post.location.name}
                   </Link>
                 </>
               ) : null}
-              {post.eventAt ? <> · happened {timeAgo(post.eventAt, now)}</> : null}
-              {readingTime(post.body) ? <> · {readingTime(post.body)}</> : null}
+              {post.eventAt ? <> · {t("happened {when}", { when: timeAgo(post.eventAt, now, lang) })}</> : null}
+              {readingTime(post.body, lang) ? <> · {readingTime(post.body, lang)}</> : null}
             </p>
           </div>
           <div className="mt-1.5 min-w-0">
@@ -179,7 +184,7 @@ export function PostCard({ post, now, saved = false, liked = false, pinned = fal
             {/* (a report in sound alone, for when filming was not safe: components/camera/sound-report.tsx) */}
             {post.media.filter((file) => file.kind === "AUDIO").map((file) => (
               <div key={file.id} className="mt-2 rounded-2xl bg-surface p-3" data-sound-report>
-                <p className="mb-2 text-sm font-semibold">Sound only</p>
+                <p className="mb-2 text-sm font-semibold">{t("Sound only")}</p>
                 <audio src={`/media/${file.id}`} controls preload="none" className="w-full" aria-label={file.altText ?? "A sound recording"} />
               </div>
             ))}
@@ -194,12 +199,12 @@ export function PostCard({ post, now, saved = false, liked = false, pinned = fal
             </div>
           ) : null}
           {/* (shown as theirs only to them: everyone else's copy says "Anonymous source" and has no author id) */}
-          {post.anonymous && post.author.id ? <p className="mt-1 text-xs text-ink-soft" data-anonymous-own>Posted as &ldquo;Anonymous source&rdquo;: only you see that it is yours.</p> : null}
+          {post.anonymous && post.author.id ? <p className="mt-1 text-xs text-ink-soft" data-anonymous-own>{t("Posted as “Anonymous source”: only you see that it is yours.")}</p> : null}
           <FirstPosted media={post.media} className="mt-1" />
           {/* (who reported it, firsthand or not, where its footage was made, whether with AI, and context a moderator added:
               lib/posts/credibility.ts) */}
           <SourceLabels className="mt-2" verifiedAs={post.author.verifiedAs} officialAs={post.author.officialAs} ai={madeWithAi(post)} context={Boolean(post.contextNote)} status={post.status} stance={post.stance} capture={captureLabel(post.media)} />
-          {post.threadParts ? <p className="mt-1.5 text-sm"><Link href={`/post/${post.id}#thread`} className="font-semibold hover:underline">Thread of {post.threadParts + 1}</Link></p> : null}
+          {post.threadParts ? <p className="mt-1.5 text-sm"><Link href={`/post/${post.id}#thread`} className="font-semibold hover:underline">{t("Thread of {count}", { count: post.threadParts + 1 })}</Link></p> : null}
           {/* The row every feed has. (a tragedy has no like, on its page; a heated thread says no count, to take the heat out of it) */}
           <div className="-ml-3 mt-0.5 flex items-center justify-between sm:justify-start sm:gap-8">
             {post.parentId ? null : <CommentsButton postId={post.id} count={post.status === "DISPUTED" || post.slowSeconds ? 0 : replies} />}

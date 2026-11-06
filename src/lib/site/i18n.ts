@@ -31,7 +31,14 @@ export function langFrom(chosen: string | null | undefined, accept: string | nul
 
 const PHRASES: Record<Exclude<Lang, "en">, Readonly<Record<string, string>>> = { es: ES };
 
-/** A phrase in a language: its translation, or the English itself where there is none yet. */
-export function translate(lang: Lang, phrase: string): string {
-  return lang === "en" ? phrase : PHRASES[lang][phrase] ?? phrase;
+/** What goes into a phrase where it says {name}: "{count} new posts" with { count: 3 }. */
+export type Values = Readonly<Record<string, string | number>>;
+
+/** A phrase in a language: its translation, or the English itself where there is none yet; with its values put in. */
+export function translate(lang: Lang, phrase: string, values?: Values): string {
+  const said = lang === "en" ? phrase : PHRASES[lang][phrase] ?? phrase;
+  return values ? said.replace(/\{(\w+)\}/g, (whole, key: string) => (Object.hasOwn(values, key) ? String(values[key]) : whole)) : said;
 }
+
+/** The words of a page: each English phrase in its language, with its values. */
+export type Words = (phrase: string, values?: Values) => string;
