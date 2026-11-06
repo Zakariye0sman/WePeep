@@ -83,7 +83,7 @@ export async function deleteList(ownerId: string, id: string): Promise<void> {
 export async function addToList(ownerId: string, id: string, username: string): Promise<void> {
   const list = await db.list.findFirst({ where: { id, ownerId }, select: { id: true, _count: { select: { members: true } } } });
   if (!list) throw new ListError("That list is not yours.");
-  const who = await db.user.findFirst({ where: { username: username.trim().replace(/^@/, "").toLowerCase(), ...listable }, select: { id: true } });
+  const who = await db.user.findFirst({ where: { ...listable, username: username.trim().replace(/^@/, "").toLowerCase() }, select: { id: true } });
   if (!who) throw new ListError("There is nobody with that username.");
   // (nobody who blocked the list's owner, or whom they blocked)
   if (await db.block.count({ where: { OR: [{ blockerId: who.id, blockedId: ownerId }, { blockerId: ownerId, blockedId: who.id }] } })) throw new ListError("You cannot put them on a list.");
