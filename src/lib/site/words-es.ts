@@ -29,6 +29,7 @@ export const ES: Readonly<Record<string, string>> = {
   "The reporter's own view: not a report of what happened.": "La opinión de quien lo publica: no es un reporte de lo que pasó.",
   // following and sharing
   Follow: "Seguir",
+  "Follow back": "Seguir también",
   "Stop following": "Dejar de seguir",
   Share: "Compartir",
   "Copy link": "Copiar enlace",

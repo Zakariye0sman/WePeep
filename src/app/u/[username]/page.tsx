@@ -111,7 +111,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   }
   // ("Corroborated" is theirs alone to see)
   const tab: Tab = asked && (!("own" in asked) || own) ? asked.key : "posts";
-  const [record, reporter, counts, follow, block, mute, restricted, lists] = await Promise.all([
+  const [record, reporter, counts, follow, block, mute, restricted, lists, followsMe] = await Promise.all([
     trackRecord(person.id),
     reporterRecord(person.id),
     followCounts(person.id),
@@ -122,6 +122,8 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
     viewer && !own ? db.restrict.findUnique({ where: { restricterId_restrictedId: { restricterId: viewer.id, restrictedId: person.id } }, select: { restrictedId: true } }) : null,
     // (the lists of people they made, public ones to anyone: lib/social/lists.ts)
     db.list.count({ where: { ownerId: person.id, ...(own ? {} : { public: true }) } }),
+    // (whether they follow the reader: said to the reader alone, as the apps people know say it; they were told of it)
+    viewer && !own ? db.follow.findFirst({ where: { followerId: person.id, userId: viewer.id }, select: { id: true } }) : null,
   ]);
   // what the tab shows
   let cards: PostCard[] = [];
@@ -187,6 +189,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
               {checkMarkOf(person) ? <VerifiedMark as={checkMarkOf(person)!} className="h-5 w-5 text-brand" /> : null}
             </h1>
             {/* (as they write them: lib/accounts/about.ts) */}
+            {followsMe ? <p className="mt-0.5"><span className="rounded-md bg-surface px-1.5 py-0.5 text-xs font-medium text-ink-soft" data-follows-you>Follows you</span></p> : null}
             {person.pronouns ? <p className="text-sm text-ink-soft" data-pronouns>{person.pronouns}</p> : null}
             {/* (the username once: in the app the bar above says it, as Instagram's does; with no name, the heading is it) */}
             {person.displayName ? <p className="text-ink-soft app:hidden">@{person.username}</p> : null}
@@ -242,7 +245,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
           </div>
         ) : (
           <div className="mt-3 flex items-center gap-2 [&>a]:flex-1 [&>form]:flex-1 [&>form>button]:w-full">
-            <FollowButton kind="user" id={person.id} following={Boolean(follow)} returnTo={here} what={`@${person.username}`} />
+            <FollowButton kind="user" id={person.id} following={Boolean(follow)} back={Boolean(followsMe)} returnTo={here} what={`@${person.username}`} />
             {/* (followed: the bell, told each time they post, as X and Instagram have it: lib/notifications/followed.ts) */}
             {follow ? (
               <span className="contents">
