@@ -51,7 +51,7 @@ export function CalmToggle({ look = "row" }: { look?: "row" | "button" }) {
   const on = useCalm();
   if (look === "button") {
     return (
-      <button type="button" className="button button-small button-quiet shrink-0" aria-pressed={on} onClick={() => setCalm(!on)} title={on ? "Calm mode is on: turn it off" : "Calm mode: no videos playing by themselves, upsetting pictures covered, no counts"}>
+      <button type="button" className="button button-small shrink-0" aria-pressed={on} onClick={() => setCalm(!on)} title={on ? "Calm mode is on: turn it off" : "Calm mode: no videos playing by themselves, upsetting pictures covered, no counts"}>
         {LEAF}
         Calm
       </button>

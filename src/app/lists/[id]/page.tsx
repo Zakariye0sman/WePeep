@@ -56,7 +56,7 @@ export default async function ListPage({ params, searchParams }: PageProps<"/lis
       </div>
 
       <section aria-labelledby="people-title" className="mt-6">
-        <h2 id="people-title" className="kicker border-b-2 border-ink pb-2">On it</h2>
+        <h2 id="people-title" className="section-title">On it</h2>
         {list.members.length ? (
           <ul className="mt-3 flex flex-wrap gap-2">
             {list.members.map((member) => (
@@ -93,7 +93,7 @@ export default async function ListPage({ params, searchParams }: PageProps<"/lis
       </section>
 
       <section aria-labelledby="posts-title" className="mt-8">
-        <h2 id="posts-title" className="kicker border-b-2 border-ink pb-2">Their posts</h2>
+        <h2 id="posts-title" className="section-title">Their posts</h2>
         <div className="mt-3">
           <PostList posts={posts} now={now} saved={saved} empty={list.members.length ? "Nothing posted by them yet." : "Add people to see their posts here."} />
         </div>

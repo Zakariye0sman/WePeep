@@ -29,8 +29,8 @@ export default async function FeedbackInboxPage({ searchParams }: PageProps<"/fe
         Only administrators see this. Feedback you mark as dealt with is deleted {HANDLED_FEEDBACK_KEPT_DAYS} days later; anything else, {FEEDBACK_KEPT_DAYS} days after it was sent.
       </p>
       <nav aria-label="Which feedback" className="mt-4 flex gap-2 text-sm font-semibold">
-        <Link href="/feedback/inbox" className={`button button-small ${show === "new" ? "border-brand text-brand-ink" : ""}`} aria-current={show === "new" ? "page" : undefined}>New ({waiting})</Link>
-        <Link href="/feedback/inbox?show=done" className={`button button-small ${show === "done" ? "border-brand text-brand-ink" : ""}`} aria-current={show === "done" ? "page" : undefined}>Dealt with</Link>
+        <Link href="/feedback/inbox" className="button button-small" aria-current={show === "new" ? "page" : undefined}>New ({waiting})</Link>
+        <Link href="/feedback/inbox?show=done" className="button button-small" aria-current={show === "done" ? "page" : undefined}>Dealt with</Link>
       </nav>
 
       {items.length === 0 ? <p className="mt-6">{show === "new" ? "No new feedback." : "Nothing has been marked as dealt with."}</p> : null}

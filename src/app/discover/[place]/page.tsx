@@ -134,7 +134,7 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/di
       {/* (events announced from here, the soonest first: lib/posts/events.ts) */}
       {upcoming.length ? (
         <section aria-labelledby="coming-up" className="mt-6">
-          <h2 id="coming-up" className="kicker border-b-2 border-ink pb-2">Coming up</h2>
+          <h2 id="coming-up" className="section-title">Coming up</h2>
           <ul className="divide-y divide-rule">
             {upcoming.map((event) => (
               <li key={event.id}>

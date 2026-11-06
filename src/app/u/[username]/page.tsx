@@ -23,6 +23,7 @@ import { aboutLines, checkMarkOf } from "@/lib/accounts/about";
 import { ActionForm } from "@/components/shell/action-form";
 import { TIP_CONTACT_MAX, TIP_MAX, TIP_MIN, takesTips } from "@/lib/accounts/tips";
 import { Avatar } from "@/components/people/avatar";
+import { EmptyState } from "@/components/shell/empty-state";
 import { StatusBadge } from "@/components/claims/badge";
 import { FollowButton } from "@/components/people/follow-button";
 import { MuteButton } from "@/components/people/mute-button";
@@ -187,7 +188,8 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             </h1>
             {/* (as they write them: lib/accounts/about.ts) */}
             {person.pronouns ? <p className="text-sm text-ink-soft" data-pronouns>{person.pronouns}</p> : null}
-            <p className="text-ink-soft">@{person.username}</p>
+            {/* (the username once: in the app the bar above says it, as Instagram's does; with no name, the heading is it) */}
+            {person.displayName ? <p className="text-ink-soft app:hidden">@{person.username}</p> : null}
             {place ? (
               <p className="text-sm text-ink-soft">
                 Reports from <Link href={`/discover/${place.slug}`} className="link">{place.name}</Link>
@@ -195,6 +197,18 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             ) : null}
       </div>
       {person.bio ? <p className="mt-3 whitespace-pre-wrap">{person.bio}</p> : null}
+      {/* (their link, in the bio as Instagram has it, before the buttons) */}
+      {person.website ? (
+        <p className="mt-2 flex items-center gap-1.5 text-sm">
+          {/* (a website whose own records name this account has its link in green, not a second check mark that could be
+              taken for WePeop's: lib/accounts/domain.ts; "About this account" says it in words) */}
+          <svg viewBox="0 0 24 24" className={`h-4 w-4 ${domainProved(person) ? "text-brand-ink" : "text-ink-soft"}`} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>
+          <a href={person.website} target="_blank" rel="nofollow ugc noopener noreferrer" className={domainProved(person) ? "link font-semibold text-brand-ink" : "link"} title={domainProved(person) ? "This website's own records name this account" : undefined} data-domain-proved={domainProved(person) || undefined}>
+            {hostOf(person.website) ?? person.website}
+            {domainProved(person) ? <span className="sr-only"> (its own records name this account)</span> : null}
+          </a>
+        </p>
+      ) : null}
       {/* (what can be known about who is behind it, each saying who vouches for it: lib/accounts/about.ts) */}
       <details className="mt-2 text-sm" data-about>
         <summary className="link w-fit cursor-pointer">About this account</summary>
@@ -208,7 +222,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
           // (your own profile: changing your name, a line about you, your place, and the rest is on the Settings screen;
           // how your reports are doing, and what is kept on this phone to finish)
           <div className="mt-3 flex items-center gap-1.5 [&>a]:min-w-0 [&>a]:flex-1 [&>a]:px-2">
-            <Link href="/settings" className="button button-small" data-acts>Settings</Link>
+            <Link href="/settings#settings-profile" className="button button-small" data-acts>Edit profile</Link>
             {/* (no counts of views for a teen's account to chase: lib/accounts/teens.ts) */}
             {viewer?.teen ? null : <Link href="/you/dashboard" className="button button-small" data-acts>Insights</Link>}
             <Link href="/outbox" className="button button-small" data-acts>Drafts</Link>
@@ -269,17 +283,6 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             ) : null}
           </div>
         )}
-      {person.website ? (
-        <p className="mt-2 flex items-center gap-1.5 text-sm">
-          {/* (a website whose own records name this account has its link in green, not a second check mark that could be
-              taken for WePeop's: lib/accounts/domain.ts; "About this account" says it in words) */}
-          <svg viewBox="0 0 24 24" className={`h-4 w-4 ${domainProved(person) ? "text-brand-ink" : "text-ink-soft"}`} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>
-          <a href={person.website} target="_blank" rel="nofollow ugc noopener noreferrer" className={domainProved(person) ? "link font-semibold text-brand-ink" : "link"} title={domainProved(person) ? "This website's own records name this account" : undefined} data-domain-proved={domainProved(person) || undefined}>
-            {hostOf(person.website) ?? person.website}
-            {domainProved(person) ? <span className="sr-only"> (its own records name this account)</span> : null}
-          </a>
-        </p>
-      ) : null}
 
       {/* (a news outlet's tip line: who sent a tip is not kept, lib/accounts/tips.ts) */}
       {takesTips(person) && !own ? (
@@ -401,12 +404,12 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
           )
         ) : tab === "clips" ? (
           clips.length === 0 ? (
-            <div className="py-10 text-center text-ink-soft">No clips yet.</div>
+            <EmptyState icon="camera">No clips yet.</EmptyState>
           ) : (
-            <ul className="grid grid-cols-3 gap-1">
+            <ul className="grid grid-cols-3 gap-0.5 app:-mx-4">
               {clips.map((clip) => (
                 <li key={clip.id}>
-                  <Link href={`/post/${clip.id}`} className="relative block aspect-[9/16] overflow-hidden rounded-md bg-black" aria-label={`Clip: ${clip.caption.slice(0, 80)}${clip.views ? `, ${viewsWord(clip.views)}` : ""}`}>
+                  <Link href={`/post/${clip.id}`} className="relative block aspect-[9/16] overflow-hidden bg-black" aria-label={`Clip: ${clip.caption.slice(0, 80)}${clip.views ? `, ${viewsWord(clip.views)}` : ""}`}>
                     {clip.media ? (
                       // eslint-disable-next-line @next/next/no-img-element -- the small picture the site makes of an upload (a video's first moment)
                       <img src={`/media/${clip.media.id}/small`} alt="" loading="lazy" className="h-full w-full object-cover" />

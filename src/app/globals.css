@@ -658,6 +658,16 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
   .button-quiet { border-color: transparent; background: transparent; color: var(--ink-soft); }
   .button-quiet:hover { background: var(--surface); color: var(--ink); }
   .button[aria-pressed="true"] { background: var(--verified-bg); color: var(--verified-ink); }
+  /* The one chosen of several (a filter, an order, a list), filled in as the apps people know mark it: ink, with the
+     page's colour on it, so dark on a white page and light on a dark one. */
+  .button[aria-current]:not([aria-current="false"]),
+  .button[aria-current]:not([aria-current="false"]):hover { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+  /* A part of a page, named: bold, set apart by the space around it, not by a rule (the look since 31 October 2026). */
+  .section-title { font-size: 1.0625rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; }
+  /* A search box, as the apps people know have it: a filled pill with a magnifying glass at its start (SearchIcon,
+     components/search/search-field.tsx), on Search and in the Inbox. */
+  .field-search { padding-left: 2.6rem; border-color: transparent; border-radius: 999px; background: var(--surface); }
+  .field-search:focus { border-color: var(--rule-strong); background: var(--raised); }
 
   /* The badge: a tint, an ink, a shape and words. Never colour alone. */
   .badge {

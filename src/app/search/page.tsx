@@ -9,6 +9,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { FindFriends } from "@/components/people/find-friends";
+import { Avatar } from "@/components/people/avatar";
+import { VerifiedMark } from "@/components/people/verified-mark";
+import { checkMarkOf } from "@/lib/accounts/about";
 import { SearchField } from "@/components/search/search-field";
 import { PeopleToFollow } from "@/components/search/people-to-follow";
 import { PostList } from "@/components/posts/post-card";
@@ -54,28 +57,31 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 
   return (
     <div className="max-w-3xl">
-      <h1 className="headline text-3xl">{t("Search")}</h1>
-      <form role="search" action="/search" className="mt-4 flex gap-2">
+      {/* (in the app the bar says "Search" above it, and the box is the top of the screen, as in the apps people know) */}
+      <h1 className="headline text-3xl app:sr-only">{t("Search")}</h1>
+      <form role="search" action="/search" className="mt-4 flex gap-2 app:mt-1">
         <label htmlFor="q" className="sr-only">{t("Search WePeop")}</label>
         <SearchField defaultValue={results.query} maxLength={SEARCH_MAX} autoFocus={!results.query} />
         {kind !== "all" ? <input type="hidden" name="kind" value={kind} /> : null}
         {when !== "any" ? <input type="hidden" name="when" value={when} /> : null}
-        <button type="submit" className="button button-primary">{t("Search")}</button>
+        {/* (Enter, or the keyboard's own Search key, searches: no button beside the box) */}
+        <button type="submit" className="sr-only">{t("Search")}</button>
       </form>
 
       {results.query ? (
         <>
           {/* (remembered on this device as the latest search: components/search/recent-searches.tsx) */}
           <RememberSearch query={results.query} />
-          <nav aria-label="Look among" className="mt-4 flex flex-wrap gap-2">
+          {/* (what to look among, as tabs over what was found, as Instagram and TikTok have them; how recent, a row of chips) */}
+          <nav aria-label="Look among" className="-mx-4 mt-3 flex overflow-x-auto border-b border-rule px-4 [scrollbar-width:none]">
             {SEARCH_KINDS.map((option) => (
-              <Link key={option} href={narrowed({ kind: option })} className="button button-small" aria-current={option === kind ? "page" : undefined}>{KIND_LABEL[option]}</Link>
+              <Link key={option} href={narrowed({ kind: option })} className="tab" aria-current={option === kind ? "page" : undefined}>{KIND_LABEL[option]}</Link>
             ))}
           </nav>
           {kind === "all" || kind === "posts" ? (
-            <nav aria-label="Posts from" className="mt-2 flex flex-wrap gap-2">
+            <nav aria-label="Posts from" className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&>*]:shrink-0 [&>*]:whitespace-nowrap">
               {(Object.keys(SEARCH_WHEN) as SearchWhen[]).map((option) => (
-                <Link key={option} href={narrowed({ when: option })} className="button button-small button-quiet" aria-current={option === when ? "page" : undefined}>{WHEN_LABEL[option]}</Link>
+                <Link key={option} href={narrowed({ when: option })} className="button button-small" aria-current={option === when ? "page" : undefined}>{WHEN_LABEL[option]}</Link>
               ))}
             </nav>
           ) : null}
@@ -99,13 +105,20 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 
       {results.people.length ? (
         <section aria-labelledby="people" className="mt-8">
-          <h2 id="people" className="kicker border-b-2 border-ink pb-2">People</h2>
-          <ul className="divide-y divide-rule">
+          <h2 id="people" className="section-title">People</h2>
+          {/* (each with their picture and WePeop's mark, as every app lists people) */}
+          <ul className="mt-1">
             {results.people.map((person) => (
               <li key={person.id}>
-                <Link href={`/u/${person.username}`} className="block py-3 hover:bg-surface">
-                  <span className="font-semibold">{person.displayName || `@${person.username}`}</span> <span className="text-ink-soft">@{person.username}</span>
-                  {person.bio ? <span className="block truncate text-sm text-ink-soft">{person.bio}</span> : null}
+                <Link href={`/u/${person.username}`} className="-mx-4 flex items-center gap-3 px-4 py-2.5 hover:bg-surface">
+                  <Avatar person={person} size={44} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">
+                      {person.displayName || `@${person.username}`}
+                      {checkMarkOf(person) ? <VerifiedMark as={checkMarkOf(person)!} /> : null}
+                    </span>
+                    <span className="block truncate text-sm text-ink-soft">@{person.username}{person.bio ? ` · ${person.bio}` : ""}</span>
+                  </span>
                 </Link>
               </li>
             ))}
@@ -115,7 +128,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 
       {results.places.length ? (
         <section aria-labelledby="places-found" className="mt-8">
-          <h2 id="places-found" className="kicker border-b-2 border-ink pb-2">Places</h2>
+          <h2 id="places-found" className="section-title">Places</h2>
           <ul className="mt-3 flex flex-wrap gap-2">
             {results.places.map((place) => (
               <li key={`place-${place.slug}`}><Link href={`/discover/${place.slug}`} className="button button-small">{place.name} · {plural(place.posts, "post")}</Link></li>
@@ -126,7 +139,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 
       {results.events.length ? (
         <section className="mt-6" aria-labelledby="events-found" data-events-found>
-          <h2 id="events-found" className="kicker border-b-2 border-ink pb-2">Events</h2>
+          <h2 id="events-found" className="section-title">Events</h2>
           <ul className="mt-3 space-y-2">
             {results.events.map((event) => (
               <li key={event.id}>
@@ -140,7 +153,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 
       {results.posts.length ? (
         <section aria-labelledby="posts" className="mt-8">
-          <h2 id="posts" className="kicker border-b-2 border-ink pb-2">Posts</h2>
+          <h2 id="posts" className="section-title">Posts</h2>
           <div className="mt-3"><PostList posts={results.posts} now={now} saved={saved} empty="" /></div>
         </section>
       ) : null}
@@ -160,7 +173,7 @@ async function Explore({ viewerId }: { viewerId: string | null }) {
       <RecentSearches />
       {trending.tags.length || trending.places.length ? (
         <section aria-labelledby="trending" className="mt-8">
-          <h2 id="trending" className="kicker border-b-2 border-ink pb-2">Being reported now</h2>
+          <h2 id="trending" className="section-title">Being reported now</h2>
           <ul className="mt-3 flex flex-wrap gap-2">
             {trending.tags.map((one) => (
               <li key={`tag-${one.tag}`}><Link href={tagHref(one.tag)} className="button button-small">#{one.tag} · {plural(one.people, "person", "people")}</Link></li>
@@ -174,7 +187,7 @@ async function Explore({ viewerId }: { viewerId: string | null }) {
       <PeopleToFollow people={people} returnTo="/search" />
       {viewerId ? (
         <section id="people-you-know" aria-labelledby="know-title" className="mt-8 scroll-mt-20">
-          <h2 id="know-title" className="kicker border-b-2 border-ink pb-2">People you know</h2>
+          <h2 id="know-title" className="section-title">People you know</h2>
           <div className="mt-3"><FindFriends /></div>
           <p className="hint mt-2">Whether people who have your email address can find you is in <Link href="/settings#settings-privacy" className="link">Settings, Privacy</Link>.</p>
         </section>

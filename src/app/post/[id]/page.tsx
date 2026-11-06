@@ -882,7 +882,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
 
       {/* (asked to be a co-author of it, or one already: lib/posts/collaborators.ts) */}
       {invitation ? (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border-2 border-ink p-3" data-co-author-invitation={invitation.acceptedAt ? "accepted" : "asked"}>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface p-3" data-co-author-invitation={invitation.acceptedAt ? "accepted" : "asked"}>
           <p className="text-sm">{invitation.acceptedAt ? "You are a co-author of this post: it is on your profile too." : "You were asked to be a co-author of this post. Accepted, it says so and is on your profile too."}</p>
           <div className="flex gap-2">
             {invitation.acceptedAt ? null : (
@@ -901,7 +901,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
         </div>
       ) : null}
       {hiddenByMe ? (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border-2 border-ink p-3" data-hidden-banner>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface p-3" data-hidden-banner>
           <p className="text-sm"><strong className="font-semibold">Hidden.</strong> Only you can see this post, until you show it again.</p>
           <form action={showPostAction}>
             <input type="hidden" name="postId" value={post.id} />
@@ -956,7 +956,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
             <SourceLabels className="mt-2" verifiedAs={post.author.verifiedAs} officialAs={post.author.officialAs} ai={madeWithAi(post)} status={post.status} stance={post.stance} capture={captureLabel(post.media)} />
             {/* (context a moderator added, after it was reported as false or misleading and the report was upheld) */}
             {post.contextNote ? (
-              <aside className="mt-3 rounded-lg border-2 border-ink p-3" aria-label="Context" data-context>
+              <aside className="mt-3 rounded-2xl border border-rule p-3" aria-label="Context" data-context>
                 <p className="kicker">Context from WePeop&apos;s moderators{post.contextAt ? ` · ${fullDate(post.contextAt)}` : ""}</p>
                 <p className="mt-1 whitespace-pre-wrap">{post.contextNote}</p>
                 <p className="hint mt-1">Added after the post was reported as false or misleading. A post is never taken down for being wrong: its claims carry their evidence, and anyone can challenge one.</p>

@@ -11,7 +11,7 @@ export function PeopleToFollow({ people, returnTo, heading = "People to follow" 
   if (people.length === 0) return null;
   return (
     <section aria-labelledby="people-to-follow" className="mt-8" data-acts>
-      <h2 id="people-to-follow" className="kicker border-b-2 border-ink pb-2">{heading}</h2>
+      <h2 id="people-to-follow" className="section-title">{heading}</h2>
       <ul className="divide-y divide-rule">
         {people.map((person) => (
           <li key={person.id} className="flex items-center gap-3 py-3">

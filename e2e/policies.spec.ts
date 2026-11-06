@@ -81,7 +81,7 @@ test("creating an account means agreeing to the terms, and an account can be del
 
   // deleting it, from Settings: the username must be typed, then the account and the sign-in are gone
   await page.goto(`/u/${username}`);
-  await page.getByRole("main").getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Edit profile" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
   await page.getByRole("heading", { name: "Account", exact: true }).click();
   await page.getByText("Delete your account", { exact: true }).click();

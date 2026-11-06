@@ -11,6 +11,16 @@ import { Avatar } from "@/components/people/avatar";
 import type { Suggestions } from "@/lib/search/suggest";
 import { useT } from "@/components/shell/language";
 
+/** The magnifying glass at the start of a search box (.field-search, globals.css): inside a box that is `relative`. */
+export function SearchIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-3.5 top-1/2 h-[1.15rem] w-[1.15rem] -translate-y-1/2 text-ink-soft" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-4-4" />
+    </svg>
+  );
+}
+
 type Choice = { key: string; href: string; label: string; detail: string; person?: Suggestions["people"][number] };
 
 function choicesOf(found: Suggestions): Choice[] {
@@ -52,6 +62,7 @@ export function SearchField({ defaultValue, autoFocus, maxLength }: { defaultVal
   const shown = open && typed.trim().length >= 2 && choices.length > 0;
   return (
     <div className="relative grow">
+      <SearchIcon />
       <input
         id="q"
         name="q"
@@ -79,7 +90,7 @@ export function SearchField({ defaultValue, autoFocus, maxLength }: { defaultVal
         autoFocus={autoFocus}
         autoComplete="off"
         placeholder={t("People, posts, places, #tags")}
-        className="field"
+        className="field field-search"
         role="combobox"
         aria-expanded={shown}
         aria-controls={list}

@@ -58,7 +58,7 @@ export function ListenButton({ items }: { items: Listenable[] }) {
   if (!supported || items.length === 0) return null;
   if (at === null) {
     return (
-      <button type="button" className="button button-small button-quiet shrink-0" onClick={() => read(0)} title="Listen: the reports here, read aloud">
+      <button type="button" className="button button-small shrink-0" onClick={() => read(0)} title="Listen: the reports here, read aloud">
         <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M4 15v-3a8 8 0 0 1 16 0v3M4 15a2 2 0 0 1 2-2h1v7H6a2 2 0 0 1-2-2zM20 15a2 2 0 0 0-2-2h-1v7h1a2 2 0 0 0 2-2z" />
         </svg>

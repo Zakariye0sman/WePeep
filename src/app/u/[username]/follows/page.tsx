@@ -41,7 +41,7 @@ export default async function FollowsPage({ params, searchParams }: PageProps<"/
   const tabs = (
     <nav aria-label="Followers, following and lists" className="mt-2 flex gap-2 app:mt-0">
       {(["followers", "following", "lists"] as const).map((each) => (
-        <Link key={each} href={`${here}?tab=${each}`} aria-current={tab === each ? "page" : undefined} className={`button button-small ${tab === each ? "button-primary" : ""}`}>
+        <Link key={each} href={`${here}?tab=${each}`} aria-current={tab === each ? "page" : undefined} className="button button-small">
           {each === "followers" ? "Followers" : each === "following" ? "Following" : "Lists"}
         </Link>
       ))}

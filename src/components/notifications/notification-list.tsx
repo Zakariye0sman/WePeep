@@ -5,6 +5,7 @@
 import Link from "next/link";
 
 import { Avatar } from "@/components/people/avatar";
+import { EmptyState } from "@/components/shell/empty-state";
 import { WatchedList } from "@/components/posts/watched";
 import { fullDate, timeAgo } from "@/lib/site/format";
 import { markAllRead, notificationsFor, type NotificationsShown, type ShownNotification } from "@/lib/notifications";
@@ -13,6 +14,24 @@ const LISTS: { key: NotificationsShown; label: string; href: string }[] = [
   { key: "all", label: "All", href: "/inbox?view=notifications" },
   { key: "mentions", label: "Mentions", href: "/inbox?view=notifications&list=mentions" },
 ];
+
+const DAY = 86_400_000;
+
+/**
+ * The list in parts, as Instagram has it: what is new since they last looked, then by how long ago (by days gone, not by
+ * the calendar: the server does not know the reader's time of day). In the order the list has them, newest first.
+ */
+function partsOf(notes: ShownNotification[], now: Date): { key: string; name: string; notes: ShownNotification[] }[] {
+  const parts = new Map<string, { key: string; name: string; notes: ShownNotification[] }>();
+  for (const note of notes) {
+    const ago = now.getTime() - note.at.getTime();
+    const [key, name] = note.unread ? ["new", "New"] : ago < 7 * DAY ? ["week", "This week"] : ago < 30 * DAY ? ["month", "This month"] : ["earlier", "Earlier"];
+    const part = parts.get(key) ?? { key, name, notes: [] };
+    part.notes.push(note);
+    parts.set(key, part);
+  }
+  return [...parts.values()];
+}
 
 /** The faces of who did it (two, overlapping, for several); for what nobody did (a sign-in, a decision), a bell. */
 function Faces({ note }: { note: ShownNotification }) {
@@ -55,27 +74,32 @@ export async function NotificationList({ viewerId, me, show }: { viewerId: strin
       {/* (posts watched on this phone that changed since: kept on the phone, components/posts/watched.tsx) */}
       <WatchedList />
       {notifications.length ? (
-        <ol className="divide-y divide-rule border-b border-rule">
-          {notifications.map((note) => (
-            <li key={note.id}>
-              <Link href={note.href} className={`flex items-start gap-3 px-1 py-3 hover:bg-surface ${note.unread ? "" : "text-ink-soft"}`}>
-                <Faces note={note} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-start justify-between gap-3">
-                    <span className={note.unread ? "font-semibold text-ink" : ""}>
-                      {note.unread ? <span className="mr-2 inline-block h-2 w-2 rounded-full bg-brand align-middle" aria-label="New" /> : null}
-                      {note.text}
+        partsOf(notifications, now).map((part) => (
+          <section key={part.key} aria-labelledby={`notifications-${part.key}`} data-notifications-part={part.key}>
+            <h3 id={`notifications-${part.key}`} className="section-title px-1 pb-1 pt-5">{part.name}</h3>
+            <ol className="divide-y divide-rule">
+              {part.notes.map((note) => (
+                <li key={note.id}>
+                  <Link href={note.href} className={`flex items-start gap-3 px-1 py-3 hover:bg-surface ${note.unread ? "" : "text-ink-soft"}`}>
+                    <Faces note={note} />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-start justify-between gap-3">
+                        <span className={note.unread ? "font-semibold text-ink" : ""}>
+                          {note.unread ? <span className="mr-2 inline-block h-2 w-2 rounded-full bg-brand align-middle" aria-label="New" /> : null}
+                          {note.text}
+                        </span>
+                        <time dateTime={note.at.toISOString()} title={fullDate(note.at)} className="shrink-0 text-xs text-ink-soft">{timeAgo(note.at, now)}</time>
+                      </span>
+                      {note.detail ? <span className="mt-1 block truncate text-sm text-ink-soft">“{note.detail}”</span> : null}
                     </span>
-                    <time dateTime={note.at.toISOString()} title={fullDate(note.at)} className="shrink-0 text-xs text-ink-soft">{timeAgo(note.at, now)}</time>
-                  </span>
-                  {note.detail ? <span className="mt-1 block truncate text-sm text-ink-soft">“{note.detail}”</span> : null}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ol>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ))
       ) : (
-        <div className="card mt-5 p-6 text-ink-soft">{show === "mentions" ? "No one has mentioned you or replied to you yet." : "Nothing yet."}</div>
+        <EmptyState icon="bell">{show === "mentions" ? "No one has mentioned you or replied to you yet." : "Nothing yet."}</EmptyState>
       )}
     </>
   );

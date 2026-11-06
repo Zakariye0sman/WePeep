@@ -47,8 +47,8 @@ export function RecentSearches() {
   if (!list?.length) return null;
   return (
     <section aria-labelledby="recent-searches" className="mt-6">
-      <div className="flex items-center justify-between gap-3 border-b-2 border-ink pb-2">
-        <h2 id="recent-searches" className="kicker">Recent</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="recent-searches" className="section-title">Recent</h2>
         <button
           type="button"
           className="text-sm font-semibold text-ink-soft hover:text-ink"

@@ -27,6 +27,8 @@ import { NewPosts } from "@/components/feed/new-posts";
 import { StoryCard } from "@/components/news/story-card";
 import { PeopleToFollow } from "@/components/search/people-to-follow";
 import { PostList } from "@/components/posts/post-card";
+import { EmptyState } from "@/components/shell/empty-state";
+import { RowIcon } from "@/components/shell/row-icon";
 import { db } from "@/lib/db";
 import { newsService } from "@/lib/news";
 import { stepHref } from "@/lib/accounts/onboarding";
@@ -115,8 +117,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&>*]:shrink-0 [&>*]:whitespace-nowrap">
           <ListenButton items={result.posts.map((post) => ({ id: post.id, words: [labelWords(post.status, post.stance), `${postKind(post)}${post.location ? ` ${placeWord(post.type)} ${post.location.name}` : ""}`, post.headline, excerpt(post.body, 600)].filter(Boolean).join(". ") }))} />
           <CalmToggle look="button" />
-          <Link href="/briefing" className="button button-small">Daily briefing</Link>
-          {tab === "following" ? <Link href="/tag/goodnews" className="button button-small">Good news</Link> : null}
+          <Link href="/briefing" className="button button-small"><RowIcon name="sun" className="h-4 w-4" />Daily briefing</Link>
+          {tab === "following" ? <Link href="/tag/goodnews" className="button button-small"><RowIcon name="smile" className="h-4 w-4" />Good news</Link> : null}
       </div>
       <CalmNote />
       {/* (on Breaking: the events still developing, along the top) */}
@@ -137,7 +139,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           </div>
         ) : result.empty === "nothing-followed" ? (
           <>
-            <div className="py-10 text-center text-ink-soft">You are not following anyone yet. Follow a reporter from their profile, or a place from its page.</div>
+            <EmptyState icon="friends">You are not following anyone yet. Follow a reporter from their profile, or a place from its page.</EmptyState>
             {viewer ? <PeopleToFollow people={await peopleToFollow(viewer.id)} returnTo={href(tab)} /> : null}
           </>
         ) : (

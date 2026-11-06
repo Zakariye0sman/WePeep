@@ -15,6 +15,8 @@ import Link from "next/link";
 
 import { ActivityStatus } from "@/components/messages/activity-status";
 import { NotificationList } from "@/components/notifications/notification-list";
+import { SearchIcon } from "@/components/search/search-field";
+import { EmptyState } from "@/components/shell/empty-state";
 import { ConversationList } from "@/components/messages/conversation-list";
 import { db } from "@/lib/db";
 import { SEARCH_MESSAGES_MAX, activeNow, archivedCount, conversationsFor, requestCount } from "@/lib/messages";
@@ -81,7 +83,10 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
         <form action="/inbox" role="search" className="mt-3 flex gap-2">
           {requests || archived ? <input type="hidden" name="view" value={view} /> : null}
           <label htmlFor="find-conversation" className="sr-only">Search your messages</label>
-          <input id="find-conversation" name="q" type="search" defaultValue={looked} maxLength={SEARCH_MESSAGES_MAX} placeholder="Search your messages" className="field min-w-0 flex-1" />
+          <span className="relative min-w-0 flex-1">
+            <SearchIcon />
+            <input id="find-conversation" name="q" type="search" defaultValue={looked} maxLength={SEARCH_MESSAGES_MAX} placeholder="Search your messages" className="field field-search" />
+          </span>
           <button type="submit" className="button">Search</button>
         </form>
         {found.length ? (
@@ -160,16 +165,17 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
       </div>
       {conversations.length ? (
         <>
-          <form action="/inbox" role="search" className="mt-2">
+          <form action="/inbox" role="search" className="relative mt-2">
             <label htmlFor="find-conversation" className="sr-only">Search your messages</label>
-            <input id="find-conversation" name="q" type="search" maxLength={SEARCH_MESSAGES_MAX} placeholder="Search your messages" className="field" />
+            <SearchIcon />
+            <input id="find-conversation" name="q" type="search" maxLength={SEARCH_MESSAGES_MAX} placeholder="Search your messages" className="field field-search" />
           </form>
           <div className="mt-1">
             <ConversationList conversations={conversations} now={now} active={active} label="Conversations" />
           </div>
         </>
       ) : (
-        <p className="mt-2 px-1 py-6 text-center text-ink-soft">No conversations yet.</p>
+        <EmptyState icon="chat">No conversations yet.</EmptyState>
       )}
     </div>
   );

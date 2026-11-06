@@ -82,10 +82,10 @@ test("a message from a stranger is a request; accepted, the two talk as it happe
   // their conversations can be looked through, by what was said
   await theirs.goto("/messages");
   await theirs.getByRole("searchbox", { name: "Search your messages" }).fill("footbridge");
-  await theirs.getByRole("button", { name: "Search" }).click();
+  await theirs.getByRole("searchbox", { name: "Search your messages" }).press("Enter");
   await expect(theirs.getByRole("list", { name: "Conversations" })).toContainText("Did you see the footbridge report?");
   await theirs.getByRole("searchbox", { name: "Search your messages" }).fill("no such words");
-  await theirs.getByRole("button", { name: "Search" }).click();
+  await theirs.getByRole("searchbox", { name: "Search your messages" }).press("Enter");
   await expect(theirs.getByText("Nothing found for “no such words”.")).toBeVisible();
 
   // and deleted from the writer's own inbox: gone for them, kept by the reader

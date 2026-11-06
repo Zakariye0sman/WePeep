@@ -10,7 +10,7 @@ export const SEARCH_MAX = 100;
 export type SearchResults = {
   query: string;
   events: { id: string; title: string; serious: boolean; updatedAt: Date; place: string | null }[];
-  people: { id: string; username: string; displayName: string | null; bio: string | null; avatarId: string | null }[];
+  people: { id: string; username: string; displayName: string | null; bio: string | null; avatarId: string | null; verifiedAs: string | null; officialAs: string | null }[];
   posts: PostCard[];
   places: { slug: string; name: string; posts: number }[];
 };
@@ -67,7 +67,7 @@ export async function search(raw: string, filters: { kind?: SearchKind; when?: S
       where: { username: { not: null }, searchable: true, pausedAt: null, OR: [{ username: { contains: handle, mode: "insensitive" as const } }, ...words.map((word) => ({ displayName: { contains: word, mode: "insensitive" as const } }))] },
       orderBy: { createdAt: "asc" },
       take: 10,
-      select: { id: true, username: true, displayName: true, bio: true, avatarId: true },
+      select: { id: true, username: true, displayName: true, bio: true, avatarId: true, verifiedAs: true, officialAs: true },
     }),
     kind !== "all" && kind !== "posts" ? nothing : db.post.findMany({
       where: { removedAt: null, ...(days ? { createdAt: { gt: new Date(Date.now() - days * 86_400_000) } } : {}), AND: words.map((word) => ({ OR: [{ headline: { contains: word, mode: "insensitive" as const } }, { body: { contains: word, mode: "insensitive" as const } }] })) },
@@ -90,7 +90,7 @@ export async function search(raw: string, filters: { kind?: SearchKind; when?: S
   ]);
   return {
     query,
-    people: people.map((person) => ({ id: person.id, username: person.username!, displayName: person.displayName, bio: person.bio, avatarId: person.avatarId })),
+    people: people.map((person) => ({ id: person.id, username: person.username!, displayName: person.displayName, bio: person.bio, avatarId: person.avatarId, verifiedAs: person.verifiedAs, officialAs: person.officialAs })),
     // (an anonymous post shows nobody in particular, and a place still held back is not said: lib/posts/anonymous.ts)
     posts: hideWhoAndWhere(posts, null),
     places: places.map((place) => ({ slug: place.slug, name: place.name, posts: place._count.posts })),
