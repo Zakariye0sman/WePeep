@@ -52,12 +52,17 @@ export type SearchKind = (typeof SEARCH_KINDS)[number];
 export const SEARCH_WHEN = { any: null, day: 1, week: 7, month: 31 } as const;
 export type SearchWhen = keyof typeof SEARCH_WHEN;
 
-/** Everything public that has every word asked for. Posts: the better evidenced first, then the newer. */
-export async function search(raw: string, filters: { kind?: SearchKind; when?: SearchWhen } = {}): Promise<SearchResults> {
+/**
+ * Everything public that has every word asked for. Posts: the better evidenced first, then the newer. `from`: one
+ * person's posts alone, by their username (X's "from:", the search on a profile), never the ones they posted as an
+ * anonymous source.
+ */
+export async function search(raw: string, filters: { kind?: SearchKind; when?: SearchWhen; from?: string | null } = {}): Promise<SearchResults> {
   const query = raw.replace(/\s+/g, " ").trim().slice(0, SEARCH_MAX);
   const words = query.split(" ").filter((word) => word.length > 0).slice(0, 8);
   if (words.length === 0) return { query, people: [], posts: [], places: [], events: [] };
-  const kind = filters.kind ?? "all";
+  const from = filters.from?.replace(/^@/, "") || null;
+  const kind = from ? "posts" : (filters.kind ?? "all");
   const days = SEARCH_WHEN[filters.when ?? "any"];
   const nothing = Promise.resolve([]);
   const handle = query.replace(/^@/, "").toLowerCase();
@@ -70,7 +75,7 @@ export async function search(raw: string, filters: { kind?: SearchKind; when?: S
       select: { id: true, username: true, displayName: true, bio: true, avatarId: true, verifiedAs: true, officialAs: true },
     }),
     kind !== "all" && kind !== "posts" ? nothing : db.post.findMany({
-      where: { removedAt: null, ...(days ? { createdAt: { gt: new Date(Date.now() - days * 86_400_000) } } : {}), AND: words.map((word) => ({ OR: [{ headline: { contains: word, mode: "insensitive" as const } }, { body: { contains: word, mode: "insensitive" as const } }] })) },
+      where: { removedAt: null, ...(from ? { anonymous: false, author: { username: { equals: from, mode: "insensitive" as const } } } : {}), ...(days ? { createdAt: { gt: new Date(Date.now() - days * 86_400_000) } } : {}), AND: words.map((word) => ({ OR: [{ headline: { contains: word, mode: "insensitive" as const } }, { body: { contains: word, mode: "insensitive" as const } }] })) },
       orderBy: [{ visibilityScore: "desc" }, { createdAt: "desc" }],
       take: 30,
       select: cardSelect,

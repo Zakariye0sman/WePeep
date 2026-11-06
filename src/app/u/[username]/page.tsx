@@ -399,6 +399,10 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             {option.label}
           </Link>
         ))}
+        {/* (their posts searched, as X's "from:" and Instagram's profile search: Search, kept to them) */}
+        <Link href={`/search?from=${encodeURIComponent(person.username ?? "")}`} className="flex w-11 shrink-0 items-center justify-center text-ink-soft hover:text-ink" aria-label={own ? "Search your posts" : `Search @${person.username}'s posts`} title="Search these posts" data-search-posts>
+          <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+        </Link>
       </nav>
       <div className="mt-4">
         {tab === "hidden" ? (

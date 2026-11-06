@@ -163,6 +163,20 @@ describe("search", () => {
   });
 });
 
+describe("one person's posts", () => {
+  it("are looked among alone, never the ones they posted as an anonymous source, and no people or places with them", async () => {
+    const source = await person("source"), other = await person("othersource");
+    const name = (await db.user.findUniqueOrThrow({ where: { id: source }, select: { username: true } })).username!;
+    const mine = await createPost(source, { type: "REPORT", headline: "Ferry timetable changed", body: "The ferry runs later now." });
+    const masked = await createPost(source, { type: "REPORT", headline: "Ferry crew walked out", body: "The ferry crew walked out.", anonymous: true });
+    const theirs = await createPost(other, { type: "REPORT", headline: "Ferry fares up", body: "The ferry costs more." });
+    const found = await search("ferry", { from: `@${name.toUpperCase()}` });
+    expect(found.posts.map((post) => post.id)).toEqual([mine.id]);
+    expect([found.people, found.places, found.events]).toEqual([[], [], []]);
+    expect((await search("ferry")).posts.map((post) => post.id)).toEqual(expect.arrayContaining([mine.id, masked.id, theirs.id]));
+  });
+});
+
 describe("suggestions while writing a mention", () => {
   it("are the people whose username begins so, the ones followed first; never someone hidden from search, blocked either way, or the writer", async () => {
     const writer = await person("mwriter");

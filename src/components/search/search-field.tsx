@@ -31,7 +31,8 @@ function choicesOf(found: Suggestions): Choice[] {
   ];
 }
 
-export function SearchField({ defaultValue, autoFocus, maxLength }: { defaultValue: string; autoFocus: boolean; maxLength: number }) {
+/** `placeholder`: what the box says while empty, when it is not the whole of WePeop being searched. */
+export function SearchField({ defaultValue, autoFocus, maxLength, placeholder }: { defaultValue: string; autoFocus: boolean; maxLength: number; placeholder?: string }) {
   const router = useRouter();
   const t = useT();
   const list = useId();
@@ -89,7 +90,7 @@ export function SearchField({ defaultValue, autoFocus, maxLength }: { defaultVal
         maxLength={maxLength}
         autoFocus={autoFocus}
         autoComplete="off"
-        placeholder={t("People, posts, places, #tags")}
+        placeholder={placeholder ?? t("People, posts, places, #tags")}
         className="field field-search"
         role="combobox"
         aria-expanded={shown}

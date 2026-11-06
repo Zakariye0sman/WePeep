@@ -36,7 +36,11 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
 
 export default async function SearchPage({ searchParams }: PageProps<"/search">) {
   const query = await searchParams;
-  const asked = one(query.q);
+  // (one fromName's posts: "from:@ana" among the words, as X has it, or ?from= from the search on a profile)
+  const named = /(?:^|\s)from:@?([a-z0-9_.]{1,40})(?=\s|$)/i.exec(one(query.q));
+  const from = (named?.[1] ?? one(query.from).replace(/^@/, "")).toLowerCase();
+  const fromName = /^[a-z0-9_.]{1,40}$/.test(from) ? from : null;
+  const asked = named ? one(query.q).replace(named[0], " ").trim() : one(query.q);
   // ("#flood" alone: the posts with that tag)
   const tag = /^#([\p{L}\p{N}_]{2,40})$/u.exec(asked.trim());
   if (tag && !/^\d+$/.test(tag[1])) redirect(tagHref(tag[1]));
@@ -44,15 +48,15 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const when: SearchWhen = one(query.when) in SEARCH_WHEN ? (one(query.when) as SearchWhen) : "any";
   const viewer = await getViewer();
   const t = await serverT();
-  const results = await search(asked, { kind, when });
+  const results = await search(asked, { kind, when, from: fromName });
   const saved = await savedAmong(viewer?.id, results.posts.map((post) => post.id));
   // (whether these words are a search they saved)
-  const kept = viewer && results.query && !results.query.startsWith("@") ? await savedSearchFor(viewer.id, results.query) : null;
+  const kept = viewer && results.query && !results.query.startsWith("@") && !fromName ? await savedSearchFor(viewer.id, results.query) : null;
   const now = new Date();
   const nothing = results.query && !results.people.length && !results.posts.length && !results.places.length && !results.events.length;
   const narrowed = (to: { kind?: SearchKind; when?: SearchWhen }) => {
     const next = { kind, when, ...to };
-    return `/search?${new URLSearchParams({ q: results.query, ...(next.kind !== "all" ? { kind: next.kind } : {}), ...(next.when !== "any" && (next.kind === "all" || next.kind === "posts") ? { when: next.when } : {}) })}`;
+    return `/search?${new URLSearchParams({ q: results.query, ...(fromName ? { from: fromName } : {}), ...(next.kind !== "all" ? { kind: next.kind } : {}), ...(next.when !== "any" && (next.kind === "all" || next.kind === "posts") ? { when: next.when } : {}) })}`;
   };
 
   return (
@@ -61,19 +65,30 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       <h1 className="headline text-3xl app:sr-only">{t("Search")}</h1>
       <form role="search" action="/search" className="mt-4 flex gap-2 app:mt-1">
         <label htmlFor="q" className="sr-only">{t("Search WePeop")}</label>
-        <SearchField defaultValue={results.query} maxLength={SEARCH_MAX} autoFocus={!results.query} />
+        <SearchField defaultValue={results.query} maxLength={SEARCH_MAX} autoFocus={!results.query} placeholder={fromName ? `Search @${fromName}'s posts` : undefined} />
+        {fromName ? <input type="hidden" name="from" value={fromName} /> : null}
         {kind !== "all" ? <input type="hidden" name="kind" value={kind} /> : null}
         {when !== "any" ? <input type="hidden" name="when" value={when} /> : null}
         {/* (Enter, or the keyboard's own Search key, searches: no button beside the box) */}
         <button type="submit" className="sr-only">{t("Search")}</button>
       </form>
 
+      {/* (looking among one fromName's posts: said, with the way back to all of WePeop) */}
+      {fromName ? (
+        <p className="mt-3" data-search-from>
+          <Link href={results.query ? `/search?${new URLSearchParams({ q: results.query })}` : "/search"} className="button button-small" aria-label={`Search all of WePeop, not only @${fromName}'s posts`}>
+            From @{fromName}
+            <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </Link>
+        </p>
+      ) : null}
+      {fromName && !results.query ? <p className="hint mt-4">Type the words to look for among @{fromName}&apos;s posts.</p> : null}
       {results.query ? (
         <>
           {/* (remembered on this device as the latest search: components/search/recent-searches.tsx) */}
           <RememberSearch query={results.query} />
           {/* (what to look among, as tabs over what was found, as Instagram and TikTok have them; how recent, a row of chips) */}
-          <nav aria-label="Look among" className="-mx-4 mt-3 flex overflow-x-auto border-b border-rule px-4 [scrollbar-width:none]">
+          <nav aria-label="Look among" className={`-mx-4 mt-3 flex overflow-x-auto border-b border-rule px-4 [scrollbar-width:none] ${fromName ? "hidden" : ""}`}>
             {SEARCH_KINDS.map((option) => (
               <Link key={option} href={narrowed({ kind: option })} className="tab" aria-current={option === kind ? "page" : undefined}>{KIND_LABEL[option]}</Link>
             ))}
@@ -85,7 +100,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
               ))}
             </nav>
           ) : null}
-          {viewer && !results.query.startsWith("@") ? (
+          {viewer && !results.query.startsWith("@") && !fromName ? (
             kept ? (
               <p className="mt-3 text-sm text-ink-soft" data-search-saved>
                 You are told about new posts for this. <Link href="/settings#saved-searches" className="link">Saved searches</Link>
@@ -101,7 +116,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 
       {nothing ? <p className="card mt-6 p-6 text-ink-soft">Nothing matches “{results.query}”.</p> : null}
 
-      {!results.query ? <Explore viewerId={viewer?.id ?? null} /> : null}
+      {!results.query && !fromName ? <Explore viewerId={viewer?.id ?? null} /> : null}
 
       {results.people.length ? (
         <section aria-labelledby="people" className="mt-8">
