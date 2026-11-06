@@ -12,9 +12,10 @@
 // plays silently on the card with nothing over it, a tap opens the clips with it first (components/clips/clip-feed.tsx), and
 // two taps like it.
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { AltBadge, VideoExtras } from "@/components/media/media-extras";
+import { nextSpeed } from "@/components/media/speed";
 
 import { HeartBursts, inTheApp, likeOnce, signInFor, useBursts } from "@/components/clips/heart-burst";
 import { useCaptions } from "@/components/media/captions";
@@ -53,6 +54,12 @@ function PictureSlide({ item, onOpen, onLike }: { item: CardMedia; onOpen: () =>
 /** A video in a post: its own controls, its speed and picture-in-picture; words its reporter put on it. */
 function PostVideo({ item, captions, more }: { item: CardMedia; captions: boolean; more: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
+  const [speed, setSpeed] = useState(1);
+  useEffect(() => {
+    if (!video.current) return;
+    video.current.defaultPlaybackRate = speed;
+    video.current.playbackRate = speed;
+  }, [speed]);
   return (
     <>
       <video
@@ -71,7 +78,7 @@ function PostVideo({ item, captions, more }: { item: CardMedia; captions: boolea
         {item.words ? <track key={String(captions)} kind="captions" src={`/media/${item.id}/words`} srcLang="en" label="Words by the reporter" default={captions} /> : null}
       </video>
       {/* (under the count of pictures, when there is one) */}
-      <VideoExtras video={video} at={more ? "right-2 top-9" : "right-2 top-2"} />
+      <VideoExtras video={video} speed={speed} onSpeed={() => setSpeed(nextSpeed)} at={more ? "right-2 top-9" : "right-2 top-2"} />
     </>
   );
 }

@@ -7,9 +7,9 @@
 //   - On a video in a post: its speed (the clips' choices, components/media/speed.ts), and picture-in-picture, where the
 //     phone has it, so it goes on playing in a corner while the reader scrolls (components/feed/feed-videos.tsx leaves it
 //     playing).
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 
-import { nextSpeed, speedWord } from "@/components/media/speed";
+import { speedWord } from "@/components/media/speed";
 
 const chip = "rounded-full bg-black/65 px-2 py-0.5 text-xs font-semibold text-white hover:bg-black/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white";
 
@@ -42,13 +42,9 @@ const canFloat = () =>
 export const floating = (video: HTMLVideoElement): boolean =>
   (typeof document !== "undefined" && document.pictureInPictureElement === video) || (video as Floatable).webkitPresentationMode === "picture-in-picture";
 
-/** A video's speed, and picture-in-picture where the phone has it. */
-export function VideoExtras({ video, at = "right-2 top-2" }: { video: React.RefObject<HTMLVideoElement | null>; at?: string }) {
-  const [speed, setSpeed] = useState(1);
+/** A video's speed (kept by the video's own component, which sets it on the video), and picture-in-picture where the phone has it. */
+export function VideoExtras({ video, speed, onSpeed, at = "right-2 top-2" }: { video: React.RefObject<HTMLVideoElement | null>; speed: number; onSpeed: () => void; at?: string }) {
   const pip = useSyncExternalStore(never, canFloat, () => false);
-  useEffect(() => {
-    if (video.current) video.current.playbackRate = speed;
-  }, [speed, video]);
   async function float() {
     const element = video.current as Floatable | null;
     if (!element) return;
@@ -67,7 +63,7 @@ export function VideoExtras({ video, at = "right-2 top-2" }: { video: React.RefO
   }
   return (
     <span className={`absolute ${at} flex gap-1`}>
-      <button type="button" className={`${chip} tabular-nums`} onClick={() => setSpeed(nextSpeed)} aria-label={`Speed: ${speedWord(speed)}. Change it`} data-speed>
+      <button type="button" className={`${chip} tabular-nums`} onClick={onSpeed} aria-label={`Speed: ${speedWord(speed)}. Change it`} data-speed>
         {speedWord(speed)}
       </button>
       {pip ? (
