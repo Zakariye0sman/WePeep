@@ -49,13 +49,24 @@ function Row({ href, title, detail, count, children }: { href: string; title: st
 
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
 
-/** A view of the Inbox other than its conversations: the way back, and what it is. */
-function Back({ title, children }: { title: string; children: React.ReactNode }) {
+/**
+ * A view of the Inbox other than its conversations, as a screen of its own in the apps people know: a bar with the way
+ * back to the Inbox, what it is, and at its end what belongs there (the app's bar is put away for it, as for the Inbox's
+ * own: globals.css, [data-own-bar]).
+ */
+function Back({ title, end = null, children }: { title: string; end?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="mx-auto max-w-2xl">
-      <p className="text-sm"><Link href="/inbox" className="link">Inbox</Link></p>
-      <h1 className="sr-only">{title}</h1>
-      <div className="mt-2">{children}</div>
+      <div data-own-bar className="sticky top-0 z-40 -mx-4 -mt-5 grid grid-cols-[3rem_1fr_3rem] items-center border-b border-rule bg-paper/95 px-2 py-1.5 backdrop-blur">
+        <Link href="/inbox" className={ICON} aria-label="Back to the Inbox" title="Inbox">
+          <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" {...stroke}>
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+        </Link>
+        <h1 className="truncate text-center text-lg font-semibold">{title}</h1>
+        <span className="justify-self-end">{end}</span>
+      </div>
+      {children}
     </div>
   );
 }
@@ -66,7 +77,16 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
   const view = one(query.view);
   if (view === "notifications") {
     return (
-      <Back title="Notifications">
+      <Back
+        title="Notifications"
+        end={
+          <Link href="/settings#settings-notifications" className={ICON} aria-label="Choose what you are told" title="Choose what you are told">
+            <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" {...stroke}>
+              <path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4" />
+            </svg>
+          </Link>
+        }
+      >
         <NotificationList viewerId={viewer.id} me={viewer.username ?? null} show={one(query.list) === "mentions" ? "mentions" : "all"} />
       </Back>
     );
@@ -79,7 +99,6 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
     const title = requests ? "Message requests" : archived ? "Archived" : "Messages";
     return (
       <Back title={title}>
-        <h2 className="headline text-2xl">{title}</h2>
         <form action="/inbox" role="search" className="mt-3 flex gap-2">
           {requests || archived ? <input type="hidden" name="view" value={view} /> : null}
           <label htmlFor="find-conversation" className="sr-only">Search your messages</label>

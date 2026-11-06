@@ -60,11 +60,7 @@ export async function NotificationList({ viewerId, me, show }: { viewerId: strin
   const now = new Date();
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="headline text-2xl">Notifications</h2>
-        <Link href="/settings#settings-notifications" className="button button-small">Choose what you are told</Link>
-      </div>
-      <nav aria-label="Which notifications" className="-mx-4 mt-3 flex border-b border-rule px-4">
+      <nav aria-label="Which notifications" className="-mx-4 flex border-b border-rule px-4">
         {LISTS.map((list) => (
           <Link key={list.key} href={list.href} className="tab" aria-current={list.key === show ? "page" : undefined}>
             {list.label}

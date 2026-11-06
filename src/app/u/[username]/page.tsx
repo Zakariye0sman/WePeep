@@ -224,7 +224,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
         {own ? (
           // (your own profile: changing your name, a line about you, your place, and the rest is on the Settings screen;
           // how your reports are doing, and what is kept on this phone to finish)
-          <div className="mt-3 flex items-center gap-1.5 [&>a]:min-w-0 [&>a]:flex-1 [&>a]:px-2">
+          <div className="mt-3 flex items-center gap-1.5 [&>a]:min-w-0 [&>a]:flex-auto [&>a]:whitespace-nowrap [&>a]:px-2 [&>a]:text-[0.8125rem]">
             <Link href="/settings#settings-profile" className="button button-small" data-acts>Edit profile</Link>
             {/* (no counts of views for a teen's account to chase: lib/accounts/teens.ts) */}
             {viewer?.teen ? null : <Link href="/you/dashboard" className="button button-small" data-acts>Insights</Link>}
