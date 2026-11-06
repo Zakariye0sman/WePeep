@@ -196,7 +196,7 @@ describe("the button saying how many new posts there are", () => {
     expect(await newPostsSince({ tab: "breaking", viewerId: reader, since: drawn })).toBe(2);
     expect(await newPostsSince({ tab: "following", viewerId: reader, since: drawn })).toBe(1);
     expect(await newPostsSince({ tab: "following", since: drawn })).toBe(0);   // (nobody signed in follows nothing)
-    expect(await newPostsSince({ tab: "corroborated", viewerId: reader, since: drawn })).toBe(0);   // (not a feed new posts come into at the top)
+    expect(await newPostsSince({ tab: "nearby", viewerId: reader, since: drawn })).toBe(0);   // (not a feed new posts come into at the top)
     expect(await newPostsSince({ tab: "breaking", viewerId: reader, since: new Date() })).toBe(0);
   });
 });

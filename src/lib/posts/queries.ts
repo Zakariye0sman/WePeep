@@ -11,9 +11,9 @@ import { hideWhoAndWhere, placeShown } from "@/lib/posts/anonymous";
 import { hashtagsIn } from "@/lib/posts/tags";
 import { coAuthorsSelect } from "@/lib/posts/collaborators";
 import { metresBetween } from "@/lib/posts/capture";
-import { localScore, NEARBY_KM, nearbyScore, WIDE_FEED_THRESHOLD, type LabelRecord } from "@/lib/posts/ranking";
+import { localScore, NEARBY_KM, nearbyScore, type LabelRecord } from "@/lib/posts/ranking";
 
-export const FEED_TABS = ["breaking", "nearby", "local", "corroborated", "following"] as const;
+export const FEED_TABS = ["breaking", "nearby", "following"] as const;
 export type FeedTab = (typeof FEED_TABS)[number];
 
 export const PAGE_SIZE = 20;
@@ -178,23 +178,6 @@ async function feedOf(request: FeedRequest): Promise<Feed> {
     const home = (await db.user.findUnique({ where: { id: request.viewerId }, select: { homeLocation: { select: { id: true, name: true, latitude: true, longitude: true } } } }))?.homeLocation;
     if (!home) return { posts: [], hasMore: false, empty: "no-place" };
     return { ...paged(await nearbyPosts(home, now, quiet, unchecked), page), place: home.name };
-  }
-
-  if (request.tab === "local") {
-    if (!request.placeId) return { posts: [], hasMore: false, empty: request.viewerId ? "no-place" : "sign-in" };
-    return paged(await placePosts(request.placeId, now, quiet, unchecked), page);
-  }
-
-  if (request.tab === "corroborated") {
-    // Best evidenced first. Only posts whose evidence carries them into the wide feeds.
-    const posts = await db.post.findMany({
-      where: { AND: [{ ...live, visibilityScore: { gte: WIDE_FEED_THRESHOLD } }, keep] },
-      orderBy: [{ visibilityScore: "desc" }, { createdAt: "desc" }],
-      skip: page * PAGE_SIZE,
-      take: PAGE_SIZE + 1,
-      select: cardSelect,
-    });
-    return { posts: posts.slice(0, PAGE_SIZE), hasMore: posts.length > PAGE_SIZE, empty: null };
   }
 
   // Following: everything from the people and places someone chose, and what those people reposted, newest first.

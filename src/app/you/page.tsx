@@ -145,7 +145,6 @@ export default async function YouPage() {
             {/* (scheduled posts, and reports written with no connection: one page since 5 November 2026) */}
             <Row href="/outbox" icon="clock" count={scheduled}>Not posted yet</Row>
             <Row href="/briefing" icon="sun">Daily briefing</Row>
-            <Row href="/tag/goodnews" icon="heart">Good news</Row>
           </Group>
 
           <Group title="Reporting">

@@ -15,6 +15,7 @@ const { seedDemoData, removeDemoData } = await import("../prisma/seed");
 const { CLAIM_STATUSES, deriveStatus } = await import("@/lib/claims/status");
 const { breakdown: breakdownSchema } = await import("@/lib/factcheck/schema");
 const { feed } = await import("@/lib/posts/queries");
+const { WIDE_FEED_THRESHOLD } = await import("@/lib/posts/ranking");
 
 describe("the demo data", () => {
   it("loads, once", async () => {
@@ -93,12 +94,11 @@ describe("the demo data", () => {
     expect(emails.every((email) => email.endsWith(".example"))).toBe(true);
   });
 
-  it("does not let the most-liked post into the evidence-ranked feed", async () => {
-    const liked = await db.post.findFirstOrThrow({ orderBy: { votes: { _count: "desc" } }, select: { id: true, claims: { select: { id: true } } } });
+  it("does not let likes carry the most-liked post into the wide feeds", async () => {
+    const liked = await db.post.findFirstOrThrow({ orderBy: { votes: { _count: "desc" } }, select: { id: true, visibilityScore: true, claims: { select: { id: true } } } });
     expect(liked.claims).toHaveLength(0);
-    const best = await feed({ tab: "corroborated" });
-    expect(best.posts.length).toBeGreaterThan(0);
-    expect(best.posts.map((post) => post.id)).not.toContain(liked.id);
+    expect(liked.visibilityScore).toBeLessThan(WIDE_FEED_THRESHOLD);
+    expect(await db.post.count({ where: { visibilityScore: { gte: WIDE_FEED_THRESHOLD } } })).toBeGreaterThan(0);
     expect((await feed({ tab: "breaking" })).posts.map((post) => post.id)).toContain(liked.id);   // (it is still breaking news)
   });
 

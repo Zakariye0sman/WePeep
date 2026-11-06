@@ -10,7 +10,7 @@ const { createPost, PostError } = await import("@/lib/posts/create");
 const { attachEvidence } = await import("@/lib/claims/attach");
 const { toggleFollow, toggleHelpful, toggleLike } = await import("@/lib/posts/votes");
 const { FlagError, raiseFlag, resolveFlag } = await import("@/lib/moderation");
-const { feed, trackRecord } = await import("@/lib/posts/queries");
+const { feed, placePosts, trackRecord } = await import("@/lib/posts/queries");
 const { factCheckClaim } = await import("@/lib/factcheck/pipeline");
 const { parseRange } = await import("@/lib/media/upload");
 const { MAX_HELPFUL_BOOST, WIDE_FEED_THRESHOLD } = await import("@/lib/posts/ranking");
@@ -80,13 +80,9 @@ describe("likes", () => {
     expect(await db.vote.count({ where: { postId: bare.id, kind: "LIKE" } })).toBe(4);
     expect((await post(bare.id)).visibilityScore).toBe(scoreBefore);
 
-    const best = await feed({ tab: "corroborated" });
-    expect(best.posts.map((card) => card.id)).toContain(evidenced.postId);
-    expect(best.posts.map((card) => card.id)).not.toContain(bare.id);
-    expect(best.posts.every((card) => card.visibilityScore >= WIDE_FEED_THRESHOLD)).toBe(true);
-    // ordered by score, never by likes
-    const scores = best.posts.map((card) => card.visibilityScore);
-    expect(scores).toEqual([...scores].sort((a, b) => b - a));
+    // (evidence carries a post into the wide feeds, never likes)
+    expect((await post(evidenced.postId)).visibilityScore).toBeGreaterThanOrEqual(WIDE_FEED_THRESHOLD);
+    expect((await post(bare.id)).visibilityScore).toBeLessThan(WIDE_FEED_THRESHOLD);
 
     expect(await toggleLike(ben, bare.id)).toBe(false);   // (a second press takes the like back)
     expect(await db.vote.count({ where: { postId: bare.id, kind: "LIKE" } })).toBe(3);
@@ -116,11 +112,10 @@ describe("the feeds", () => {
     expect(await toggleFollow(dev, { userId: dev })).toBe(false);   // not yourself
     expect((await feed({ tab: "following", viewerId: dev })).posts.map((card) => card.id)).toContain(quiet.id);
 
-    expect((await feed({ tab: "local", viewerId: dev })).empty).toBe("no-place");
     const place = await db.location.findUniqueOrThrow({ where: { slug: "quarry-lane" } });
-    const local = await feed({ tab: "local", viewerId: dev, placeId: place.id });
-    expect(local.posts.length).toBeGreaterThan(0);
-    expect(local.posts.every((card) => card.location?.slug === "quarry-lane")).toBe(true);
+    const local = await placePosts(place.id);
+    expect(local.length).toBeGreaterThan(0);
+    expect(local.every((card) => card.location?.slug === "quarry-lane")).toBe(true);
   });
 
   it("put a newer report above an older one in Breaking, and a better evidenced one above a bare one of the same age", async () => {
@@ -148,7 +143,7 @@ describe("flags and removal", () => {
     await resolveFlag(moderator, { flagId: flag.id, upheld: true, resolution: "The post published a private home address." });
     const removed = await post(postId);
     expect([removed.removalReason, removed.removalNote, removed.removedById]).toEqual(["DOXXING", "The post published a private home address.", moderator.id]);
-    expect((await feed({ tab: "corroborated" })).posts.map((card) => card.id)).not.toContain(postId);
+    expect((await feed({ tab: "breaking" })).posts.map((card) => card.id)).not.toContain(postId);
     await expect(resolveFlag(moderator, { flagId: flag.id, upheld: false, resolution: "Changing my mind after the fact." })).rejects.toThrow(/already been resolved/);
   });
 
