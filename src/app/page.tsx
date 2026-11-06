@@ -24,6 +24,9 @@ import { tipFor } from "@/lib/site/literacy";
 import { CalmNote, CalmToggle } from "@/components/settings/calm";
 import { SignInOrGetApp } from "@/components/shell/app-only";
 import { NewPosts } from "@/components/feed/new-posts";
+import { MorePosts } from "@/components/feed/more-posts";
+import { storiesAmong } from "@/components/feed/stories-among";
+import { moreOfHome } from "@/app/feed-actions";
 import { StoryCard } from "@/components/news/story-card";
 import { PeopleToFollow } from "@/components/search/people-to-follow";
 import { PostList } from "@/components/posts/post-card";
@@ -44,9 +47,6 @@ import { peopleToFollow } from "@/lib/search/discovery";
 import { serverT } from "@/lib/site/i18n-server";
 
 export const dynamic = "force-dynamic";
-
-/** On Breaking, a newsroom's story after every this many posts. */
-const STORY_EVERY = 3;
 
 /**
  * Home's tabs. (Following is the app's: nobody is signed in on the website, so it is not offered there.) What is near a
@@ -79,13 +79,10 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const unfinished = viewer ? !me?.onboardedAt : false;
   const result = await feed({ tab, viewerId: viewer?.id, page, now });
   const saved = await savedAmong(viewer?.id, result.posts.map((post) => post.id));
-  // The newsrooms' stories among the posts of Breaking: what was last fetched (Home never waits on a newsroom, and shows
-  // nothing rather than a stand-in), each page its own few. Fetched afresh after the page is sent, when it is due.
-  // (with no posts on the page, the stories alone, a screenful of them)
-  const each = result.posts.length ? Math.ceil(result.posts.length / STORY_EVERY) : 6;
-  const stories = tab === "breaking" ? ((await newsService().headlines(each * (page + 1)).catch(() => ({ headlines: [] }))).headlines.slice(each * page)) : [];
+  // The newsrooms' stories among the posts of Breaking (components/feed/stories-among.tsx), fetched afresh after the page
+  // is sent, when it is due.
+  const { stories, between } = await storiesAmong(tab, result.posts.length, page, now);
   after(() => newsService().page("top").catch(() => undefined));
-  const between = new Map(stories.map((story, at) => [Math.min(result.posts.length, (at + 1) * STORY_EVERY) - 1, { key: `story-${story.id}`, card: <StoryCard story={story} now={now} /> }]));
   const href = (to: HomeTab, toPage = 0) => `/?tab=${to}${toPage ? `&page=${toPage}` : ""}`;
 
   return (
@@ -166,9 +163,13 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         ) : null}
       </div>
 
-      {page > 0 || result.hasMore ? (
+      {/* (the pages after it come in as the reader scrolls, as in the feeds people know: components/feed/more-posts.tsx.
+          A page opened by its own address keeps its way back and on.) */}
+      {page === 0 && result.hasMore ? (
+        <MorePosts key={now.toISOString()} loadAction={moreOfHome.bind(null, tab)} href={href(tab)} />
+      ) : page > 0 ? (
         <nav aria-label="Pages" className="mt-6 flex justify-between">
-          {page > 0 ? <Link href={href(tab, page - 1)} className="button">Newer</Link> : <span />}
+          <Link href={href(tab, page - 1)} className="button">Newer</Link>
           {result.hasMore ? <Link href={href(tab, page + 1)} className="button">More</Link> : <span />}
         </nav>
       ) : null}

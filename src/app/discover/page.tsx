@@ -11,6 +11,8 @@ import { setHomePlaceAction } from "@/app/actions";
 import { PlaceField } from "@/components/accounts/place-field";
 import { NewsMap } from "@/components/maps/news-map";
 import { PostList } from "@/components/posts/post-card";
+import { MorePosts } from "@/components/feed/more-posts";
+import { moreNearby } from "@/app/feed-actions";
 import { SignInOrGetApp } from "@/components/shell/app-only";
 import { db } from "@/lib/db";
 import { mapNews, placesOffTheMap } from "@/lib/places/map-news";
@@ -85,9 +87,12 @@ async function NearbyList({ viewerId, page }: { viewerId: string | null; page: n
           <PostList posts={result.posts} now={now} saved={saved} empty={<>Nothing has been reported around {result.place ?? "your place"} lately<span className="hidden app:inline">. <Link href="/new" className="link">Report something</Link></span>.</>} />
         )}
       </div>
-      {page > 0 || result.hasMore ? (
+      {/* (the pages after it come in as the reader scrolls: components/feed/more-posts.tsx) */}
+      {page === 0 && result.hasMore ? (
+        <MorePosts key={now.toISOString()} loadAction={moreNearby} href={here()} />
+      ) : page > 0 ? (
         <nav aria-label="Pages" className="mt-6 flex justify-between">
-          {page > 0 ? <Link href={here(page - 1)} className="button">Newer</Link> : <span />}
+          <Link href={here(page - 1)} className="button">Newer</Link>
           {result.hasMore ? <Link href={here(page + 1)} className="button">More</Link> : <span />}
         </nav>
       ) : null}
