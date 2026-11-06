@@ -13,11 +13,13 @@ import { NOTE_TEXT_MAX, NOTE_TEXT_MIN, notesOn } from "@/lib/posts/community-not
 import { addNoteAction, answerInvitationAction, approveCommentAction, slowModeAction, declineCommentAction, hidePostAction, inviteCollaboratorAction, rateNoteAction, removeCollaboratorAction, removeCommentAction, removeNoteAction, showPostAction } from "@/app/actions";
 import { COLLABORATORS_MAX, collaboratorsOf } from "@/lib/posts/collaborators";
 import { hideWhoAndWhere, shownAuthor } from "@/lib/posts/anonymous";
-import { aiMadeAction, appealAction, pinCommentAction, decideAppealAction, deletePostAction, pinAction, sensitiveAction, verifyAction, withdrawVerdictAction } from "@/app/actions";
+import { aiMadeAction, appealAction, closeAppealAction, pinCommentAction, decideAppealAction, deletePostAction, pinAction, sensitiveAction, verifyAction, withdrawVerdictAction } from "@/app/actions";
 import { ActionForm } from "@/components/shell/action-form";
 import { ConfidenceMeter } from "@/components/posts/confidence-meter";
 import { CorroborateButton } from "@/components/posts/corroborate-button";
 import { StatusLabel } from "@/components/posts/status-label";
+import { AppealMark } from "@/components/posts/appeal-mark";
+import { APPEAL_CLOSE } from "@/lib/posts/appeal-words";
 import { ReadingMode } from "@/components/posts/reading-mode";
 import { DevelopingMark } from "@/components/posts/developing-mark";
 import { isDeveloping, latestPart } from "@/lib/posts/developing";
@@ -147,6 +149,13 @@ function OwnerTools({ post, pinned = false, asked = [] }: { post: FullPost; pinn
   return (
     <>
       <Link href={`/post/${post.id}/edit`} className="button button-small">Edit</Link>
+      {/* (an appeal of theirs still open: the pet is home, or the person found, lib/posts/appeals.ts) */}
+      {post.appeal && !post.appealClosedAt ? (
+        <form action={closeAppealAction}>
+          <input type="hidden" name="postId" value={post.id} />
+          <button type="submit" className="button button-small">{APPEAL_CLOSE[post.appeal]}</button>
+        </form>
+      ) : null}
       {post.parentId ? null : <Link href={`/post/${post.id}/insights`} className="button button-small" data-not-for-teens>Insights</Link>}
       {/* (out of everyone else's sight, without deleting it: lib/posts/hidden.ts) */}
       {post.parentId ? null : (
@@ -894,6 +903,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
         )}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {post.removedAt || post.asking ? null : <StatusLabel status={post.status} stance={post.stance} href={known ? "#context" : undefined} />}
+          {post.removedAt ? null : <AppealMark appeal={post.appeal} closedAt={post.appealClosedAt} />}
           {!post.removedAt && !post.parentId && isDeveloping({ ...post, latestPartAt: latestPart(post.authorId, [...replies].reverse().map((reply) => ({ ...reply, parent: { authorId: [post, ...replies].find((one) => one.id === reply.parentId)?.authorId ?? "" } }))) }, now) ? <DevelopingMark /> : null}
           <p className="kicker">
             {postKind(post)}

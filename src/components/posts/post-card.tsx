@@ -34,6 +34,7 @@ import { excerpt, fullDate, placeWord, postKind, shortAgo, timeAgo } from "@/lib
 import { linkOf } from "@/lib/posts/link-rules";
 import { siteBase } from "@/lib/site/share";
 import type { PostCard as Card } from "@/lib/posts/queries";
+import { AppealMark } from "@/components/posts/appeal-mark";
 import { EventBlock } from "@/components/posts/event-block";
 
 /** Who wrote it; with `picture`, their profile picture before the name. */
@@ -135,6 +136,7 @@ export function PostCard({ post, now, saved = false, liked = false, pinned = fal
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
             {/* (a question to people nearby is not a report: it has no label, /ask) */}
             {post.asking ? <span className="kicker" data-asking>Someone asks</span> : <StatusLabel status={post.status} stance={post.stance} href={`/post/${post.id}#context`} />}
+            <AppealMark appeal={post.appeal} closedAt={post.appealClosedAt} />
             {isDeveloping({ ...post, latestPartAt: latestPart(post.author.id, post.thread) }, now) ? <DevelopingMark /> : null}
             <p className="kicker">
               {postKind(post)}

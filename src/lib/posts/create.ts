@@ -5,6 +5,7 @@
 import { Prisma } from "@/generated/prisma/client";
 import { claimChanged } from "@/lib/claims/changed";
 import { PAUSED_SAY } from "@/lib/accounts/pause";
+import { whyNotAppeal } from "@/lib/posts/appeals";
 import { placeHeld } from "@/lib/posts/anonymous";
 import { secondsToWait, waitWords } from "@/lib/posts/slow-mode";
 import { CLIP_MAX_SECONDS } from "@/lib/clips/rules";
@@ -102,7 +103,7 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
   if (!allowed("postBurst", authorId)) throw new PostError(RULES.postBurst.say);
   const [lastHour, author] = await Promise.all([
     db.post.count({ where: { authorId, createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } } }),
-    db.user.findUnique({ where: { id: authorId }, select: { createdAt: true, anonymousByDefault: true, placeDelayMinutes: true, teen: true, pausedAt: true } }),
+    db.user.findUnique({ where: { id: authorId }, select: { createdAt: true, anonymousByDefault: true, placeDelayMinutes: true, teen: true, pausedAt: true, officialAs: true } }),
   ]);
   // (a paused account posts nothing until it comes back: lib/accounts/pause.ts)
   if (author?.pausedAt) throw new PostError(PAUSED_SAY);
@@ -121,6 +122,9 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
     let respondsInEvent: string | null = null;
     // (a reporter's own additions to their anonymous thread are anonymous too: lib/posts/anonymous.ts)
     let anonymous = input.parentId || options.team ? false : input.anonymous ?? Boolean(author?.anonymousByDefault);
+    // (an appeal: a pet from anyone, a missing person from an official account and never anonymously: lib/posts/appeals.ts)
+    const noAppeal = whyNotAppeal(input.appeal, author, { parentId: input.parentId, anonymous });
+    if (noAppeal) throw new PostError(noAppeal, "appeal");
     if (input.parentId) {
       const parent = await tx.post.findUnique({ where: { id: input.parentId }, select: { id: true, rootId: true, removedAt: true, authorId: true, anonymous: true, slowSeconds: true, root: { select: { authorId: true, anonymous: true, slowSeconds: true } } } });
       if (!parent || parent.removedAt) throw new PostError("The post you are replying to is no longer there.", "parentId");
@@ -212,6 +216,7 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
         anonymous,
         communityId: input.parentId ? null : input.communityId ?? null,
         asking: !input.parentId && input.asking === true,
+        appeal: input.parentId ? null : input.appeal ?? null,
         // ("Location delay": its place shown only after a while, so it cannot lead anyone to the reporter at once)
         placeShownAt: !input.parentId && input.place && (input.placeDelay ?? author?.placeDelayMinutes ?? 0) > 0 ? new Date(Date.now() + (input.placeDelay ?? author!.placeDelayMinutes) * 60_000) : null,
         // (a clip's genre: the feed of the clips it is in, lib/clips/genres.ts; its Topic row is made the first time)

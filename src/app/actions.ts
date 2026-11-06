@@ -13,6 +13,7 @@ import { DomainError, domainRecord, keepProofFor, proveDomain } from "@/lib/acco
 import { SavedSearchError, removeSavedSearch, saveSearch } from "@/lib/search/saved";
 import { ListError, addToList, createList, deleteList, followAll, removeFromList, updateList } from "@/lib/social/lists";
 import { TipError, sendTip } from "@/lib/accounts/tips";
+import { AppealError, closeAppeal } from "@/lib/posts/appeals";
 import { ACCOUNTS_COOKIE, SESSION_COOKIE, clearCookie, cookieOptions, endKept, keepForAnother, switchTo, tokensIn, writeKept } from "@/lib/accounts/on-this-phone";
 import { attachEvidence } from "@/lib/claims/attach";
 import { db } from "@/lib/db";
@@ -378,6 +379,18 @@ export async function followAllAction(_previous: ActionResult, form: FormData): 
     if (error instanceof ListError) return { error: error.message };
     throw error;
   }
+}
+
+/** Its author closes an appeal: the pet is home, or the person found (lib/posts/appeals.ts). */
+export async function closeAppealAction(form: FormData): Promise<void> {
+  const postId = text(form, "postId");
+  const viewer = await viewerOrSignIn(`/post/${postId}`);
+  try {
+    await closeAppeal(viewer.id, postId);
+  } catch (error) {
+    if (!(error instanceof AppealError)) throw error;
+  }
+  refresh();
 }
 
 /** Stops a saved search. */

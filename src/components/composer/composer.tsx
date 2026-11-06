@@ -26,6 +26,7 @@ import { useMentions } from "@/components/posts/mentions";
 import { OutboxReceipt, useOutbox } from "@/components/composer/outbox";
 import type { EvidenceType } from "@/lib/claims/status";
 import { PLACE_DELAYS, PLACE_DELAY_WORDS, type PlaceDelay } from "@/lib/posts/anonymous";
+import { APPEALS, APPEAL_WORDS, type PostAppeal } from "@/lib/posts/appeal-words";
 import { rethinkFor } from "@/lib/posts/rethink";
 import { POST_TYPE_LABEL } from "@/lib/site/format";
 import { editHref, mine, newClientId, titleOf, type OutboxFile } from "@/lib/outbox/logic";
@@ -80,6 +81,8 @@ type StoredPost = {
   placeDelay?: PlaceDelay;
   /** The community it is posted in (lib/social/communities.ts). */
   communityId?: string;
+  /** A lost or found pet, or a missing person (lib/posts/appeals.ts). */
+  appeal?: PostAppeal;
 };
 
 type PollDays = (typeof POLL_DAYS)[number];
@@ -137,6 +140,8 @@ export type ComposerProps = {
   /** The outlets the writer can write for: an editor publishes as it, a reporter's goes to its editors. */
   teams?: { id: string; name: string; role: "EDITOR" | "REPORTER" }[];
   community?: string | null;
+  /** The writer's account is an official one (User.officialAs): it may post a missing-person appeal. */
+  official?: boolean;
 };
 
 const TYPE_HELP: Record<PostType, string> = {
@@ -145,7 +150,7 @@ const TYPE_HELP: Record<PostType, string> = {
   LOCAL_ISSUE: "Something in your town or neighbourhood that people there should know about.",
 };
 
-export function Composer({ initialType, replyTo, challenge, places, homePlace, about: aboutStory, viewerId, quote: quoting = null, incident = null, safety = { anonymous: false, placeDelay: 0 }, communities = [], community = null, teams = [] }: ComposerProps) {
+export function Composer({ initialType, replyTo, challenge, places, homePlace, about: aboutStory, viewerId, quote: quoting = null, incident = null, safety = { anonymous: false, placeDelay: 0 }, communities = [], community = null, teams = [], official = false }: ComposerProps) {
   const router = useRouter();
   const isReply = Boolean(replyTo);
   const [type, setType] = useState<PostType | typeof REPLY_TYPE>(isReply ? REPLY_TYPE : initialType);
@@ -175,6 +180,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   const [sensitive, setSensitive] = useState(false);
   /** Its pictures or videos were made or changed with AI (lib/posts/credibility.ts): the post says so. */
   const [aiMade, setAiMade] = useState(false);
+  const [appeal, setAppeal] = useState<PostAppeal | "">("");
   /** As "Anonymous source", and how long before its place is shown: the writer's defaults at first (lib/posts/anonymous.ts). */
   const [anonymous, setAnonymous] = useState(safety.anonymous);
   const [placeDelay, setPlaceDelay] = useState<PlaceDelay>(safety.placeDelay);
@@ -276,6 +282,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
         if (post.quoteOfId) setQuote({ id: post.quoteOfId, summary: "The post you were quoting", by: "a post" });
         if (post.sensitive) setSensitive(true);
         if (post.aiMade) setAiMade(true);
+        if (post.appeal && (post.appeal !== "MISSING_PERSON" || official)) setAppeal(post.appeal);
         if (typeof post.anonymous === "boolean") setAnonymous(post.anonymous);
         if (post.communityId && joined.current.some((one) => one.id === post.communityId)) setInCommunity(post.communityId);
         if (post.team && onTeams.current.some((one) => one.id === post.team)) setTeam(post.team);
@@ -412,6 +419,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
       team: !isReply && team ? team : undefined,
       placeDelay: !isReply && place.trim() ? placeDelay : undefined,
       communityId: !isReply && inCommunity ? inCommunity : undefined,
+      appeal: !isReply && appeal ? appeal : undefined,
     };
     return payload;
   }
@@ -521,7 +529,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   useEffect(() => {
     const timer = setTimeout(() => keepDraft(), 1000);
     return () => clearTimeout(timer);
-  }, [headline, body, place, type, stance, marked, media, held, poll, event, sensitive, aiMade, quote, eventAt, exact, about, anonymous, placeDelay, inCommunity, team]);
+  }, [headline, body, place, type, stance, marked, media, held, poll, event, sensitive, aiMade, quote, eventAt, exact, about, anonymous, placeDelay, inCommunity, team, appeal]);
   // Opened afresh: the newest draft the editor kept, offered to be finished.
   const items = useOutbox();
   const afresh = keeps && !draftId && !aboutStory && !quoting && !headline && !body && media.length === 0 && held.length === 0;
@@ -851,6 +859,18 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                   <label htmlFor="eventAt" className="label">When did it happen? (optional)</label>
                   <input id="eventAt" type="datetime-local" className="field" value={eventAt} onChange={(event) => setEventAt(event.target.value)} aria-invalid={result.field === "eventAt" || undefined} />
                 </div>
+              </div>
+
+              {/* (a lost or found pet, from anyone; a missing person, from an official account only: lib/posts/appeals.ts) */}
+              <div>
+                <label htmlFor="appeal" className="label">Is it an appeal? (optional)</label>
+                <select id="appeal" className="field" value={appeal} onChange={(event) => setAppeal(event.target.value as PostAppeal | "")} aria-invalid={result.field === "appeal" || undefined}>
+                  <option value="">No</option>
+                  {APPEALS.filter((one) => one !== "MISSING_PERSON" || official).map((one) => (
+                    <option key={one} value={one}>{APPEAL_WORDS[one]}{one === "MISSING_PERSON" ? " (an official appeal)" : ""}</option>
+                  ))}
+                </select>
+                <p className="hint mt-1">Marked as one wherever it is shown, until you say {official ? "it is over" : "the pet is home"}.{official ? "" : " A missing person can be posted only by an official account, such as the police."}</p>
               </div>
 
               <div className="rounded-2xl bg-surface p-3">

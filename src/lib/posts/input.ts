@@ -5,6 +5,7 @@ import { EVIDENCE_TYPES } from "@/lib/claims/status";
 import { eventInput } from "@/lib/posts/event-rules";
 import { LOCAL, isGenre } from "@/lib/clips/genres";
 import { pollInput } from "@/lib/posts/poll-rules";
+import { APPEALS } from "@/lib/posts/appeal-words";
 
 /** What a post of its own can be. */
 export const POST_TYPES = ["REPORT", "FOOTAGE", "LOCAL_ISSUE"] as const;
@@ -104,6 +105,8 @@ export const postInput = z
     incidentId: z.string().min(1).max(64).optional(),
     /** "What's happening?": a question to the people near a place (/ask), not a report. */
     asking: z.boolean().optional(),
+    /** An appeal: a lost or found pet, or (an official account's) a missing person (lib/posts/appeals.ts). */
+    appeal: z.enum(APPEALS).optional(),
     /** The community it is posted in (lib/social/communities.ts): its author is a member. */
     communityId: z.string().min(1).max(64).optional(),
     /** Posted anonymously (lib/posts/anonymous.ts); not said: as the author's Settings say. */

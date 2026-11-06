@@ -63,7 +63,7 @@ export default async function NewPostPage({ searchParams }: PageProps<"/new">) {
 
   const [places, me, asked] = await Promise.all([
     db.location.findMany({ orderBy: { name: "asc" }, take: 200, select: { name: true } }),
-    db.user.findUnique({ where: { id: viewer.id }, select: { homeLocation: { select: { name: true } }, anonymousByDefault: true, placeDelayMinutes: true } }),
+    db.user.findUnique({ where: { id: viewer.id }, select: { homeLocation: { select: { name: true } }, anonymousByDefault: true, placeDelayMinutes: true, officialAs: true } }),
     fromPlace ? db.location.findUnique({ where: { slug: fromPlace }, select: { name: true } }) : null,
   ]);
 
@@ -84,6 +84,7 @@ export default async function NewPostPage({ searchParams }: PageProps<"/new">) {
         communities={(await communitiesOf(viewer.id)).map(({ community }) => ({ id: community.id, name: community.name }))}
         teams={await outletsToWriteFor(viewer.id)}
         community={typeof query.community === "string" ? query.community : null}
+        official={Boolean(me?.officialAs)}
       />
     </div>
   );
