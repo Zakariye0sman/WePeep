@@ -46,7 +46,7 @@ test("a report published with no connection is kept on the device, and published
   // nothing is lost, and the page says where it is
   const receipt = page.locator("[data-outbox-receipt]");
   await expect(receipt.getByRole("heading", { name: "Saved on this device" })).toBeVisible();
-  await expect(receipt).toContainText("published by itself as soon as Prosophic is open and there is a connection");
+  await expect(receipt).toContainText("published by itself as soon as WePeop is open and there is a connection");
   expect(await kept(page)).toBe(1);
 
   // the signal returns: it is sent without anyone doing anything

@@ -112,11 +112,11 @@ test("a message from a stranger is a request; accepted, the two talk as it happe
 test("the sign-in page, in the app, has the form, a way to create an account, and the policies under it", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/signin");
-  await expect(page.getByRole("heading", { level: 1, name: "Sign in to Prosophic" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Sign in to WePeop" })).toBeVisible();
   // the ways in: a link by email, and Google and Apple where the site has been set up for them
   await expect(page.getByRole("button", { name: "Email me a sign-in link" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Continue with Apple" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "About Prosophic" }).getByText(/Reach is earned\s*by evidence\./)).toBeVisible();
+  await expect(page.getByRole("region", { name: "About WePeop" }).getByText(/Reach is earned\s*by evidence\./)).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);   // no bar above the form
   // what signing in means, with the policies to read, under the form (the website's footer is not in the app)
   const meaning = page.getByText(/By signing in you agree to the/);
@@ -125,8 +125,8 @@ test("the sign-in page, in the app, has the form, a way to create an account, an
   await expect(page.locator('main img:not([src^="/logo"]):not([src^="/icons/"])')).toHaveCount(0);
 
   await page.getByRole("link", { name: "Create new account" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Create your Prosophic account" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Create your WePeop account" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Email me a link to get started" })).toBeVisible();
   await page.getByRole("link", { name: "I already have an account" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Sign in to Prosophic" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Sign in to WePeop" })).toBeVisible();
 });

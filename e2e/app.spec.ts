@@ -1,4 +1,4 @@
-// Prosophic as an installed app, in a real browser: every page says how to install it, the service worker starts, and
+// WePeop as an installed app, in a real browser: every page says how to install it, the service worker starts, and
 // with no connection the "You're offline" page is shown instead of the browser's error. Opened as the installed app
 // it looks like an app (tabs, a top bar with the screen's name and a back arrow, a "You" screen), and in a browser tab
 // like the website it is.
@@ -20,7 +20,7 @@ test("the site can be installed as an app, and says so plainly when there is no 
   await expect(page.getByRole("navigation", { name: "Feeds" }).getByRole("link").filter({ visible: true })).toHaveText(["Breaking", "Most corroborated"]);
   await expect(page.getByText("How ranking works")).toHaveCount(0);
   await page.getByRole("banner").getByRole("link", { name: "Get the app" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Get the Prosophic app" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Get the WePeop app" })).toBeVisible();
   // the icon a browser tab shows, by the name browsers ask for
   const favicon = await page.request.get("/favicon.ico");
   expect([favicon.status(), (await favicon.body()).subarray(0, 4).toString("hex")]).toEqual([200, "00000100"]);
@@ -29,7 +29,7 @@ test("the site can be installed as an app, and says so plainly when there is no 
   // (after moving between pages the same link can be in the page twice for a moment: the first is the one read)
   const href = await page.locator('link[rel="manifest"]').first().getAttribute("href");
   const manifest = (await (await page.request.get(href!)).json()) as { name: string; display: string; icons: { src: string }[]; share_target: { action: string } };
-  expect([manifest.name, manifest.display, manifest.share_target.action]).toEqual(["Prosophic", "standalone", "/new"]);
+  expect([manifest.name, manifest.display, manifest.share_target.action]).toEqual(["WePeop", "standalone", "/new"]);
   for (const icon of manifest.icons) expect((await page.request.get(icon.src)).status(), icon.src).toBe(200);
   const homeScreenIcon = await page.locator('link[rel="apple-touch-icon"]').first().getAttribute("href");
   expect((await page.request.get(homeScreenIcon!)).status()).toBe(200);
@@ -84,9 +84,9 @@ test("opened as the installed app it has an app's tabs and top bar, and none of 
   await expect(page.locator("[data-in-the-app]")).toBeVisible();
   await expect(page.getByLabel("What happened?")).toBeHidden();
   await page.goto("/feedback");
-  await expect(page.getByRole("heading", { level: 1, name: "This is in the Prosophic app" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "This is in the WePeop app" })).toBeVisible();
   await page.locator("[data-in-the-app]").getByRole("link", { name: "Get the app" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Get the Prosophic app" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Get the WePeop app" })).toBeVisible();
 
   // the same page, as the installed app
   await openedAsTheApp(context);
@@ -124,7 +124,7 @@ test("opened as the installed app it has an app's tabs and top bar, and none of 
   await tabs.getByRole("link", { name: "Discover" }).click();
   await expect(page).toHaveURL(/\/discover$/);
   await expect(tabs.getByRole("link", { name: "Discover" })).toHaveAttribute("aria-current", "page");
-  await expect(bar.getByRole("link", { name: "Prosophic, home" })).toBeVisible();
+  await expect(bar.getByRole("link", { name: "WePeop, home" })).toBeVisible();
   await expect(bar.getByRole("button", { name: "Go back" })).toBeHidden();
 
   // "You", at the lower right: what the website keeps in its footer and its account menu
@@ -137,7 +137,7 @@ test("opened as the installed app it has an app's tabs and top bar, and none of 
 
   // not a main screen: a back arrow where the logo was, and it goes back to where the person was
   await page.getByRole("main").getByRole("link", { name: "Rules" }).click();
-  await expect(bar.getByRole("link", { name: "Prosophic, home" })).toBeHidden();
+  await expect(bar.getByRole("link", { name: "WePeop, home" })).toBeHidden();
   await bar.getByRole("button", { name: "Go back" }).click();
   await expect(page).toHaveURL(/\/you$/);
 
@@ -158,7 +158,7 @@ test("opened as the app, it shows its logo and the name drawn out of it, then th
   await expect(page.locator("html")).not.toHaveAttribute("data-opening");
   await expect(opening).toBeHidden();
   // (at the foot of the website, the name)
-  await expect(page.getByRole("contentinfo").getByRole("img", { name: "Prosophic" })).toBeVisible();
+  await expect(page.getByRole("contentinfo").getByRole("img", { name: "WePeop" })).toBeVisible();
 
   // opened as the app: the logo and the name, over everything, from the moment the page is drawn...
   await openedAsTheApp(context, { justOpened: true });
