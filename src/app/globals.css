@@ -322,14 +322,6 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
   100% { opacity: 0; transform: rotate(var(--tilt, 0deg)) scale(0.9) translateY(-4rem); }
 }
 .heart-burst { filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45)); animation: heart-burst 0.9s ease-out both; }
-/* a story's ring: the green gradient round the picture of someone with something new (components/stories/story-ring.tsx) */
-.story-ring { background: conic-gradient(from 210deg, #08753a, #16a34a, #4ade80, #a3e635, #22c55e, #08753a); }
-/* the thought cloud over one's own picture in the Inbox (components/stories/stories-row.tsx): a rounded bubble, and two small
-   rounds under it, trailing down to the picture */
-.thought-cloud { position: relative; display: block; border: 1px solid var(--rule); border-radius: 1.1rem; background: var(--raised); box-shadow: 0 1px 2px rgb(0 0 0 / 0.06); }
-.thought-cloud::before, .thought-cloud::after { content: ""; position: absolute; border: 1px solid var(--rule); border-radius: 9999px; background: var(--raised); }
-.thought-cloud::before { width: 0.55rem; height: 0.55rem; left: 1.6rem; bottom: -0.5rem; }
-.thought-cloud::after { width: 0.32rem; height: 0.32rem; left: 2.2rem; bottom: -0.9rem; }
 /* the like button's heart in the clips, liked: it pops, and a few small hearts float up from it (components/clips/heart-burst.tsx) */
 @keyframes heart-pop { 0% { transform: scale(0.6); } 45% { transform: scale(1.3); } 75% { transform: scale(0.94); } 100% { transform: scale(1); } }
 .heart-pop { animation: heart-pop 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5)); }
@@ -441,8 +433,8 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
 }
 .map-credit-button svg { width: 1rem; height: 1rem; }
 
-/* A place's own small map, when it is Google's (components/maps/places-map.tsx): the place as a circle, a post with an
-   exact position as a dot. (On the other map Leaflet draws the same with its own circles.) */
+/* A place's own small map (components/maps/places-map.tsx): the place as a circle, a post with an exact position as a
+   dot. (On the other map Leaflet draws the same with its own circles.) */
 .place-area { border: 2px solid var(--brand); border-radius: 9999px; background: color-mix(in srgb, var(--brand) 25%, transparent); }
 .place-point { border: 2px solid var(--brand); border-radius: 9999px; background: #ffffff; cursor: pointer; }
 

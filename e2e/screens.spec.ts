@@ -65,13 +65,13 @@ test("every screen opens, at phone width, without anything breaking", async ({ p
 
   const addresses = [
     // reading
-    "/", "/?tab=nearby", "/?tab=following", "/?tab=breaking", "/discover", "/clips", "/search?q=market", "/briefing", "/tag/goodnews", "/help", "/transparency",
+    "/", "/?tab=following", "/?tab=breaking", "/discover", "/discover?view=list", "/clips", "/search", "/search?q=market", "/briefing", "/tag/goodnews", "/help", "/transparency",
     "/requests", "/communities", "/privacy", "/terms", "/cookies",
     // acting
-    "/new", "/capture", "/capture/sound", "/outbox", "/saved", "/notifications", "/messages",
+    "/new", "/capture", "/capture/sound", "/outbox", "/saved", "/inbox", "/inbox?view=notifications",
     // their own
-    "/you", "/settings", "/settings#settings-safety", "/settings#settings-privacy", "/settings#settings-muted", "/you/dashboard", "/you/scheduled", "/you/team", `/you/team/${me.username}`,
-    `/u/${me.username}`, `/post/${own}`, `/post/${own}/edit`, `/post/${own}/insights`,
+    "/you", "/settings", "/settings#settings-safety", "/settings#settings-privacy", "/settings#settings-muted", "/you/dashboard", "/you/team", `/you/team/${me.username}`,
+    `/u/${me.username}`, `/post/${own}`, `/post/${own}/edit`, `/you/dashboard?post=${own}`,
     // for those who keep the site
     "/moderation", "/verify",
     // what the demo data holds
