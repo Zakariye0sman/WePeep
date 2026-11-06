@@ -496,6 +496,9 @@ function Context({ post, known, viewer, spread = null }: { post: FullPost; known
             <StatusLabel status={post.status} stance={post.stance} />
             <span className="text-sm">{opinion ? STANCE_MEANING.OPINION : STATUS_MEANING[post.status]}</span>
           </p>
+          {/* (how well supported it is, under the label it explains: the label is the one verdict, shown at the top; the
+              owner, 6 November 2026. An opinion is not weighed as a report is.) */}
+          {known.confidence && !opinion ? <ConfidenceMeter confidence={known.confidence} className="mt-3 max-w-md" /> : null}
           {opinion ? <p className="hint mt-1">An opinion is not checked as a report is. It can still be found disputed or false.</p> : null}
           <p className="hint mt-1">Likes, views and shares never change a label. <Link href="/help#labels" className="link">How labels work</Link></p>
         </div>
@@ -951,8 +954,6 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
             <FirstPosted media={post.media} className="mt-1" />
             {/* (who reported it, firsthand or not, where its footage was made, whether with AI: lib/posts/credibility.ts) */}
             <SourceLabels className="mt-2" verifiedAs={post.author.verifiedAs} officialAs={post.author.officialAs} ai={madeWithAi(post)} status={post.status} stance={post.stance} capture={captureLabel(post.media)} />
-            {/* (how well supported it is: beside its label, never in place of it. An opinion is not weighed as a report is.) */}
-            {known?.confidence && post.stance !== "OPINION" ? <ConfidenceMeter confidence={known.confidence} className="mt-3 max-w-md" /> : null}
             {/* (context a moderator added, after it was reported as false or misleading and the report was upheld) */}
             {post.contextNote ? (
               <aside className="mt-3 rounded-lg border-2 border-ink p-3" aria-label="Context" data-context>

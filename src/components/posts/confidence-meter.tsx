@@ -1,5 +1,5 @@
-// How well supported a report is, as a bar and in words (lib/posts/confidence.ts): beside its label, never in place of
-// it. What it counts is said under it ("2 independent sources · 3 witnesses (1 on scene)"); likes and views are not in it.
+// How well supported a report is, as a bar and in words (lib/posts/confidence.ts): in its Context, under the label it
+// explains (the label is the one verdict at the top of a post: the owner, 6 November 2026), never in place of it. What it counts is said under it ("2 independent sources · 3 witnesses (1 on scene)"); likes and views are not in it.
 import type { Confidence } from "@/lib/posts/confidence";
 
 export function ConfidenceMeter({ confidence, className = "" }: { confidence: Confidence; className?: string }) {

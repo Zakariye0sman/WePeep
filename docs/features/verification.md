@@ -33,7 +33,7 @@ Code in `src/lib/posts/verification.ts`. A verifier is a trained reviewer, a tru
 
 ## How well supported it is
 
-`src/lib/posts/confidence.ts`: a bar beside the label on a post's page, never in place of it, with what it counts written under it.
+`src/lib/posts/confidence.ts`: a bar in a post's Context, under the label it explains, never in place of it, with what it counts written under it. Since 6 November 2026 (the owner: the label and the bar side by side could seem to disagree) the label alone is at the top of the post, as its one verdict; a tap on it opens the Context.
 
 - independent sources: the most behind any one claim (22 points each);
 - witnesses: people who said "I saw this too" (4 each; 12 for one on scene);
