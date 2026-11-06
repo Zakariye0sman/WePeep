@@ -46,6 +46,14 @@ The owner's spec: "Team accounts for news outlets, with editor roles" (`TeamMemb
 - **Team powers stop at anonymous posts.** A post for an outlet is never anonymous, and no member can open, edit or list one the outlet made itself: that would tell its team which anonymous posts are the outlet's. To protect themselves or a source, a member posts from their own account.
 - Replies and scheduled posts are not done for an outlet. A team's members do not share its notifications or messages.
 
+## The tip line to news outlets
+
+The owner's list, 5 November 2026: "A secure tip line to newsrooms" (`src/lib/accounts/tips.ts`, `Tip`).
+
+- **Sending**: a news outlet's profile (an account that says it is one, `reporterType` OUTLET) has "Send <outlet> a tip": what they know (20 to 4,000 characters) and, only if they choose, a way to reach them. Signed in or not. Five an hour at most from one account or one connection, counted in memory only.
+- **What is kept**: the words, the way to reach them if given, when it came and whether it was read. Nothing about who sent it: no account, address or device, even for someone signed in. The form says it is not end-to-end encrypted, and that someone in danger should use the outlet's own secure channel.
+- **Reading**: on the outlet's team page (`/you/team/<outlet>#tips`), for the outlet's own account and its editors (not its reporters). They are told one came (`TIP_RECEIVED`, with the outlet's name and nothing of the tip; switched off with "Your team at a news outlet"). Either may delete one; each is deleted 30 days after it came (`TIP_DAYS`), by the hourly tidy-up (`src/lib/site/housekeeping.ts`).
+
 ## Settings
 
 `/settings` is the one place for everything a person can change about their own account. Every control on it changes

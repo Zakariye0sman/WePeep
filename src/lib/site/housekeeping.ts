@@ -5,6 +5,7 @@
 //   - the records of background jobs that finished a while ago;
 //   - feedback that was dealt with a while ago, and any feedback after a year;
 //   - messages whose time is up, in conversations with disappearing messages on;
+//   - tips sent to news outlets, after TIP_DAYS (lib/accounts/tips.ts);
 // Run by the background worker about once an hour (lib/jobs/loop.ts).
 import { db } from "@/lib/db";
 import { sendBriefings } from "@/lib/posts/briefing";
@@ -14,6 +15,7 @@ import { fingerprintDue } from "@/lib/media/near-copies";
 import { discardOldParts } from "@/lib/media/parts";
 import { queueUntoldLanguages } from "@/lib/posts/translation";
 import { forgetOldFeedback } from "@/lib/site/feedback";
+import { forgetOldTips } from "@/lib/accounts/tips";
 import { sweepDisappearedMessages } from "@/lib/messages";
 import { getStorage } from "@/lib/storage";
 import { queueUnnamedSpots } from "@/lib/places/spot";
@@ -46,6 +48,7 @@ export async function housekeeping(now = new Date()): Promise<{ sessions: number
   const jobs = await db.job.deleteMany({ where: { status: { in: ["DONE", "FAILED"] }, finishedAt: { lt: new Date(now.getTime() - FINISHED_JOBS_KEPT_DAYS * 86_400_000) } } });
   const feedback = await forgetOldFeedback(now);
   const disappeared = await sweepDisappearedMessages(now);
+  await forgetOldTips(now);
   await queueUnnamedSpots();   // (exact positions not yet put into words, a few an hour)
   await queueUntoldLanguages();   // (posts whose language is not yet told, a few an hour)
   await sendBriefings(now);   // (those whose hour it is: lib/posts/briefing.ts)

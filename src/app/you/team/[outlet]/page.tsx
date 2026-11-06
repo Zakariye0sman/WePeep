@@ -1,14 +1,15 @@
-// One news outlet's team (lib/accounts/teams.ts), as the person looking may see it. The desk, the log and the outlet's
-// posts are for its editors and its own account; the team itself is changed from its own account alone. Nobody off the
+// One news outlet's team (lib/accounts/teams.ts), as the person looking may see it. The desk, the tips sent to it
+// (lib/accounts/tips.ts), the log and the outlet's posts are for its editors and its own account; the team itself is changed from its own account alone. Nobody off the
 // team learns that this page exists.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { inviteToTeamAction, publishSubmissionAction, removeFromTeamAction, sendBackSubmissionAction, setTeamRoleAction, withdrawSubmissionAction } from "@/app/team-actions";
+import { deleteTipAction, inviteToTeamAction, publishSubmissionAction, removeFromTeamAction, sendBackSubmissionAction, setTeamRoleAction, withdrawSubmissionAction } from "@/app/team-actions";
 import { ActionForm } from "@/components/shell/action-form";
 import { requireViewer } from "@/lib/accounts/session";
 import { TEAM_NOTE_MAX, teamPage } from "@/lib/accounts/teams";
+import { TIP_DAYS, markTipsRead, tipsFor } from "@/lib/accounts/tips";
 import { db } from "@/lib/db";
 import { excerpt, fullDate } from "@/lib/site/format";
 
@@ -30,6 +31,9 @@ export default async function TeamPage({ params }: PageProps<"/you/team/[outlet]
   const team = outlet ? await teamPage(outlet.id, viewer.id) : null;
   if (!outlet || !team) notFound();
   const { canRun, role, editing, members, desk, mine, log, recent } = team;
+  // (read once they are shown here: the next visit says which are new)
+  const tips = editing ? await tipsFor(outlet.id) : [];
+  if (tips.some((tip) => !tip.readAt)) await markTipsRead(outlet.id);
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -65,6 +69,33 @@ export default async function TeamPage({ params }: PageProps<"/you/team/[outlet]
               </li>
             ))}
           </ul>
+        </section>
+      ) : null}
+
+      {editing ? (
+        <section id="tips" className="mt-8 scroll-mt-20" aria-labelledby="tips-title" data-team-tips>
+          <h2 id="tips-title" className="headline text-2xl">Tips</h2>
+          <p className="mt-1 text-ink-soft">
+            Sent to the outlet from its profile. None says who sent it: WePeop does not keep that. Each is deleted {TIP_DAYS} days after it came.
+          </p>
+          {tips.length ? (
+            <ul className="mt-3 space-y-3">
+              {tips.map((tip) => (
+                <li key={tip.id} className="card p-4">
+                  <p className="text-sm text-ink-soft">{tip.readAt ? "" : "New · "}{fullDate(tip.createdAt)}</p>
+                  <p className="mt-2 whitespace-pre-line break-words">{tip.body}</p>
+                  <p className="mt-2 text-sm">{tip.contact ? <>To reach them: <span className="break-all font-semibold">{tip.contact}</span></> : "They left no way to reach them."}</p>
+                  <form action={deleteTipAction} className="mt-2" data-acts>
+                    <input type="hidden" name="outletId" value={outlet.id} />
+                    <input type="hidden" name="tipId" value={tip.id} />
+                    <button type="submit" className="button button-small">Delete</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-ink-soft">No tips yet.</p>
+          )}
         </section>
       ) : null}
 

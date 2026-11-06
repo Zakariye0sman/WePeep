@@ -6,7 +6,8 @@ import { refresh } from "next/cache";
 
 import type { ActionResult } from "@/app/actions";
 import { requireViewer } from "@/lib/accounts/session";
-import { answerTeamInvite, inviteToTeam, publishSubmission, removeFromTeam, sendBackSubmission, setTeamRole, TeamError, withdrawSubmission } from "@/lib/accounts/teams";
+import { answerTeamInvite, inviteToTeam, isEditorOf, publishSubmission, removeFromTeam, sendBackSubmission, setTeamRole, TeamError, withdrawSubmission } from "@/lib/accounts/teams";
+import { deleteTip } from "@/lib/accounts/tips";
 import { LimitError, take } from "@/lib/moderation/limits";
 
 const PAGE = "/you/team";
@@ -75,5 +76,14 @@ export async function sendBackSubmissionAction(_previous: ActionResult, form: Fo
 export async function withdrawSubmissionAction(form: FormData): Promise<void> {
   const viewer = await requireViewer(PAGE);
   await withdrawSubmission(viewer.id, text(form, "id"));
+  refresh();
+}
+
+/** Deletes a tip sent to the outlet: by the outlet itself, or one of its editors (lib/accounts/tips.ts). */
+export async function deleteTipAction(form: FormData): Promise<void> {
+  const viewer = await requireViewer(PAGE);
+  const outletId = text(form, "outletId");
+  if (viewer.id !== outletId && !(await isEditorOf(viewer.id, outletId))) return;
+  await deleteTip(outletId, text(form, "tipId"));
   refresh();
 }

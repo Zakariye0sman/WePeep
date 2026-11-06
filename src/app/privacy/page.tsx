@@ -8,6 +8,7 @@ import Link from "next/link";
 import { ContactLink, Points, Policy, type PolicySection } from "@/components/shell/policy";
 import { BACKUP_KEPT_DAYS } from "@/lib/site/backups";
 import { FEEDBACK_KEPT_DAYS, HANDLED_FEEDBACK_KEPT_DAYS } from "@/lib/site/feedback";
+import { TIP_DAYS } from "@/lib/accounts/tips";
 import { UNPOSTED_UPLOAD_HOURS } from "@/lib/site/housekeeping";
 import { PARTS_KEPT_HOURS } from "@/lib/media/part-rules";
 import { DATA_LOCATION, OPERATOR_COUNTRY, SESSION_DAYS, SIGNIN_LINK_MINUTES } from "@/lib/site";
@@ -95,6 +96,7 @@ const sections: PolicySection[] = [
           <li>The posts you save, to find again, and the names of the folders you keep them in. Only you see them: nobody is told, and nothing anyone sees depends on them.</li>
           <li>The people, words and phrases you mute. Only you see them; nobody is told they were muted.</li>
           <li>The searches you save, to be told of new posts they find: their words and, if you chose, your place, until you stop them. Only you see them.</li>
+          <li>A tip you send to a news outlet: what you wrote and, only if you gave one, a way to reach you. Never who sent it, even when you are signed in: no account, address or device is kept with it. The outlet and its editors read it. It is not end-to-end encrypted: it travels by https, and our server can read it.</li>
           <li>How many times each post was opened, or each clip watched (two seconds on the screen), and how many times its card was seen in a feed (a second): numbers only, which its author sees under &ldquo;Insights&rdquo; (a clip&apos;s views are shown to everyone). Who looked is never kept, and an author&apos;s own looking is not counted.</li>
           <li>Whether your account is verified, and what WePeop confirmed it to be (&ldquo;Reporter at &hellip;&rdquo;): shown to everyone beside your name. Only an administrator gives it, once they have confirmed who runs the account; changing your display name takes it away.</li>
           <li>If you prove your link&apos;s website is yours (Settings, Profile): the record we gave you to add to it, and the website&apos;s name once we found the record there, shown to everyone with a check mark beside your link. We look for it only when you ask; changing your link takes the check mark away.</li>
@@ -284,6 +286,7 @@ const sections: PolicySection[] = [
         <li>A file you uploaded but did not post: {UNPOSTED_UPLOAD_HOURS} hours.</li>
         <li>A note above the Inbox: until you replace it or take it away (it is shown for {NOTE_HOURS} hours).</li>
         <li>A notification you have seen: 90 days.</li>
+        <li>A tip sent to a news outlet: {TIP_DAYS} days, or until the outlet deletes it.</li>
         <li>Feedback you sent: {HANDLED_FEEDBACK_KEPT_DAYS} days after it has been dealt with, and never more than {FEEDBACK_KEPT_DAYS} days. Deleting your account deletes the feedback you sent while signed in.</li>
         <li>A post you hide: until you show it again or delete it. A comment held for your approval: until you approve it or decline it (declined, it is deleted at once).</li>
         <li>A complaint about a post: with the post, and deleted with it.</li>

@@ -12,6 +12,7 @@ import { pauseAccount, unpauseAccount } from "@/lib/accounts/pause";
 import { DomainError, domainRecord, keepProofFor, proveDomain } from "@/lib/accounts/domain";
 import { SavedSearchError, removeSavedSearch, saveSearch } from "@/lib/search/saved";
 import { ListError, addToList, createList, deleteList, followAll, removeFromList, updateList } from "@/lib/social/lists";
+import { TipError, sendTip } from "@/lib/accounts/tips";
 import { ACCOUNTS_COOKIE, SESSION_COOKIE, clearCookie, cookieOptions, endKept, keepForAnother, switchTo, tokensIn, writeKept } from "@/lib/accounts/on-this-phone";
 import { attachEvidence } from "@/lib/claims/attach";
 import { db } from "@/lib/db";
@@ -1273,6 +1274,23 @@ export async function quietHoursAction(_previous: ActionResult, form: FormData):
   await db.user.update({ where: { id: viewer.id }, data: on ? { quietFrom: from, quietTo: to, quietZone: known && zone ? zone : "UTC" } : { quietFrom: null, quietTo: null, quietZone: null } });
   refresh();
   return { ok: on ? "Saved: the phone stays quiet in those hours." : "Quiet hours are off." };
+}
+
+/**
+ * A tip to a news outlet (lib/accounts/tips.ts), signed in or not. Who sent it is used only to slow a flood, in memory,
+ * and never kept with it.
+ */
+export async function sendTipAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await getViewer();
+  const who = viewer?.id ?? addressKey(await headers());
+  if (who && !allowed("tip", who)) return { error: RULES.tip.say };
+  try {
+    await sendTip(text(form, "outlet"), { body: text(form, "body"), contact: text(form, "contact") });
+  } catch (error) {
+    if (error instanceof TipError) return { error: error.message };
+    throw error;
+  }
+  return { ok: "Sent. Only the outlet and its editors can read it, and it does not say who sent it." };
 }
 
 /** A complaint about a post by someone it concerns (no account needed): its own page says what becomes of it. */

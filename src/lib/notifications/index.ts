@@ -35,7 +35,7 @@ export const NOTIFICATION_CHOICES = [
   { key: "COMMENT_WAITING", label: "Comments waiting for your approval", kinds: ["COMMENT_WAITING"] },
   { key: "RECAP", label: "Your week's recap: how your reports were seen", kinds: ["IMPACT_RECAP"] },
   { key: "ASKED_NEARBY", label: "Questions from people near your place", kinds: ["ASKED_NEARBY"] },
-  { key: "TEAM", label: "Your team at a news outlet", kinds: ["TEAM_INVITE", "TEAM_JOINED", "TEAM_SUBMITTED", "TEAM_DECIDED"] },
+  { key: "TEAM", label: "Your team at a news outlet, and tips sent to it", kinds: ["TEAM_INVITE", "TEAM_JOINED", "TEAM_SUBMITTED", "TEAM_DECIDED", "TIP_RECEIVED"] },
 ] as const satisfies readonly { key: string; label: string; kinds: readonly NotificationKind[] }[];
 
 export type NotificationChoice = (typeof NOTIFICATION_CHOICES)[number]["key"];
@@ -276,7 +276,7 @@ export function notificationSentence(kind: NotificationKind, who: string, detail
     case "SEARCH_ALERT":
       return `A new post for "${detail ?? ""}", a search you saved`;
     case "TIP_RECEIVED":
-      return `A tip came for ${who}`;
+      return `A tip came for @${detail ?? "your outlet"}`;
     case "BRIEFING":
       return "Your daily briefing is ready";
     case "IMPACT_RECAP":
@@ -296,7 +296,7 @@ export function notificationSentence(kind: NotificationKind, who: string, detail
 }
 
 /** Where a notification leads: the same from the Notifications screen and from a phone (lib/notifications/push.ts). */
-export function notificationHref(row: { kind: NotificationKind; claimId: string | null; incidentId?: string | null; actor: { username: string | null } | null; post: { id: string; rootId: string | null } | null }): string {
+export function notificationHref(row: { kind: NotificationKind; claimId: string | null; incidentId?: string | null; detail?: string | null; actor: { username: string | null } | null; post: { id: string; rootId: string | null } | null }): string {
   const thread = row.post ? row.post.rootId ?? row.post.id : null;
   if (row.incidentId) return `/events/${row.incidentId}${row.kind === "QUESTION_ANSWERED" ? "#questions" : ""}`;
   if (row.kind === "SIGN_IN" || row.kind === "ACCOUNT") return "/settings#settings-account";
@@ -308,7 +308,7 @@ export function notificationHref(row: { kind: NotificationKind; claimId: string 
   if (row.kind === "FIRST_REPORT") return "/help#how-to-report";
   if (row.kind === "TEAM_INVITE" || row.kind === "TEAM_JOINED" || row.kind === "TEAM_SUBMITTED" || (row.kind === "TEAM_DECIDED" && !thread)) return "/you/team";
   if (row.kind === "CHECK_IN_MISSED" && row.actor?.username) return `/u/${row.actor.username}`;
-  if (row.kind === "TIP_RECEIVED" && row.actor?.username) return `/you/team/${row.actor.username}#tips`;
+  if (row.kind === "TIP_RECEIVED" && row.detail) return `/you/team/${encodeURIComponent(row.detail)}#tips`;
   if (thread && row.post) return `/post/${thread}${row.claimId ? `#claim-${row.claimId}` : row.post.rootId ? `#post-${row.post.id}` : ""}`;
   return "/";
 }

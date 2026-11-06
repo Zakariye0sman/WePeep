@@ -18,7 +18,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 
-import { blockAction, restrictAction, showPostAction, unpauseAccountAction } from "@/app/actions";
+import { blockAction, restrictAction, sendTipAction, showPostAction, unpauseAccountAction } from "@/app/actions";
+import { ActionForm } from "@/components/shell/action-form";
+import { TIP_CONTACT_MAX, TIP_MAX, TIP_MIN, takesTips } from "@/lib/accounts/tips";
 import { Avatar } from "@/components/people/avatar";
 import { StatusBadge } from "@/components/claims/badge";
 import { FollowButton } from "@/components/people/follow-button";
@@ -288,6 +290,31 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
         </p>
       ) : null}
 
+      {/* (a news outlet's tip line: who sent a tip is not kept, lib/accounts/tips.ts) */}
+      {takesTips(person) && !own ? (
+        <details className="mt-3" data-tip-line>
+          <summary className="link cursor-pointer text-sm">Send {person.displayName || `@${person.username}`} a tip</summary>
+          <div className="mt-2 rounded-2xl bg-surface p-4">
+            <ActionForm action={sendTipAction} submitLabel="Send the tip" submitClassName="button button-small" className="space-y-3">
+              <input type="hidden" name="outlet" value={person.username} />
+              <label className="block">
+                <span className="label">What you know</span>
+                <textarea name="body" required minLength={TIP_MIN} maxLength={TIP_MAX} rows={5} className="field" />
+              </label>
+              <label className="block">
+                <span className="label">A way to reach you (optional)</span>
+                <input name="contact" maxLength={TIP_CONTACT_MAX} autoComplete="off" placeholder="An email, a phone number, or nothing" className="field" />
+              </label>
+              <p className="hint">
+                WePeop does not keep who sent a tip, even when you are signed in: only what you write here reaches the outlet and its editors. It is not end-to-end encrypted, so WePeop&apos;s server can read it. If you could be in danger, use the outlet&apos;s own secure way to reach it.
+              </p>
+            </ActionForm>
+          </div>
+        </details>
+      ) : null}
+      {takesTips(person) && own ? (
+        <p className="mt-2 text-sm"><Link href={`/you/team/${person.username}#tips`} className="link">Tips sent to you</Link></p>
+      ) : null}
       {lists || own ? (
         <p className="mt-2 text-sm">
           <Link href={`${here}/follows?tab=lists`} className="link">{own ? (lists ? `Your lists (${lists})` : "Make a list") : plural(lists, "list")}</Link>
