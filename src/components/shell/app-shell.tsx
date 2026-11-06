@@ -11,6 +11,7 @@ import { Avatar } from "@/components/people/avatar";
 import { BackButton } from "@/components/shell/back-button";
 import { REFRESH } from "@/components/shell/pull-to-refresh";
 import { APP_TABS, appTabFor, barTitle, CAPTURE, INBOX, isAppRoot } from "@/lib/site/app";
+import { useT } from "@/components/shell/language";
 
 /** What is inside an icon once it is filled in: the colour of the screen, showing through. */
 const through = (here: boolean) => (here ? "var(--paper)" : undefined);
@@ -77,6 +78,7 @@ function againOnTab() {
 export function AppTabs({ waiting = 0, me = null }: { waiting?: number; me?: { avatarId: string | null; username: string | null; displayName: string | null } | null }) {
   const path = usePathname();
   const current = appTabFor(path);
+  const t = useT();
   return (
     <nav
       aria-label="App"
@@ -97,8 +99,8 @@ export function AppTabs({ waiting = 0, me = null }: { waiting?: number; me?: { a
                   event.stopPropagation();   // (no new screen is coming: components/shell/navigation-skeleton.tsx is not told)
                   againOnTab();
                 }}
-                aria-label={tab.href === INBOX && waiting ? `${tab.label}, ${waiting} new` : tab.label}
-                title={tab.label}
+                aria-label={tab.href === INBOX && waiting ? `${t(tab.label)}, ${waiting}` : t(tab.label)}
+                title={t(tab.label)}
                 className={`relative flex min-w-16 flex-1 items-center justify-center ${here ? "text-brand-ink" : "text-ink-soft hover:text-ink"}`}
               >
                 {tab.href === "/you" && me?.avatarId ? (

@@ -29,6 +29,7 @@ import { newFeedbackCount } from "@/lib/site/feedback";
 import { getViewer } from "@/lib/accounts/session";
 import { viewerVerifies } from "@/lib/posts/verification";
 import { CONTACT_EMAIL } from "@/lib/site";
+import { serverT } from "@/lib/site/i18n-server";
 
 export const metadata: Metadata = { title: "You" };
 export const dynamic = "force-dynamic";
@@ -38,12 +39,13 @@ const ROW = "-mx-4 flex min-h-14 items-center gap-3.5 px-4 hover:bg-surface";
 const BUTTON_ROW = `${ROW} w-[calc(100%+2rem)] text-left`;
 
 /** `count`: how many there are, in plain figures. `waiting`: how many are new, as the Inbox's tab shows it. */
-function Row({ href, icon, children, count = 0, waiting = 0 }: { href: string; icon: RowIconName; children: React.ReactNode; count?: number; waiting?: number }) {
+async function Row({ href, icon, children, count = 0, waiting = 0 }: { href: string; icon: RowIconName; children: React.ReactNode; count?: number; waiting?: number }) {
+  const t = await serverT();
   return (
     <li>
       <Link href={href} className={ROW}>
         <RowIcon name={icon} />
-        <span className="min-w-0 flex-1">{children}</span>
+        <span className="min-w-0 flex-1">{typeof children === "string" ? t(children) : children}</span>
         {count ? <span className="text-sm text-ink-soft">{count}</span> : null}
         {waiting ? <span className="min-w-5 rounded-full bg-[var(--breaking)] px-1.5 text-center text-xs font-bold leading-5 text-paper">{waiting > 99 ? "99+" : waiting}</span> : null}
         <Chevron />
@@ -52,10 +54,11 @@ function Row({ href, icon, children, count = 0, waiting = 0 }: { href: string; i
   );
 }
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
+async function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  const t = await serverT();
   return (
-    <section className="mt-3 border-t border-rule pt-3" aria-label={title}>
-      <h2 className="kicker">{title}</h2>
+    <section className="mt-3 border-t border-rule pt-3" aria-label={t(title)}>
+      <h2 className="kicker">{t(title)}</h2>
       <ul className="mt-1">{children}</ul>
     </section>
   );
@@ -174,7 +177,7 @@ export default async function YouPage() {
         <Group title="Appearance">
           <li className="-mx-4 flex min-h-14 items-center gap-3.5 pl-4 pr-2">
             <RowIcon name="moon" />
-            <span className="min-w-0 flex-1">Light or dark</span>
+            <span className="min-w-0 flex-1">{(await serverT())("Light or dark")}</span>
             <ThemeToggle />
           </li>
         </Group>

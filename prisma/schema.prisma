@@ -62,6 +62,9 @@ model User {
   pausedAt           DateTime?
   /// Their pronouns as they write them (Settings, Profile), beside their name on their profile. Optional.
   pronouns           String?
+  /// The language the app is shown to them in, if they chose one (Settings, Appearance: lib/site/i18n.ts); otherwise their
+  /// phone's own. Kept with the account, not in a cookie: a reader who never signs in has no cookie at all.
+  language           String?
   /// How many times their display name changed, and when last: "About this account" on their profile, as X and
   /// Instagram show a username's changes (a username here is chosen once and never changes).
   nameChanges        Int          @default(0)

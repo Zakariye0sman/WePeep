@@ -53,6 +53,9 @@ import { SAVED_SEARCHES_MAX, SEARCH_ALERTS_PER_DAY, savedSearchesOf } from "@/li
 import { hostOf } from "@/lib/site/text";
 import { requireViewer } from "@/lib/accounts/session";
 import { supervisionOf } from "@/lib/accounts/teens";
+import { serverT } from "@/lib/site/i18n-server";
+import { isLang } from "@/lib/site/i18n";
+import { LanguageChoice } from "@/components/shell/language";
 
 export const metadata: Metadata = { title: "Settings" };
 export const dynamic = "force-dynamic";
@@ -62,12 +65,13 @@ const WHEN = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 
 /** A section: a line, which opens where it is (components/settings/settings-search.tsx opens the one an address names). */
-function Part({ id, title, icon, children }: { id: string; title: string; icon: RowIconName; children: React.ReactNode }) {
+async function Part({ id, title, icon, children }: { id: string; title: string; icon: RowIconName; children: React.ReactNode }) {
+  const t = await serverT();
   return (
     <details className="group -mx-4 border-b border-rule" data-settings-part>
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3.5 px-4 hover:bg-surface [&::-webkit-details-marker]:hidden">
         <RowIcon name={icon} />
-        <h2 id={id} className="min-w-0 flex-1 scroll-mt-20 font-medium">{title}</h2>
+        <h2 id={id} className="min-w-0 flex-1 scroll-mt-20 font-medium">{t(title)}</h2>
         <Chevron className="transition-transform group-open:rotate-90" />
       </summary>
       <div className="px-4 pb-6 pt-1">{children}</div>
@@ -122,7 +126,7 @@ export default async function SettingsPage() {
       where: { id: viewer.id },
       select: {
         email: true, username: true, displayName: true, bio: true, avatarId: true, coverId: true, website: true, domainVerified: true, domainToken: true, pronouns: true, verifiedAs: true, messagesFrom: true, mutedNotifications: true, nearbyAlerts: true, nearbyRadiusKm: true, coverageAlerts: true, reporterType: true, homeLocation: { select: { name: true } }, ...privacySelect,
-        teen: true, pausedAt: true, findableByEmail: true, anonymousByDefault: true, placeDelayMinutes: true, panicHide: true, panicTell: true, panicSignOut: true, limitsUntil: true, approveComments: true, hiddenCommentWords: true, hideUnverified: true, defaultFeed: true, quietFrom: true, quietTo: true, quietZone: true, briefingHour: true, briefingZone: true,
+        teen: true, pausedAt: true, language: true, findableByEmail: true, anonymousByDefault: true, placeDelayMinutes: true, panicHide: true, panicTell: true, panicSignOut: true, limitsUntil: true, approveComments: true, hiddenCommentWords: true, hideUnverified: true, defaultFeed: true, quietFrom: true, quietTo: true, quietZone: true, briefingHour: true, briefingZone: true,
         _count: { select: { notInterested: true } },
       },
     }),
@@ -606,6 +610,11 @@ export default async function SettingsPage() {
           <ThemeToggle />
         </div>
         <HapticsToggle />
+        {/* (the app's words: lib/site/i18n.ts; kept with the account) */}
+        <div className="mt-3">
+          <LanguageChoice chosen={isLang(me.language) ? me.language : null} />
+          <p className="hint mt-1">{(await serverT())("The app's words are shown in it. Posts stay in the language they were written in, and can be translated one at a time.")}</p>
+        </div>
         <DeviceSettings />
         <p className="hint mt-1">Kept on this device only.</p>
       </Part>

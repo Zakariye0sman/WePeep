@@ -23,6 +23,7 @@ import { saveSearchAction } from "@/app/actions";
 import { ActionForm } from "@/components/shell/action-form";
 import { db } from "@/lib/db";
 import { savedSearchFor } from "@/lib/search/saved";
+import { serverT } from "@/lib/site/i18n-server";
 
 export const metadata: Metadata = { title: "Search" };
 export const dynamic = "force-dynamic";
@@ -40,6 +41,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const kind: SearchKind = (SEARCH_KINDS as readonly string[]).includes(one(query.kind)) ? (one(query.kind) as SearchKind) : "all";
   const when: SearchWhen = one(query.when) in SEARCH_WHEN ? (one(query.when) as SearchWhen) : "any";
   const viewer = await getViewer();
+  const t = await serverT();
   const results = await search(asked, { kind, when });
   const saved = await savedAmong(viewer?.id, results.posts.map((post) => post.id));
   // (whether these words are a search they saved, and their place, to keep one to it)
@@ -55,13 +57,13 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 
   return (
     <div className="max-w-3xl">
-      <h1 className="headline text-3xl">Search</h1>
+      <h1 className="headline text-3xl">{t("Search")}</h1>
       <form role="search" action="/search" className="mt-4 flex gap-2">
-        <label htmlFor="q" className="sr-only">Search WePeop</label>
+        <label htmlFor="q" className="sr-only">{t("Search WePeop")}</label>
         <SearchField defaultValue={results.query} maxLength={SEARCH_MAX} autoFocus={!results.query} />
         {kind !== "all" ? <input type="hidden" name="kind" value={kind} /> : null}
         {when !== "any" ? <input type="hidden" name="when" value={when} /> : null}
-        <button type="submit" className="button button-primary">Search</button>
+        <button type="submit" className="button button-primary">{t("Search")}</button>
       </form>
 
       {results.query ? (

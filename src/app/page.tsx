@@ -43,6 +43,7 @@ import { Suspense } from "react";
 import { WarningsAtHome } from "@/components/maps/official-warnings";
 import { getViewer } from "@/lib/accounts/session";
 import { peopleToFollow } from "@/lib/search/discovery";
+import { serverT } from "@/lib/site/i18n-server";
 
 export const dynamic = "force-dynamic";
 
@@ -68,6 +69,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const page = Math.max(0, Number(Array.isArray(query.page) ? query.page[0] : query.page) || 0);
   const viewer = await getViewer();
   const now = new Date();
+  const t = await serverT();
   const me = viewer ? await db.user.findUnique({ where: { id: viewer.id }, select: { onboardedAt: true, defaultFeed: true } }) : null;
   // (with no tab asked for, the one they chose to open on: Settings, "Content and feed")
   const tab: HomeTab = HOME_TABS.includes(asked as HomeTab) ? (asked as HomeTab) : HOME_TABS.includes(me?.defaultFeed as HomeTab) ? (me!.defaultFeed as HomeTab) : "breaking";
@@ -109,7 +111,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           <Link key={name} href={href(name)} className={`tab ${TABS[name].appOnly ? "hidden app:inline-flex" : ""}`} aria-current={name === tab ? "page" : undefined}>
             {/* (Breaking's own red, as everywhere: the owner's spec, "red breaking") */}
             {name === "breaking" ? <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[color:var(--breaking)] align-middle" aria-hidden="true" /> : null}
-            {TABS[name].label}
+            {t(TABS[name].label)}
           </Link>
         ))}
       </nav>

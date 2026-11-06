@@ -8,6 +8,7 @@
 // "You" screen in the app.)
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useT } from "@/components/shell/language";
 
 const PLACES = [
   { href: "/", label: "Reports" },
@@ -26,6 +27,7 @@ export function placeOf(path: string): string | null {
 
 export function MainNav() {
   const here = placeOf(usePathname());
+  const t = useT();
   return (
     <nav aria-label="Main" className="order-last -mx-1 flex w-full min-w-0 items-center gap-1 overflow-x-auto pt-1 text-sm font-semibold app:hidden sm:order-none sm:mx-0 sm:w-auto sm:flex-1 sm:pt-0">
       {PLACES.map((place) => (
@@ -37,7 +39,7 @@ export function MainNav() {
             here === place.href ? "border-brand text-brand-ink" : "border-transparent text-ink-soft hover:bg-surface hover:text-ink"
           }`}
         >
-          {place.label}
+          {t(place.label)}
         </Link>
       ))}
     </nav>

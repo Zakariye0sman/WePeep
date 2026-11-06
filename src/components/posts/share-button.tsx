@@ -22,6 +22,7 @@ import { watchedHere } from "@/components/posts/watched";
 import { useViewer } from "@/components/shell/signed-in";
 import { toast } from "@/components/shell/toasts";
 import { labelWords, type PostStatus, type Stance } from "@/lib/posts/labels";
+import { useT } from "@/components/shell/language";
 
 type Person = { username: string; displayName: string | null; avatarId: string | null };
 
@@ -88,6 +89,7 @@ export function ShareButton({ path, title, text, message, look = "button", class
   /** The code that shows a post on another website, with its label (lib/site/embed.ts), or nothing. */
   embed?: string;
 }) {
+  const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
@@ -157,7 +159,7 @@ export function ShareButton({ path, title, text, message, look = "button", class
       {look === "button" ? (
         <button type="button" className={`button button-small ${className}`} onClick={open}>
           {icon}
-          {label}
+          {t(label)}
         </button>
       ) : look === "clip" ? (
         // (in the clips, down the side: the icon alone, as the like and the comments beside it)
@@ -189,7 +191,7 @@ export function ShareButton({ path, title, text, message, look = "button", class
                 See what is known
               </Link>
               <button type="button" className="button button-quiet w-full" onClick={close}>
-                Cancel
+                {t("Cancel")}
               </button>
             </div>
           ) : (
@@ -207,7 +209,7 @@ export function ShareButton({ path, title, text, message, look = "button", class
                 </ul>
               ) : null}
               <button type="button" className="button w-full" onClick={() => void copy()} aria-live="polite">
-                {copied === "yes" ? "Link copied" : "Copy link"}
+                {t(copied === "yes" ? "Link copied" : "Copy link")}
               </button>
               {copied === "no" ? (
                 <input readOnly value={url()} aria-label="The link" className="field" onFocus={(event) => event.currentTarget.select()} autoFocus />
@@ -216,7 +218,7 @@ export function ShareButton({ path, title, text, message, look = "button", class
               {embed ? (
                 <>
                   <button type="button" className="button w-full" onClick={() => void copyEmbed()} aria-live="polite">
-                    {embedCopied === "yes" ? "Embed code copied" : "Copy embed code"}
+                    {t(embedCopied === "yes" ? "Embed code copied" : "Copy embed code")}
                   </button>
                   {embedCopied === "no" ? (
                     <textarea readOnly value={embed} aria-label="The embed code" rows={3} className="field" onFocus={(event) => event.currentTarget.select()} autoFocus />
@@ -226,7 +228,7 @@ export function ShareButton({ path, title, text, message, look = "button", class
               ) : null}
               {message ? (
                 <Link href={message} className="button w-full" data-acts onClick={close}>
-                  Send in a message
+                  {t("Send in a message")}
                 </Link>
               ) : null}
               {repost && viewer && viewer.id !== repost.authorId ? (
@@ -234,17 +236,17 @@ export function ShareButton({ path, title, text, message, look = "button", class
                   {/* (the spec's "Read before sharing": asked of this phone alone, components/posts/watched.tsx) */}
                   {watchedHere(repost.postId) ? null : <p className="text-sm text-ink-soft" data-read-first>You have not opened this yet. <Link href={path} className="link" onClick={close}>Want to watch it first?</Link></p>}
                   <button type="button" className="button w-full" onClick={() => void reposting()} data-acts>
-                    Repost
+                    {t("Repost")}
                   </button>
                 </>
               ) : null}
               {native ? (
                 <button type="button" className="button w-full" onClick={() => void shareElsewhere()}>
-                  Share to another app
+                  {t("Share to another app")}
                 </button>
               ) : null}
               <button type="button" className="button button-quiet w-full" onClick={close}>
-                Cancel
+                {t("Cancel")}
               </button>
             </div>
           )}

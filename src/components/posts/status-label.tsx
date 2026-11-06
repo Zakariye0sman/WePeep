@@ -1,9 +1,12 @@
+"use client";
+
 // A post's label (lib/posts/labels.ts), the same wherever a post is shown: Verified, Unverified, Disputed or False, or
 // "Opinion" for an opinion nobody has found disputed or false. Each has its own colour (the owner's spec: green
 // verified, amber unverified, grey disputed) and its own shape, so none is told apart by colour alone. `tone` "dark":
 // over a picture or a video (the clips), solid. `href`: where a tap on it goes (what is known about the post).
 import Link from "next/link";
 
+import { useT } from "@/components/shell/language";
 import { labelWords, STANCE_MEANING, STATUS_MEANING, type PostStatus, type Stance } from "@/lib/posts/labels";
 
 type Shown = PostStatus | "OPINION";
@@ -50,6 +53,7 @@ export function shownAs(status: PostStatus, stance: Stance | null): Shown {
 }
 
 export function StatusLabel({ status, stance = null, tone = "light", href, className = "" }: { status: PostStatus; stance?: Stance | null; tone?: "light" | "dark"; href?: string; className?: string }) {
+  const t = useT();
   const shown = shownAs(status, stance);
   const look = `badge ${TONE[shown]} ${tone === "dark" ? "label-solid" : ""} ${className}`;
   const inside = (
@@ -57,10 +61,10 @@ export function StatusLabel({ status, stance = null, tone = "light", href, class
       <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
         {SHAPE[shown]}
       </svg>
-      {labelWords(status, stance)}
+      {t(labelWords(status, stance))}
     </>
   );
-  const meaning = shown === "OPINION" ? STANCE_MEANING.OPINION : STATUS_MEANING[status];
+  const meaning = t(shown === "OPINION" ? STANCE_MEANING.OPINION : STATUS_MEANING[status]);
   return href ? (
     <Link href={href} className={`${look} hover:underline`} title={meaning} data-label={shown.toLowerCase()}>
       {inside}

@@ -9,6 +9,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { Avatar } from "@/components/people/avatar";
 import type { Suggestions } from "@/lib/search/suggest";
+import { useT } from "@/components/shell/language";
 
 type Choice = { key: string; href: string; label: string; detail: string; person?: Suggestions["people"][number] };
 
@@ -22,6 +23,7 @@ function choicesOf(found: Suggestions): Choice[] {
 
 export function SearchField({ defaultValue, autoFocus, maxLength }: { defaultValue: string; autoFocus: boolean; maxLength: number }) {
   const router = useRouter();
+  const t = useT();
   const list = useId();
   const [typed, setTyped] = useState(defaultValue);
   const [choices, setChoices] = useState<Choice[]>([]);
@@ -76,7 +78,7 @@ export function SearchField({ defaultValue, autoFocus, maxLength }: { defaultVal
         maxLength={maxLength}
         autoFocus={autoFocus}
         autoComplete="off"
-        placeholder="People, posts, places, #tags"
+        placeholder={t("People, posts, places, #tags")}
         className="field"
         role="combobox"
         aria-expanded={shown}

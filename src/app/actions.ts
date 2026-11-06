@@ -61,6 +61,7 @@ import { cancelScheduled, publishScheduled, reschedule, ScheduleError } from "@/
 import { removeFolder, SaveError, setSaveFolder } from "@/lib/posts/saves";
 import { renamed } from "@/lib/accounts/verified";
 import { spotName } from "@/lib/places/geocode";
+import { chooseLanguage } from "@/lib/site/i18n-server";
 
 export type ActionResult = { error?: string; field?: string; ok?: string };
 
@@ -565,6 +566,13 @@ export async function proveWebsiteAction(_previous: ActionResult, form: FormData
     if (error instanceof DomainError) return { error: error.message };
     throw error;
   }
+}
+
+/** The language the app is shown in, kept with the account (lib/site/i18n.ts); null: the phone's own. */
+export async function languageAction(chosen: string | null): Promise<void> {
+  const viewer = await viewerOrSignIn("/settings#settings-look");
+  await chooseLanguage(viewer.id, chosen ? String(chosen) : null);
+  refresh();
 }
 
 /** Asks for a check mark (lib/accounts/verified.ts): what WePeop should confirm the account is, and how. */

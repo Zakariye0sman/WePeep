@@ -37,6 +37,8 @@ import { Wellbeing } from "@/components/safety/wellbeing";
 import { CONTACT_EMAIL, LOCK_BOOT, TEXT_BOOT, THEME_BOOT } from "@/lib/site";
 
 import "./globals.css";
+import { LanguageProvider } from "@/components/shell/language";
+import { currentLang } from "@/lib/site/i18n-server";
 
 export const metadata: Metadata = {
   title: { default: "WePeop", template: "%s - WePeop" },
@@ -74,8 +76,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const coverSensitive = viewer ? (await db.user.findUnique({ where: { id: viewer.id }, select: { coverSensitive: true } }))?.coverSensitive !== false : true;
   // (this page's own mark, without which the browser runs no script on it: src/proxy.ts)
   const nonce = (await headers()).get("x-nonce") ?? undefined;
+  // (the language the app's words are in: the one chosen, or the phone's, lib/site/i18n.ts)
+  const lang = await currentLang();
   return (
-    <html lang="en" data-teen={viewer?.teen ? "1" : undefined} suppressHydrationWarning>
+    <html lang={lang} data-teen={viewer?.teen ? "1" : undefined} suppressHydrationWarning>
       <head>
         <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: BOOT }} />
       </head>
@@ -84,6 +88,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="bg-paper text-ink antialiased" suppressHydrationWarning>
         {/* (a page that calls notFound() or fails reaches the browser without that script) */}
         <BootAgain script={BOOT} nonce={nonce} />
+        <LanguageProvider lang={lang}>
         <ViewerProvider viewer={viewer ? { id: viewer.id, username: viewer.username ?? null, quiet, coverSensitive, teen: viewer.teen === true } : null}>
         {/* (a teen's time, and the limits their parent set: lib/accounts/teens.ts) */}
         {viewer?.teen ? <TeenTime /> : null}
@@ -148,6 +153,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <AppLock />
         <Wellbeing />
         </ViewerProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

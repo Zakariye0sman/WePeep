@@ -96,6 +96,7 @@ const sections: PolicySection[] = [
           <li>The posts you save, to find again, and the names of the folders you keep them in. Only you see them: nobody is told, and nothing anyone sees depends on them.</li>
           <li>The people, words and phrases you mute. Only you see them; nobody is told they were muted.</li>
           <li>The posts you turned notifications off for, and whose posts you asked to be told of (the bell on a profile). Only you see them; nobody is told.</li>
+          <li>The language you chose for the app&apos;s words, if you chose one (Settings, Appearance). Otherwise the app follows the language your phone says it reads, and nothing is kept, not even a cookie.</li>
           <li>The searches you save, to be told of new posts they find: their words and, if you chose, your place, until you stop them. Only you see them.</li>
           <li>A tip you send to a news outlet: what you wrote and, only if you gave one, a way to reach you. Never who sent it, even when you are signed in: no account, address or device is kept with it. The outlet and its editors read it. It is not end-to-end encrypted: it travels by https, and our server can read it.</li>
           <li>How many times each post was opened, or each clip watched (two seconds on the screen), and how many times its card was seen in a feed (a second): numbers only, which its author sees under &ldquo;Insights&rdquo; (a clip&apos;s views are shown to everyone). Who looked is never kept, and an author&apos;s own looking is not counted.</li>
