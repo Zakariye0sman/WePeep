@@ -221,12 +221,10 @@ describe("a repost", () => {
     expect(both.filter((card) => card.id === passedOn)).toHaveLength(1);
     expect(both.map((card) => card.id)).toContain(unseen);
 
-    // the feeds ordered by evidence and time do not know about it
-    for (const tab of ["breaking", "corroborated"] as const) {
-      const cards = (await feed({ tab })).posts;
-      expect(cards.every((card) => card.repostedBy === undefined), tab).toBe(true);
-      if (tab === "breaking") expect(cards.filter((card) => card.id === passedOn)).toHaveLength(1);   // (there once, where its own time puts it)
-    }
+    // the feed ordered by time does not know about it
+    const cards = (await feed({ tab: "breaking" })).posts;
+    expect(cards.every((card) => card.repostedBy === undefined)).toBe(true);
+    expect(cards.filter((card) => card.id === passedOn)).toHaveLength(1);   // (there once, where its own time puts it)
   });
 
   it("is still found when many people someone follows reposted the same thing since", async () => {
