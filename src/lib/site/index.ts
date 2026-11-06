@@ -44,6 +44,14 @@ export const AUTOPLAY_KEY = "prosophic.autoplay";
  * blurred graphic content by default, for people who want news without being overwhelmed"): components/settings/calm.tsx.
  */
 export const CALM_KEY = "prosophic.calm";
+/**
+ * Copies of the posts someone saved, to read with no connection (components/posts/offline-saved.tsx): the device's cache
+ * of that name, which the service worker reads (public/sw.js) and the offline page lists (public/offline.html, from the
+ * index kept at SAVED_INDEX). The latest SAVED_OFFLINE_MAX saved.
+ */
+export const SAVED_CACHE = "prosophic-saved";
+export const SAVED_INDEX = "/offline/saved.json";
+export const SAVED_OFFLINE_MAX = 40;
 /** The compact feed, headlines only, on this device (components/feed/compact.tsx): "on" when chosen. */
 export const COMPACT_KEY = "prosophic.compact";
 /** The size of the words in reading mode on a post (components/posts/reading-mode.tsx). */

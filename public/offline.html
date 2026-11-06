@@ -47,6 +47,11 @@
   <p id="back" role="status" hidden>You're back online. Save your report below first; this page then carries on by itself.</p>
   <button type="button" id="retry">Try again</button>
 
+  <section id="read-saved" aria-labelledby="read-saved-title" hidden>
+    <h2 id="read-saved-title">Saved posts you can read</h2>
+    <ul id="read-saved-list"></ul>
+  </section>
+
   <section id="saved" aria-labelledby="saved-title" hidden>
     <h2 id="saved-title">Saved on this device</h2>
     <ul id="saved-list"></ul>
@@ -201,6 +206,31 @@
   };
   addEventListener("online", tryAgain);
   setInterval(tryAgain, 4000);
+})();
+</script>
+<script>
+// The posts saved on this phone to read with no connection (components/posts/offline-saved.tsx keeps them, with this list;
+// public/sw.js shows them). Only the account that kept them sees the list.
+(function () {
+  try {
+    caches.open("prosophic-saved").then(function (cache) { return cache.match("/offline/saved.json"); }).then(function (answer) {
+      return answer ? answer.json() : null;
+    }).then(function (index) {
+      if (!index || !index.posts || !index.posts.length) return;
+      var me = null;
+      try { me = localStorage.getItem("prosophic.viewer"); } catch (e) { me = null; }
+      if (me && index.owner !== me) return;
+      var list = document.getElementById("read-saved-list");
+      index.posts.forEach(function (post) {
+        var row = document.createElement("li"), link = document.createElement("a");
+        link.href = "/post/" + encodeURIComponent(post.id);
+        link.textContent = post.title || "A saved post";
+        row.appendChild(link);
+        list.appendChild(row);
+      });
+      document.getElementById("read-saved").hidden = false;
+    }).catch(function () {});
+  } catch (e) {}
 })();
 </script>
 </body>

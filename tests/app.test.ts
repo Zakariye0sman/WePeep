@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 import manifest from "@/app/manifest";
 import { APP_BACKGROUND, APP_BOOT, APP_NAME,APP_TABS, OPENING_KEY, SHARE_PARAMS, appTabFor, appTitle, assetLinks, barTitle, isAppOnly, isAppRoot, phoneAddress, sharedStory } from "@/lib/site/app";
 import { CHOOSABLE_TOPICS, DEFAULT_TOPIC, TOPICS, topicsInOrder } from "@/lib/news/topics";
-import { LOCK_AFTER_MS, LOCK_BOOT, LOCK_KEY, THEME_BOOT, THEME_KEY, UNLOCKED_KEY } from "@/lib/site";
+import { LOCK_AFTER_MS, LOCK_BOOT, LOCK_KEY, SAVED_CACHE, SAVED_INDEX, THEME_BOOT, THEME_KEY, UNLOCKED_KEY } from "@/lib/site";
 import { WORDMARK } from "@/lib/site/wordmark";
 
 const env = (values: Record<string, string>) => values as unknown as NodeJS.ProcessEnv;
@@ -214,12 +214,17 @@ describe("the offline page", () => {
     expect(pictures[0].startsWith("data:image/png;base64,")).toBe(true);
   });
 
-  it("is the only thing the service worker keeps", async () => {
+  it("is the only thing the service worker keeps; saved posts' copies, which the pages keep, it only reads", async () => {
     const worker = await readFile(path.join(process.cwd(), "public", "sw.js"), "utf8");
     const code = worker.replace(/^\s*\/\/.*$/gm, "");   // (without its comments)
     expect(code.match(/cache\.(add|addAll|put)\(/g)).toEqual(["cache.add("]);
     expect(code).toContain('new Request(OFFLINE_PAGE');
-    expect(code).toContain('event.request.mode !== "navigate"');
+    expect(code).toContain('request.mode === "navigate"');
+    expect(code).toContain(`const SAVED = ${JSON.stringify(SAVED_CACHE)};`);
+    expect(code).toMatch(/name !== CACHE && name !== SAVED/);   // (a new version keeps them)
+    const page = await readFile(path.join(process.cwd(), "public", "offline.html"), "utf8");
+    expect(page).toContain(`caches.open(${JSON.stringify(SAVED_CACHE)})`);
+    expect(page).toContain(`cache.match(${JSON.stringify(SAVED_INDEX)})`);
   });
 });
 

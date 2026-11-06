@@ -32,6 +32,8 @@ export default async function SavedPage({ searchParams }: PageProps<"/saved">) {
   return (
     <div className="max-w-3xl">
       <h1 className="headline text-3xl app:sr-only">Saved posts</h1>
+      {/* (components/posts/offline-saved.tsx: the latest of them, kept on the phone) */}
+      <p className="hint hidden app:block" data-offline-hint>You can read these on this phone with no connection.</p>
       {folders.length ? (
         <nav aria-label="Folders" className="mt-3 flex gap-2 overflow-x-auto pb-1 app:mt-0">
           <Link href="/saved" aria-current={chosen ? undefined : "page"} className={chip(!chosen)}>All</Link>

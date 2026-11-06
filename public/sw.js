@@ -1,16 +1,21 @@
 // WePeop's service worker: the small program a browser keeps for an installed app. It does two things: when a page
-// is asked for and there is no connection, it shows the "You're offline" page instead of the browser's error; and it
-// shows the notifications the site sends to this phone (lib/notifications/push.ts), with the number of things waiting on the app's
-// icon, opening the app where a notification leads when it is tapped.
+// is asked for and there is no connection, it shows the copy of it kept on this device if it is a post the person saved,
+// and otherwise the "You're offline" page instead of the browser's error; and it shows the notifications the site sends
+// to this phone (lib/notifications/push.ts), with the number of things waiting on the app's icon, opening the app where a
+// notification leads when it is tapped.
 //
-// On purpose it keeps NOTHING else on the device: no pages, no messages, no pictures, no answers from the site. What
-// people read here can be private (messages) or taken down later (posts), so none of it is stored by this program.
-// Every request goes to the site exactly as it would without it.
+// It keeps nothing itself but the offline page. The copies of saved posts (each one's page, styles and pictures) are put
+// in SAVED by the app's own pages while the person is signed in (components/posts/offline-saved.tsx; the owner, 6
+// November 2026, as Apple News, Google News and Pocket have it): public posts they saved, and nothing else, taken out
+// when they unsave one, when it is taken down, and when they sign out. Messages are never kept. Every request goes to the
+// site exactly as it would without this program; a copy is only used when there is no connection.
 //
 // (A report written with no connection is kept on the device too, but not by this program and not in its cache: by
 // the page itself, in the outbox, src/lib/outbox. That is the reporter's own unsent work, not a copy of anything.)
-const CACHE = "prosophic-offline-v7";   // (a new number when offline.html changes, so devices fetch the new one)
+const CACHE = "prosophic-offline-v8";   // (a new number when offline.html changes, so devices fetch the new one)
 const OFFLINE_PAGE = "/offline.html";
+/** The copies of saved posts (lib/site/index.ts SAVED_CACHE): kept by the pages, only read here. */
+const SAVED = "prosophic-saved";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -26,15 +31,30 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((names) => Promise.all(names.filter((name) => name.startsWith("prosophic-") && name !== CACHE).map((name) => caches.delete(name))))
+      .then((names) => Promise.all(names.filter((name) => name.startsWith("prosophic-") && name !== CACHE && name !== SAVED).map((name) => caches.delete(name))))
       .then(() => self.clients.claim()),
   );
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.mode !== "navigate") return;   // only whole pages; everything else is left alone
-  event.respondWith(fetch(event.request).catch(() => caches.match(OFFLINE_PAGE).then((page) => page ?? Response.error())));
+  const request = event.request;
+  if (request.mode === "navigate") {
+    // (a whole page: the site's; with no connection, a saved post's copy, or the offline page)
+    event.respondWith(fetch(request).catch(() => kept(new URL(request.url).pathname).then((page) => page ?? caches.match(OFFLINE_PAGE)).then((page) => page ?? Response.error())));
+    return;
+  }
+  // a saved post's own styles and pictures, when there is no connection; everything else is left alone (a video above
+  // all: it comes in parts, and is never kept)
+  if (request.method !== "GET" || (request.destination !== "style" && request.destination !== "image")) return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || !(url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/media/"))) return;
+  event.respondWith(fetch(request).catch(() => kept(url.pathname).then((file) => file ?? Response.error())));
 });
+
+/** What the pages kept of a saved post, at that address: its page, or one of its files. */
+function kept(address) {
+  return caches.open(SAVED).then((saved) => saved.match(address));
+}
 
 // ---- notifications on the phone (lib/notifications/push.ts): what the site sends is shown as the phone's own notification
 self.addEventListener("push", (event) => {
