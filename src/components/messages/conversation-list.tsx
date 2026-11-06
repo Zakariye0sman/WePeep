@@ -4,6 +4,7 @@
 import Link from "next/link";
 
 import { Avatar } from "@/components/people/avatar";
+import { SwipeToArchive } from "@/components/messages/swipes";
 import { timeAgo } from "@/lib/site/format";
 import type { ConversationSummary } from "@/lib/messages";
 
@@ -15,6 +16,8 @@ export function ConversationList({ conversations, now, label, requests = false, 
         const here = Boolean(conversation.other && active.has(conversation.other.id));
         return (
           <li key={conversation.id}>
+            {/* (swiped to the left, archived, or back to the inbox: components/messages/swipes.tsx; not a request, which is answered) */}
+            <SwipeToArchive conversationId={conversation.id} archived={conversation.archived} off={requests}>
             <Link href={`/messages/${conversation.id}`} className="flex items-center gap-3 px-1 py-3 hover:bg-surface">
               <span className="relative shrink-0">
                 <Avatar person={conversation.other ?? { displayName: conversation.name }} size={48} />
@@ -47,6 +50,7 @@ export function ConversationList({ conversations, now, label, requests = false, 
                 ) : null}
               </span>
             </Link>
+            </SwipeToArchive>
           </li>
         );
       })}

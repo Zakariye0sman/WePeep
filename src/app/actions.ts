@@ -754,6 +754,17 @@ export async function archiveConversationAction(form: FormData): Promise<void> {
   refresh();
 }
 
+/** The same from a list, by a swipe (components/messages/swipes.tsx): the list stays where it is. */
+export async function archiveFromListAction(conversationId: string, archive: boolean): Promise<void> {
+  const viewer = await viewerOrSignIn("/inbox");
+  try {
+    await setArchived(viewer.id, String(conversationId), Boolean(archive));
+  } catch (error) {
+    if (!(error instanceof MessageError)) throw error;
+  }
+  refresh();
+}
+
 /** Deletes a conversation from the person's own inbox (the others keep theirs). */
 export async function clearConversationAction(form: FormData): Promise<void> {
   const viewer = await viewerOrSignIn("/messages");

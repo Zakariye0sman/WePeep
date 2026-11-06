@@ -9,6 +9,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { FindFriends } from "@/components/people/find-friends";
+import { SearchField } from "@/components/search/search-field";
 import { PeopleToFollow } from "@/components/search/people-to-follow";
 import { PostList } from "@/components/posts/post-card";
 import { RecentSearches, RememberSearch } from "@/components/search/recent-searches";
@@ -57,7 +58,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       <h1 className="headline text-3xl">Search</h1>
       <form role="search" action="/search" className="mt-4 flex gap-2">
         <label htmlFor="q" className="sr-only">Search WePeop</label>
-        <input id="q" name="q" type="search" defaultValue={results.query} maxLength={SEARCH_MAX} autoFocus={!results.query} placeholder="People, posts, places, #tags" className="field" />
+        <SearchField defaultValue={results.query} maxLength={SEARCH_MAX} autoFocus={!results.query} />
         {kind !== "all" ? <input type="hidden" name="kind" value={kind} /> : null}
         {when !== "any" ? <input type="hidden" name="when" value={when} /> : null}
         <button type="submit" className="button button-primary">Search</button>

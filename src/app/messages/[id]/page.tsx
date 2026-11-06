@@ -20,6 +20,7 @@ import { fullDate, plural, timeAgo } from "@/lib/site/format";
 import { DISAPPEAR_HOURS, DISAPPEAR_LABEL, GROUP_MAX, REACTIONS, thread, type ShownMessage } from "@/lib/messages";
 import { REMOVAL_LABEL, REMOVAL_REASONS } from "@/lib/moderation";
 import { requireViewer } from "@/lib/accounts/session";
+import { SwipeToReply } from "@/components/messages/swipes";
 
 export const metadata: Metadata = { title: "Messages" };
 export const dynamic = "force-dynamic";
@@ -168,7 +169,8 @@ export default async function ConversationPage({ params, searchParams }: PagePro
       <ol className="mt-4 space-y-3" aria-label="Messages">
         {messages.map((message) => (
           <li key={message.id} id={`m-${message.id}`} className={`flex scroll-mt-24 ${message.mine ? "justify-end" : "justify-start"}`}>
-            <div className={`max-w-[85%] rounded-2xl px-4 py-2 ${message.mine ? "bg-brand text-on-brand" : "border border-rule bg-surface"}`}>
+            {/* (swiped to the right, answered, as its Reply does: components/messages/swipes.tsx) */}
+            <SwipeToReply reply={!pending && !message.removed && !conversation.closed ? `${here}?reply=${message.id}#message-body` : null} className={`max-w-[85%] rounded-2xl px-4 py-2 ${message.mine ? "bg-brand text-on-brand" : "border border-rule bg-surface"}`}>
               {isGroup && !message.mine ? <p className="text-xs font-semibold">{nameOf(message.from)}</p> : <p className="sr-only">{message.mine ? "You" : nameOf(message.from)}:</p>}
               {message.forwarded ? <p className="mb-1 text-xs italic opacity-80">Forwarded</p> : null}
               {message.replyTo ? (
@@ -272,7 +274,7 @@ export default async function ConversationPage({ params, searchParams }: PagePro
                   </details>
                 ) : null}
               </div>
-            </div>
+            </SwipeToReply>
           </li>
         ))}
       </ol>
