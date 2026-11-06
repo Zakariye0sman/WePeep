@@ -86,6 +86,11 @@ const nextConfig: NextConfig = {
       { source: "/discover/:place/reporters", destination: "/discover/:place?reporters=1#reporters", permanent: true },
       { source: "/you/find-friends", destination: "/search#people-you-know", permanent: true },
       { source: "/post/:id/insights", destination: "/you/dashboard?post=:id#insights", permanent: true },
+      // (the Inbox is one page since 6 November 2026: its notifications, requests and archive are views of it)
+      { source: "/notifications", has: [{ type: "query" as const, key: "show", value: "mentions" }], destination: "/inbox?view=notifications&list=mentions", permanent: true },
+      { source: "/notifications", destination: "/inbox?view=notifications", permanent: true },
+      { source: "/messages", has: [{ type: "query" as const, key: "box", value: "(?<box>requests|archived)" }], destination: "/inbox?view=:box", permanent: true },
+      { source: "/messages", destination: "/inbox", permanent: true },
       // (the News page went into Home on 22 October 2026: an old link to a story goes to its own page, any other Home)
       { source: "/news", has: [{ type: "query" as const, key: "read", value: "(?<read>[0-9a-f]{16})" }, { type: "query" as const, key: "show", value: "score" }], destination: "/news/:read#reliability", permanent: true },
       { source: "/news", has: [{ type: "query" as const, key: "read", value: "(?<read>[0-9a-f]{16})" }], destination: "/news/:read", permanent: true },

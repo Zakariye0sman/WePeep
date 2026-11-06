@@ -727,7 +727,7 @@ export async function answerRequestAction(form: FormData): Promise<void> {
   } catch (error) {
     if (!(error instanceof MessageError)) throw error;
   }
-  redirect(accept ? `/messages/${conversationId}` : "/messages?box=requests");
+  redirect(accept ? `/messages/${conversationId}` : "/inbox?view=requests");
 }
 
 /** Mutes a conversation or takes the mute off (form field "mute": "yes" or "no"). */
@@ -761,7 +761,7 @@ export async function archiveConversationAction(form: FormData): Promise<void> {
   } catch (error) {
     if (!(error instanceof MessageError)) throw error;
   }
-  if (archive) redirect("/messages");
+  if (archive) redirect("/inbox");
   refresh();
 }
 
@@ -784,7 +784,7 @@ export async function clearConversationAction(form: FormData): Promise<void> {
   } catch (error) {
     if (!(error instanceof MessageError)) throw error;
   }
-  redirect("/messages");
+  redirect("/inbox");
 }
 
 export async function leaveGroupAction(form: FormData): Promise<void> {
@@ -794,7 +794,7 @@ export async function leaveGroupAction(form: FormData): Promise<void> {
   } catch (error) {
     if (!(error instanceof MessageError)) throw error;
   }
-  redirect("/messages");
+  redirect("/inbox");
 }
 
 export async function addToGroupAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
@@ -983,7 +983,7 @@ export async function blockAction(form: FormData): Promise<void> {
     await declineRequest(viewer.id, request).catch((error: unknown) => {
       if (!(error instanceof MessageError)) throw error;
     });
-    redirect("/messages?box=requests");
+    redirect("/inbox?view=requests");
   }
   refresh();
 }

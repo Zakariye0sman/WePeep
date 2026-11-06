@@ -4,10 +4,17 @@
 // (components/social/notes-strip.tsx). Then what has happened that
 // concerns them (notifications, message requests), and their conversations, the most recent first, with a green dot on
 // whoever is here now.
+//
+// One page since 6 November 2026 (the owner: Inbox, Notifications and Messages were three): ?view=notifications (with
+// &list=mentions) shows the notifications (components/notifications/notification-list.tsx), ?view=requests the messages
+// from people they do not follow, which they accept, decline or block, ?view=archived what they archived, and ?q= the
+// conversations a word is in. /notifications and /messages come here (next.config.ts). Only the people in a
+// conversation can read it; nothing here is public, ranked, or read by the fact-check.
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ActivityStatus } from "@/components/messages/activity-status";
+import { NotificationList } from "@/components/notifications/notification-list";
 import { ConversationList } from "@/components/messages/conversation-list";
 import { db } from "@/lib/db";
 import { SEARCH_MESSAGES_MAX, activeNow, archivedCount, conversationsFor, requestCount } from "@/lib/messages";
@@ -38,8 +45,57 @@ function Row({ href, title, detail, count, children }: { href: string; title: st
   );
 }
 
-export default async function InboxPage() {
+const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
+
+/** A view of the Inbox other than its conversations: the way back, and what it is. */
+function Back({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="mx-auto max-w-2xl">
+      <p className="text-sm"><Link href="/inbox" className="link">Inbox</Link></p>
+      <h1 className="sr-only">{title}</h1>
+      <div className="mt-2">{children}</div>
+    </div>
+  );
+}
+
+export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
+  const query = await searchParams;
   const viewer = await requireViewer("/inbox");
+  const view = one(query.view);
+  if (view === "notifications") {
+    return (
+      <Back title="Notifications">
+        <NotificationList viewerId={viewer.id} me={viewer.username ?? null} show={one(query.list) === "mentions" ? "mentions" : "all"} />
+      </Back>
+    );
+  }
+  const looked = one(query.q).replace(/\s+/g, " ").trim().slice(0, SEARCH_MESSAGES_MAX);
+  if (view === "requests" || view === "archived" || looked) {
+    const requests = view === "requests";
+    const archived = view === "archived";
+    const found = await conversationsFor(viewer.id, { box: requests ? "requests" : archived ? "archived" : "inbox", query: looked });
+    const title = requests ? "Message requests" : archived ? "Archived" : "Messages";
+    return (
+      <Back title={title}>
+        <h2 className="headline text-2xl">{title}</h2>
+        <form action="/inbox" role="search" className="mt-3 flex gap-2">
+          {requests || archived ? <input type="hidden" name="view" value={view} /> : null}
+          <label htmlFor="find-conversation" className="sr-only">Search your messages</label>
+          <input id="find-conversation" name="q" type="search" defaultValue={looked} maxLength={SEARCH_MESSAGES_MAX} placeholder="Search your messages" className="field min-w-0 flex-1" />
+          <button type="submit" className="button">Search</button>
+        </form>
+        {found.length ? (
+          <div className="mt-2">
+            <ConversationList conversations={found} now={new Date()} requests={requests} label={requests ? "Requests" : archived ? "Archived conversations" : "Conversations"} />
+          </div>
+        ) : (
+          <div className="card mt-5 p-6 text-ink-soft">
+            {looked ? <>Nothing found for “{looked}”.</> : requests ? <>No requests.</> : <>Nothing archived.</>}
+          </div>
+        )}
+      </Back>
+    );
+  }
   const [me, conversations, notices, latest, waiting, putAway] = await Promise.all([
     db.user.findUnique({ where: { id: viewer.id }, select: { showActive: true } }),
     conversationsFor(viewer.id),
@@ -79,14 +135,14 @@ export default async function InboxPage() {
       <NotesStrip mine={notes.mine} others={notes.others} />
 
       <ul className="mt-2 divide-y divide-rule border-y border-rule" aria-label="Activity">
-        <Row href="/notifications" title="Notifications" detail={latest[0]?.text ?? "Nothing yet"} count={notices}>
+        <Row href="/inbox?view=notifications" title="Notifications" detail={latest[0]?.text ?? "Nothing yet"} count={notices}>
           <svg viewBox="0 0 24 24" className="h-6 w-6" {...stroke}>
             <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
             <path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" />
           </svg>
         </Row>
         {waiting ? (
-          <Row href="/messages?box=requests" title="Message requests" count={waiting}>
+          <Row href="/inbox?view=requests" title="Message requests" count={waiting}>
             <svg viewBox="0 0 24 24" className="h-6 w-6" {...stroke}>
               <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
               <path d="M12 8v4M12 15.5v.5" />
@@ -98,13 +154,13 @@ export default async function InboxPage() {
       <div className="mt-5 flex items-baseline justify-between gap-3 px-1">
         <h2 className="font-semibold">Messages</h2>
         <span className="flex gap-4 text-sm">
-          {putAway ? <Link href="/messages?box=archived" className="link">Archived</Link> : null}
+          {putAway ? <Link href="/inbox?view=archived" className="link">Archived</Link> : null}
           <Link href="/messages/new" className="link">New message</Link>
         </span>
       </div>
       {conversations.length ? (
         <>
-          <form action="/messages" role="search" className="mt-2">
+          <form action="/inbox" role="search" className="mt-2">
             <label htmlFor="find-conversation" className="sr-only">Search your messages</label>
             <input id="find-conversation" name="q" type="search" maxLength={SEARCH_MESSAGES_MAX} placeholder="Search your messages" className="field" />
           </form>

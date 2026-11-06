@@ -1,21 +1,17 @@
-// Notifications: what has happened that concerns you. Private to you. Opening this page marks them as seen (on the
-// Mentions list, those it shows). Likes on one post, reposts of one post and new followers close together in time are
-// one line, with the faces of the people (lib/notifications/index.ts).
-import type { Metadata } from "next";
+// Notifications: what has happened that concerns someone, as the Inbox shows it (app/inbox/page.tsx, ?view=notifications;
+// a page of its own until 6 November 2026). Private to them. Shown, they are marked as seen (on the Mentions list, those
+// it shows). Likes on one post, reposts of one post and new followers close together in time are one line, with the
+// faces of the people (lib/notifications/index.ts).
 import Link from "next/link";
 
 import { Avatar } from "@/components/people/avatar";
 import { WatchedList } from "@/components/posts/watched";
 import { fullDate, timeAgo } from "@/lib/site/format";
 import { markAllRead, notificationsFor, type NotificationsShown, type ShownNotification } from "@/lib/notifications";
-import { requireViewer } from "@/lib/accounts/session";
-
-export const metadata: Metadata = { title: "Notifications" };
-export const dynamic = "force-dynamic";
 
 const LISTS: { key: NotificationsShown; label: string; href: string }[] = [
-  { key: "all", label: "All", href: "/notifications" },
-  { key: "mentions", label: "Mentions", href: "/notifications?show=mentions" },
+  { key: "all", label: "All", href: "/inbox?view=notifications" },
+  { key: "mentions", label: "Mentions", href: "/inbox?view=notifications&list=mentions" },
 ];
 
 /** The faces of who did it (two, overlapping, for several); for what nobody did (a sign-in, a decision), a bell. */
@@ -39,20 +35,17 @@ function Faces({ note }: { note: ShownNotification }) {
   );
 }
 
-export default async function NotificationsPage({ searchParams }: PageProps<"/notifications">) {
-  const viewer = await requireViewer("/notifications");
-  const show: NotificationsShown = (await searchParams).show === "mentions" ? "mentions" : "all";
-  const notifications = await notificationsFor(viewer.id, { show, me: viewer.username ?? null });
-  await markAllRead(viewer.id, show);
+export async function NotificationList({ viewerId, me, show }: { viewerId: string; me: string | null; show: NotificationsShown }) {
+  const notifications = await notificationsFor(viewerId, { show, me });
+  await markAllRead(viewerId, show);
   const now = new Date();
-
   return (
-    <div className="max-w-2xl">
+    <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="headline text-3xl">Notifications</h1>
+        <h2 className="headline text-2xl">Notifications</h2>
         <Link href="/settings#settings-notifications" className="button button-small">Choose what you are told</Link>
       </div>
-      <nav aria-label="Which notifications" className="-mx-4 mt-4 flex border-b border-rule px-4">
+      <nav aria-label="Which notifications" className="-mx-4 mt-3 flex border-b border-rule px-4">
         {LISTS.map((list) => (
           <Link key={list.key} href={list.href} className="tab" aria-current={list.key === show ? "page" : undefined}>
             {list.label}
@@ -84,6 +77,6 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/no
       ) : (
         <div className="card mt-5 p-6 text-ink-soft">{show === "mentions" ? "No one has mentioned you or replied to you yet." : "Nothing yet."}</div>
       )}
-    </div>
+    </>
   );
 }
