@@ -312,13 +312,13 @@ export async function unmuteWordAction(form: FormData): Promise<void> {
   refresh();
 }
 
-/** Saves a search, to be told of new posts it finds (lib/search/saved.ts); "home": only from one's own place. */
+/** Saves a search, to be told of new posts it finds (lib/search/saved.ts). */
 export async function saveSearchAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
   const words = text(form, "q");
   const viewer = await viewerOrSignIn(`/search?q=${encodeURIComponent(words)}`);
   try {
     take("settings", viewer.id);
-    await saveSearch(viewer.id, words, form.has("home"));
+    await saveSearch(viewer.id, words);
   } catch (error) {
     if (error instanceof SavedSearchError || error instanceof LimitError) return { error: error.message };
     throw error;
@@ -488,6 +488,9 @@ export async function notificationChoicesAction(_previous: ActionResult, form: F
   }
   await setMutedNotifications(viewer.id, NOTIFICATION_CHOICES.map((choice) => choice.key).filter((key) => !form.has(`tell-${key}`)));
   await setNearbyAlerts(viewer.id, form.has("nearbyAlerts"), Number(text(form, "nearbyRadiusKm")) || null, form.has("coverageAlerts"));
+  // (the places they watch, in the same list: one unticked is watched no more, and still followed: lib/social/watch.ts)
+  const watched = await db.follow.findMany({ where: { followerId: viewer.id, alerts: true, locationId: { not: null } }, select: { locationId: true } });
+  for (const { locationId } of watched) if (locationId && !form.has(`watch-${locationId}`)) await watchPlace(viewer.id, locationId, false);
   refresh();
   return { ok: "Saved." };
 }

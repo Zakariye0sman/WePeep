@@ -1,5 +1,5 @@
 // Saved searches (lib/search/saved.ts; the owner's list, 5 November 2026: "Keyword & place alerts"): a new post the
-// search would find is told of, with the search's words; one kept to a place only from there; never one's own post, a
+// search would find is told of, with the search's words, from any place; never one's own post, a
 // reply, or a post by an account made today; once per post, and a few a day at most. Against a real (temporary)
 // database. The people and places are fictional.
 import { describe, expect, it } from "vitest";
@@ -29,7 +29,6 @@ describe("a saved search", () => {
   it("needs a real word, is kept once, and only so many", async () => {
     const hana = await person("hana");
     await expect(saveSearch(hana, "a b")).rejects.toThrow(SavedSearchError);
-    await expect(saveSearch(hana, "flood", true)).rejects.toThrow("Choose your place");
     await saveSearch(hana, "Flood");
     await saveSearch(hana, "flood");
     expect((await savedSearchesOf(hana)).map((one) => one.words)).toEqual(["flood"]);
@@ -63,19 +62,16 @@ describe("a saved search", () => {
     expect(await told(ivo)).toHaveLength(1);
   });
 
-  it("kept to one's place, tells only of posts from there; and says nobody's name for an anonymous post", async () => {
+  it("finds posts from anywhere, and says nobody's name for an anonymous post", async () => {
     const jo = await person("jo");
     const writer = await person("writer");
-    const here = await report(writer, "Power cut", "Power cut on Kelso Street.");
-    const kelso = (await db.post.findUniqueOrThrow({ where: { id: here }, select: { locationId: true } })).locationId;
-    await db.user.update({ where: { id: jo }, data: { homeLocationId: kelso } });
-    await saveSearch(jo, "power", true);
+    await saveSearch(jo, "power");
     const elsewhere = await report(writer, "Power cut", "Power cut on Mill Road.", "Mill Road");
-    expect(await tellSearches(elsewhere)).toBe(0);
+    expect(await tellSearches(elsewhere)).toBe(1);
     const again = await report(writer, "Power back", "Power is back on Kelso Street.");
     await db.post.update({ where: { id: again }, data: { anonymous: true } });
     expect(await tellSearches(again)).toBe(1);
-    expect(await told(jo)).toEqual([{ postId: again, detail: "power", actorId: null }]);
+    expect((await told(jo)).find((one) => one.postId === again)).toEqual({ postId: again, detail: "power", actorId: null });
   });
 
   it("tells a few a day at most", async () => {

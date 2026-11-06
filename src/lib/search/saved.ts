@@ -1,10 +1,11 @@
 // Saved searches (the owner's list, 5 November 2026: "Keyword & place alerts + saved searches"): words a person is told
 // about. From Search ("Tell me about new posts for this"), and listed in Settings, Notifications, where each can be
 // stopped. A new post (not a reply) that the search would find, with every word in its headline or text, is told of
-// in the background (SEARCH_JOB), with its words in the notification. One may be kept to their own place.
+// in the background (SEARCH_JOB), with its words in the notification.
 //
-// A place alone is not one of these: following a place, with its alerts on, already tells of every post from it
-// (lib/notifications/nearby.ts).
+// A place is not one of these: the places someone watches, their own first, are one list in Settings, Notifications
+// (lib/notifications/nearby.ts). Since 6 November 2026 a saved search is not kept to a place as well (the owner: three
+// ways to be told of a place were too many); one made so before still is.
 //
 // Brakes, as for reports from one's place: SEARCH_ALERTS_PER_DAY at most for each person, one per post however many
 // of their searches it matches; nothing from an account made in the last day; never their own; nothing from someone
@@ -46,23 +47,18 @@ export async function savedSearchFor(userId: string, raw: string): Promise<strin
   return found?.id ?? null;
 }
 
-/** Saves a search, to be told of new posts it finds; `home`: only those from one's own place. */
-export async function saveSearch(userId: string, raw: string, home = false): Promise<void> {
+/** Saves a search, to be told of new posts it finds. */
+export async function saveSearch(userId: string, raw: string): Promise<void> {
   const words = searchWords(raw);
   // (a word of a letter or two is in nearly every post: it would tell of everything)
   if (!words.split(" ").some((word) => word.length >= 3)) throw new SavedSearchError("Give at least one word of three letters or more.");
   // (the word alone finds its tag too: "flood" is in "#flood")
   if (words.startsWith("#")) throw new SavedSearchError("Save the word without the #: it finds the tag too.");
   if (words.startsWith("@")) throw new SavedSearchError("A person is followed from their profile.");
-  const [me, kept] = await Promise.all([
-    db.user.findUnique({ where: { id: userId }, select: { homeLocationId: true } }),
-    db.savedSearch.findMany({ where: { userId }, select: { words: true, locationId: true } }),
-  ]);
-  const locationId = home ? me?.homeLocationId ?? null : null;
-  if (home && !locationId) throw new SavedSearchError("Choose your place in Settings first.");
-  if (kept.some((one) => one.words === words && one.locationId === locationId)) return;
+  const kept = await db.savedSearch.findMany({ where: { userId }, select: { words: true } });
+  if (kept.some((one) => one.words === words)) return;
   if (kept.length >= SAVED_SEARCHES_MAX) throw new SavedSearchError(`You can keep ${SAVED_SEARCHES_MAX} searches. Stop one in Settings, Notifications, to save another.`);
-  await db.savedSearch.create({ data: { userId, words, locationId } });
+  await db.savedSearch.create({ data: { userId, words } });
 }
 
 /** Stops a saved search. */

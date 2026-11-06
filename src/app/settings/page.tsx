@@ -140,7 +140,13 @@ export default async function SettingsPage() {
     waitingComments(viewer.id),
     signInsOf(viewer.id, signedInWith),
   ]);
-  const [passkeys, searches, asked] = await Promise.all([passkeysOf(viewer.id), savedSearchesOf(viewer.id), checkMarkAsked(viewer.id)]);
+  const [passkeys, searches, asked, watched] = await Promise.all([
+    passkeysOf(viewer.id),
+    savedSearchesOf(viewer.id),
+    checkMarkAsked(viewer.id),
+    // (the places they watch, besides their own: lib/social/watch.ts)
+    db.follow.findMany({ where: { followerId: viewer.id, alerts: true, locationId: { not: null } }, orderBy: { createdAt: "asc" }, select: { location: { select: { id: true, name: true } } } }),
+  ]);
   // (a teen's time limits, set with their parent: lib/accounts/teens.ts)
   const teenLimits = me?.teen ? await supervisionOf(viewer.id) : null;
   if (!me) return null;
@@ -453,10 +459,12 @@ export default async function SettingsPage() {
               <Tick key={choice.key} name={`tell-${choice.key}`} on={!muted.includes(choice.key)}>{choice.label}</Tick>
             ))}
           </fieldset>
-          {/* (reports from one's own place, as they come: off unless asked for; lib/notifications/nearby.ts) */}
-          <fieldset className="mt-3">
-            <legend className="label">Near you</legend>
-            <Tick name="nearbyAlerts" on={me.nearbyAlerts}>New reports from {me.homeLocation?.name ?? "my place"}, three a day at most</Tick>
+          {/* (the places they are told of, one list: their own first, then each they watch (lib/social/watch.ts). Reports from
+              each, as they come, three a day at most; off unless asked for: lib/notifications/nearby.ts. The owner, 6
+              November 2026: this was three ways, with Near you, watching, and a saved search's place) */}
+          <fieldset className="mt-3" data-places-watched>
+            <legend className="label">Places you watch</legend>
+            <Tick name="nearbyAlerts" on={me.nearbyAlerts}>{me.homeLocation?.name ?? "Your place"} (your place): new reports, three a day at most</Tick>
             <label className="mt-2 flex items-center justify-between gap-3 text-sm">
               <span>How far around it</span>
               <select name="nearbyRadiusKm" defaultValue={me.nearbyRadiusKm ?? ""} className="field w-auto py-1">
@@ -464,8 +472,11 @@ export default async function SettingsPage() {
                 {NEARBY_RADII.map((km) => <option key={km} value={km}>Within {km} km</option>)}
               </select>
             </label>
+            {watched.map((one) => (
+              <Tick key={one.location!.id} name={`watch-${one.location!.id}`} on>{one.location!.name}: new reports, three a day at most</Tick>
+            ))}
+            <p className="hint mt-1">{!me.homeLocation ? "Set your place first, under Profile. " : ""}Watch another place from its own page: &ldquo;Watch this place&rdquo;. Untick one to stop.</p>
             <Tick name="coverageAlerts" on={me.coverageAlerts}>&ldquo;Anyone nearby?&rdquo;: when someone asks for an event near my place to be covered</Tick>
-            {!me.homeLocation ? <p className="hint mt-1">Set your place first, under Profile.</p> : null}
           </fieldset>
           <p className="hint mt-1">You are always told of a sign-in to your account, a change to it, and a moderator&apos;s decision about your post or your flag.</p>
         </ActionForm>
@@ -489,7 +500,7 @@ export default async function SettingsPage() {
           </ul>
         ) : null}
         <p className="hint mt-1">
-          Search for words, then press &ldquo;Tell me about new posts for this&rdquo;: you are told of each new post they find, {SEARCH_ALERTS_PER_DAY} a day at most. Up to {SAVED_SEARCHES_MAX}. For every post from a place, follow the place and turn its alerts on.
+          Search for words, then press &ldquo;Tell me about new posts for this&rdquo;: you are told of each new post they find, {SEARCH_ALERTS_PER_DAY} a day at most. Up to {SAVED_SEARCHES_MAX}. For every post from a place, watch it, above.
         </p>
 
         <h3 className="mt-5 font-semibold">Daily briefing</h3>

@@ -21,7 +21,6 @@ import { getViewer } from "@/lib/accounts/session";
 import { tagHref } from "@/lib/posts/tags";
 import { saveSearchAction } from "@/app/actions";
 import { ActionForm } from "@/components/shell/action-form";
-import { db } from "@/lib/db";
 import { savedSearchFor } from "@/lib/search/saved";
 import { serverT } from "@/lib/site/i18n-server";
 
@@ -44,10 +43,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const t = await serverT();
   const results = await search(asked, { kind, when });
   const saved = await savedAmong(viewer?.id, results.posts.map((post) => post.id));
-  // (whether these words are a search they saved, and their place, to keep one to it)
-  const [kept, home] = viewer && results.query && !results.query.startsWith("@")
-    ? await Promise.all([savedSearchFor(viewer.id, results.query), db.user.findUnique({ where: { id: viewer.id }, select: { homeLocation: { select: { name: true } } } })])
-    : [null, null];
+  // (whether these words are a search they saved)
+  const kept = viewer && results.query && !results.query.startsWith("@") ? await savedSearchFor(viewer.id, results.query) : null;
   const now = new Date();
   const nothing = results.query && !results.people.length && !results.posts.length && !results.places.length && !results.events.length;
   const narrowed = (to: { kind?: SearchKind; when?: SearchWhen }) => {
@@ -88,13 +85,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
                 You are told about new posts for this. <Link href="/settings#saved-searches" className="link">Saved searches</Link>
               </p>
             ) : (
-              <ActionForm action={saveSearchAction} submitLabel="Tell me about new posts for this" submitClassName="button button-small" className="mt-3 flex flex-wrap items-center gap-x-3" resetOnSuccess={false}>
+              <ActionForm action={saveSearchAction} submitLabel="Tell me about new posts for this" submitClassName="button button-small" className="mt-3" resetOnSuccess={false}>
                 <input type="hidden" name="q" value={results.query} />
-                {home?.homeLocation ? (
-                  <label className="mt-3 flex items-center gap-2 text-sm">
-                    <input type="checkbox" name="home" className="h-4 w-4 accent-[color:var(--brand)]" /> Only from {home.homeLocation.name}
-                  </label>
-                ) : null}
               </ActionForm>
             )
           ) : null}
