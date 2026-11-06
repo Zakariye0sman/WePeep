@@ -35,6 +35,9 @@ import { plural, timeAgo } from "@/lib/site/format";
 import { mapboxMaps } from "@/lib/places/map-provider";
 import { bubblesAt, heatWeight, MAP_TIMES, newsWithin, onePlace, radiusAt, radiusLabel, radiusShown, SLIDER_STEPS, startView, stepFor, usesMiles, zoomFor, type MapNews, type MapTime, type Position } from "@/lib/places/news-map";
 
+/** From this zoom a group of posts on the map opens when tapped, instead of the map coming closer to part it. */
+const GROUP_OPENS_AT = 15;
+
 const never = () => () => {};
 
 /** The time now, to the minute: the time chosen on the map, and how new a post is on the heat, are reckoned from it. It
@@ -199,6 +202,16 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
     drawn.current = which;
     map.draw(bubbles, (bubble) => {
       touched.current = true;
+      // (a group of posts from more than one spot, drawn as one because they would overlap at this zoom, with how many
+      // they are: a tap brings the map closer, about their middle, and they come apart, as the map apps open a group;
+      // one that cannot come apart, being so close, opens)
+      const spots = new Set(bubble.news.map((item) => `${item.latitude},${item.longitude}`));
+      const { zoom } = map.state();
+      if (spots.size > 1 && zoom < GROUP_OPENS_AT) {
+        const middle = (of: (item: MapNews) => number) => bubble.news.reduce((sum, item) => sum + of(item), 0) / bubble.news.length;
+        map.setView({ latitude: middle((item) => item.latitude), longitude: middle((item) => item.longitude) }, Math.min(GROUP_OPENS_AT, zoom + 2));
+        return;
+      }
       setOfficialOn(false);
       setOpen({ news: bubble.news, now: Date.now(), at: { latitude: bubble.latitude, longitude: bubble.longitude } });
     });
