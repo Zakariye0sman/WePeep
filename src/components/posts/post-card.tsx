@@ -38,6 +38,7 @@ import { AppealMark } from "@/components/posts/appeal-mark";
 import { EventBlock } from "@/components/posts/event-block";
 import { EmptyState, type EmptyAction } from "@/components/shell/empty-state";
 import type { RowIconName } from "@/components/shell/row-icon";
+import type { WhyFeed } from "@/lib/posts/why";
 
 /** Who wrote it; with `picture`, their profile picture before the name. */
 export function Byline({ author, picture = false }: { author: { username: string | null; displayName: string | null; avatarId?: string | null; verifiedAs?: string | null }; picture?: boolean }) {
@@ -96,7 +97,8 @@ export function Times({ createdAt, eventAt, now }: { createdAt: Date; eventAt: D
   );
 }
 
-export function PostCard({ post, now, saved = false, liked = false, pinned = false }: { post: Card; now: Date; saved?: boolean; liked?: boolean; pinned?: boolean }) {
+/** `feed`: the feed it is in (Home's, Discover's list), for "Why am I seeing this?" in its menu. */
+export function PostCard({ post, now, saved = false, liked = false, pinned = false, feed }: { post: Card; now: Date; saved?: boolean; liked?: boolean; pinned?: boolean; feed?: WhyFeed }) {
   // (a thread: the post and what its author added to it, lib/posts/threads.ts; the replies are everyone else's)
   const replies = post._count.thread - post.threadParts;
   return (
@@ -130,7 +132,7 @@ export function PostCard({ post, now, saved = false, liked = false, pinned = fal
             </p>
             {/* (also opened by a finger held on the post: components/posts/post-menu.tsx) */}
             <span className="-mr-3 -mt-2.5 shrink-0">
-              <PostMenu postId={post.id} title={post.headline || excerpt(post.body, 90)} author={post.author} reply={Boolean(post.parentId)} footage={!post.parentId && post.status !== "FALSE" && post.media.some((file) => file.kind === "IMAGE" || file.kind === "VIDEO")} />
+              <PostMenu postId={post.id} title={post.headline || excerpt(post.body, 90)} author={post.author} reply={Boolean(post.parentId)} footage={!post.parentId && post.status !== "FALSE" && post.media.some((file) => file.kind === "IMAGE" || file.kind === "VIDEO")} feed={feed} />
             </span>
           </div>
           {/* Its label, then what it is and where it is from, as people say it: "Footage from Mill Street". (A tap on the
@@ -213,7 +215,7 @@ export function PostCard({ post, now, saved = false, liked = false, pinned = fal
  * `saved`: which of the posts the reader saved (lib/posts/saves.ts). `pinnedIds`: the posts their author pinned, said so. The
  * cards seen are counted for their authors' Insights (components/feed/seen-in-feed.tsx).
  */
-export async function PostList({ posts: read, now, empty, emptyIcon, emptyAction = null, saved, pinnedIds, between }: { posts: Card[]; now: Date; empty: React.ReactNode; emptyIcon?: RowIconName; emptyAction?: EmptyAction | null; saved?: ReadonlySet<string>; pinnedIds?: ReadonlySet<string>; between?: ReadonlyMap<number, { key: string; card: React.ReactNode }> }) {
+export async function PostList({ posts: read, now, empty, emptyIcon, emptyAction = null, saved, pinnedIds, between, feed }: { posts: Card[]; now: Date; empty: React.ReactNode; emptyIcon?: RowIconName; emptyAction?: EmptyAction | null; saved?: ReadonlySet<string>; pinnedIds?: ReadonlySet<string>; between?: ReadonlyMap<number, { key: string; card: React.ReactNode }>; feed?: WhyFeed }) {
   // (nothing said for an empty list: nothing shown, as where the list is a part of a page that says so itself)
   if (read.length === 0) return empty === null || empty === undefined ? null : <EmptyState icon={emptyIcon} action={emptyAction}>{empty}</EmptyState>;
   const viewer = await getViewer();
@@ -227,7 +229,7 @@ export async function PostList({ posts: read, now, empty, emptyIcon, emptyAction
           {posts.map((post, index) => (
             <Fragment key={post.id}>
               <li>
-                <PostCard post={post} now={now} saved={saved?.has(post.id)} liked={liked.has(post.id)} pinned={pinnedIds?.has(post.id)} />
+                <PostCard post={post} now={now} saved={saved?.has(post.id)} liked={liked.has(post.id)} pinned={pinnedIds?.has(post.id)} feed={feed} />
               </li>
               {/* (something else the feed has, after this post: a newsroom's story on Home) */}
               {between?.has(index) ? <li key={between.get(index)!.key} className="py-3">{between.get(index)!.card}</li> : null}

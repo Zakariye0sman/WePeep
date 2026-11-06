@@ -36,7 +36,7 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
 
 export default async function SearchPage({ searchParams }: PageProps<"/search">) {
   const query = await searchParams;
-  // (one fromName's posts: "from:@ana" among the words, as X has it, or ?from= from the search on a profile)
+  // (one person's posts: "from:@ana" among the words, as X has it, or ?from= from the search on a profile)
   const named = /(?:^|\s)from:@?([a-z0-9_.]{1,40})(?=\s|$)/i.exec(one(query.q));
   const from = (named?.[1] ?? one(query.from).replace(/^@/, "")).toLowerCase();
   const fromName = /^[a-z0-9_.]{1,40}$/.test(from) ? from : null;

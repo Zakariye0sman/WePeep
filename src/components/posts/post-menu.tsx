@@ -12,9 +12,11 @@
 // [data-hold-menu]) so that only this one opens.
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { mutePostAction, notInterestedAction } from "@/app/actions";
+import { whyShownAction } from "@/app/feed-actions";
+import type { WhyFeed } from "@/lib/posts/why";
 import { buzz } from "@/components/shell/haptics";
 import { mutedNote, setMuted } from "@/components/people/mute-button";
 import { saveCopy } from "@/components/posts/save-copy";
@@ -37,13 +39,20 @@ const ROW = "flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left hover
 /** What can be done from a post's own page alone. (Its author changes it under "Manage post" there, so Edit is not here.) */
 type OnItsPage = { privately: string | null; answer: boolean; complaint: boolean; muted?: boolean };
 
-export function PostMenu({ postId, title, author, reply = false, footage = false, onItsPage }: { postId: string; title: string; author: Author; reply?: boolean; footage?: boolean; onItsPage?: OnItsPage }) {
+/** `feed`: the feed the post is shown in (Home's, Discover's list), which "Why am I seeing this?" answers for. */
+export function PostMenu({ postId, title, author, reply = false, footage = false, onItsPage, feed }: { postId: string; title: string; author: Author; reply?: boolean; footage?: boolean; onItsPage?: OnItsPage; feed?: WhyFeed }) {
   const viewer = useViewer();
   const path = usePathname();
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const more = useRef<HTMLButtonElement>(null);
   const heading = useId();
+  // ("Why am I seeing this?": the reasons, once asked for, in a sheet of their own)
+  const [why, setWhy] = useState<string[] | null>(null);
+  const whySheet = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (why && whySheet.current && !whySheet.current.open) whySheet.current.showModal();
+  }, [why]);
   const own = Boolean(viewer && viewer.id === author.id);
   const who = author.username ? `@${author.username}` : author.displayName || "this person";
 
@@ -113,6 +122,17 @@ export function PostMenu({ postId, title, author, reply = false, footage = false
 
   function close() {
     dialog.current?.close();
+  }
+
+  /** Why it is in this feed (lib/posts/why.ts), in a sheet of its own. */
+  async function explain() {
+    close();
+    if (!feed) return;
+    try {
+      setWhy(await whyShownAction(postId, feed));
+    } catch {
+      toast({ text: "That could not be looked up just now." });
+    }
   }
 
   /** Left out of their feeds from now on (lib/posts/not-interested.ts). Only they know. */
@@ -221,6 +241,15 @@ export function PostMenu({ postId, title, author, reply = false, footage = false
                 </Link>
               </li>
             ) : null}
+            {/* (which of its feed's reasons it meets, as Facebook, Instagram and TikTok answer it: lib/posts/why.ts) */}
+            {feed ? (
+              <li>
+                <button type="button" className={ROW} onClick={() => void explain()} data-why>
+                  <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8v.1" /></svg>
+                  Why am I seeing this?
+                </button>
+              </li>
+            ) : null}
             {own ? (
               onItsPage ? null : (
                 <li>
@@ -274,6 +303,30 @@ export function PostMenu({ postId, title, author, reply = false, footage = false
           </ul>
         </div>
       </dialog>
+      {why ? (
+        <dialog
+          ref={whySheet}
+          aria-labelledby={`${heading}-why`}
+          onClose={() => setWhy(null)}
+          onClick={(event) => event.target === whySheet.current && whySheet.current?.close()}
+          className="m-auto mb-0 w-full max-w-md rounded-t-2xl bg-raised/90 p-0 text-ink shadow-2xl backdrop-blur-xl backdrop:bg-black/50 sm:mb-auto sm:rounded-2xl"
+          data-acts
+          data-why-sheet
+        >
+          <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <h2 id={`${heading}-why`} className="text-lg font-semibold">Why you are seeing this</h2>
+            <ul className="mt-2 space-y-2 text-[0.9375rem]">
+              {why.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            <p className="mt-3 text-sm">
+              <Link href="/help#how-it-works" className="link" onClick={() => whySheet.current?.close()}>How WePeop works</Link>
+            </p>
+            <button type="button" className="button mt-4 w-full" onClick={() => whySheet.current?.close()}>Done</button>
+          </div>
+        </dialog>
+      ) : null}
     </>
   );
 }

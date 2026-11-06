@@ -10,6 +10,7 @@ import type { MorePage } from "@/components/feed/more-posts";
 import { getViewer } from "@/lib/accounts/session";
 import { feed, type FeedTab } from "@/lib/posts/queries";
 import { savedAmong } from "@/lib/posts/saves";
+import { WHY_FEEDS, whyShown, type WhyFeed } from "@/lib/posts/why";
 
 /** How far a feed goes this way: the page after it is opened by its own address ("More"). */
 const LAST_PAGE = 50;
@@ -25,12 +26,19 @@ async function morePosts(tab: FeedTab, asked: number, shown: unknown): Promise<M
   if (posts.length === 0) return { list: null, more };
   const saved = await savedAmong(viewer?.id, posts.map((post) => post.id));
   const { between } = await storiesAmong(tab, posts.length, page, now);
-  return { list: <PostList posts={posts} now={now} saved={saved} between={between} empty={null} />, more };
+  return { list: <PostList posts={posts} now={now} saved={saved} between={between} empty={null} feed={tab} />, more };
 }
 
 /** Home's next page, of Following or of Breaking. */
 export async function moreOfHome(tab: string, page: number, shown: string[]): Promise<MorePage> {
   return morePosts(tab === "following" ? "following" : "breaking", page, shown);
+}
+
+/** Why a post is in one of these feeds, for whoever asks from its menu (lib/posts/why.ts): the lines to show. */
+export async function whyShownAction(postId: string, feed: string): Promise<string[]> {
+  if (typeof postId !== "string" || !(WHY_FEEDS as readonly string[]).includes(feed)) return [];
+  const viewer = await getViewer();
+  return whyShown(postId, viewer?.id ?? null, feed as WhyFeed);
 }
 
 /** The next page of Discover's list: what is reported around one's own place. */

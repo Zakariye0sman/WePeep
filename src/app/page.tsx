@@ -145,6 +145,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             now={now}
             saved={saved}
             between={between}
+            feed={tab}
             empty={tab === "breaking" ? "No one has posted yet." : "Nothing here yet."}
             emptyIcon={tab === "breaking" ? "camera" : "friends"}
             emptyAction={tab === "breaking" ? { href: "/new", label: "Be the first to report", acts: true } : { href: "/search", label: "Find more to follow", acts: true }}
