@@ -13,6 +13,7 @@ import { useEffect, useRef } from "react";
 import { autoplayOn } from "@/components/feed/autoplay";
 import { watchFeedKeys } from "@/components/clips/feed-keys";
 import { inFront, videoToward } from "@/lib/clips/feed";
+import { floating } from "@/components/media/media-extras";
 
 /** `watch`: what is in the list (the posts' ids). When it changes, the list's videos are looked for again. */
 export function FeedVideos({ watch, children }: { watch: string; children: React.ReactNode }) {
@@ -44,7 +45,8 @@ export function FeedVideos({ watch, children }: { watch: string; children: React
       });
     };
     const halt = (video: HTMLVideoElement) => {
-      if (video.paused) return;
+      // (nor one playing in a corner, picture-in-picture, which the reader asked to keep while scrolling)
+      if (video.paused || floating(video)) return;
       asked.set(video, "pause");
       video.pause();
     };

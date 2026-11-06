@@ -4,7 +4,8 @@
 // first in the feed, with no swipeable carousel"): one at a time and a swipe apart, with dots saying how many there are
 // and which is shown, and arrows for a mouse. A tap on a picture opens it full screen (components/media/photo-viewer.tsx);
 // two taps like the post, in the app, with a heart. A video plays as the feeds' videos do (components/feed/feed-videos.tsx),
-// with its own controls.
+// with its own controls, its speed and picture-in-picture; "ALT" on what its reporter described
+// (components/media/media-extras.tsx).
 //
 // A clip (a short video or a picture made with the app's camera) is different (the owner, 22 October 2026: "if you tap
 // on a short form video on the home page you enter a separate area on the app where you can continually scroll"): it
@@ -12,6 +13,8 @@
 // two taps like it.
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+
+import { AltBadge, VideoExtras } from "@/components/media/media-extras";
 
 import { HeartBursts, inTheApp, likeOnce, signInFor, useBursts } from "@/components/clips/heart-burst";
 import { useCaptions } from "@/components/media/captions";
@@ -44,6 +47,32 @@ function PictureSlide({ item, onOpen, onLike }: { item: CardMedia; onOpen: () =>
       {/* (edited before it was posted: words, a drawing, a filter. It always says so: lib/media/picture-edits.ts) */}
       {item.edits ? <span className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-black/60 px-2 py-0.5 text-xs font-semibold text-white">Edited</span> : null}
     </button>
+  );
+}
+
+/** A video in a post: its own controls, its speed and picture-in-picture; words its reporter put on it. */
+function PostVideo({ item, captions, more }: { item: CardMedia; captions: boolean; more: boolean }) {
+  const video = useRef<HTMLVideoElement>(null);
+  return (
+    <>
+      <video
+        ref={video}
+        data-feed-video
+        src={`/media/${item.id}#t=0.1`}
+        controls
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        className="h-full w-full object-contain"
+        aria-label={`${item.altText ?? "Video"}${item.edits ? " (edited)" : ""}`}
+      >
+        {/* (captions and labels its reporter put on it, shown unless switched off: components/media/captions.ts) */}
+        {item.words ? <track key={String(captions)} kind="captions" src={`/media/${item.id}/words`} srcLang="en" label="Words by the reporter" default={captions} /> : null}
+      </video>
+      {/* (under the count of pictures, when there is one) */}
+      <VideoExtras video={video} at={more ? "right-2 top-9" : "right-2 top-2"} />
+    </>
   );
 }
 
@@ -106,22 +135,11 @@ export function MediaCarousel({ postId, items, clip = false }: { postId: string;
               ) : item.kind === "IMAGE" ? (
                 <PictureSlide item={item} onOpen={() => setViewing(pictures.findIndex((picture) => picture.id === item.id))} onLike={like} />
               ) : (
-                <video
-                  data-feed-video
-                  src={`/media/${item.id}#t=0.1`}
-                  controls
-                  muted
-                  loop
-                  playsInline
-                  preload="metadata"
-                  className="h-full w-full object-contain"
-                  aria-label={`${item.altText ?? "Video"}${item.edits ? " (edited)" : ""}`}
-                >
-                  {/* (captions and labels its reporter put on it, shown unless switched off: components/media/captions.ts) */}
-                  {item.words ? <track key={String(captions)} kind="captions" src={`/media/${item.id}/words`} srcLang="en" label="Words by the reporter" default={captions} /> : null}
-                </video>
+                <PostVideo item={item} captions={captions} more={shown.length > 1} />
               )}
               {item.kind === "VIDEO" && item.edits && !clip ? <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-xs font-semibold text-white">Edited</span> : null}
+              {/* (a picture's ALT sits at its foot; a video's at its head, clear of its controls) */}
+              {item.altText ? <AltBadge text={item.altText} at={item.kind === "VIDEO" && !clip ? (item.edits ? "left-16 top-2" : "left-2 top-2") : "bottom-2 right-2"} /> : null}
             </div>
           ))}
         </div>

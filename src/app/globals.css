@@ -141,6 +141,27 @@
   --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace;
 }
 
+/* The phone's own "more contrast" setting (iOS "Increase Contrast", Android's high contrast; the owner, 5 November 2026,
+   from what other apps do): the softer grey of second lines becomes the ink itself, and every rule the stronger one.
+   Both themes. */
+@media (prefers-contrast: more) {
+  :root,
+  :root[data-theme="dark"] {
+    --ink-soft: var(--ink);
+    --rule: var(--rule-strong);
+  }
+}
+/* Forced colours (Windows' contrast themes, some readers' modes): the page's colours give way to the system's, so a
+   badge, a button and a field keep an edge of their own, and a label is never told apart by colour alone (each has its
+   shape, too: components/posts/status-label.tsx). */
+@media (forced-colors: active) {
+  .badge,
+  .button,
+  .field {
+    border: 1px solid CanvasText;
+  }
+}
+
 html {
   background: var(--paper);
   /* (installed as an app, the page reaches the screen's edges: stay clear of a notch at the sides and the bar below) */

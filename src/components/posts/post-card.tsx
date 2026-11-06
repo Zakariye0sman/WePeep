@@ -30,7 +30,7 @@ import { QuotedPost } from "@/components/posts/quoted-post";
 import { SensitiveCover } from "@/components/posts/sensitive-cover";
 import { SaveButton } from "@/components/posts/save-button";
 import { ShareButton } from "@/components/posts/share-button";
-import { excerpt, fullDate, placeWord, postKind, shortAgo, timeAgo } from "@/lib/site/format";
+import { excerpt, fullDate, placeWord, postKind, shortAgo, timeAgo, readingTime } from "@/lib/site/format";
 import { linkOf } from "@/lib/posts/link-rules";
 import { siteBase } from "@/lib/site/share";
 import type { PostCard as Card } from "@/lib/posts/queries";
@@ -150,6 +150,7 @@ export function PostCard({ post, now, saved = false, liked = false, pinned = fal
                 </>
               ) : null}
               {post.eventAt ? <> · happened {timeAgo(post.eventAt, now)}</> : null}
+              {readingTime(post.body) ? <> · {readingTime(post.body)}</> : null}
             </p>
           </div>
           <div className="mt-1.5 min-w-0">

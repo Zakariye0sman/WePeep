@@ -30,7 +30,7 @@ import { ShareButton } from "@/components/posts/share-button";
 import { VerifiedMark } from "@/components/people/verified-mark";
 import type { ClaimStatus } from "@/lib/claims/status";
 import { db } from "@/lib/db";
-import { dayOnly, excerpt, plural, timeAgo, viewsWord } from "@/lib/site/format";
+import { LONG_READ_FROM, dayOnly, excerpt, plural, timeAgo, viewsWord } from "@/lib/site/format";
 import { CLIP_GRID, PAGE_SIZE, cardOf, cardSelect, profileClips, profilePosts, profileReposts, trackRecord, type PostCard } from "@/lib/posts/queries";
 import { followCounts } from "@/lib/accounts/profile";
 import { savedAmong } from "@/lib/posts/saves";
@@ -55,8 +55,6 @@ const TABS = [
   // (posts they took out of everyone's sight, to show again when it is safe: lib/posts/hidden.ts)
   { key: "hidden", label: "Hidden", own: true },
 ] as const;
-/** A report this long (in characters) is an article. */
-const ARTICLE_FROM = 600;
 type Tab = (typeof TABS)[number]["key"];
 
 export async function generateMetadata({ params }: PageProps<"/u/[username]">): Promise<Metadata> {
@@ -136,7 +134,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   } else if (tab === "hidden") {
     hidden = await hiddenPosts(person.id, 100);
   } else if (tab === "articles") {
-    const ids = await articleIds(person.id, ARTICLE_FROM, PAGE_SIZE + 1, page * PAGE_SIZE, own);
+    const ids = await articleIds(person.id, LONG_READ_FROM, PAGE_SIZE + 1, page * PAGE_SIZE, own);
     more = ids.length > PAGE_SIZE;
     const found = await db.post.findMany({ where: { id: { in: ids.slice(0, PAGE_SIZE) } }, select: cardSelect });
     cards = ids.slice(0, PAGE_SIZE).map((id) => found.find((card) => card.id === id)).filter((card): card is PostCard => Boolean(card));

@@ -56,6 +56,7 @@ import { clockOf } from "@/lib/media/camera";
 import type { ClipCard, ClipPage } from "@/lib/clips";
 import { timeAgo, viewsWord } from "@/lib/site/format";
 import { GENRES, sectionAfter, type Section } from "@/lib/clips/genres";
+import { nextSpeed, speedWord } from "@/components/media/speed";
 
 const shadow = { textShadow: "0 1px 3px rgba(0,0,0,0.8)" } as const;
 /** The clips counted as watched on this page: each once, however often it comes back onto the screen. */
@@ -75,9 +76,6 @@ function watchWidth(changed: () => void) {
 }
 
 /** How fast the videos may play: chosen in the "…" menu, the next each time, round again. */
-const SPEEDS = [1, 1.5, 2, 0.5];
-const nextSpeed = (now: number) => SPEEDS[(SPEEDS.indexOf(now) + 1) % SPEEDS.length];
-const speedWord = (speed: number) => `${speed}×`;
 const genreLabel = (id: string | null) => GENRES.find((genre) => genre.id === id)?.label ?? null;
 
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;

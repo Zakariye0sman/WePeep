@@ -51,7 +51,7 @@ import { confidenceOf } from "@/lib/posts/confidence";
 import { witnessesOf } from "@/lib/posts/corroboration";
 import { labelWords, STANCE_MEANING, STATUS_MEANING, STATUS_WORDS } from "@/lib/posts/labels";
 import { NOTE_MAX, NOTE_MIN, REASON_MAX, SOURCES_MAX, decisionsOn, verifierPhrase, viewerVerifies } from "@/lib/posts/verification";
-import { dayOnly, excerpt, fullDate, placeWord, plural, postKind, timeAgo, viewsWord } from "@/lib/site/format";
+import { LONG_READ_FROM, dayOnly, excerpt, fullDate, placeWord, plural, postKind, readingTime, timeAgo, viewsWord } from "@/lib/site/format";
 import { asProvenance, describeProvenance } from "@/lib/media/credentials";
 import { REMOVAL_LABEL, type RemovalReason } from "@/lib/moderation/removal-reasons";
 import { linkOf } from "@/lib/posts/link-rules";
@@ -84,8 +84,6 @@ export async function generateMetadata({ params }: PageProps<"/post/[id]">): Pro
 }
 
 /** An earlier wording, until `replacedAt`; `correction`: the edit that replaced it corrected a mistake (`note`: what). */
-/** A post this long (in characters) is long-form: it offers reading mode. */
-const READING_MODE_FROM = 600;
 
 type Revision = { id: string; headline: string | null; body: string; replacedAt: Date; correction: boolean; note: string | null };
 
@@ -339,7 +337,7 @@ function Claims({ post, viewer, helped, returnTo }: { post: FullPost; viewer: { 
  * One reply, or one part of the thread (`label`: "2/4"). `muted`: by someone the reader muted, or with a word they
  * muted: folded until asked for. `answers`: the part of the thread an answer at the top of the discussion answers.
  */
-function Reply({ post, children, now, viewer, helped, returnTo, revisions, muted = false, label, answers, pin, rootAuthorId }: { post: FullPost; children: React.ReactNode; now: Date; viewer: { id: string } | null; helped: ReadonlySet<string>; returnTo: string; revisions: Revision[]; muted?: boolean; label?: string; answers?: { id: string; label: string } | null; pin?: { postId: string; pinned: boolean; mine: boolean }; rootAuthorId?: string }) {
+function Reply({ post, children, under = 0, now, viewer, helped, returnTo, revisions, muted = false, label, answers, pin, rootAuthorId }: { post: FullPost; children: React.ReactNode; under?: number; now: Date; viewer: { id: string } | null; helped: ReadonlySet<string>; returnTo: string; revisions: Revision[]; muted?: boolean; label?: string; answers?: { id: string; label: string } | null; pin?: { postId: string; pinned: boolean; mine: boolean }; rootAuthorId?: string }) {
   // (a comment waiting for approval: only its writer and the post's author get this far, lib/safety/comments.ts)
   const waiting = post.removalReason === "PENDING";
   const reporterHere = Boolean(viewer && rootAuthorId === viewer.id && post.authorId !== viewer.id);
@@ -429,10 +427,23 @@ function Reply({ post, children, now, viewer, helped, returnTo, revisions, muted
       ) : (
         reply
       )}
-      {children}
+      {/* (the replies under it, folded away with a tap, as Reddit does: "under" is how many, all the way down) */}
+      {children ? (
+        <details open className="group" data-replies>
+          <summary className="mt-1 w-fit cursor-pointer list-none text-sm font-semibold text-ink-soft hover:text-ink [&::-webkit-details-marker]:hidden">
+            <span className="group-open:hidden">Show {plural(under, "reply", "replies")}</span>
+            <span className="hidden group-open:inline">Hide replies</span>
+          </summary>
+          {children}
+        </details>
+      ) : null}
     </li>
   );
 }
+
+/** How the comments under a post are put in order (?comments=): as they came (the first first), the newest first, or the most liked and answered first. */
+const COMMENT_ORDERS = { oldest: "Oldest", newest: "Newest", top: "Top" } as const;
+type CommentOrder = keyof typeof COMMENT_ORDERS;
 
 /** What the Context section shows (`contextOf`). */
 type Known = Awaited<ReturnType<typeof contextOf>>;
@@ -765,6 +776,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
   // (asked for from the post's menu, which is where reporting it starts)
   const asked = await searchParams;
   const reporting = asked.report === "1";
+  const order: CommentOrder = asked.comments === "newest" || asked.comments === "top" ? asked.comments : "oldest";
   const spreadAsked = asked.spread === "1";
   const marks = await viewerMarks(viewer?.id ?? null, [post, ...replies]);
   // (a reply by someone the reader muted, or with a word they muted, is folded: lib/moderation/mutes.ts)
@@ -816,10 +828,19 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
   }
   // (the comment the reporter pinned, first among those written on the post)
   const pinnedComment = post.pinnedCommentId;
+  /** How many replies are under one, all the way down. */
+  const underOf = (id: string): number => (childrenOf.get(id) ?? []).reduce((sum, child) => sum + 1 + underOf(child.id), 0);
+  // (the comments on the post itself in the order asked for; the replies under each as they came, so a conversation reads on)
+  const ordered = (list: FullPost[]): FullPost[] =>
+    order === "newest"
+      ? [...list].sort((one, other) => other.createdAt.getTime() - one.createdAt.getTime())
+      : order === "top"
+        ? [...list].sort((one, other) => other._count.votes + underOf(other.id) - (one._count.votes + underOf(one.id)) || one.createdAt.getTime() - other.createdAt.getTime())
+        : [...list];
   const tree = (parentId: string, depth: number): React.ReactNode => {
     const found = childrenOf.get(parentId);
     if (!found?.length) return null;
-    const children = depth === 0 ? [...found].sort((one, other) => Number(other.id === pinnedComment) - Number(one.id === pinnedComment)) : found;
+    const children = depth === 0 ? ordered(found).sort((one, other) => Number(other.id === pinnedComment) - Number(one.id === pinnedComment)) : found;
     return (
       <ol className={`mt-3 space-y-3 ${depth > 0 && depth < 4 ? "border-l-2 border-rule pl-3 sm:pl-5" : ""}`}>
         {children.map((reply) => (
@@ -835,6 +856,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
             muted={isMuted(reply)}
             answers={reply.parentId && partIds.has(reply.parentId) ? { id: reply.parentId, label: partLabel(reply.parentId) ?? "a deleted part of the thread" } : null}
             pin={depth === 0 && reply.parentId === post.id && !reply.removedAt ? { postId: post.id, pinned: reply.id === pinnedComment, mine: viewer?.id === post.authorId } : undefined}
+            under={underOf(reply.id)}
           >
             {tree(reply.id, depth + 1)}
           </Reply>
@@ -914,6 +936,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
                 <Link href={`/discover/${post.location.slug}`} className="hover:text-ink hover:underline">{post.location.name}</Link>
               </>
             ) : null}
+            {readingTime(post.body) ? <> · {readingTime(post.body)}</> : null}
           </p>
         </div>
         {post.removedAt ? (
@@ -952,7 +975,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
               <Media post={post} />
             </SensitiveCover>
             {/* (a long post can be read on its own, its words larger: components/posts/reading-mode.tsx) */}
-            {post.body.length >= READING_MODE_FROM ? <div className="mt-4" data-reading-hide><ReadingMode /></div> : null}
+            {post.body.length >= LONG_READ_FROM ? <div className="mt-4" data-reading-hide><ReadingMode /></div> : null}
             <div className="mt-4" data-reading-body><ClaimText body={post.body} claims={post.claims} /></div>
             <TranslatePost postId={post.id} language={post.language} />
             {post.media.length === 0 && !post.poll && !post.event && !post.quoteOf && linkOf(post, siteBase().host) ? <LinkCard postId={post.id} /> : null}
@@ -1066,6 +1089,16 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
         <h2 id="discussion-title" className="headline text-2xl">Discussion{discussion.some((reply) => !reply.removedAt) ? ` (${discussion.filter((reply) => !reply.removedAt).length})` : ""}</h2>
         {/* (no line saying how replies are ordered or that a claim can be challenged: the order shows itself, and each
             claim has its own "Challenge this claim") */}
+        {/* (Oldest, Newest or Top, as Facebook and YouTube offer it: only once there is something to put in order) */}
+        {(childrenOf.get(post.id)?.length ?? 0) > 1 ? (
+          <nav aria-label="Comments in order" className="mt-3 flex gap-2" data-comment-order>
+            {(Object.keys(COMMENT_ORDERS) as CommentOrder[]).map((one) => (
+              <Link key={one} href={`/post/${post.id}${one === "oldest" ? "" : `?comments=${one}`}#discussion-title`} className="button button-small" aria-current={order === one ? "true" : undefined} scroll={false}>
+                {COMMENT_ORDERS[one]}
+              </Link>
+            ))}
+          </nav>
+        ) : null}
         {discussion.length ? tree(post.id, 0) : <p className="mt-3 text-ink-soft">No replies yet.</p>}
       </section>
     </div>

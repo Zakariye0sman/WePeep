@@ -51,6 +51,15 @@ export function excerpt(text: string, max = 240): string {
 
 export const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
+/** A post this long (in characters) is long-form: an article on its author's profile, with reading mode on its page. */
+export const LONG_READ_FROM = 600;
+/** How long a long post takes to read ("4 min read", as Medium and Substack say it), at 220 words a minute; null for a short one. */
+export function readingTime(text: string): string | null {
+  if (text.length < LONG_READ_FROM) return null;
+  const words = text.trim().split(/\s+/).length;
+  return `${Math.max(1, Math.round(words / 220))} min read`;
+}
+
 /** (DEBATE: the few posts made in the Debate section before it was closed. A reply is kept under the same name.) */
 export const POST_TYPE_LABEL: Record<string, string> = { REPORT: "Report", FOOTAGE: "Footage", LOCAL_ISSUE: "Local issue", DEBATE: "Discussion" };
 
