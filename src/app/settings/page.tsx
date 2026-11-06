@@ -56,6 +56,7 @@ import { supervisionOf } from "@/lib/accounts/teens";
 import { serverT } from "@/lib/site/i18n-server";
 import { isLang } from "@/lib/site/i18n";
 import { LanguageChoice } from "@/components/shell/language";
+import { mailIsConfigured } from "@/lib/accounts/dev-mail";
 
 export const metadata: Metadata = { title: "Settings" };
 export const dynamic = "force-dynamic";
@@ -126,7 +127,7 @@ export default async function SettingsPage() {
       where: { id: viewer.id },
       select: {
         email: true, username: true, displayName: true, bio: true, avatarId: true, coverId: true, website: true, links: true, domainVerified: true, domainToken: true, pronouns: true, verifiedAs: true, messagesFrom: true, mutedNotifications: true, nearbyAlerts: true, nearbyRadiusKm: true, coverageAlerts: true, reporterType: true, homeLocation: { select: { name: true } }, ...privacySelect,
-        teen: true, pausedAt: true, language: true, findableByEmail: true, anonymousByDefault: true, placeDelayMinutes: true, panicHide: true, panicTell: true, panicSignOut: true, limitsUntil: true, approveComments: true, hiddenCommentWords: true, hideUnverified: true, defaultFeed: true, quietFrom: true, quietTo: true, quietZone: true, briefingHour: true, briefingZone: true,
+        teen: true, pausedAt: true, language: true, findableByEmail: true, anonymousByDefault: true, placeDelayMinutes: true, panicHide: true, panicTell: true, panicSignOut: true, limitsUntil: true, approveComments: true, hiddenCommentWords: true, hideUnverified: true, defaultFeed: true, quietFrom: true, quietTo: true, quietZone: true, briefingHour: true, briefingZone: true, briefingEmail: true,
         _count: { select: { notInterested: true } },
       },
     }),
@@ -521,6 +522,13 @@ export default async function SettingsPage() {
             </select>
           </label>
           <QuietZone saved={me.briefingZone} name="briefingZone" />
+          {/* (by email too, as Nextdoor, Substack and Medium send theirs: offered only where there is a mail server to send it) */}
+          {mailIsConfigured() && me.email ? (
+            <label className="flex w-full items-center gap-2 text-sm">
+              <input type="checkbox" name="briefingEmail" defaultChecked={me.briefingEmail} className="h-5 w-5 accent-[var(--brand)]" />
+              <span>Also by email, to {me.email}</span>
+            </label>
+          ) : null}
         </ActionForm>
         <p className="hint mt-1"><Link href="/briefing" className="link">Read today&apos;s</Link>: the last day from your place and what you follow.</p>
       </Part>

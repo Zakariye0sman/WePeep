@@ -1564,9 +1564,11 @@ export async function briefingAction(_previous: ActionResult, form: FormData): P
   const asked = text(form, "briefingHour");
   const hour = Number(asked);
   const on = asked !== "" && Number.isInteger(hour) && hour >= 0 && hour <= 23;
-  await db.user.update({ where: { id: viewer.id }, data: on ? { briefingHour: hour, briefingZone: text(form, "briefingZone").slice(0, 64) || "UTC" } : { briefingHour: null, briefingZone: null } });
+  // (by email too, for someone who asked: never without a briefing to send)
+  const byEmail = on && form.get("briefingEmail") === "on";
+  await db.user.update({ where: { id: viewer.id }, data: on ? { briefingHour: hour, briefingZone: text(form, "briefingZone").slice(0, 64) || "UTC", briefingEmail: byEmail } : { briefingHour: null, briefingZone: null, briefingEmail: false } });
   refresh();
-  return { ok: on ? "Saved: it comes at that hour each day." : "No daily briefing." };
+  return { ok: on ? (byEmail ? "Saved: it comes at that hour each day, here and by email." : "Saved: it comes at that hour each day.") : "No daily briefing." };
 }
 
 /** Proposes a community note on a post. */

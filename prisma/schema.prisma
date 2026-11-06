@@ -104,6 +104,8 @@ model User {
   /// The hour of the day their daily briefing comes, in `briefingZone` (lib/posts/briefing.ts); null: it does not.
   briefingHour       Int?
   briefingZone       String?
+  /// That the briefing also comes by email, to their address, each with a link that stops it (lib/posts/briefing.ts).
+  briefingEmail      Boolean      @default(false)
   /// When they were last sent one, so it comes once a day; and their weekly impact recap.
   briefedAt          DateTime?
   recappedAt         DateTime?

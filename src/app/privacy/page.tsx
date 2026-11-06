@@ -224,7 +224,7 @@ const sections: PolicySection[] = [
           <li><strong>To help people judge what they read</strong>: working out badges, writing the fact-check, and ordering the feeds by evidence (our legitimate interest in a trustworthy service).</li>
           <li><strong>To keep it safe</strong>: limiting how fast posts, uploads, messages, likes, follows and flags can be made (and holding an account made today to less), refusing the same words posted or sent over and over, keeping a message from someone you do not follow as a request until you accept it, and acting on reports under the four published rules (our legitimate interest in a safe service). These checks count what was done; they do not judge what a post says.</li>
           <li><strong>To tell you about your own account</strong>: a notice when it is signed in to or changed, so that something you did not do is seen.</li>
-          <li><strong>To send one kind of email</strong>: the sign-in link you ask for.</li>
+          <li><strong>To send two kinds of email</strong>: the sign-in link you ask for, and, if you ask for it in Settings, the daily briefing, each with a link that stops it. Neither reports back to us when it is opened.</li>
         </Points>
         <p>We do not use your data for advertising, we do not sell it, and we do not “share” it for cross-context advertising as California law uses that word.</p>
       </>
