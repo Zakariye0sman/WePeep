@@ -57,6 +57,7 @@ describe("the site on the open internet", () => {
       { source: "/post/:id/source", destination: "/post/:id?spread=1#spread", permanent: true },
       { source: "/discover/:place/reporters", destination: "/discover/:place?reporters=1#reporters", permanent: true },
       { source: "/you/find-friends", destination: "/search#people-you-know", permanent: true },
+      { source: "/post/:id/insights", destination: "/you/dashboard?post=:id#insights", permanent: true },
       { source: "/news", has: [{ type: "query", key: "read", value: "(?<read>[0-9a-f]{16})" }, { type: "query", key: "show", value: "score" }], destination: "/news/:read#reliability", permanent: true },
       { source: "/news", has: [{ type: "query", key: "read", value: "(?<read>[0-9a-f]{16})" }], destination: "/news/:read", permanent: true },
       { source: "/news", destination: "/", permanent: false },

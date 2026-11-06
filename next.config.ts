@@ -85,6 +85,7 @@ const nextConfig: NextConfig = {
       { source: "/post/:id/source", destination: "/post/:id?spread=1#spread", permanent: true },
       { source: "/discover/:place/reporters", destination: "/discover/:place?reporters=1#reporters", permanent: true },
       { source: "/you/find-friends", destination: "/search#people-you-know", permanent: true },
+      { source: "/post/:id/insights", destination: "/you/dashboard?post=:id#insights", permanent: true },
       // (the News page went into Home on 22 October 2026: an old link to a story goes to its own page, any other Home)
       { source: "/news", has: [{ type: "query" as const, key: "read", value: "(?<read>[0-9a-f]{16})" }, { type: "query" as const, key: "show", value: "score" }], destination: "/news/:read#reliability", permanent: true },
       { source: "/news", has: [{ type: "query" as const, key: "read", value: "(?<read>[0-9a-f]{16})" }], destination: "/news/:read", permanent: true },

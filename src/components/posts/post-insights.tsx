@@ -1,25 +1,17 @@
-// A post's Insights (lib/posts/insights.ts): its numbers, for its author only; anyone else finds nothing here. Numbers, never
-// who. Opening posts and seeing cards were counted from 18 October 2026 (only clips were watched-counted before).
-import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+// One post's numbers (lib/posts/insights.ts), for its author only, at the top of their Insights (app/you/dashboard) when
+// they open them from the post. Numbers, never who. Opening posts and seeing cards were counted from 18 October 2026
+// (only clips were watched-counted before).
+import Link from "next/link";
 
-import { fullDate } from "@/lib/site/format";
 import { insightsFor } from "@/lib/posts/insights";
-import { requireViewer } from "@/lib/accounts/session";
-
-export const metadata: Metadata = { title: "Insights" };
-export const dynamic = "force-dynamic";
+import { excerpt, fullDate } from "@/lib/site/format";
 
 /** When posts opened and cards seen began to be counted. */
 const COUNTED_FROM = new Date("2026-10-18T00:00:00Z");
 
-export default async function InsightsPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const viewer = await requireViewer(`/post/${id}/insights`);
-  // (no counts of views for a teen's account to chase: lib/accounts/teens.ts)
-  if (viewer.teen) notFound();
-  const numbers = await insightsFor(id, viewer.id);
-  if (!numbers) notFound();
+export async function PostInsights({ postId, viewerId, title }: { postId: string; viewerId: string; title: { headline: string | null; body: string } }) {
+  const numbers = await insightsFor(postId, viewerId);
+  if (!numbers) return null;
   const rows: [string, number][] = [
     [numbers.clip ? "Watched" : "Opened", numbers.opened],
     ["Seen in feeds", numbers.seen],
@@ -29,9 +21,11 @@ export default async function InsightsPage({ params }: { params: Promise<{ id: s
     ["Quotes", numbers.quotes],
   ];
   return (
-    <div className="mx-auto max-w-xl">
-      <h1 className="headline text-3xl">Insights</h1>
-      <dl className="card mt-3 grid grid-cols-2 gap-px overflow-hidden bg-rule" data-insights>
+    <section id="insights" aria-labelledby="insights-title" className="mt-3 scroll-mt-20">
+      <h2 id="insights-title" className="font-semibold">
+        <Link href={`/post/${postId}`} className="hover:underline">{title.headline || excerpt(title.body, 70)}</Link>
+      </h2>
+      <dl className="card mt-2 grid grid-cols-2 gap-px overflow-hidden bg-rule" data-insights>
         {rows.map(([label, value], at) => (
           // (an odd number: the last spans the row, so no empty square is left)
           <div key={label} className={`bg-surface p-4 ${rows.length % 2 && at === rows.length - 1 ? "col-span-2" : ""}`}>
@@ -40,10 +34,10 @@ export default async function InsightsPage({ params }: { params: Promise<{ id: s
           </div>
         ))}
       </dl>
-      <p className="hint mt-3">
+      <p className="hint mt-2">
         Numbers only, never who; your own looking is not counted.{" "}
         {numbers.since < COUNTED_FROM ? `Opened and seen are counted from ${fullDate(COUNTED_FROM)}.` : `Since you posted it, ${fullDate(numbers.since)}.`}
       </p>
-    </div>
+    </section>
   );
 }

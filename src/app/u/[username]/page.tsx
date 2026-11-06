@@ -210,7 +210,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
           <div className="mt-3 flex items-center gap-1.5 [&>a]:min-w-0 [&>a]:flex-1 [&>a]:px-2">
             <Link href="/settings" className="button button-small" data-acts>Settings</Link>
             {/* (no counts of views for a teen's account to chase: lib/accounts/teens.ts) */}
-            {viewer?.teen ? null : <Link href="/you/dashboard" className="button button-small" data-acts>Dashboard</Link>}
+            {viewer?.teen ? null : <Link href="/you/dashboard" className="button button-small" data-acts>Insights</Link>}
             <Link href="/outbox" className="button button-small" data-acts>Drafts</Link>
             <ShareButton look="icon" path={here} title={person.displayName || `@${person.username}`} />
             {code ? (

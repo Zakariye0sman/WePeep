@@ -33,7 +33,7 @@ and applied to everyone under 17 because the owner's choice was 13 to 16.
 | No infinite scroll | In the clips, "Show more" instead of more arriving. Home is already pages |
 | No autoplay | `autoplayOn` is false, and its switch is hidden |
 | No push notifications | `deliver` sends nothing. An emergency contact's alert (`urgent`) still goes: this is a safety call for a lawyer to confirm |
-| No metrics that reward clicks or time | No Dashboard or Insights |
+| No metrics that reward clicks or time | No Insights (the reporter's record and each post's numbers, one page) |
 | No personalised feeds | Home is by evidence and time. The clips' sections are genres they chose themselves: for a lawyer to confirm |
 | No targeted ads, no sale of data | Prosophic has neither |
 | Parents see time spent, set daily and weekly limits, and set hours | `/you/family/<username>`, counted by `components/safety/teen-time.tsx` a minute at a time |
