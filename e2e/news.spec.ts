@@ -9,7 +9,8 @@ test("a news story shared into the app can be reported on, and attached as evide
   // (as another app's "Share" hands it over: the link and its headline. There is no Debate kind of post to choose.)
   await page.goto(`/new?link=${encodeURIComponent(story)}&title=${encodeURIComponent("Harbour bridge reopens after two years")}`);
   await expect(page.getByText("About the news story:")).toContainText("Harbour bridge reopens after two years");
-  await expect(page.getByRole("group", { name: "What are you posting?" }).getByRole("button")).toHaveText(["Report", "Footage", "Local issue"]);
+  // (one question since 6 November 2026: footage is a report with a photo or a video and no headline; a missing person is for official accounts)
+  await expect(page.getByRole("group", { name: "What is it?" }).getByRole("button")).toHaveText(["A report", "A local issue", "Analysis", "Opinion", "A lost pet", "A pet found"]);
   await page.getByLabel("Headline").fill("The harbour bridge is open again");
   await page.getByLabel("What happened?").fill("The harbour bridge reopened this week. It took far too long.");
   await page.getByRole("button", { name: "Next: mark claims" }).click();

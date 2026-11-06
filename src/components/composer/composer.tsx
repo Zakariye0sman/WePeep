@@ -26,16 +26,15 @@ import { useMentions } from "@/components/posts/mentions";
 import { OutboxReceipt, useOutbox } from "@/components/composer/outbox";
 import type { EvidenceType } from "@/lib/claims/status";
 import { PLACE_DELAYS, PLACE_DELAY_WORDS, type PlaceDelay } from "@/lib/posts/anonymous";
-import { APPEALS, APPEAL_WORDS, type PostAppeal } from "@/lib/posts/appeal-words";
+import type { PostAppeal } from "@/lib/posts/appeal-words";
 import { rethinkFor } from "@/lib/posts/rethink";
-import { POST_TYPE_LABEL } from "@/lib/site/format";
 import { editHref, mine, newClientId, titleOf, type OutboxFile } from "@/lib/outbox/logic";
 import { EVENT_PLACE_MAX } from "@/lib/posts/event-rules";
 import { POLL_DAYS, POLL_OPTION_MAX, POLL_OPTIONS_MAX, POLL_OPTIONS_MIN } from "@/lib/posts/poll-rules";
 import { submitPost } from "@/lib/outbox/send";
 import { askToKeep, getItem, kickOutbox, putItem, removeItem } from "@/lib/outbox/store";
-import { LIMITS, POST_TYPES, REPLY_TYPE, THREAD_PARTS_MAX, type PostType } from "@/lib/posts/input";
-import { STANCE_MEANING, STANCE_WORDS, type Stance } from "@/lib/posts/labels";
+import { LIMITS, REPLY_TYPE, THREAD_PARTS_MAX, type PostType } from "@/lib/posts/input";
+import { STANCE_MEANING, type Stance } from "@/lib/posts/labels";
 import { splitSentences } from "@/lib/site/text";
 import { clock, type VideoEdits } from "@/lib/media/video-edits";
 import { spotNameAction } from "@/app/actions";
@@ -149,16 +148,38 @@ export type ComposerProps = {
 /** How long a post waits, once Publish is pressed, for an Undo: nothing reaches the site meanwhile. */
 const UNDO_SECONDS = 5;
 
-const TYPE_HELP: Record<PostType, string> = {
-  REPORT: "Something you saw or found out. Say what happened, where and when.",
-  FOOTAGE: "A photo or video you took, with a line on what it shows.",
-  LOCAL_ISSUE: "Something in your town or neighbourhood that people there should know about.",
+/**
+ * What a post is, asked once (the owner, 6 November 2026: it was asked three ways, as a type, a stance and an appeal).
+ * Each answer is a type, a stance and an appeal as the site keeps them (lib/posts/input.ts); footage is not asked: a
+ * report with a photo or a video and no headline is footage.
+ */
+const KINDS = ["report", "issue", "analysis", "opinion", "lost", "found", "missing"] as const;
+type Kind = (typeof KINDS)[number];
+const KIND_WORDS: Record<Kind, string> = { report: "A report", issue: "A local issue", analysis: "Analysis", opinion: "Opinion", lost: "A lost pet", found: "A pet found", missing: "A missing person" };
+const KIND_HELP: Record<Kind, string> = {
+  report: "Something you saw or found out: say what happened, where and when. A photo or a video with no headline is footage.",
+  issue: "Something in your town or neighbourhood that people there should know about.",
+  analysis: STANCE_MEANING.ANALYSIS,
+  opinion: STANCE_MEANING.OPINION,
+  lost: "An appeal: marked as one wherever it is shown, until you say the pet is home.",
+  found: "An appeal: marked as one wherever it is shown, until you say it is back with its owner.",
+  missing: "An official appeal: marked as one wherever it is shown, until you say the person is found.",
 };
+const APPEAL_OF: Partial<Record<Kind, PostAppeal>> = { lost: "LOST_PET", found: "FOUND_PET", missing: "MISSING_PERSON" };
+/** The answer a post kept as a draft gave, from what it was kept as. */
+function kindOf(post: { type?: string; stance?: Stance; appeal?: PostAppeal }): Kind {
+  const appealed = (Object.keys(APPEAL_OF) as Kind[]).find((kind) => APPEAL_OF[kind] === post.appeal);
+  if (appealed) return appealed;
+  if (post.stance === "ANALYSIS") return "analysis";
+  if (post.stance === "OPINION") return "opinion";
+  return post.type === "LOCAL_ISSUE" ? "issue" : "report";
+}
 
 export function Composer({ initialType, replyTo, challenge, places, homePlace, about: aboutStory, viewerId, quote: quoting = null, incident = null, safety = { anonymous: false, placeDelay: 0 }, communities = [], community = null, teams = [], official = false }: ComposerProps) {
   const router = useRouter();
   const isReply = Boolean(replyTo);
-  const [type, setType] = useState<PostType | typeof REPLY_TYPE>(isReply ? REPLY_TYPE : initialType);
+  /** What it is (KINDS): its type, its stance and any appeal follow from it, below. */
+  const [kind, setKind] = useState<Kind>(kindOf({ type: initialType }));
   const [headline, setHeadline] = useState("");
   const [body, setBody] = useState("");
   const mention = useMentions(body, setBody);   // (suggestions after an "@": components/posts/mentions.tsx)
@@ -185,7 +206,6 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   const [sensitive, setSensitive] = useState(false);
   /** Its pictures or videos were made or changed with AI (lib/posts/credibility.ts): the post says so. */
   const [aiMade, setAiMade] = useState(false);
-  const [appeal, setAppeal] = useState<PostAppeal | "">("");
   /** As "Anonymous source", and how long before its place is shown: the writer's defaults at first (lib/posts/anonymous.ts). */
   const [anonymous, setAnonymous] = useState(safety.anonymous);
   const [placeDelay, setPlaceDelay] = useState<PlaceDelay>(safety.placeDelay);
@@ -197,8 +217,6 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   const mayAppealForPeople = useRef(official);   // (whether a draft's missing-person appeal can be kept: read once)
   const forEditors = teams.find((one) => one.id === team)?.role === "REPORTER";
   const rethought = useRef<string | null>(null);
-  /** Whether it is what the reporter saw themselves, an analysis of what others reported, or their opinion. */
-  const [stance, setStance] = useState<Stance>("FIRSTHAND");
   /** An event it announces (lib/posts/events.ts): when (the device's own time), until when, where. */
   const [event, setEvent] = useState<{ startsAt: string; endsAt: string; place: string } | null>(null);
   const [result, setResult] = useState<{ error?: string; field?: string }>({});
@@ -214,6 +232,11 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   const [parts, setParts] = useState<string[]>([]);
   /** Seconds left before it is sent, with Undo (the owner, 5 November 2026: "a few seconds to undo after posting"). */
   const [holding, setHolding] = useState<number | null>(null);
+  // (what it is kept as, from what it is: footage when there is a photo or a video and no headline; lib/posts/input.ts)
+  const appeal: PostAppeal | "" = APPEAL_OF[kind] ?? "";
+  const type: PostType | typeof REPLY_TYPE = isReply ? REPLY_TYPE : kind === "issue" || appeal ? "LOCAL_ISSUE" : (media.length || held.length) && !headline.trim() ? "FOOTAGE" : "REPORT";
+  /** Whether it is what the reporter saw themselves, an analysis of what others reported, or their opinion. */
+  const stance: Stance = kind === "analysis" ? "ANALYSIS" : kind === "opinion" ? "OPINION" : "FIRSTHAND";
   /** The video at the face-blur step: the part to keep and whether its sound goes (chosen in the trimmer, open or not). */
   const [videoEdits, setVideoEdits] = useState<VideoEdits | null>(null);
   const [trimming, setTrimming] = useState(false);
@@ -254,8 +277,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
         }
         const post = item.post as unknown as StoredPost | null;
         if (!post) return;
-        setType(post.type);
-        if (post.stance) setStance(post.stance);
+        setKind(kindOf({ type: post.type, stance: post.stance, appeal: post.appeal && (post.appeal !== "MISSING_PERSON" || mayAppealForPeople.current) ? post.appeal : undefined }));
         setHeadline(post.headline ?? "");
         setBody(post.body);
         setPlace(post.place ?? "");
@@ -294,7 +316,6 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
         if (post.quoteOfId) setQuote({ id: post.quoteOfId, summary: "The post you were quoting", by: "a post" });
         if (post.sensitive) setSensitive(true);
         if (post.aiMade) setAiMade(true);
-        if (post.appeal && (post.appeal !== "MISSING_PERSON" || mayAppealForPeople.current)) setAppeal(post.appeal);
         if (post.parts?.length) setParts(post.parts);
         if (typeof post.anonymous === "boolean") setAnonymous(post.anonymous);
         if (post.communityId && joined.current.some((one) => one.id === post.communityId)) setInCommunity(post.communityId);
@@ -561,7 +582,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   useEffect(() => {
     const timer = setTimeout(() => keepDraft(), 1000);
     return () => clearTimeout(timer);
-  }, [headline, body, place, type, stance, marked, media, held, poll, event, sensitive, aiMade, quote, eventAt, exact, about, anonymous, placeDelay, inCommunity, team, appeal, parts]);
+  }, [headline, body, place, kind, marked, media, held, poll, event, sensitive, aiMade, quote, eventAt, exact, about, anonymous, placeDelay, inCommunity, team, parts]);
   // Opened afresh: the newest draft the editor kept, offered to be finished.
   const items = useOutbox();
   const afresh = keeps && !draftId && !aboutStory && !quoting && !headline && !body && media.length === 0 && held.length === 0;
@@ -647,33 +668,19 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
             </div>
           ) : null}
 
+          {/* (what it is, asked once: its kind, whether it is the writer's own view, and any appeal; said on the post, beside its
+              label, so readers know a report from commentary and a personal view) */}
           {!isReply ? (
-            <fieldset>
-              <legend className="sr-only">What are you posting?</legend>
+            <fieldset data-kind>
+              <legend className="label">What is it?</legend>
               <div className="flex flex-wrap gap-2">
-                {POST_TYPES.map((kind) => (
-                  <button key={kind} type="button" className="button button-small" aria-pressed={type === kind} onClick={() => setType(kind)}>
-                    {POST_TYPE_LABEL[kind]}
+                {KINDS.filter((one) => one !== "missing" || official).map((one) => (
+                  <button key={one} type="button" className="button button-small" aria-pressed={kind === one} onClick={() => setKind(one)}>
+                    {KIND_WORDS[one]}
                   </button>
                 ))}
               </div>
-              {/* (a post kept on this device from when there was a fourth kind has none chosen, until one is) */}
-              {type !== REPLY_TYPE ? <p className="hint mt-1.5">{TYPE_HELP[type]}</p> : null}
-            </fieldset>
-          ) : null}
-
-          {/* (said on the post, beside its label: so readers know raw footage from commentary and a personal view) */}
-          {!isReply ? (
-            <fieldset>
-              <legend className="sr-only">Firsthand, analysis or opinion?</legend>
-              <div className="flex flex-wrap gap-2">
-                {(["FIRSTHAND", "ANALYSIS", "OPINION"] as const).map((kind) => (
-                  <button key={kind} type="button" className="button button-small" aria-pressed={stance === kind} onClick={() => setStance(kind)}>
-                    {STANCE_WORDS[kind]}
-                  </button>
-                ))}
-              </div>
-              <p className="hint mt-1.5">{STANCE_MEANING[stance]}</p>
+              <p className="hint mt-1.5">{KIND_HELP[kind]}</p>
             </fieldset>
           ) : null}
 
@@ -927,18 +934,6 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                   <label htmlFor="eventAt" className="label">When did it happen? (optional)</label>
                   <input id="eventAt" type="datetime-local" className="field" value={eventAt} onChange={(event) => setEventAt(event.target.value)} aria-invalid={result.field === "eventAt" || undefined} />
                 </div>
-              </div>
-
-              {/* (a lost or found pet, from anyone; a missing person, from an official account only: lib/posts/appeals.ts) */}
-              <div>
-                <label htmlFor="appeal" className="label">Is it an appeal? (optional)</label>
-                <select id="appeal" className="field" value={appeal} onChange={(event) => setAppeal(event.target.value as PostAppeal | "")} aria-invalid={result.field === "appeal" || undefined}>
-                  <option value="">No</option>
-                  {APPEALS.filter((one) => one !== "MISSING_PERSON" || official).map((one) => (
-                    <option key={one} value={one}>{APPEAL_WORDS[one]}{one === "MISSING_PERSON" ? " (an official appeal)" : ""}</option>
-                  ))}
-                </select>
-                <p className="hint mt-1">Marked as one wherever it is shown, until you say {official ? "it is over" : "the pet is home"}.{official ? "" : " A missing person can be posted only by an official account, such as the police."}</p>
               </div>
 
               <div className="rounded-2xl bg-surface p-3">
