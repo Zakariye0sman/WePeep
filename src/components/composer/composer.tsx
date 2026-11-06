@@ -189,6 +189,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   const joined = useRef(communities);   // (what a draft opened again may be posted in: read once)
   const [team, setTeam] = useState("");
   const onTeams = useRef(teams);
+  const mayAppealForPeople = useRef(official);   // (whether a draft's missing-person appeal can be kept: read once)
   const forEditors = teams.find((one) => one.id === team)?.role === "REPORTER";
   const rethought = useRef<string | null>(null);
   /** Whether it is what the reporter saw themselves, an analysis of what others reported, or their opinion. */
@@ -282,7 +283,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
         if (post.quoteOfId) setQuote({ id: post.quoteOfId, summary: "The post you were quoting", by: "a post" });
         if (post.sensitive) setSensitive(true);
         if (post.aiMade) setAiMade(true);
-        if (post.appeal && (post.appeal !== "MISSING_PERSON" || official)) setAppeal(post.appeal);
+        if (post.appeal && (post.appeal !== "MISSING_PERSON" || mayAppealForPeople.current)) setAppeal(post.appeal);
         if (typeof post.anonymous === "boolean") setAnonymous(post.anonymous);
         if (post.communityId && joined.current.some((one) => one.id === post.communityId)) setInCommunity(post.communityId);
         if (post.team && onTeams.current.some((one) => one.id === post.team)) setTeam(post.team);
