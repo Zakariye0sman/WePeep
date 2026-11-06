@@ -261,6 +261,11 @@ html[data-teen="1"] [data-not-for-teens] { display: none !important; }
 html[data-locked] body { visibility: hidden; overflow: hidden; }
 html[data-locked] [data-lock-screen] { visibility: visible; }
 
+/* The compact feed (components/feed/compact.tsx): on Home and Discover's list, a card is its label, headline, where and
+   when; its picture, words, buttons and the rest are left out (data-card-more), a tap away on its page. */
+html[data-compact] [data-compactable] [data-card-more] { display: none !important; }
+html[data-compact] [data-compactable] .post { padding-bottom: 0.75rem; }
+
 html[data-calm] [data-counts],
 html[data-calm] [data-new-posts] { display: none !important; }
 

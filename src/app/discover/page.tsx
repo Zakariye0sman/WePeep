@@ -52,7 +52,7 @@ async function NearbyList({ viewerId, page }: { viewerId: string | null; page: n
   const featured = homePlace && page === 0 ? (await reportersNear(homePlace, viewerId, now)).filter((one) => one.verified > 0).slice(0, 3) : [];
   const here = (toPage = 0) => `/discover?view=list${toPage ? `&page=${toPage}` : ""}`;
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-3xl" data-compactable>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Views list />
         <Link href="/requests#ask" className="button button-small" data-acts>What&apos;s happening?</Link>

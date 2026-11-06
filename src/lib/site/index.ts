@@ -44,6 +44,8 @@ export const AUTOPLAY_KEY = "prosophic.autoplay";
  * blurred graphic content by default, for people who want news without being overwhelmed"): components/settings/calm.tsx.
  */
 export const CALM_KEY = "prosophic.calm";
+/** The compact feed, headlines only, on this device (components/feed/compact.tsx): "on" when chosen. */
+export const COMPACT_KEY = "prosophic.compact";
 /** The size of the words in reading mode on a post (components/posts/reading-mode.tsx). */
 export const READING_SIZE_KEY = "prosophic.reading-size";
 /** The posts this device watched, and the changes to them it found (components/posts/watched.tsx). */
@@ -73,7 +75,7 @@ export const WELLBEING_TODAY_KEY = "prosophic.wellbeing.today";
 export const TEXT_SIZES = { small: 0.9, usual: 1, large: 1.125, larger: 1.25 } as const;
 export type TextSize = keyof typeof TEXT_SIZES;
 /** Runs before the page is painted (app/layout.tsx), so a chosen size never flashes the usual one first. */
-export const TEXT_BOOT = `(function(){try{var s={small:"90%",large:"112.5%",larger:"125%"}[localStorage.getItem(${JSON.stringify(TEXT_SIZE_KEY)})];if(s)document.documentElement.style.fontSize=s;if(localStorage.getItem(${JSON.stringify(CALM_KEY)})==="on")document.documentElement.dataset.calm="1"}catch(e){}})();`;
+export const TEXT_BOOT = `(function(){try{var s={small:"90%",large:"112.5%",larger:"125%"}[localStorage.getItem(${JSON.stringify(TEXT_SIZE_KEY)})];if(s)document.documentElement.style.fontSize=s;if(localStorage.getItem(${JSON.stringify(CALM_KEY)})==="on")document.documentElement.dataset.calm="1";if(localStorage.getItem(${JSON.stringify(COMPACT_KEY)})==="on")document.documentElement.dataset.compact="1"}catch(e){}})();`;
 /**
  * Runs before the page is painted (app/layout.tsx), so a chosen look never flashes the other one first.
  *

@@ -22,6 +22,7 @@ import { developingEvents } from "@/lib/events";
 import { LiteracyTip } from "@/components/feed/literacy-tip";
 import { tipFor } from "@/lib/site/literacy";
 import { CalmNote, CalmToggle } from "@/components/settings/calm";
+import { CompactToggle } from "@/components/feed/compact";
 import { SignInOrGetApp } from "@/components/shell/app-only";
 import { NewPosts } from "@/components/feed/new-posts";
 import { MorePosts } from "@/components/feed/more-posts";
@@ -86,7 +87,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const href = (to: HomeTab, toPage = 0) => `/?tab=${to}${toPage ? `&page=${toPage}` : ""}`;
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-3xl" data-compactable>
       <h1 className="sr-only">WePeop</h1>
       {query.account === "deleted" ? (
         <p role="status" className="card mb-4 p-4">Your account and what you posted have been deleted. You are signed out.</p>
@@ -114,6 +115,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&>*]:shrink-0 [&>*]:whitespace-nowrap">
           <ListenButton items={result.posts.map((post) => ({ id: post.id, words: [labelWords(post.status, post.stance), `${postKind(post)}${post.location ? ` ${placeWord(post.type)} ${post.location.name}` : ""}`, post.headline, excerpt(post.body, 600)].filter(Boolean).join(". ") }))} />
           <CalmToggle look="button" />
+          <CompactToggle />
           <Link href="/briefing" className="button button-small"><RowIcon name="sun" className="h-4 w-4" />Daily briefing</Link>
           {tab === "following" ? <Link href="/tag/goodnews" className="button button-small"><RowIcon name="smile" className="h-4 w-4" />Good news</Link> : null}
       </div>

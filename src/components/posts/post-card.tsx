@@ -115,7 +115,8 @@ export function PostCard({ post, now, saved = false, liked = false, pinned = fal
         </p>
       ) : null}
       <div className="flex gap-3">
-        <AuthorPicture author={post.author} />
+        {/* (what a compact feed leaves out is marked data-card-more: components/feed/compact.tsx) */}
+        <span data-card-more className="contents"><AuthorPicture author={post.author} /></span>
         <div className="min-w-0 flex-1">
           {/* Who wrote it, and when; what else can be done with it, at the end of the line */}
           <div className="flex items-start">
@@ -163,9 +164,10 @@ export function PostCard({ post, now, saved = false, liked = false, pinned = fal
                 {post.headline || excerpt(post.body, 90)}
               </Link>
             </h2>
-            {post.headline ? <p className="mt-0.5 text-[0.9375rem] leading-snug">{excerpt(post.body, 200)}</p> : null}
-            <TranslatePost postId={post.id} language={post.language} short />
+            {post.headline ? <p className="mt-0.5 text-[0.9375rem] leading-snug" data-card-more>{excerpt(post.body, 200)}</p> : null}
+            <span data-card-more className="contents"><TranslatePost postId={post.id} language={post.language} short /></span>
           </div>
+          <div data-card-more>
           {/* (the link it gives, as a card, when it has no pictures or anything else of its own to show) */}
           {post.media.length === 0 && !post.poll && !post.event && !post.quoteOf && linkOf(post, siteBase().host) ? <LinkCard postId={post.id} /> : null}
           {/* Its pictures and videos, all of them, a swipe apart (components/media/media-carousel.tsx). A video is on the card
@@ -204,6 +206,7 @@ export function PostCard({ post, now, saved = false, liked = false, pinned = fal
             {post.sensitive || post.incident?.serious || post.incident?.memorial ? null : <LikeButton postId={post.id} likes={post._count.votes} liked={liked} />}
             <SaveButton postId={post.id} saved={saved} />
             <ShareButton look="icon" path={`/post/${post.id}`} title={post.headline || excerpt(post.body, 90)} message={`/messages/new?post=${post.id}`} status={post.status} stance={post.stance} repost={post.parentId ? undefined : { postId: post.id, authorId: post.author.id }} />
+          </div>
           </div>
         </div>
       </div>
