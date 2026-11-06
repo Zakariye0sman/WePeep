@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/shell/empty-state";
 import { WatchedList } from "@/components/posts/watched";
 import { fullDate, timeAgo } from "@/lib/site/format";
 import { markAllRead, notificationsFor, type NotificationsShown, type ShownNotification } from "@/lib/notifications";
+import { currentLang, serverT } from "@/lib/site/i18n-server";
 
 const LISTS: { key: NotificationsShown; label: string; href: string }[] = [
   { key: "all", label: "All", href: "/inbox?view=notifications" },
@@ -58,12 +59,14 @@ export async function NotificationList({ viewerId, me, show }: { viewerId: strin
   const notifications = await notificationsFor(viewerId, { show, me });
   await markAllRead(viewerId, show);
   const now = new Date();
+  const t = await serverT();
+  const lang = await currentLang();
   return (
     <>
       <nav aria-label="Which notifications" className="-mx-4 flex border-b border-rule px-4">
         {LISTS.map((list) => (
           <Link key={list.key} href={list.href} className="tab" aria-current={list.key === show ? "page" : undefined}>
-            {list.label}
+            {t(list.label)}
           </Link>
         ))}
       </nav>
@@ -72,7 +75,7 @@ export async function NotificationList({ viewerId, me, show }: { viewerId: strin
       {notifications.length ? (
         partsOf(notifications, now).map((part) => (
           <section key={part.key} aria-labelledby={`notifications-${part.key}`} data-notifications-part={part.key}>
-            <h3 id={`notifications-${part.key}`} className="section-title px-1 pb-1 pt-5">{part.name}</h3>
+            <h3 id={`notifications-${part.key}`} className="section-title px-1 pb-1 pt-5">{t(part.name)}</h3>
             <ol className="divide-y divide-rule">
               {part.notes.map((note) => (
                 <li key={note.id}>
@@ -81,10 +84,10 @@ export async function NotificationList({ viewerId, me, show }: { viewerId: strin
                     <span className="min-w-0 flex-1">
                       <span className="flex items-start justify-between gap-3">
                         <span className={note.unread ? "font-semibold text-ink" : ""}>
-                          {note.unread ? <span className="mr-2 inline-block h-2 w-2 rounded-full bg-brand align-middle" aria-label="New" /> : null}
+                          {note.unread ? <span className="mr-2 inline-block h-2 w-2 rounded-full bg-brand align-middle" aria-label={t("New")} /> : null}
                           {note.text}
                         </span>
-                        <time dateTime={note.at.toISOString()} title={fullDate(note.at)} className="shrink-0 text-xs text-ink-soft">{timeAgo(note.at, now)}</time>
+                        <time dateTime={note.at.toISOString()} title={fullDate(note.at)} className="shrink-0 text-xs text-ink-soft">{timeAgo(note.at, now, lang)}</time>
                       </span>
                       {note.detail ? <span className="mt-1 block truncate text-sm text-ink-soft">“{note.detail}”</span> : null}
                     </span>
@@ -95,7 +98,7 @@ export async function NotificationList({ viewerId, me, show }: { viewerId: strin
           </section>
         ))
       ) : (
-        <EmptyState icon="bell">{show === "mentions" ? "No one has mentioned you or replied to you yet." : "Nothing yet."}</EmptyState>
+        <EmptyState icon="bell">{t(show === "mentions" ? "No one has mentioned you or replied to you yet." : "Nothing yet.")}</EmptyState>
       )}
     </>
   );

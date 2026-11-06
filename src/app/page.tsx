@@ -90,14 +90,14 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
     <div className="mx-auto max-w-3xl" data-compactable>
       <h1 className="sr-only">WePeop</h1>
       {query.account === "deleted" ? (
-        <p role="status" className="card mb-4 p-4">Your account and what you posted have been deleted. You are signed out.</p>
+        <p role="status" className="card mb-4 p-4">{t("Your account and what you posted have been deleted. You are signed out.")}</p>
       ) : query.account === "paused" ? (
-        <p role="status" className="card mb-4 p-4">Your account is paused, and you are signed out on this device. Sign in again whenever you want to come back: everything will be as you left it.</p>
+        <p role="status" className="card mb-4 p-4">{t("Your account is paused, and you are signed out on this device. Sign in again whenever you want to come back: everything will be as you left it.")}</p>
       ) : null}
       {unfinished ? (
         <p className="card mb-4 flex flex-wrap items-center justify-between gap-3 p-4">
-          <span>Your account is not set up yet.</span>
-          <Link href={stepHref("place", "/")} className="button button-small button-primary">Finish setting up</Link>
+          <span>{t("Your account is not set up yet.")}</span>
+          <Link href={stepHref("place", "/")} className="button button-small button-primary">{t("Finish setting up")}</Link>
         </p>
       ) : null}
       {/* (a serious warning for their own place, from the National Weather Service: it comes in on its own) */}
@@ -116,8 +116,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           <ListenButton items={result.posts.map((post) => ({ id: post.id, words: [labelWords(post.status, post.stance), `${postKind(post)}${post.location ? ` ${placeWord(post.type)} ${post.location.name}` : ""}`, post.headline, excerpt(post.body, 600)].filter(Boolean).join(". ") }))} />
           <CalmToggle look="button" />
           <CompactToggle />
-          <Link href="/briefing" className="button button-small"><RowIcon name="sun" className="h-4 w-4" />Daily briefing</Link>
-          {tab === "following" ? <Link href="/tag/goodnews" className="button button-small"><RowIcon name="smile" className="h-4 w-4" />Good news</Link> : null}
+          <Link href="/briefing" className="button button-small"><RowIcon name="sun" className="h-4 w-4" />{t("Daily briefing")}</Link>
+          {tab === "following" ? <Link href="/tag/goodnews" className="button button-small"><RowIcon name="smile" className="h-4 w-4" />{t("Good news")}</Link> : null}
       </div>
       <CalmNote />
       {/* (on Breaking: the events still developing, along the top) */}
@@ -130,15 +130,15 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       <div className="mt-4">
         {result.empty === "sign-in" ? (
           <div className="card p-6">
-            <p className="hidden app:block">Sign in to follow people and places.</p>
-            <p className="app:hidden">In the app you can follow people and places.</p>
+            <p className="hidden app:block">{t("Sign in to follow people and places.")}</p>
+            <p className="app:hidden">{t("In the app you can follow people and places.")}</p>
             <p className="mt-3 flex flex-wrap gap-3 app:hidden">
               <SignInOrGetApp returnTo={href(tab)} className="button button-primary" />
             </p>
           </div>
         ) : result.empty === "nothing-followed" ? (
           <>
-            <EmptyState icon="friends" action={{ href: "/search", label: "Find people to follow", acts: true }}>You are not following anyone yet. Follow a reporter from their profile, or a place from its page.</EmptyState>
+            <EmptyState icon="friends" action={{ href: "/search", label: t("Find people to follow"), acts: true }}>{t("You are not following anyone yet. Follow a reporter from their profile, or a place from its page.")}</EmptyState>
             {viewer ? <PeopleToFollow people={await peopleToFollow(viewer.id)} returnTo={href(tab)} /> : null}
           </>
         ) : (
@@ -148,9 +148,9 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             saved={saved}
             between={between}
             feed={tab}
-            empty={tab === "breaking" ? "No one has posted yet." : "Nothing here yet."}
+            empty={t(tab === "breaking" ? "No one has posted yet." : "Nothing here yet.")}
             emptyIcon={tab === "breaking" ? "camera" : "friends"}
-            emptyAction={tab === "breaking" ? { href: "/new", label: "Be the first to report", acts: true } : { href: "/search", label: "Find more to follow", acts: true }}
+            emptyAction={tab === "breaking" ? { href: "/new", label: t("Be the first to report"), acts: true } : { href: "/search", label: t("Find more to follow"), acts: true }}
           />
         )}
         {result.posts.length === 0 && stories.length ? (
@@ -168,8 +168,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         <MorePosts key={now.toISOString()} loadAction={moreOfHome.bind(null, tab)} href={href(tab)} />
       ) : page > 0 ? (
         <nav aria-label="Pages" className="mt-6 flex justify-between">
-          <Link href={href(tab, page - 1)} className="button">Newer</Link>
-          {result.hasMore ? <Link href={href(tab, page + 1)} className="button">More</Link> : <span />}
+          <Link href={href(tab, page - 1)} className="button">{t("Newer")}</Link>
+          {result.hasMore ? <Link href={href(tab, page + 1)} className="button">{t("More")}</Link> : <span />}
         </nav>
       ) : null}
     </div>

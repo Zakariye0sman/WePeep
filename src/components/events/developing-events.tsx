@@ -4,16 +4,18 @@
 import Link from "next/link";
 
 import { plural, timeAgo } from "@/lib/site/format";
+import { serverT } from "@/lib/site/i18n-server";
 
 type Developing = { id: string; title: string; serious: boolean; updatedAt: Date; location: { name: string } | null; _count: { posts: number } };
 
-export function DevelopingEvents({ events, now }: { events: Developing[]; now: Date }) {
+export async function DevelopingEvents({ events, now }: { events: Developing[]; now: Date }) {
   if (events.length === 0) return null;
+  const t = await serverT();
   return (
     <section aria-labelledby="developing-title" className="mt-4">
       <h2 id="developing-title" className="flex items-center gap-2 text-sm font-bold text-[color:var(--breaking)]">
         <span className="developing-dot" aria-hidden="true" />
-        Developing stories
+        {t("Developing stories")}
       </h2>
       <ul className="-mx-4 mt-2 flex gap-3 overflow-x-auto px-4 pb-1">
         {events.map((event) => (

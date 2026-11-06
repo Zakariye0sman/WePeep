@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { SEARCHES_KEY } from "@/lib/site";
+import { useT } from "@/components/shell/language";
 
 const KEPT = 8;
 
@@ -39,6 +40,7 @@ export function RememberSearch({ query }: { query: string }) {
 }
 
 export function RecentSearches() {
+  const t = useT();
   const [list, setList] = useState<string[] | null>(null);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- what is kept lives outside React (in the browser's storage): read once after mounting
@@ -48,7 +50,7 @@ export function RecentSearches() {
   return (
     <section aria-labelledby="recent-searches" className="mt-6">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="recent-searches" className="section-title">Recent</h2>
+        <h2 id="recent-searches" className="section-title">{t("Recent")}</h2>
         <button
           type="button"
           className="text-sm font-semibold text-ink-soft hover:text-ink"
@@ -57,7 +59,7 @@ export function RecentSearches() {
             setList([]);
           }}
         >
-          Clear
+          {t("Clear")}
         </button>
       </div>
       <ul className="mt-3 flex flex-wrap gap-2">

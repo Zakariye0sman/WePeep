@@ -45,6 +45,7 @@ async function Views({ list }: { list: boolean }) {
 /** The list: what is reported around their place, as Home's Nearby tab had it. */
 async function NearbyList({ viewerId, page }: { viewerId: string | null; page: number }) {
   const now = new Date();
+  const t = await serverT();
   const result = await feed({ tab: "nearby", viewerId, page, now });
   const saved = await savedAmong(viewerId, result.posts.map((post) => post.id));
   const homePlace = viewerId ? (await db.user.findUnique({ where: { id: viewerId }, select: { homeLocationId: true } }))?.homeLocationId : null;
@@ -55,36 +56,36 @@ async function NearbyList({ viewerId, page }: { viewerId: string | null; page: n
     <div className="mx-auto max-w-3xl" data-compactable>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Views list />
-        <Link href="/requests#ask" className="button button-small" data-acts>What&apos;s happening?</Link>
+        <Link href="/requests#ask" className="button button-small" data-acts>{t("What's happening?")}</Link>
       </div>
       {featured.length ? (
         <aside className="card mt-4 p-3 text-sm" aria-label="Reporters near you" data-featured>
-          <p className="kicker">Reporters near you</p>
+          <p className="kicker">{t("Reporters near you")}</p>
           <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
-            {featured.map((person) => <li key={person.id}><Link href={`/u/${person.username}`} className="font-semibold hover:underline">{person.displayName || `@${person.username}`}</Link> <span className="text-ink-soft">{plural(person.verified, "verified report")}</span></li>)}
+            {featured.map((person) => <li key={person.id}><Link href={`/u/${person.username}`} className="font-semibold hover:underline">{person.displayName || `@${person.username}`}</Link> <span className="text-ink-soft">{t(person.verified === 1 ? "{count} verified report" : "{count} verified reports", { count: person.verified })}</span></li>)}
           </ul>
         </aside>
       ) : null}
       <div className="mt-4">
         {result.empty === "sign-in" ? (
           <div className="card p-6">
-            <p className="hidden app:block">Sign in to see what is reported around your place.</p>
-            <p className="app:hidden">In the app you can see what is reported around your place.</p>
+            <p className="hidden app:block">{t("Sign in to see what is reported around your place.")}</p>
+            <p className="app:hidden">{t("In the app you can see what is reported around your place.")}</p>
             <p className="mt-3 flex flex-wrap gap-3 app:hidden">
               <SignInOrGetApp returnTo={here()} className="button button-primary" />
             </p>
           </div>
         ) : result.empty === "no-place" ? (
           <div className="card p-6">
-            <p>The list shows what is reported around your place. Choose it first.</p>
+            <p>{t("The list shows what is reported around your place. Choose it first.")}</p>
             <form action={setHomePlaceAction} className="mt-3 space-y-3" data-acts>
               <input type="hidden" name="returnTo" value={here()} />
-              <PlaceField id="nearby-place" label="Your place" places={await knownPlaceNames()} hint="A town, city or neighbourhood. Only its name is kept." />
-              <button type="submit" className="button button-primary">Show what is nearby</button>
+              <PlaceField id="nearby-place" label={t("Your place")} places={await knownPlaceNames()} hint={t("A town, city or neighbourhood. Only its name is kept.")} />
+              <button type="submit" className="button button-primary">{t("Show what is nearby")}</button>
             </form>
           </div>
         ) : (
-          <PostList posts={result.posts} now={now} saved={saved} feed="nearby" empty={<>Nothing has been reported around {result.place ?? "your place"} lately.</>} emptyIcon="pin" emptyAction={{ href: "/new", label: "Report something", acts: true }} />
+          <PostList posts={result.posts} now={now} saved={saved} feed="nearby" empty={result.place ? t("Nothing has been reported around {place} lately.", { place: result.place }) : t("Nothing has been reported around your place lately.")} emptyIcon="pin" emptyAction={{ href: "/new", label: t("Report something"), acts: true }} />
         )}
       </div>
       {/* (the pages after it come in as the reader scrolls: components/feed/more-posts.tsx) */}
@@ -92,8 +93,8 @@ async function NearbyList({ viewerId, page }: { viewerId: string | null; page: n
         <MorePosts key={now.toISOString()} loadAction={moreNearby} href={here()} />
       ) : page > 0 ? (
         <nav aria-label="Pages" className="mt-6 flex justify-between">
-          <Link href={here(page - 1)} className="button">Newer</Link>
-          {result.hasMore ? <Link href={here(page + 1)} className="button">More</Link> : <span />}
+          <Link href={here(page - 1)} className="button">{t("Newer")}</Link>
+          {result.hasMore ? <Link href={here(page + 1)} className="button">{t("More")}</Link> : <span />}
         </nav>
       ) : null}
     </div>
@@ -103,6 +104,7 @@ async function NearbyList({ viewerId, page }: { viewerId: string | null; page: n
 export default async function LocalPage({ searchParams }: PageProps<"/discover">) {
   const query = await searchParams;
   const viewer = await getViewer();
+  const t = await serverT();
   if (one(query.view) === "list") return <NearbyList viewerId={viewer?.id ?? null} page={Math.max(0, Number(one(query.page)) || 0)} />;
   const [news, off, me] = await Promise.all([
     mapNews(),
@@ -118,12 +120,12 @@ export default async function LocalPage({ searchParams }: PageProps<"/discover">
       <Views list={false} />
       {mine ? (
         <p className={chip} data-acts>
-          Your place: <Link href={`/discover/${mine.slug}`} className="link">{mine.name}</Link>
+          {t("Your place:")} <Link href={`/discover/${mine.slug}`} className="link">{mine.name}</Link>
         </p>
       ) : null}
       {off.length ? (
         <p className={chip}>
-          Not on the map yet:{" "}
+          {t("Not on the map yet:")}{" "}
           {off.map((place, index) => (
             <span key={place.slug}>
               {index ? ", " : ""}
@@ -145,7 +147,7 @@ export default async function LocalPage({ searchParams }: PageProps<"/discover">
           <div className="flex flex-wrap gap-2">{places}</div>
           {off.length ? null : (
             <div className="card mt-5 p-6 text-ink-soft">
-              Nothing has been reported from anywhere yet. <Link href="/new?type=LOCAL_ISSUE" className="link hidden app:inline">Report a local issue</Link><Link href="/app" className="link app:hidden">Get the app to report a local issue</Link>.
+              {t("Nothing has been reported from anywhere yet.")} <Link href="/new?type=LOCAL_ISSUE" className="link hidden app:inline">{t("Report a local issue")}</Link><Link href="/app" className="link app:hidden">{t("Get the app to report a local issue")}</Link>.
             </div>
           )}
         </>

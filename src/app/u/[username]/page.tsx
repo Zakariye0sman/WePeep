@@ -43,6 +43,7 @@ import { reporterRecord } from "@/lib/accounts/record";
 import { hideWhoAndWhere } from "@/lib/posts/anonymous";
 import { hiddenPosts } from "@/lib/posts/hidden";
 import { domainProved } from "@/lib/accounts/domain";
+import { serverT } from "@/lib/site/i18n-server";
 
 export const dynamic = "force-dynamic";
 
@@ -100,6 +101,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   const viewer = await getViewer();
   const now = new Date();
   const own = viewer?.id === person.id;
+  const t = await serverT();
   // (paused, Settings, Account: nothing of theirs is shown until they come back, lib/accounts/pause.ts)
   if (person.pausedAt && !own) {
     return (
@@ -177,9 +179,9 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
           <Avatar person={person} size={84} />
           <div className="grid min-w-0 flex-1 grid-cols-3 text-center">
             {/* (how many is always shown; who, unless they keep the lists to themselves) */}
-            <Figure count={reporter.reports} word={reporter.reports === 1 ? "report" : "reports"} />
-            <Figure count={counts.followers} word={counts.followers === 1 ? "follower" : "followers"} href={listsShown ? `${here}/follows?tab=followers` : undefined} />
-            <Figure count={counts.following} word="following" href={listsShown ? `${here}/follows?tab=following` : undefined} />
+            <Figure count={reporter.reports} word={t(reporter.reports === 1 ? "report" : "reports")} />
+            <Figure count={counts.followers} word={t(counts.followers === 1 ? "follower" : "followers")} href={listsShown ? `${here}/follows?tab=followers` : undefined} />
+            <Figure count={counts.following} word={t("following")} href={listsShown ? `${here}/follows?tab=following` : undefined} />
           </div>
       </div>
       <div className="mt-3 min-w-0">
@@ -191,13 +193,13 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
               {checkMarkOf(person) ? <VerifiedMark as={checkMarkOf(person)!} className="h-5 w-5 text-brand" /> : null}
             </h1>
             {/* (as they write them: lib/accounts/about.ts) */}
-            {followsMe ? <p className="mt-0.5"><span className="rounded-md bg-surface px-1.5 py-0.5 text-xs font-medium text-ink-soft" data-follows-you>Follows you</span></p> : null}
+            {followsMe ? <p className="mt-0.5"><span className="rounded-md bg-surface px-1.5 py-0.5 text-xs font-medium text-ink-soft" data-follows-you>{t("Follows you")}</span></p> : null}
             {person.pronouns ? <p className="text-sm text-ink-soft" data-pronouns>{person.pronouns}</p> : null}
             {/* (the username once: in the app the bar above says it, as Instagram's does; with no name, the heading is it) */}
             {person.displayName ? <p className="text-ink-soft app:hidden">@{person.username}</p> : null}
             {place ? (
               <p className="text-sm text-ink-soft">
-                Reports from <Link href={`/discover/${place.slug}`} className="link">{place.name}</Link>
+                {t("Reports from")} <Link href={`/discover/${place.slug}`} className="link">{place.name}</Link>
               </p>
             ) : null}
       </div>
@@ -217,7 +219,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
       {/* (their other links, folded under the first, as Instagram says "and 2 more") */}
       {person.links.length ? (
         <details className="mt-1 text-sm" data-more-links>
-          <summary className="w-fit cursor-pointer font-semibold text-ink-soft">{person.links.length === 1 ? "1 more link" : `${person.links.length} more links`}</summary>
+          <summary className="w-fit cursor-pointer font-semibold text-ink-soft">{t(person.links.length === 1 ? "1 more link" : "{count} more links", { count: person.links.length })}</summary>
           <ul className="mt-1 space-y-1">
             {person.links.map((link) => (
               <li key={link}>
@@ -229,7 +231,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
       ) : null}
       {/* (what can be known about who is behind it, each saying who vouches for it: lib/accounts/about.ts) */}
       <details className="mt-2 text-sm" data-about>
-        <summary className="link w-fit cursor-pointer">About this account</summary>
+        <summary className="link w-fit cursor-pointer">{t("About this account")}</summary>
         <ul className="mt-2 space-y-1 text-ink-soft">
           {aboutLines(person).map((line) => (
             <li key={line}>{line}</li>
@@ -240,14 +242,14 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
           // (your own profile: changing your name, a line about you, your place, and the rest is on the Settings screen;
           // how your reports are doing, and what is kept on this phone to finish)
           <div className="mt-3 flex items-center gap-1.5 [&>a]:min-w-0 [&>a]:flex-auto [&>a]:whitespace-nowrap [&>a]:px-2 [&>a]:text-[0.8125rem]">
-            <Link href="/settings#settings-profile" className="button button-small" data-acts>Edit profile</Link>
+            <Link href="/settings#settings-profile" className="button button-small" data-acts>{t("Edit profile")}</Link>
             {/* (no counts of views for a teen's account to chase: lib/accounts/teens.ts) */}
-            {viewer?.teen ? null : <Link href="/you/dashboard" className="button button-small" data-acts>Insights</Link>}
-            <Link href="/outbox" className="button button-small" data-acts>Drafts</Link>
+            {viewer?.teen ? null : <Link href="/you/dashboard" className="button button-small" data-acts>{t("Insights")}</Link>}
+            <Link href="/outbox" className="button button-small" data-acts>{t("Drafts")}</Link>
             <ShareButton look="icon" path={here} title={person.displayName || `@${person.username}`} />
             {code ? (
               <details className="relative" data-acts>
-                <summary className="action cursor-pointer list-none" aria-label="QR code" title="QR code">
+                <summary className="action cursor-pointer list-none" aria-label={t("QR code")} title={t("QR code")}>
                   <svg viewBox="0 0 24 24" className="h-[1.375rem] w-[1.375rem]" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><path d="M14 14h2.5v2.5M20.5 14v6.5H14" /></svg>
                 </summary>
                 <div className="absolute right-0 z-10 mt-2 w-56 rounded-2xl bg-surface p-3 shadow-lg">
@@ -274,11 +276,11 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
                 </form>
               </span>
             ) : null}
-            <Link href={`/messages/new?to=${person.username}`} className="button button-small" data-acts>Message</Link>
+            <Link href={`/messages/new?to=${person.username}`} className="button button-small" data-acts>{t("Message")}</Link>
             <ShareButton look="icon" path={here} title={person.displayName || `@${person.username}`} />
             {viewer ? (
               <details className="relative" data-acts>
-                <summary className="action cursor-pointer list-none" aria-label="More" title="More">
+                <summary className="action cursor-pointer list-none" aria-label={t("More")} title={t("More")}>
                   <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
                 </summary>
                 <div className="absolute right-0 z-10 mt-1 grid w-44 gap-1 rounded-2xl bg-raised p-2 shadow-xl">
@@ -288,13 +290,13 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
                   <input type="hidden" name="userId" value={person.id} />
                   <input type="hidden" name="block" value={block ? "no" : "yes"} />
                   <input type="hidden" name="returnTo" value={here} />
-                  <button type="submit" className="button button-small button-quiet" aria-pressed={Boolean(block)}>{block ? "Unblock" : "Block"}</button>
+                  <button type="submit" className="button button-small button-quiet" aria-pressed={Boolean(block)}>{t(block ? "Unblock" : "Block")}</button>
                 </form>
                 <form action={restrictAction} data-acts>
                   <input type="hidden" name="userId" value={person.id} />
                   <input type="hidden" name="restrict" value={restricted ? "no" : "yes"} />
                   <input type="hidden" name="returnTo" value={here} />
-                  <button type="submit" className="button button-small button-quiet" aria-pressed={Boolean(restricted)} title="Their comments on your posts wait for your approval, and they cannot start a conversation with you. They are not told.">{restricted ? "Stop restricting" : "Restrict"}</button>
+                  <button type="submit" className="button button-small button-quiet" aria-pressed={Boolean(restricted)} title="Their comments on your posts wait for your approval, and they cannot start a conversation with you. They are not told.">{t(restricted ? "Stop restricting" : "Restrict")}</button>
                 </form>
                 </div>
               </details>
@@ -305,7 +307,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
       {/* (a news outlet's tip line: who sent a tip is not kept, lib/accounts/tips.ts) */}
       {takesTips(person) && !own ? (
         <details className="mt-3" data-tip-line>
-          <summary className="link cursor-pointer text-sm">Send {person.displayName || `@${person.username}`} a tip</summary>
+          <summary className="link cursor-pointer text-sm">{t("Send {name} a tip", { name: person.displayName || `@${person.username}` })}</summary>
           <div className="mt-2 rounded-2xl bg-surface p-4">
             <ActionForm action={sendTipAction} submitLabel="Send the tip" submitClassName="button button-small" className="space-y-3">
               <input type="hidden" name="outlet" value={person.username} />
@@ -325,19 +327,19 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
         </details>
       ) : null}
       {takesTips(person) && own ? (
-        <p className="mt-2 text-sm"><Link href={`/you/team/${person.username}#tips`} className="link">Tips sent to you</Link></p>
+        <p className="mt-2 text-sm"><Link href={`/you/team/${person.username}#tips`} className="link">{t("Tips sent to you")}</Link></p>
       ) : null}
       {lists || own ? (
         <p className="mt-2 text-sm">
-          <Link href={`${here}/follows?tab=lists`} className="link">{own ? (lists ? `Your lists (${lists})` : "Make a list") : plural(lists, "list")}</Link>
+          <Link href={`${here}/follows?tab=lists`} className="link">{own ? (lists ? t("Your lists ({count})", { count: lists }) : t("Make a list")) : t(lists === 1 ? "{count} list" : "{count} lists", { count: lists })}</Link>
         </p>
       ) : null}
 
       {/* Accuracy and corroborations, as plain as the follower count (lib/accounts/record.ts) */}
       <dl className="mt-4 grid grid-cols-2 gap-2" data-stats>
         {[
-          ["Accuracy", reporter.accuracy === null ? "Not checked yet" : `${reporter.accuracy}%`],
-          ["Corroborations", String(reporter.corroborations)],
+          [t("Accuracy"), reporter.accuracy === null ? t("Not checked yet") : `${reporter.accuracy}%`],
+          [t("Corroborations"), String(reporter.corroborations)],
         ].map(([name, value]) => (
           <div key={name} className="rounded-2xl bg-surface px-3 py-2">
             <dt className="text-xs text-ink-soft">{name}</dt>
@@ -358,7 +360,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
       ) : null}
 
       <details className="card mt-4 p-4" data-trust>
-        <summary className="cursor-pointer font-semibold">Trust</summary>
+        <summary className="cursor-pointer font-semibold">{t("Trust")}</summary>
         <ul className="mt-3 space-y-1 text-sm">
           <li>Member since {dayOnly(person.createdAt)}</li>
           <li>{plural(reporter.verified, "report")} verified{reporter.disputed || reporter.falseReports ? `, ${reporter.disputed} disputed, ${reporter.falseReports} found false` : ""}</li>
@@ -396,18 +398,18 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
       <nav aria-label="What they posted" className="-mx-4 mt-8 flex overflow-x-auto border-b border-rule px-4">
         {TABS.filter((option) => !("own" in option) || own).map((option) => (
           <Link key={option.key} href={tabHref(option.key)} className="tab" aria-current={option.key === tab ? "page" : undefined}>
-            {option.label}
+            {t(option.label)}
           </Link>
         ))}
         {/* (their posts searched, as X's "from:" and Instagram's profile search: Search, kept to them) */}
-        <Link href={`/search?from=${encodeURIComponent(person.username ?? "")}`} className="flex w-11 shrink-0 items-center justify-center text-ink-soft hover:text-ink" aria-label={own ? "Search your posts" : `Search @${person.username}'s posts`} title="Search these posts" data-search-posts>
+        <Link href={`/search?from=${encodeURIComponent(person.username ?? "")}`} className="flex w-11 shrink-0 items-center justify-center text-ink-soft hover:text-ink" aria-label={own ? t("Search your posts") : t("Search @{name}'s posts", { name: person.username ?? "" })} title="Search these posts" data-search-posts>
           <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
         </Link>
       </nav>
       <div className="mt-4">
         {tab === "hidden" ? (
           hidden.length === 0 ? (
-            <EmptyState icon="eye">Nothing hidden. A post you hide (from its page, or with the panic button) waits here until you show it again. Only you see this list.</EmptyState>
+            <EmptyState icon="eye">{t("Nothing hidden. A post you hide (from its page, or with the panic button) waits here until you show it again. Only you see this list.")}</EmptyState>
           ) : (
             <ul className="space-y-3" data-hidden-list>
               {hidden.map((post) => (
@@ -426,7 +428,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
           )
         ) : tab === "clips" ? (
           clips.length === 0 ? (
-            <EmptyState icon="camera" action={own ? { href: "/capture", label: "Record a clip", acts: true } : null}>No clips yet.</EmptyState>
+            <EmptyState icon="camera" action={own ? { href: "/capture", label: t("Record a clip"), acts: true } : null}>{t("No clips yet.")}</EmptyState>
           ) : (
             <ul className="grid grid-cols-3 gap-0.5 app:-mx-4">
               {clips.map((clip) => (
@@ -451,16 +453,16 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             now={now}
             saved={saved}
             pinnedIds={new Set(pinned.map((card) => card.id))}
-            empty={tab === "reposts" ? "Nothing reposted yet." : "Nothing posted yet."}
+            empty={t(tab === "reposts" ? "Nothing reposted yet." : "Nothing posted yet.")}
             emptyIcon={tab === "reposts" ? "repost" : "document"}
-            emptyAction={own && tab === "posts" ? { href: "/new", label: "Report something", acts: true } : null}
+            emptyAction={own && tab === "posts" ? { href: "/new", label: t("Report something"), acts: true } : null}
           />
         )}
       </div>
       {page > 0 || more ? (
         <nav aria-label="Pages" className="mt-6 flex justify-between">
-          {page > 0 ? <Link href={tabHref(tab, page - 1)} className="button">Newer</Link> : <span />}
-          {more ? <Link href={tabHref(tab, page + 1)} className="button">Older</Link> : <span />}
+          {page > 0 ? <Link href={tabHref(tab, page - 1)} className="button">{t("Newer")}</Link> : <span />}
+          {more ? <Link href={tabHref(tab, page + 1)} className="button">{t("Older")}</Link> : <span />}
         </nav>
       ) : null}
     </div>

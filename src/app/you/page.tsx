@@ -66,6 +66,7 @@ async function Group({ title, children }: { title: string; children: React.React
 
 export default async function YouPage() {
   const viewer = await getViewer();
+  const t = await serverT();
   const feedback = viewer ? await newFeedbackCount(viewer) : 0;
   // (shown once there is one: scheduling is offered where a post is published)
   const scheduled = viewer ? await db.scheduledPost.count({ where: { authorId: viewer.id } }) : 0;
@@ -87,20 +88,20 @@ export default async function YouPage() {
           <Avatar person={viewer} size={60} />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-lg font-semibold">{viewer.displayName || `@${viewer.username}`}</span>
-            <span className="block truncate text-sm text-ink-soft">@{viewer.username} · your profile</span>
+            <span className="block truncate text-sm text-ink-soft">@{viewer.username} · {t("your profile")}</span>
           </span>
           <Chevron />
         </Link>
       ) : (
         <div className="py-2">
-          <p className="text-lg font-semibold">You are not signed in</p>
-          <p className="mt-1 text-ink-soft">Sign in to report what happens where you live, reply, and follow people and places.</p>
+          <p className="text-lg font-semibold">{t("You are not signed in")}</p>
+          <p className="mt-1 text-ink-soft">{t("Sign in to report what happens where you live, reply, and follow people and places.")}</p>
         </div>
       )}
 
       {viewer && panicChoices ? (
         <section className="mt-3 border-t border-rule pt-3" aria-labelledby="you-safety">
-          <h2 id="you-safety" className="kicker">Safety</h2>
+          <h2 id="you-safety" className="kicker">{t("Safety")}</h2>
           <div className="mt-2">
             <PanicButton does={panicDoes(panicChoices, contacts)} />
           </div>
@@ -108,7 +109,7 @@ export default async function YouPage() {
           <details className="group mt-1" open={Boolean(timer)} data-check-in>
             <summary className={`${ROW} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
               <RowIcon name="clock" />
-              <span className="min-w-0 flex-1">Check-in timer</span>
+              <span className="min-w-0 flex-1">{t("Check-in timer")}</span>
               <Chevron className="transition-transform group-open:rotate-90" />
             </summary>
             <div className="pb-3 pt-1">
@@ -164,7 +165,7 @@ export default async function YouPage() {
             {/* (the app's address, to whoever they choose: the phone's share sheet, or the link to copy) */}
             <li className="-mx-4 flex min-h-14 items-center gap-3.5 pl-4 pr-2">
               <RowIcon name="send" />
-              <span className="min-w-0 flex-1">Invite friends</span>
+              <span className="min-w-0 flex-1">{t("Invite friends")}</span>
               <ShareButton path="/app" title="WePeop" text="Join me on WePeop, where every claim carries its evidence." label="Invite" />
             </li>
           </Group>
@@ -195,7 +196,7 @@ export default async function YouPage() {
         <li>
           <a href={`mailto:${CONTACT_EMAIL}`} className={ROW}>
             <RowIcon name="mail" />
-            <span className="min-w-0 flex-1">Contact</span>
+            <span className="min-w-0 flex-1">{t("Contact")}</span>
             <Chevron />
           </a>
         </li>
@@ -210,7 +211,7 @@ export default async function YouPage() {
                   <InlineAvatar person={account} size={28} />
                   <span className="truncate">{account.displayName ? <>{account.displayName} <span className="text-ink-soft">@{account.username}</span></> : `@${account.username}`}</span>
                 </span>
-                <span className="shrink-0 text-sm font-semibold text-brand-ink">{viewer ? "Switch" : "Continue"}</span>
+                <span className="shrink-0 text-sm font-semibold text-brand-ink">{t(viewer ? "Switch" : "Continue")}</span>
               </SwitchAccount>
             </li>
           ))}
@@ -218,7 +219,7 @@ export default async function YouPage() {
             <li>
               <AddAccount className={BUTTON_ROW}>
                 <RowIcon name="person" />
-                <span className="min-w-0 flex-1">Add another account</span>
+                <span className="min-w-0 flex-1">{t("Add another account")}</span>
                 <Chevron />
               </AddAccount>
             </li>
@@ -233,11 +234,11 @@ export default async function YouPage() {
             await signOut({ redirectTo: "/" });
           }}
         >
-          <button type="submit" className="button w-full">{others.length ? `Sign out of @${viewer.username}` : "Sign out"}</button>
+          <button type="submit" className="button w-full">{others.length ? t("Sign out of @{name}", { name: viewer.username ?? "" }) : t("Sign out")}</button>
         </form>
       ) : null}
-      {others.length ? <SignOutPhone className="button button-quiet mt-3 w-full">Sign out of every account on this phone</SignOutPhone> : null}
-      <p className="mt-6 text-center text-sm text-ink-soft">Reach is earned by evidence.</p>
+      {others.length ? <SignOutPhone className="button button-quiet mt-3 w-full">{t("Sign out of every account on this phone")}</SignOutPhone> : null}
+      <p className="mt-6 text-center text-sm text-ink-soft">{t("Reach is earned by evidence.")}</p>
     </div>
   );
 }

@@ -5,6 +5,7 @@
 // synthesis: nothing is sent anywhere, and nothing costs anything). Each says its label first, then what and where, its
 // headline and the start of what it says. The one being read is brought into view. Pause, next, and stop.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useT } from "@/components/shell/language";
 
 export type Listenable = { id: string; words: string };
 
@@ -12,6 +13,7 @@ const never = () => () => {};
 const canSpeak = () => typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
 
 export function ListenButton({ items }: { items: Listenable[] }) {
+  const t = useT();
   const supported = useSyncExternalStore(never, canSpeak, () => false);
   const [at, setAt] = useState<number | null>(null);
   const [paused, setPaused] = useState(false);
@@ -62,7 +64,7 @@ export function ListenButton({ items }: { items: Listenable[] }) {
         <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M4 15v-3a8 8 0 0 1 16 0v3M4 15a2 2 0 0 1 2-2h1v7H6a2 2 0 0 1-2-2zM20 15a2 2 0 0 0-2-2h-1v7h1a2 2 0 0 0 2-2z" />
         </svg>
-        Listen
+        {t("Listen")}
       </button>
     );
   }

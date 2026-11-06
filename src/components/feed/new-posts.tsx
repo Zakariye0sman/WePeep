@@ -6,10 +6,12 @@
 // Breaking and Following only: the feeds a new post comes into at the top.
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useT } from "@/components/shell/language";
 
 const EVERY_MS = 60_000;
 
 export function NewPosts({ tab, since }: { tab: string; since: string }) {
+  const t = useT();
   const router = useRouter();
   const [count, setCount] = useState(0);
 
@@ -51,7 +53,7 @@ export function NewPosts({ tab, since }: { tab: string; since: string }) {
       <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 19V5M6 11l6-6 6 6" />
       </svg>
-      {count === 1 ? "1 new post" : `${count} new posts`}
+      {t(count === 1 ? "1 new post" : "{count} new posts", { count })}
     </button>
   );
 }

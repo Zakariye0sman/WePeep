@@ -8,6 +8,7 @@
 import { useSyncExternalStore } from "react";
 
 import { COMPACT_KEY } from "@/lib/site";
+import { useT } from "@/components/shell/language";
 
 const listeners = new Set<() => void>();
 function subscribe(changed: () => void) {
@@ -31,13 +32,14 @@ function setCompact(on: boolean): void {
 
 /** The chip on Home: headlines only, or whole posts again. */
 export function CompactToggle() {
+  const t = useT();
   const on = useSyncExternalStore(subscribe, compactOn, () => false);
   return (
     <button type="button" className="button button-small shrink-0" aria-pressed={on} onClick={() => setCompact(!on)} title={on ? "Show whole posts again" : "Headlines only, to look through a lot fast"} data-compact-toggle>
       <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M4 6h16M4 12h16M4 18h16" />
       </svg>
-      Compact
+      {t("Compact")}
     </button>
   );
 }

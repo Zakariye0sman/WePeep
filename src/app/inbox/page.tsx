@@ -24,6 +24,7 @@ import { notificationsFor, unreadNotificationCount } from "@/lib/notifications";
 import { requireViewer } from "@/lib/accounts/session";
 import { notesFor } from "@/lib/social/notes";
 import { NotesStrip } from "@/components/social/notes-strip";
+import { serverT } from "@/lib/site/i18n-server";
 
 export const metadata: Metadata = { title: "Inbox" };
 export const dynamic = "force-dynamic";
@@ -54,11 +55,12 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
  * back to the Inbox, what it is, and at its end what belongs there (the app's bar is put away for it, as for the Inbox's
  * own: globals.css, [data-own-bar]).
  */
-function Back({ title, end = null, children }: { title: string; end?: React.ReactNode; children: React.ReactNode }) {
+async function Back({ title, end = null, children }: { title: string; end?: React.ReactNode; children: React.ReactNode }) {
+  const t = await serverT();
   return (
     <div className="mx-auto max-w-2xl">
       <div data-own-bar className="sticky top-0 z-40 -mx-4 -mt-5 grid grid-cols-[3rem_1fr_3rem] items-center border-b border-rule bg-paper/95 px-2 py-1.5 backdrop-blur">
-        <Link href="/inbox" transitionTypes={["nav-back"]} className={ICON} aria-label="Back to the Inbox" title="Inbox">
+        <Link href="/inbox" transitionTypes={["nav-back"]} className={ICON} aria-label={t("Back to the Inbox")} title={t("Inbox")}>
           <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" {...stroke}>
             <path d="M15 5l-7 7 7 7" />
           </svg>
@@ -74,13 +76,14 @@ function Back({ title, end = null, children }: { title: string; end?: React.Reac
 export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
   const query = await searchParams;
   const viewer = await requireViewer("/inbox");
+  const t = await serverT();
   const view = one(query.view);
   if (view === "notifications") {
     return (
       <Back
-        title="Notifications"
+        title={t("Notifications")}
         end={
-          <Link href="/settings#settings-notifications" className={ICON} aria-label="Choose what you are told" title="Choose what you are told">
+          <Link href="/settings#settings-notifications" className={ICON} aria-label={t("Choose what you are told")} title={t("Choose what you are told")}>
             <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" {...stroke}>
               <path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4" />
             </svg>
@@ -96,25 +99,25 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
     const requests = view === "requests";
     const archived = view === "archived";
     const found = await conversationsFor(viewer.id, { box: requests ? "requests" : archived ? "archived" : "inbox", query: looked });
-    const title = requests ? "Message requests" : archived ? "Archived" : "Messages";
+    const title = t(requests ? "Message requests" : archived ? "Archived" : "Messages");
     return (
       <Back title={title}>
         <form action="/inbox" role="search" className="mt-3 flex gap-2">
           {requests || archived ? <input type="hidden" name="view" value={view} /> : null}
-          <label htmlFor="find-conversation" className="sr-only">Search your messages</label>
+          <label htmlFor="find-conversation" className="sr-only">{t("Search your messages")}</label>
           <span className="relative min-w-0 flex-1">
             <SearchIcon />
-            <input id="find-conversation" name="q" type="search" defaultValue={looked} maxLength={SEARCH_MESSAGES_MAX} placeholder="Search your messages" className="field field-search" />
+            <input id="find-conversation" name="q" type="search" defaultValue={looked} maxLength={SEARCH_MESSAGES_MAX} placeholder={t("Search your messages")} className="field field-search" />
           </span>
-          <button type="submit" className="button">Search</button>
+          <button type="submit" className="button">{t("Search")}</button>
         </form>
         {found.length ? (
           <div className="mt-2">
-            <ConversationList conversations={found} now={new Date()} requests={requests} label={requests ? "Requests" : archived ? "Archived conversations" : "Conversations"} />
+            <ConversationList conversations={found} now={new Date()} requests={requests} label={t(requests ? "Requests" : archived ? "Archived conversations" : "Conversations")} />
           </div>
         ) : (
           <div className="card mt-5 p-6 text-ink-soft">
-            {looked ? <>Nothing found for “{looked}”.</> : requests ? <>No requests.</> : <>Nothing archived.</>}
+            {looked ? t("Nothing found for “{query}”.", { query: looked }) : t(requests ? "No requests." : "Nothing archived.")}
           </div>
         )}
       </Back>
@@ -137,7 +140,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
     <div className="mx-auto max-w-2xl">
       {/* (the Inbox's own bar: the app's is put away while it is here, globals.css) */}
       <div data-own-bar className="sticky top-0 z-40 -mx-4 -mt-5 grid grid-cols-[3rem_1fr_3rem] items-center border-b border-rule bg-paper/95 px-2 py-1.5 backdrop-blur">
-        <Link href="/messages/new?group=1" className={ICON} aria-label="New group chat" title="New group chat">
+        <Link href="/messages/new?group=1" className={ICON} aria-label={t("New group chat")} title={t("New group chat")}>
           <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" {...stroke}>
             <circle cx="9" cy="8" r="3.2" />
             <path d="M3 19a6 6 0 0 1 12 0" />
@@ -145,10 +148,10 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
           </svg>
         </Link>
         <div className="flex min-w-0 items-center justify-center gap-2">
-          <h1 className="text-lg font-semibold">Inbox</h1>
+          <h1 className="text-lg font-semibold">{t("Inbox")}</h1>
           <ActivityStatus on={me?.showActive !== false} />
         </div>
-        <Link href="/search" className={`${ICON} justify-self-end`} aria-label="Search" title="Search">
+        <Link href="/search" className={`${ICON} justify-self-end`} aria-label={t("Search")} title={t("Search")}>
           <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" {...stroke}>
             <circle cx="11" cy="11" r="7" />
             <path d="M20 20l-4-4" />
@@ -159,14 +162,14 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
       <NotesStrip mine={notes.mine} others={notes.others} />
 
       <ul className="mt-2 divide-y divide-rule border-y border-rule" aria-label="Activity">
-        <Row href="/inbox?view=notifications" title="Notifications" detail={latest[0]?.text ?? "Nothing yet"} count={notices}>
+        <Row href="/inbox?view=notifications" title={t("Notifications")} detail={latest[0]?.text ?? t("Nothing yet")} count={notices}>
           <svg viewBox="0 0 24 24" className="h-6 w-6" {...stroke}>
             <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
             <path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" />
           </svg>
         </Row>
         {waiting ? (
-          <Row href="/inbox?view=requests" title="Message requests" count={waiting}>
+          <Row href="/inbox?view=requests" title={t("Message requests")} count={waiting}>
             <svg viewBox="0 0 24 24" className="h-6 w-6" {...stroke}>
               <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
               <path d="M12 8v4M12 15.5v.5" />
@@ -176,25 +179,25 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
       </ul>
 
       <div className="mt-5 flex items-baseline justify-between gap-3 px-1">
-        <h2 className="font-semibold">Messages</h2>
+        <h2 className="font-semibold">{t("Messages")}</h2>
         <span className="flex gap-4 text-sm">
-          {putAway ? <Link href="/inbox?view=archived" className="link">Archived</Link> : null}
-          <Link href="/messages/new" className="link">New message</Link>
+          {putAway ? <Link href="/inbox?view=archived" className="link">{t("Archived")}</Link> : null}
+          <Link href="/messages/new" className="link">{t("New message")}</Link>
         </span>
       </div>
       {conversations.length ? (
         <>
           <form action="/inbox" role="search" className="relative mt-2">
-            <label htmlFor="find-conversation" className="sr-only">Search your messages</label>
+            <label htmlFor="find-conversation" className="sr-only">{t("Search your messages")}</label>
             <SearchIcon />
-            <input id="find-conversation" name="q" type="search" maxLength={SEARCH_MESSAGES_MAX} placeholder="Search your messages" className="field field-search" />
+            <input id="find-conversation" name="q" type="search" maxLength={SEARCH_MESSAGES_MAX} placeholder={t("Search your messages")} className="field field-search" />
           </form>
           <div className="mt-1">
             <ConversationList conversations={conversations} now={now} active={active} label="Conversations" />
           </div>
         </>
       ) : (
-        <EmptyState icon="chat" action={{ href: "/messages/new", label: "New message", acts: true }}>No conversations yet.</EmptyState>
+        <EmptyState icon="chat" action={{ href: "/messages/new", label: t("New message"), acts: true }}>{t("No conversations yet.")}</EmptyState>
       )}
     </div>
   );

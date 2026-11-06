@@ -4,8 +4,10 @@
 import { useEffect, useState } from "react";
 
 import { TIP_KEY } from "@/lib/site";
+import { useT } from "@/components/shell/language";
 
 export function LiteracyTip({ title, words }: { title: string; words: string }) {
+  const t = useT();
   const [shown, setShown] = useState(false);
   const today = new Date().toDateString();
   useEffect(() => {
@@ -32,7 +34,7 @@ export function LiteracyTip({ title, words }: { title: string; words: string }) 
           }
         }}
       >
-        Put away
+        {t("Put away")}
       </button>
     </aside>
   );

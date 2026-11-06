@@ -65,7 +65,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       <h1 className="headline text-3xl app:sr-only">{t("Search")}</h1>
       <form role="search" action="/search" className="mt-4 flex gap-2 app:mt-1">
         <label htmlFor="q" className="sr-only">{t("Search WePeop")}</label>
-        <SearchField defaultValue={results.query} maxLength={SEARCH_MAX} autoFocus={!results.query} placeholder={fromName ? `Search @${fromName}'s posts` : undefined} />
+        <SearchField defaultValue={results.query} maxLength={SEARCH_MAX} autoFocus={!results.query} placeholder={fromName ? t("Search @{name}'s posts", { name: fromName }) : undefined} />
         {fromName ? <input type="hidden" name="from" value={fromName} /> : null}
         {kind !== "all" ? <input type="hidden" name="kind" value={kind} /> : null}
         {when !== "any" ? <input type="hidden" name="when" value={when} /> : null}
@@ -76,13 +76,13 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       {/* (looking among one fromName's posts: said, with the way back to all of WePeop) */}
       {fromName ? (
         <p className="mt-3" data-search-from>
-          <Link href={results.query ? `/search?${new URLSearchParams({ q: results.query })}` : "/search"} className="button button-small" aria-label={`Search all of WePeop, not only @${fromName}'s posts`}>
-            From @{fromName}
+          <Link href={results.query ? `/search?${new URLSearchParams({ q: results.query })}` : "/search"} className="button button-small" aria-label={t("Search all of WePeop, not only @{name}'s posts", { name: fromName })}>
+            {t("From @{name}", { name: fromName })}
             <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </Link>
         </p>
       ) : null}
-      {fromName && !results.query ? <p className="hint mt-4">Type the words to look for among @{fromName}&apos;s posts.</p> : null}
+      {fromName && !results.query ? <p className="hint mt-4">{t("Type the words to look for among @{name}'s posts.", { name: fromName })}</p> : null}
       {results.query ? (
         <>
           {/* (remembered on this device as the latest search: components/search/recent-searches.tsx) */}
@@ -90,23 +90,23 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           {/* (what to look among, as tabs over what was found, as Instagram and TikTok have them; how recent, a row of chips) */}
           <nav aria-label="Look among" className={`-mx-4 mt-3 flex overflow-x-auto border-b border-rule px-4 [scrollbar-width:none] ${fromName ? "hidden" : ""}`}>
             {SEARCH_KINDS.map((option) => (
-              <Link key={option} href={narrowed({ kind: option })} className="tab" aria-current={option === kind ? "page" : undefined}>{KIND_LABEL[option]}</Link>
+              <Link key={option} href={narrowed({ kind: option })} className="tab" aria-current={option === kind ? "page" : undefined}>{t(KIND_LABEL[option])}</Link>
             ))}
           </nav>
           {kind === "all" || kind === "posts" ? (
             <nav aria-label="Posts from" className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&>*]:shrink-0 [&>*]:whitespace-nowrap">
               {(Object.keys(SEARCH_WHEN) as SearchWhen[]).map((option) => (
-                <Link key={option} href={narrowed({ when: option })} className="button button-small" aria-current={option === when ? "page" : undefined}>{WHEN_LABEL[option]}</Link>
+                <Link key={option} href={narrowed({ when: option })} className="button button-small" aria-current={option === when ? "page" : undefined}>{t(WHEN_LABEL[option])}</Link>
               ))}
             </nav>
           ) : null}
           {viewer && !results.query.startsWith("@") && !fromName ? (
             kept ? (
               <p className="mt-3 text-sm text-ink-soft" data-search-saved>
-                You are told about new posts for this. <Link href="/settings#saved-searches" className="link">Saved searches</Link>
+                {t("You are told about new posts for this.")} <Link href="/settings#saved-searches" className="link">{t("Saved searches")}</Link>
               </p>
             ) : (
-              <ActionForm action={saveSearchAction} submitLabel="Tell me about new posts for this" submitClassName="button button-small" className="mt-3" resetOnSuccess={false}>
+              <ActionForm action={saveSearchAction} submitLabel={t("Tell me about new posts for this")} submitClassName="button button-small" className="mt-3" resetOnSuccess={false}>
                 <input type="hidden" name="q" value={results.query} />
               </ActionForm>
             )
@@ -114,13 +114,13 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
         </>
       ) : null}
 
-      {nothing ? <p className="card mt-6 p-6 text-ink-soft">Nothing matches “{results.query}”.</p> : null}
+      {nothing ? <p className="card mt-6 p-6 text-ink-soft">{t("Nothing matches “{query}”.", { query: results.query })}</p> : null}
 
       {!results.query && !fromName ? <Explore viewerId={viewer?.id ?? null} /> : null}
 
       {results.people.length ? (
         <section aria-labelledby="people" className="mt-8">
-          <h2 id="people" className="section-title">People</h2>
+          <h2 id="people" className="section-title">{t("People")}</h2>
           {/* (each with their picture and WePeop's mark, as every app lists people) */}
           <ul className="mt-1">
             {results.people.map((person) => (
@@ -143,10 +143,10 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 
       {results.places.length ? (
         <section aria-labelledby="places-found" className="mt-8">
-          <h2 id="places-found" className="section-title">Places</h2>
+          <h2 id="places-found" className="section-title">{t("Places")}</h2>
           <ul className="mt-3 flex flex-wrap gap-2">
             {results.places.map((place) => (
-              <li key={`place-${place.slug}`}><Link href={`/discover/${place.slug}`} className="button button-small">{place.name} · {plural(place.posts, "post")}</Link></li>
+              <li key={`place-${place.slug}`}><Link href={`/discover/${place.slug}`} className="button button-small">{place.name} · {t(place.posts === 1 ? "{count} post" : "{count} posts", { count: place.posts })}</Link></li>
             ))}
           </ul>
         </section>
@@ -154,7 +154,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 
       {results.events.length ? (
         <section className="mt-6" aria-labelledby="events-found" data-events-found>
-          <h2 id="events-found" className="section-title">Events</h2>
+          <h2 id="events-found" className="section-title">{t("Events")}</h2>
           <ul className="mt-3 space-y-2">
             {results.events.map((event) => (
               <li key={event.id}>
@@ -168,7 +168,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 
       {results.posts.length ? (
         <section aria-labelledby="posts" className="mt-8">
-          <h2 id="posts" className="section-title">Posts</h2>
+          <h2 id="posts" className="section-title">{t("Posts")}</h2>
           <div className="mt-3"><PostList posts={results.posts} now={now} saved={saved} empty="" /></div>
         </section>
       ) : null}
@@ -183,18 +183,19 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
  */
 async function Explore({ viewerId }: { viewerId: string | null }) {
   const [trending, people] = await Promise.all([trendingNow(), viewerId ? peopleToFollow(viewerId) : Promise.resolve([])]);
+  const t = await serverT();
   return (
     <>
       <RecentSearches />
       {trending.tags.length || trending.places.length ? (
         <section aria-labelledby="trending" className="mt-8">
-          <h2 id="trending" className="section-title">Being reported now</h2>
+          <h2 id="trending" className="section-title">{t("Being reported now")}</h2>
           <ul className="mt-3 flex flex-wrap gap-2">
             {trending.tags.map((one) => (
-              <li key={`tag-${one.tag}`}><Link href={tagHref(one.tag)} className="button button-small">#{one.tag} · {plural(one.people, "person", "people")}</Link></li>
+              <li key={`tag-${one.tag}`}><Link href={tagHref(one.tag)} className="button button-small">#{one.tag} · {t(one.people === 1 ? "{count} person" : "{count} people", { count: one.people })}</Link></li>
             ))}
             {trending.places.map((place) => (
-              <li key={`place-${place.slug}`}><Link href={`/discover/${place.slug}`} className="button button-small">{place.name} · {plural(place.people, "person", "people")}</Link></li>
+              <li key={`place-${place.slug}`}><Link href={`/discover/${place.slug}`} className="button button-small">{place.name} · {t(place.people === 1 ? "{count} person" : "{count} people", { count: place.people })}</Link></li>
             ))}
           </ul>
         </section>
@@ -202,7 +203,7 @@ async function Explore({ viewerId }: { viewerId: string | null }) {
       <PeopleToFollow people={people} returnTo="/search" />
       {viewerId ? (
         <section id="people-you-know" aria-labelledby="know-title" className="mt-8 scroll-mt-20">
-          <h2 id="know-title" className="section-title">People you know</h2>
+          <h2 id="know-title" className="section-title">{t("People you know")}</h2>
           <div className="mt-3"><FindFriends /></div>
           <p className="hint mt-2">Whether people who have your email address can find you is in <Link href="/settings#settings-privacy" className="link">Settings, Privacy</Link>.</p>
         </section>
