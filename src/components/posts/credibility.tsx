@@ -14,7 +14,13 @@ import { reporterLabel } from "@/lib/posts/credibility";
 import { labelWords, STANCE_MEANING, STANCE_WORDS, type PostStatus, type Stance } from "@/lib/posts/labels";
 import type { Capture } from "@/lib/posts/capture";
 
-export function SourceLabels({ verifiedAs, officialAs = null, ai, context = false, status, stance = null, capture = null, tone = "light", className = "" }: {
+/**
+ * `reporter`: whether to say who reported it, verified or not. Not on a card (the owner, 7 November 2026: "Unverified"
+ * was said twice there, with the post's label, and a verified reporter's tick twice, with the one beside the name); on a
+ * post's own page and the clips, yes. `stance`: given where nothing else says it (the clips): a card and a post's page
+ * say it in the line of what it is (lib/site/format.ts kindWord).
+ */
+export function SourceLabels({ verifiedAs, officialAs = null, ai, context = false, status, stance = null, capture = null, reporter: sayReporter = true, tone = "light", className = "" }: {
   verifiedAs: string | null | undefined;
   /** An official account (police, a fire service, a council: scripts/set-official.ts): said first. */
   officialAs?: string | null;
@@ -24,6 +30,7 @@ export function SourceLabels({ verifiedAs, officialAs = null, ai, context = fals
   status?: PostStatus;
   stance?: Stance | null;
   capture?: Capture | null;
+  reporter?: boolean;
   tone?: "light" | "dark";
   className?: string;
 }) {
@@ -33,13 +40,17 @@ export function SourceLabels({ verifiedAs, officialAs = null, ai, context = fals
   const plain = tone === "dark" ? "bg-white/20 text-white" : "text-ink-soft";
   const strong = tone === "dark" ? "bg-brand text-white" : "text-brand-ink";
   const showStance = stance !== null && !(status && labelWords(status, stance) === "Opinion");
+  // (nothing to say: no line at all)
+  if (!officialAs && !sayReporter && !showStance && !capture && !ai && !context) return null;
   return (
     <p className={`flex flex-wrap items-center gap-1.5 text-xs ${tone === "dark" ? "font-semibold" : "font-medium"} ${className}`} data-source-labels={tone}>
       {officialAs ? <span className={`${chip} ${strong}`} title="An official account: the public body itself, confirmed by WePeop." data-official>{t("Official: {name}", { name: officialAs })}</span> : null}
-      <span className={`${chip} ${reporter.verified ? strong : plain}`} title={reporter.why}>
-        {reporter.verified ? "✓ " : ""}
-        {t(reporter.words)}
-      </span>
+      {sayReporter ? (
+        <span className={`${chip} ${reporter.verified ? strong : plain}`} title={reporter.why}>
+          {reporter.verified ? "✓ " : ""}
+          {t(reporter.words)}
+        </span>
+      ) : null}
       {showStance ? <span className={`${chip} ${plain}`} title={STANCE_MEANING[stance]} data-stance={stance.toLowerCase()}>{t(STANCE_WORDS[stance])}</span> : null}
       {capture ? <span className={`${chip} ${capture.kind === "on-scene" ? strong : plain}`} title={capture.why} data-capture={capture.kind}>{t(capture.words)}</span> : null}
       {ai ? <span className={`${chip} ${tone === "dark" ? "bg-amber-300 text-black" : "text-[color:var(--unverified-ink)]"}`} title="Its pictures or videos were made or changed with AI.">{t("Made with AI")}</span> : null}

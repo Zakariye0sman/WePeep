@@ -32,7 +32,7 @@ import { ShareButton } from "@/components/posts/share-button";
 import { VerifiedMark } from "@/components/people/verified-mark";
 import type { ClaimStatus } from "@/lib/claims/status";
 import { db } from "@/lib/db";
-import { dayOnly, excerpt, plural, timeAgo, viewsWord } from "@/lib/site/format";
+import { excerpt, plural, timeAgo, viewsWord } from "@/lib/site/format";
 import { CLIP_GRID, PAGE_SIZE, cardOf, profileClips, profilePosts, profileReposts, trackRecord, type PostCard } from "@/lib/posts/queries";
 import { followCounts, pinnedPosts } from "@/lib/accounts/profile";
 import { savedAmong } from "@/lib/posts/saves";
@@ -77,7 +77,7 @@ export async function generateMetadata({ params }: PageProps<"/u/[username]">): 
 }
 
 /** One of the figures beside a person's picture. */
-function Figure({ count, word, href }: { count: number; word: string; href?: string }) {
+function Figure({ count, word, href }: { count: number | string; word: string; href?: string }) {
   const inside = (
     <>
       <strong className="block text-lg font-bold leading-tight">{count}</strong>
@@ -177,11 +177,13 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
       ) : null}
       <div className="flex items-center gap-5">
           <Avatar person={person} size={84} />
-          <div className="grid min-w-0 flex-1 grid-cols-3 text-center">
+          <div className={`grid min-w-0 flex-1 text-center ${reporter.accuracy === null ? "grid-cols-3" : "grid-cols-4"}`}>
             {/* (how many is always shown; who, unless they keep the lists to themselves) */}
             <Figure count={reporter.reports} word={t(reporter.reports === 1 ? "report" : "reports")} />
             <Figure count={counts.followers} word={t(counts.followers === 1 ? "follower" : "followers")} href={listsShown ? `${here}/follows?tab=followers` : undefined} />
             <Figure count={counts.following} word={t("following")} href={listsShown ? `${here}/follows?tab=following` : undefined} />
+            {/* (how often their checked reports were verified, as plain as the follower count: the owner's spec; once one is checked) */}
+            {reporter.accuracy === null ? null : <Figure count={`${reporter.accuracy}%`} word={t("accurate")} />}
           </div>
       </div>
       <div className="mt-3 min-w-0">
@@ -230,13 +232,45 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
         </details>
       ) : null}
       {/* (what can be known about who is behind it, each saying who vouches for it: lib/accounts/about.ts) */}
-      <details className="mt-2 text-sm" data-about>
+      {/* (and their record, lib/accounts/record.ts: one place for both since 7 November 2026, the owner: "About this account"
+          and "Trust" said the same, "Joined" and "Member since" twice) */}
+      <details className="mt-2 text-sm" data-about data-trust>
         <summary className="link w-fit cursor-pointer">{t("About this account")}</summary>
         <ul className="mt-2 space-y-1 text-ink-soft">
           {aboutLines(person).map((line) => (
             <li key={line}>{line}</li>
           ))}
+          <li>{plural(reporter.verified, "report")} verified{reporter.disputed || reporter.falseReports ? `, ${reporter.disputed} disputed, ${reporter.falseReports} found false` : ""}{reporter.accuracy !== null ? `: ${reporter.accuracy}% of the ${plural(reporter.checked, "report")} checked (reports not yet checked count neither way)` : ""}.</li>
+          {reporter.corroborations ? <li>&ldquo;I saw this too&rdquo; on their reports {plural(reporter.corroborations, "time")}.</li> : null}
+          <li>{plural(reporter.corrections, "correction")} made to their own reports.</li>
+          <li>{reporter.removed ? `${plural(reporter.removed, "post")} taken down by a moderator` : "No post taken down by a moderator"} (<Link href="/help#rules" className="link">the four rules</Link>).</li>
+          {reporter.topics.length ? <li>Covers most: {reporter.topics.join(", ")}.</li> : null}
         </ul>
+        <section aria-labelledby="record-title" className="mt-3 border-t border-rule pt-3">
+          <h2 id="record-title" className="kicker">Evidence record</h2>
+          {record.claims === 0 ? (
+            <p className="mt-2 text-ink-soft">No claims made yet.</p>
+          ) : (
+            <>
+              <p className="mt-2">
+                {plural(record.claims, "claim")} made across {plural(record.posts, "post")}. As they stand today:
+              </p>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {ORDER.filter((status) => record.byStatus[status] > 0).map((status) => (
+                  <li key={status}>
+                    <StatusBadge status={status} count={record.byStatus[status]} />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {record.evidenceGiven || record.challengesMade || record.helpfulMarks ? (
+            <p className="mt-3 text-sm">
+              Attached {plural(record.evidenceGiven, "piece")} of evidence to other people&apos;s claims and {plural(record.challengesMade, "piece")} of counter-evidence. Marked as helpful {plural(record.helpfulMarks, "time")}.
+            </p>
+          ) : null}
+          {record.claims ? <p className="hint mt-2">A count of what happened to this person&apos;s claims, not a rating of the person. Badges change as evidence is added.</p> : null}
+        </section>
       </details>
         {own ? (
           // (your own profile: changing your name, a line about you, your place, and the rest is on the Settings screen;
@@ -335,19 +369,6 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
         </p>
       ) : null}
 
-      {/* Accuracy and corroborations, as plain as the follower count (lib/accounts/record.ts) */}
-      <dl className="mt-4 grid grid-cols-2 gap-2" data-stats>
-        {[
-          [t("Accuracy"), reporter.accuracy === null ? t("Not checked yet") : `${reporter.accuracy}%`],
-          [t("Corroborations"), String(reporter.corroborations)],
-        ].map(([name, value]) => (
-          <div key={name} className="rounded-2xl bg-surface px-3 py-2">
-            <dt className="text-xs text-ink-soft">{name}</dt>
-            <dd className="text-lg font-semibold">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      {reporter.accuracy !== null ? <p className="hint mt-1">Accuracy: of the {reporter.checked === 1 ? "report" : `${reporter.checked} reports`} checked, the share verified. Reports not yet checked count neither way.</p> : null}
       {reporter.badges.length ? (
         <ul className="mt-3 flex flex-wrap gap-2" aria-label="Badges" data-badges>
           {reporter.badges.map((badge) => (
@@ -359,41 +380,6 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
         </ul>
       ) : null}
 
-      <details className="card mt-4 p-4" data-trust>
-        <summary className="cursor-pointer font-semibold">{t("Trust")}</summary>
-        <ul className="mt-3 space-y-1 text-sm">
-          <li>Member since {dayOnly(person.createdAt)}</li>
-          <li>{plural(reporter.verified, "report")} verified{reporter.disputed || reporter.falseReports ? `, ${reporter.disputed} disputed, ${reporter.falseReports} found false` : ""}</li>
-          <li>{plural(reporter.corrections, "correction")} made to their own reports</li>
-          <li>{reporter.removed ? `${plural(reporter.removed, "post")} taken down by a moderator` : "No post taken down by a moderator"} (<Link href="/help#rules" className="link">the four rules</Link>)</li>
-          {reporter.topics.length ? <li>Covers most: {reporter.topics.join(", ")}</li> : null}
-        </ul>
-      <section aria-labelledby="record-title" className="mt-4 border-t border-rule pt-3">
-        <h2 id="record-title" className="kicker">Evidence record</h2>
-        {record.claims === 0 ? (
-          <p className="mt-2 text-ink-soft">No claims made yet.</p>
-        ) : (
-          <>
-            <p className="mt-2">
-              {plural(record.claims, "claim")} made across {plural(record.posts, "post")}. As they stand today:
-            </p>
-            <ul className="mt-2 flex flex-wrap gap-2">
-              {ORDER.filter((status) => record.byStatus[status] > 0).map((status) => (
-                <li key={status}>
-                  <StatusBadge status={status} count={record.byStatus[status]} />
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        {record.evidenceGiven || record.challengesMade || record.helpfulMarks ? (
-          <p className="mt-3 text-sm">
-            Attached {plural(record.evidenceGiven, "piece")} of evidence to other people&apos;s claims and {plural(record.challengesMade, "piece")} of counter-evidence. Marked as helpful {plural(record.helpfulMarks, "time")}.
-          </p>
-        ) : null}
-        {record.claims ? <p className="hint mt-2">A count of what happened to this person&apos;s claims, not a rating of the person. Badges change as evidence is added.</p> : null}
-      </section>
-      </details>
 
       <nav aria-label="What they posted" className="-mx-4 mt-8 flex overflow-x-auto border-b border-rule px-4">
         {TABS.filter((option) => !("own" in option) || own).map((option) => (

@@ -349,4 +349,9 @@ export const ES: Readonly<Record<string, string>> = {
   "what's happening?": "¿qué está pasando?",
   "{who} did not check in when they said they would. They said: {detail}. Check on them if you can": "{who} no avisó cuando dijo que lo haría. Dijo: {detail}. Comprueba cómo está si puedes",
   "{who} did not check in when they said they would. Check on them if you can": "{who} no avisó cuando dijo que lo haría. Comprueba cómo está si puedes",
+  // a post's line of what it is, and a profile's numbers
+  In: "En",
+  From: "De",
+  "Happened {when}": "Ocurrió {when}",
+  accurate: "precisión",
 };

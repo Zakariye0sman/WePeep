@@ -83,6 +83,19 @@ export function postKind(post: { type: string; clip?: boolean; parentId?: string
   return POST_TYPE_LABEL[post.type] ?? "Post";
 }
 
+/**
+ * What a post is, said once on it (the owner, 7 November 2026: a card said it twice, "Report" on one line and
+ * "Analysis" on another, or "Local issue" beside "Lost pet"): an appeal says it in its own mark, and an opinion in its
+ * label, so there it is not said again (null); an analysis is "Analysis"; otherwise what it holds, or its kind (postKind).
+ */
+export function kindWord(post: { type: string; clip?: boolean; parentId?: string | null; media: readonly { kind: string }[]; stance?: string | null; status?: string; appeal?: string | null }): string | null {
+  if (post.parentId) return "Reply";
+  if (post.appeal) return null;
+  if (post.stance === "ANALYSIS") return "Analysis";
+  if (post.stance === "OPINION") return post.status === "UNVERIFIED" || post.status === "VERIFIED" ? null : "Opinion";
+  return postKind(post);
+}
+
 /** How many times a clip was watched, as the apps people know say it: "1 view", "940 views", "12K views". */
 export function viewsWord(views: number): string {
   if (views === 1) return "1 view";

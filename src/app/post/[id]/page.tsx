@@ -37,7 +37,8 @@ import { LinkCard } from "@/components/posts/link-card";
 import { TranslatePost } from "@/components/posts/translate-post";
 import { PollBlock } from "@/components/posts/poll";
 import { HowItSpread } from "@/components/posts/how-it-spread";
-import { Byline, CoAuthors, Times, AuthorPicture } from "@/components/posts/post-card";
+import { Byline, CoAuthors, Kicker, Times, AuthorPicture } from "@/components/posts/post-card";
+import { currentLang, serverT } from "@/lib/site/i18n-server";
 import { EventBlock } from "@/components/posts/event-block";
 import { QuotedPost } from "@/components/posts/quoted-post";
 import { ReportForm } from "@/components/posts/report-form";
@@ -54,7 +55,7 @@ import { confidenceOf } from "@/lib/posts/confidence";
 import { witnessesOf } from "@/lib/posts/corroboration";
 import { labelWords, STANCE_MEANING, STATUS_MEANING, STATUS_WORDS } from "@/lib/posts/labels";
 import { NOTE_MAX, NOTE_MIN, REASON_MAX, SOURCES_MAX, decisionsOn, verifierPhrase, viewerVerifies } from "@/lib/posts/verification";
-import { LONG_READ_FROM, dayOnly, excerpt, fullDate, placeWord, plural, postKind, readingTime, timeAgo, viewsWord } from "@/lib/site/format";
+import { LONG_READ_FROM, dayOnly, excerpt, fullDate, plural, timeAgo, viewsWord } from "@/lib/site/format";
 import { asProvenance, describeProvenance } from "@/lib/media/credentials";
 import { REMOVAL_LABEL, type RemovalReason } from "@/lib/moderation/removal-reasons";
 import { linkOf } from "@/lib/posts/link-rules";
@@ -776,6 +777,8 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
   const place = await placeInThread(post);
   if (place) redirect(place);
   const now = new Date();
+  const t = await serverT();
+  const lang = await currentLang();
   const returnTo = `/post/${post.id}`;
   // (sent here from a post's menu to report it: the form is open already, components/posts/post-menu.tsx)
   // ("False or misleading?" from a post's menu: the same form, on that)
@@ -931,17 +934,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
           {post.removedAt || post.asking ? null : <StatusLabel status={post.status} stance={post.stance} href={known ? "#context" : undefined} />}
           {post.removedAt ? null : <AppealMark appeal={post.appeal} closedAt={post.appealClosedAt} />}
           {!post.removedAt && !post.parentId && isDeveloping({ ...post, latestPartAt: latestPart(post.authorId, [...replies].reverse().map((reply) => ({ ...reply, parent: { authorId: [post, ...replies].find((one) => one.id === reply.parentId)?.authorId ?? "" } }))) }, now) ? <DevelopingMark /> : null}
-          <p className="kicker">
-            {postKind(post)}
-            {post.location ? (
-              <>
-                {" "}
-                {placeWord(post.type)}{" "}
-                <Link href={`/discover/${post.location.slug}`} className="hover:text-ink hover:underline">{post.location.name}</Link>
-              </>
-            ) : null}
-            {readingTime(post.body) ? <> · {readingTime(post.body)}</> : null}
-          </p>
+          <Kicker post={post} t={t} lang={lang} />
         </div>
         {post.removedAt ? (
           <div className="mt-3"><Removed post={post} /></div>
@@ -953,7 +946,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
             {post.headline ? <h1 className="headline mt-2 text-2xl sm:text-3xl">{post.headline}</h1> : <h1 className="sr-only">{excerpt(post.body, 80)}</h1>}
             <FirstPosted media={post.media} className="mt-1" />
             {/* (who reported it, firsthand or not, where its footage was made, whether with AI: lib/posts/credibility.ts) */}
-            <SourceLabels className="mt-2" verifiedAs={post.author.verifiedAs} officialAs={post.author.officialAs} ai={madeWithAi(post)} status={post.status} stance={post.stance} capture={captureLabel(post.media)} />
+            <SourceLabels className="mt-2" verifiedAs={post.author.verifiedAs} officialAs={post.author.officialAs} ai={madeWithAi(post)} status={post.status} capture={captureLabel(post.media)} />
             {/* (context a moderator added, after it was reported as false or misleading and the report was upheld) */}
             {post.contextNote ? (
               <aside className="mt-3 rounded-2xl border border-rule p-3" aria-label="Context" data-context>

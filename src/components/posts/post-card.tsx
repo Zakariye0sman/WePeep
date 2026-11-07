@@ -30,13 +30,13 @@ import { QuotedPost } from "@/components/posts/quoted-post";
 import { SensitiveCover } from "@/components/posts/sensitive-cover";
 import { SaveButton } from "@/components/posts/save-button";
 import { ShareButton } from "@/components/posts/share-button";
-import { excerpt, fullDate, placeWord, postKind, shortAgo, timeAgo, readingTime } from "@/lib/site/format";
+import { excerpt, fullDate, kindWord, placeWord, shortAgo, timeAgo, readingTime } from "@/lib/site/format";
 import { linkOf } from "@/lib/posts/link-rules";
 import { siteBase } from "@/lib/site/share";
 import type { PostCard as Card } from "@/lib/posts/queries";
 import { AppealMark } from "@/components/posts/appeal-mark";
 import { EventBlock } from "@/components/posts/event-block";
-import { translate, type Words } from "@/lib/site/i18n";
+import { translate, type Lang, type Words } from "@/lib/site/i18n";
 import { currentLang } from "@/lib/site/i18n-server";
 import { EmptyState, type EmptyAction } from "@/components/shell/empty-state";
 import type { RowIconName } from "@/components/shell/row-icon";
@@ -78,6 +78,32 @@ export function CoAuthors({ people }: { people?: { user: { username: string | nu
         </Fragment>
       ))}
     </span>
+  );
+}
+
+/**
+ * The line beside a post's label: what it is (said once: kindWord), where from, when it happened, how long it takes to
+ * read: "Analysis from Mill Street · happened 2 hours ago · 4 min read". With nothing to say what it is (an appeal's own
+ * mark says it, an opinion's label), the place begins it: "From Mill Street".
+ */
+export function Kicker({ post, t, lang, happened = null }: { post: Parameters<typeof kindWord>[0] & { body: string; location: { slug: string; name: string } | null }; t: Words; lang: Lang; happened?: string | null }) {
+  const kind = kindWord(post);
+  const where = post.location ? (
+    <>
+      {t(kind ? placeWord(post.type) : placeWord(post.type) === "in" ? "In" : "From")}{" "}
+      <Link href={`/discover/${post.location.slug}`} className="hover:text-ink hover:underline">{post.location.name}</Link>
+    </>
+  ) : null;
+  const first = kind || where ? <>{kind ? t(kind) : null}{kind && where ? " " : null}{where}</> : null;
+  const read = readingTime(post.body, lang);
+  const parts = [first, happened ? t(first ? "happened {when}" : "Happened {when}", { when: happened }) : null, read].filter(Boolean);
+  if (!parts.length) return null;
+  return (
+    <p className="kicker">
+      {parts.map((part, at) => (
+        <Fragment key={at}>{at ? " · " : null}{part}</Fragment>
+      ))}
+    </p>
   );
 }
 
@@ -148,20 +174,7 @@ export async function PostCard({ post, now, saved = false, liked = false, pinned
             {post.asking ? <span className="kicker" data-asking>{t("Someone asks")}</span> : <StatusLabel status={post.status} stance={post.stance} href={`/post/${post.id}#context`} />}
             <AppealMark appeal={post.appeal} closedAt={post.appealClosedAt} />
             {isDeveloping({ ...post, latestPartAt: latestPart(post.author.id, post.thread) }, now) ? <DevelopingMark /> : null}
-            <p className="kicker">
-              {t(postKind(post))}
-              {post.location ? (
-                <>
-                  {" "}
-                  {t(placeWord(post.type))}{" "}
-                  <Link href={`/discover/${post.location.slug}`} className="hover:text-ink hover:underline">
-                    {post.location.name}
-                  </Link>
-                </>
-              ) : null}
-              {post.eventAt ? <> · {t("happened {when}", { when: timeAgo(post.eventAt, now, lang) })}</> : null}
-              {readingTime(post.body, lang) ? <> · {readingTime(post.body, lang)}</> : null}
-            </p>
+            <Kicker post={post} t={t} lang={lang} happened={post.eventAt ? timeAgo(post.eventAt, now, lang) : null} />
           </div>
           <div className="mt-1.5 min-w-0">
             <h2 className={`text-[0.9375rem] leading-snug ${post.headline ? "headline text-[1.0625rem] !font-bold" : ""}`}>
@@ -203,7 +216,7 @@ export async function PostCard({ post, now, saved = false, liked = false, pinned
           <FirstPosted media={post.media} className="mt-1" />
           {/* (who reported it, firsthand or not, where its footage was made, whether with AI, and context a moderator added:
               lib/posts/credibility.ts) */}
-          <SourceLabels className="mt-2" verifiedAs={post.author.verifiedAs} officialAs={post.author.officialAs} ai={madeWithAi(post)} context={Boolean(post.contextNote)} status={post.status} stance={post.stance} capture={captureLabel(post.media)} />
+          <SourceLabels className="mt-2" verifiedAs={post.author.verifiedAs} officialAs={post.author.officialAs} ai={madeWithAi(post)} context={Boolean(post.contextNote)} status={post.status} capture={captureLabel(post.media)} reporter={false} />
           {post.threadParts ? <p className="mt-1.5 text-sm"><Link href={`/post/${post.id}#thread`} className="font-semibold hover:underline">{t("Thread of {count}", { count: post.threadParts + 1 })}</Link></p> : null}
           {/* The row every feed has. (a tragedy has no like, on its page; a heated thread says no count, to take the heat out of it) */}
           <div className="-ml-3 mt-0.5 flex items-center justify-between sm:justify-start sm:gap-8">
