@@ -239,7 +239,7 @@ export function ShareButton({ path, title, text, message, look = "button", class
                 </>
               ) : null}
               {message ? (
-                <Link href={message} className="button w-full" data-acts onClick={close}>
+                <Link href={message} className="button w-full" data-acts data-online-only="Sending it in a message needs a connection." onClick={close}>
                   {t("Send in a message")}
                 </Link>
               ) : null}

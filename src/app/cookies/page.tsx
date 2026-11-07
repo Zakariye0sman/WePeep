@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 
 import { ContactLink, Points, Policy, type PolicySection } from "@/components/shell/policy";
 import { OUTBOX_DB, OUTBOX_OWNER_KEY } from "@/lib/outbox/logic";
-import { AUTOPLAY_KEY, CALM_KEY, COMPACT_KEY, SAVED_CACHE, CAMERA_TIPS_KEY, CAPTIONS_KEY, LOW_DATA_KEY, TIP_KEY, COOKIE_NOTICE_KEY, HAPTICS_KEY, LOCK_KEY, PANIC_WIPE_KEY, READING_SIZE_KEY, SEARCHES_KEY, SESSION_DAYS, TEXT_SIZE_KEY, THEME_KEY, TOO_YOUNG_COOKIE, UNLOCKED_KEY, WATCHED_KEYS, WELLBEING_KEY, WELLBEING_TODAY_KEY } from "@/lib/site";
+import { AUTOPLAY_KEY, CALM_KEY, COMPACT_KEY, HIDE_COUNTS_KEY, TAB_PLACES_KEY, SAVED_CACHE, CAMERA_TIPS_KEY, CAPTIONS_KEY, LOW_DATA_KEY, TIP_KEY, COOKIE_NOTICE_KEY, HAPTICS_KEY, LOCK_KEY, PANIC_WIPE_KEY, READING_SIZE_KEY, SEARCHES_KEY, SESSION_DAYS, TEXT_SIZE_KEY, THEME_KEY, TOO_YOUNG_COOKIE, UNLOCKED_KEY, WATCHED_KEYS, WELLBEING_KEY, WELLBEING_TODAY_KEY } from "@/lib/site";
 import { mapboxMaps } from "@/lib/places/map-provider";
 import { OPENING_KEY } from "@/lib/site/app";
 
@@ -87,7 +87,8 @@ const sections: PolicySection[] = [
             [<Name key="n">{AUTOPLAY_KEY}</Name>, "That you switched off videos playing by themselves (Settings, Wellbeing)."],
             [<Name key="n">{CALM_KEY}</Name>, "That you turned Calm mode on (Settings, Wellbeing)."],
             [<Name key="n">{COMPACT_KEY}</Name>, "That you chose the compact feed, headlines only (Settings, Content and feed)."],
-            [<Name key="n">{LOW_DATA_KEY}</Name>, "That you chose to use less data (Settings, Appearance)."],
+            [<Name key="n">{HIDE_COUNTS_KEY}</Name>, "That you chose to hide like and follower counts (Settings, Wellbeing)."],
+            [<Name key="n">{LOW_DATA_KEY}</Name>, "That you chose to use less data (Settings, Wellbeing)."],
             [<Name key="n">{TIP_KEY}</Name>, "The day you put away a tip on Home, so it is not shown again that day."],
             [<Name key="n">{CAPTIONS_KEY}</Name>, "That you switched off the captions and labels reporters put on their videos (Settings, Appearance, or a clip's menu)."],
             [<Name key="n">{CAMERA_TIPS_KEY}</Name>, "That you switched off the tips the camera shows while it records (Settings, Appearance)."],
@@ -105,7 +106,7 @@ const sections: PolicySection[] = [
           <strong>Clips on their way, and reports written with no connection,</strong> are kept on your device too (in the browser&apos;s database, under <Name>{OUTBOX_DB}</Name>), with their files, until they are published or you delete them. A clip is there from the moment you press Post until it has been sent, or, kept as a draft, until you post it or delete it; a new post you write in the editor, as you write it, until you publish it or delete it; and a written report when there is no connection as you publish it. You can see and delete what is there on the <a href="/outbox" className="link">On this device</a> page.
         </p>
         <p>
-          The app installed on a computer notes one more thing, until its window is closed (<Name>wepeop.sized</Name>): that the window has been given a phone&apos;s shape, so that it is not resized again.
+          The app installed on a computer notes one more thing, until its window is closed (<Name>wepeop.sized</Name>): that the window has been given a phone&apos;s shape, so that it is not resized again. And the app notes, until it is closed, how far down each of its tabs you had scrolled (<Name>{TAB_PLACES_KEY}</Name>), to take you back there.
         </p>
         <p>
           And the app, wherever it is installed, notes until it is closed (<Name>{OPENING_KEY}</Name>) that it has shown its name as it opened, so that the name is shown once each time the app is opened and not at every page; with an app lock, when it was last unlocked or left (<Name>{UNLOCKED_KEY}</Name>), so that it locks again after a minute away.

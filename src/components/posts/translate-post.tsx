@@ -46,7 +46,7 @@ export function TranslatePost({ postId, language, short = false, tone = "page" }
   const dark = tone === "dark";
   return (
     <div className="mt-2" data-translate>
-      <button type="button" className={`text-sm font-semibold underline underline-offset-4 ${dark ? "text-white" : "text-brand-ink"}`} onClick={() => void translate()} disabled={busy} aria-expanded={open}>
+      <button type="button" className={`text-sm font-semibold underline underline-offset-4 ${dark ? "text-white" : "text-brand-ink"}`} onClick={() => void translate()} disabled={busy} aria-expanded={open} data-online-only="Translating needs a connection.">
         {busy ? "Translating…" : open ? "Hide the translation" : "Translate"}
       </button>
       {open && shown ? (

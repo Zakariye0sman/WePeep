@@ -5,13 +5,14 @@
 // serves both and nothing jumps when the page loads.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 import { Avatar } from "@/components/people/avatar";
 import { BackButton } from "@/components/shell/back-button";
 import { REFRESH } from "@/components/shell/pull-to-refresh";
 import { APP_TABS, appTabFor, barTitle, CAPTURE, INBOX, isAppRoot } from "@/lib/site/app";
 import { useT } from "@/components/shell/language";
+import { TAB_PLACES_KEY } from "@/lib/site";
 
 /** What is inside an icon once it is filled in: the colour of the screen, showing through. */
 const through = (here: boolean) => (here ? "var(--paper)" : undefined);
@@ -66,6 +67,28 @@ function againOnTab() {
 }
 
 /**
+ * Each tab's place: how far down it was scrolled, kept for the visit (sessionStorage) as it is scrolled, so that going
+ * back to the tab from the tabs goes back there (the owner, 7 November 2026, as Instagram's and TikTok's tabs keep
+ * theirs). Tapping the tab one is already on still goes to its top (againOnTab).
+ */
+function tabPlaces(): Record<string, number> {
+  try {
+    return JSON.parse(sessionStorage.getItem(TAB_PLACES_KEY) ?? "{}") as Record<string, number>;
+  } catch {
+    return {};
+  }
+}
+function keepTabPlace(tab: string, y: number) {
+  try {
+    sessionStorage.setItem(TAB_PLACES_KEY, JSON.stringify({ ...tabPlaces(), [tab]: Math.round(y) }));
+  } catch {
+    /* not kept: the tab opens at its top */
+  }
+}
+/** The tab being gone back to from the tabs (so to its place), until it is there. */
+let returningTo: string | null = null;
+
+/**
  * The app's tabs: along the bottom of the screen, where a thumb reaches, as pictures alone (the owner, 22 October 2026:
  * "icons not icons with text below it"; each still has its name, for a screen reader and as a tip). The bar is the
  * colour of the screen, with nothing on it but the icons (the owner, 31 October 2026: no green circle, and "the bottom
@@ -79,6 +102,39 @@ export function AppTabs({ waiting = 0, me = null }: { waiting?: number; me?: { a
   const path = usePathname();
   const current = appTabFor(path);
   const t = useT();
+  // (on a tab's own screen: its place kept as it is scrolled, and, come back to from the tabs, gone back to; the page
+  // may still be drawing, so it is tried for a moment)
+  useEffect(() => {
+    if (!APP_TABS.some((tab) => tab.href === path)) return;
+    let frame = 0;
+    const kept = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => keepTabPlace(path, window.scrollY));
+    };
+    if (returningTo === path) {
+      returningTo = null;
+      const y = tabPlaces()[path] ?? 0;
+      if (y > 0) {
+        const from = Date.now();
+        const back = () => {
+          window.scrollTo(0, y);
+          const there = Math.abs(window.scrollY - y) <= 2;
+          if ((!there || Date.now() - from < 400) && Date.now() - from < 1500) frame = requestAnimationFrame(back);
+          else window.addEventListener("scroll", kept, { passive: true });
+        };
+        frame = requestAnimationFrame(back);
+        return () => {
+          cancelAnimationFrame(frame);
+          window.removeEventListener("scroll", kept);
+        };
+      }
+    }
+    window.addEventListener("scroll", kept, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", kept);
+    };
+  }, [path]);
   return (
     <nav
       aria-label="App"
@@ -95,7 +151,11 @@ export function AppTabs({ waiting = 0, me = null }: { waiting?: number; me?: { a
                 transitionTypes={["nav-tab"]}
                 aria-current={here ? "page" : undefined}
                 onClick={(event) => {
-                  if (!here || path !== tab.href) return;   // (another screen, or a page within this tab: go there)
+                  // (another tab, or a page within this tab: go there, and to where that tab was scrolled)
+                  if (path !== tab.href) {
+                    returningTo = tab.href;
+                    return;
+                  }
                   event.preventDefault();
                   event.stopPropagation();   // (no new screen is coming: components/shell/navigation-skeleton.tsx is not told)
                   againOnTab();
@@ -163,7 +223,7 @@ export function AppBarTitle() {
 export function AppBarSearch() {
   if (usePathname() !== "/") return null;
   return (
-    <Link href="/search" aria-label="Search" title="Search" className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink hover:bg-surface app:flex">
+    <Link href="/search" aria-label="Search" title="Search" data-online-only="Search needs a connection." className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink hover:bg-surface app:flex">
       <svg viewBox="0 0 24 24" className="h-[1.625rem] w-[1.625rem]" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="11" cy="11" r="7.25" />
         <path d="m20.5 20.5-4.3-4.3" />

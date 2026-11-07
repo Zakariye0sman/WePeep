@@ -37,7 +37,7 @@ export function TranslateMessage({ messageId }: { messageId: string }) {
 
   return (
     <>
-      <button type="button" className="underline hover:no-underline" onClick={() => void translate()} disabled={busy} aria-expanded={open} data-acts>
+      <button type="button" className="underline hover:no-underline" onClick={() => void translate()} disabled={busy} aria-expanded={open} data-acts data-online-only="Translating needs a connection.">
         {busy ? "Translating…" : open ? "Hide the translation" : "Translate"}
       </button>
       {open && shown ? (

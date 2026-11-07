@@ -34,7 +34,7 @@ export function SiteHeader({ viewer }: { viewer: Viewer | null }) {
         <MainNav />
         {/* (the light-or-dark switch: in the bar on the website, on the "You" screen in the app) */}
         <span className="flex app:hidden"><ThemeToggle /></span>
-        <Link href="/search" className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-surface hover:text-ink app:hidden" aria-label="Search" title="Search">
+        <Link href="/search" data-online-only="Search needs a connection." className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-surface hover:text-ink app:hidden" aria-label="Search" title="Search">
           <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="11" cy="11" r="7" />
             <path d="M20 20l-4-4" />

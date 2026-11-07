@@ -278,7 +278,21 @@ html[data-compact] [data-compactable] [data-card-more] { display: none !importan
 html[data-compact] [data-compactable] .post { padding-bottom: 0.75rem; }
 
 html[data-calm] [data-counts],
+html[data-hide-counts] [data-counts],
 html[data-calm] [data-new-posts] { display: none !important; }
+
+/* The connection's bar along the top (components/shell/connection.tsx): while it shows, the page and its top bars move
+   down under it, so it covers nothing; with no connection, what needs one is greyed and, tapped, says why. */
+html[data-connection] body { padding-top: 1.75rem; }
+html[data-connection] body > header,
+html[data-connection] [data-own-bar] { top: 1.75rem; }
+html[data-connection="offline"] [data-online-only] { opacity: 0.45; filter: grayscale(1); }
+
+/* A clock's hand turning, while something is being sent (components/shell/status-icon.tsx). */
+@media (prefers-reduced-motion: no-preference) {
+  .status-turning { transform-origin: 12px 12px; animation: status-turn 1.4s linear infinite; }
+}
+@keyframes status-turn { to { transform: rotate(360deg); } }
 
 /* Reading mode on a long post (components/posts/reading-mode.tsx): the post alone, larger, in a narrower column. */
 html[data-reading] header,

@@ -5,7 +5,7 @@
 // by itself (components/feed/autoplay.ts).
 import { useSyncExternalStore } from "react";
 
-import { savingData } from "@/components/feed/autoplay";
+import { savingData, slowConnection, subscribeConnection } from "@/components/feed/autoplay";
 import { LOW_DATA_KEY } from "@/lib/site";
 
 const CHANGED = "wepeop:low-data";
@@ -30,9 +30,14 @@ export function setLowData(on: boolean): void {
 
 function subscribe(changed: () => void) {
   window.addEventListener(CHANGED, changed);
-  return () => window.removeEventListener(CHANGED, changed);
+  const unwatch = subscribeConnection(changed);
+  return () => {
+    window.removeEventListener(CHANGED, changed);
+    unwatch();
+  };
 }
 
+/** Less data: chosen, asked by the phone, or (by itself, said by components/feed/slow-note.tsx) a slow connection. */
 export function useLowData(): boolean {
-  return useSyncExternalStore(subscribe, () => lowDataChosen() || savingData(), () => false);
+  return useSyncExternalStore(subscribe, () => lowDataChosen() || savingData() || slowConnection(), () => false);
 }

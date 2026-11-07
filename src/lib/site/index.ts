@@ -54,6 +54,10 @@ export const SAVED_INDEX = "/offline/saved.json";
 export const SAVED_OFFLINE_MAX = 40;
 /** The compact feed, headlines only, on this device (components/feed/compact.tsx): "on" when chosen. */
 export const COMPACT_KEY = "wepeop.compact";
+/** That like and follower counts are hidden on this device (components/settings/hide-counts.tsx). */
+export const HIDE_COUNTS_KEY = "wepeop.hide-counts";
+/** Where each of the app's tabs was scrolled to, for the one visit (sessionStorage; components/shell/app-shell.tsx). */
+export const TAB_PLACES_KEY = "wepeop.tab-places";
 /** The size of the words in reading mode on a post (components/posts/reading-mode.tsx). */
 export const READING_SIZE_KEY = "wepeop.reading-size";
 /** The posts this device watched, and the changes to them it found (components/posts/watched.tsx). */
@@ -83,7 +87,7 @@ export const WELLBEING_TODAY_KEY = "wepeop.wellbeing.today";
 export const TEXT_SIZES = { small: 0.9, usual: 1, large: 1.125, larger: 1.25 } as const;
 export type TextSize = keyof typeof TEXT_SIZES;
 /** Runs before the page is painted (app/layout.tsx), so a chosen size never flashes the usual one first. */
-export const TEXT_BOOT = `(function(){try{var s={small:"90%",large:"112.5%",larger:"125%"}[localStorage.getItem(${JSON.stringify(TEXT_SIZE_KEY)})];if(s)document.documentElement.style.fontSize=s;if(localStorage.getItem(${JSON.stringify(CALM_KEY)})==="on")document.documentElement.dataset.calm="1";if(localStorage.getItem(${JSON.stringify(COMPACT_KEY)})==="on")document.documentElement.dataset.compact="1"}catch(e){}})();`;
+export const TEXT_BOOT = `(function(){try{var s={small:"90%",large:"112.5%",larger:"125%"}[localStorage.getItem(${JSON.stringify(TEXT_SIZE_KEY)})];if(s)document.documentElement.style.fontSize=s;if(localStorage.getItem(${JSON.stringify(CALM_KEY)})==="on")document.documentElement.dataset.calm="1";if(localStorage.getItem(${JSON.stringify(COMPACT_KEY)})==="on")document.documentElement.dataset.compact="1";if(localStorage.getItem(${JSON.stringify(HIDE_COUNTS_KEY)})==="on")document.documentElement.dataset.hideCounts="1"}catch(e){}})();`;
 /**
  * Runs before the page is painted (app/layout.tsx), so a chosen look never flashes the other one first.
  *

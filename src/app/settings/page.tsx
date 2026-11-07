@@ -34,6 +34,7 @@ import { CoverPicker } from "@/components/settings/cover-picker";
 import { AutoplayToggle, DeviceSettings, LessDataToggle } from "@/components/settings/device-settings";
 import { CalmToggle } from "@/components/settings/calm";
 import { CompactSetting } from "@/components/feed/compact";
+import { HideCountsToggle } from "@/components/settings/hide-counts";
 import { HapticsToggle } from "@/components/settings/haptics-toggle";
 import { PhoneNotifications } from "@/components/settings/phone-notifications";
 import { PlaceField } from "@/components/accounts/place-field";
@@ -606,6 +607,8 @@ export default async function SettingsPage() {
         <LessDataToggle />
         {/* (whether videos play by themselves: here since 7 November 2026, the owner, beside the two that stop them too) */}
         <AutoplayToggle />
+        {/* (no numbers of likes, views or followers: kept on this device, as Instagram offers it) */}
+        <HideCountsToggle />
         <h3 className="mt-5 font-semibold">Quiet hours</h3>
         <ActionForm action={quietHoursAction} submitLabel="Save quiet hours" submitClassName="button button-small" className="mt-2 space-y-2" resetOnSuccess={false}>
           <Tick name="quietHours" on={quietOn}>Nothing on my phone between</Tick>

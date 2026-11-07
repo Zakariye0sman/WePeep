@@ -79,14 +79,15 @@ export async function generateMetadata({ params }: PageProps<"/u/[username]">): 
 }
 
 /** One of the figures beside a person's picture. */
-function Figure({ count, word, href }: { count: number | string; word: string; href?: string }) {
+function Figure({ count, word, href, counts = false }: { count: number | string; word: string; href?: string; counts?: boolean }) {
   const inside = (
     <>
       <strong className="block text-lg font-bold leading-tight">{count}</strong>
       <span className="text-[0.8125rem] text-ink-soft">{word}</span>
     </>
   );
-  return href ? <Link href={href} className="block hover:opacity-80">{inside}</Link> : <div>{inside}</div>;
+  // (`counts`: a number hidden when the person chose to hide counts: components/settings/hide-counts.tsx)
+  return href ? <Link href={href} className="block hover:opacity-80" data-counts={counts || undefined}>{inside}</Link> : <div data-counts={counts || undefined}>{inside}</div>;
 }
 
 export default async function ProfilePage({ params, searchParams }: PageProps<"/u/[username]">) {
@@ -184,8 +185,8 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
           <div className={`grid min-w-0 flex-1 text-center ${reporter.accuracy === null ? "grid-cols-3" : "grid-cols-4"}`}>
             {/* (how many is always shown; who, unless they keep the lists to themselves) */}
             <Figure count={reporter.reports} word={t(reporter.reports === 1 ? "report" : "reports")} />
-            <Figure count={counts.followers} word={t(counts.followers === 1 ? "follower" : "followers")} href={listsShown ? `${here}/follows?tab=followers` : undefined} />
-            <Figure count={counts.following} word={t("following")} href={listsShown ? `${here}/follows?tab=following` : undefined} />
+            <Figure count={counts.followers} word={t(counts.followers === 1 ? "follower" : "followers")} href={listsShown ? `${here}/follows?tab=followers` : undefined} counts />
+            <Figure count={counts.following} word={t("following")} href={listsShown ? `${here}/follows?tab=following` : undefined} counts />
             {/* (how often their checked reports were verified, as plain as the follower count: the owner's spec; once one is checked) */}
             {reporter.accuracy === null ? null : <Figure count={`${reporter.accuracy}%`} word={t("accurate")} />}
           </div>

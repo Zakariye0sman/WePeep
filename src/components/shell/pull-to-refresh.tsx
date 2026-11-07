@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
 import { buzz } from "@/components/shell/haptics";
+import { toast } from "@/components/shell/toasts";
 
 /** Read again what is on the screen. */
 export const REFRESH = "wepeop:refresh";
@@ -39,6 +40,11 @@ export function PullToRefresh() {
   useEffect(() => {
     let done: ReturnType<typeof setTimeout> | undefined;
     const refresh = () => {
+      // (with no connection the screen cannot be read again: what is on it stays, and the person is told so)
+      if (navigator.onLine === false) {
+        toast({ text: "Couldn't refresh. Showing saved posts." });
+        return;
+      }
       setTurning(true);
       startDrawing(() => router.refresh());
       clearTimeout(done);

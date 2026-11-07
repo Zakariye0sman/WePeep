@@ -22,6 +22,7 @@ import { developingEvents } from "@/lib/events";
 import { LiteracyTip } from "@/components/feed/literacy-tip";
 import { tipFor } from "@/lib/site/literacy";
 import { CalmNote } from "@/components/settings/calm";
+import { SlowNote } from "@/components/feed/slow-note";
 import { SignInOrGetApp } from "@/components/shell/app-only";
 import { NewPosts } from "@/components/feed/new-posts";
 import { MorePosts } from "@/components/feed/more-posts";
@@ -129,6 +130,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           {tab === "following" ? <Link href="/tag/goodnews" className="button button-small"><RowIcon name="smile" className="h-4 w-4" />{t("Good news")}</Link> : null}
       </div>
       <CalmNote />
+      <SlowNote />
       {/* (on Breaking: the events still developing, along the top) */}
       {tab === "breaking" && page === 0 ? <DevelopingEvents events={await developingEvents(now)} now={now} /> : null}
 

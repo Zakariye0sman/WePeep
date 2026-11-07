@@ -14,6 +14,7 @@ import { BootAgain } from "@/components/shell/boot-again";
 import { CookieNotice } from "@/components/shell/cookie-notice";
 import { ExceptOn } from "@/components/shell/except-on";
 import { LiveRefresh } from "@/components/shell/live-updates";
+import { ConnectionBar } from "@/components/shell/connection";
 import { PushFollows } from "@/components/settings/push-follows";
 import { Wordmark } from "@/components/shell/logo";
 import { NavigationSkeleton } from "@/components/shell/navigation-skeleton";
@@ -100,6 +101,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <Interactions />
         {/* (pulled down from its top, a screen of the app is read again) */}
         <PullToRefresh />
+        {/* (no connection, and back again: a bar along the top; components/shell/connection.tsx) */}
+        <ConnectionBar />
         {/* (the number of things waiting, on the app's icon) */}
         <AppBadge count={unread + notices} />
         {/* (the sign-in pages have the logo and the form, and no bar above them) */}

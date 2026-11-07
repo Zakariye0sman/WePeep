@@ -14,9 +14,33 @@ export function autoplayChosen(): boolean {
   }
 }
 
+type Connection = { saveData?: boolean; effectiveType?: string; addEventListener?: (type: "change", listener: () => void) => void; removeEventListener?: (type: "change", listener: () => void) => void };
+const connection = () => (typeof navigator === "undefined" ? undefined : (navigator as { connection?: Connection }).connection);
+
 /** The phone asks pages to use less data (Chrome's Data Saver, Android's own). */
 export function savingData(): boolean {
-  return typeof navigator !== "undefined" && Boolean((navigator as { connection?: { saveData?: boolean } }).connection?.saveData);
+  return Boolean(connection()?.saveData);
+}
+
+/**
+ * The connection is slow, as the phone measures it (the owner, 7 November 2026: less data by itself on a slow
+ * connection, with a note: components/feed/slow-note.tsx). Only where the phone says (Chrome, Android).
+ */
+export function slowConnection(): boolean {
+  return ["slow-2g", "2g", "3g"].includes(connection()?.effectiveType ?? "");
+}
+
+/** Told when the connection's speed changes, or it goes or comes back. */
+export function subscribeConnection(changed: () => void): () => void {
+  const watched = connection();
+  watched?.addEventListener?.("change", changed);
+  window.addEventListener("online", changed);
+  window.addEventListener("offline", changed);
+  return () => {
+    watched?.removeEventListener?.("change", changed);
+    window.removeEventListener("online", changed);
+    window.removeEventListener("offline", changed);
+  };
 }
 
 function usingLessData(): boolean {
@@ -32,5 +56,5 @@ const teenAccount = () => typeof document !== "undefined" && document.documentEl
 
 /** And never in Calm mode (components/settings/calm.tsx), or using less data (components/feed/low-data.ts). */
 export function autoplayOn(): boolean {
-  return autoplayChosen() && !teenAccount() && !savingData() && !calmOn() && !usingLessData();
+  return autoplayChosen() && !teenAccount() && !savingData() && !slowConnection() && !calmOn() && !usingLessData();
 }

@@ -371,4 +371,8 @@ export const ES: Readonly<Record<string, string>> = {
   "Find and invite friends": "Buscar e invitar amigos",
   "Not here yet? Send them the app.": "¿Aún no están aquí? Envíales la aplicación.",
   "Share profile": "Compartir perfil",
+  // the connection and less data (the owner, 7 November 2026)
+  "No internet connection": "Sin conexión a internet",
+  "Back online": "Conexión recuperada",
+  "Your connection is slow, so WePeop is using less data: smaller pictures, and videos wait for a tap.": "Tu conexión es lenta, así que WePeop usa menos datos: imágenes más pequeñas, y los videos esperan a que los toques.",
 };

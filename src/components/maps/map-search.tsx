@@ -46,7 +46,7 @@ export function MapSearch({ onPlace }: { onPlace: (place: { latitude: number; lo
   };
   const shown = open && typed.trim().length >= 2 && places.length > 0;
   return (
-    <div className="relative w-72 max-w-full" data-map-search>
+    <div className="relative w-72 max-w-full" data-map-search data-online-only="Searching the map needs a connection.">
       <SearchIcon />
       <input
         type="search"
