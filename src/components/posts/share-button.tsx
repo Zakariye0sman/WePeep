@@ -14,6 +14,7 @@
 //
 // A post that is not confirmed asks first (the owner's spec, 29 October 2026: "'This hasn't been confirmed yet. Share
 // anyway?' prompt before sharing unverified clips"), and so does one disputed or rated false. It never stops anyone.
+import { translate, type Words } from "@/lib/site/i18n";
 import Link from "next/link";
 import { useId, useRef, useState, useSyncExternalStore } from "react";
 
@@ -30,12 +31,12 @@ type Person = { username: string; displayName: string | null; avatarId: string |
  * What is asked before a post with this label is shared (or reposted: `verb`), or null (confirmed, or an opinion nobody
  * disputes).
  */
-export function shareWarning(status: PostStatus | null | undefined, stance: Stance | null = null, verb = "Share"): string | null {
+export function shareWarning(status: PostStatus | null | undefined, stance: Stance | null = null, verb = "Share", t: Words = (phrase, values) => translate("en", phrase, values)): string | null {
   if (!status) return null;
   const words = labelWords(status, stance);
-  if (words === "Unverified") return `This hasn't been confirmed yet. ${verb} anyway?`;
-  if (words === "Disputed") return `This has been disputed. ${verb} anyway?`;
-  if (words === "False") return `This has been rated false. ${verb} anyway?`;
+  if (words === "Unverified") return t("This hasn't been confirmed yet. {verb} anyway?", { verb: t(verb) });
+  if (words === "Disputed") return t("This has been disputed. {verb} anyway?", { verb: t(verb) });
+  if (words === "False") return t("This has been rated false. {verb} anyway?", { verb: t(verb) });
   return null;
 }
 
@@ -99,7 +100,7 @@ export function ShareButton({ path, title, text, message, look = "button", class
   const heading = useId();
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
   const [embedCopied, setEmbedCopied] = useState<"yes" | "no" | null>(null);
-  const warning = shareWarning(status, stance);
+  const warning = shareWarning(status, stance, "Share", t);
   /** The warning was answered "Share anyway" (asked again each time the window opens). */
   const [anyway, setAnyway] = useState(false);
   const viewer = useViewer();
@@ -123,16 +124,16 @@ export function ShareButton({ path, title, text, message, look = "button", class
   /** Reposts the post, or takes the repost back (with Undo: components/shell/toasts.tsx). */
   async function switchRepost(): Promise<boolean> {
     const answer = await fetch(`/api/posts/${encodeURIComponent(repost!.postId)}/repost`, { method: "POST" });
-    if (!answer.ok) throw new Error(((await answer.json().catch(() => null)) as { error?: string } | null)?.error ?? "That could not be done just now.");
+    if (!answer.ok) throw new Error(((await answer.json().catch(() => null)) as { error?: string } | null)?.error ?? t("That could not be done just now."));
     return ((await answer.json()) as { reposted: boolean }).reposted;
   }
   async function reposting() {
     close();
     try {
       const now = await switchRepost();
-      toast(now ? { text: "Reposted: it is on your profile now" } : { text: "Repost taken back", undo: () => switchRepost() });
+      toast(now ? { text: t("Reposted: it is on your profile now") } : { text: t("Repost taken back"), undo: () => switchRepost() });
     } catch (error) {
-      toast({ text: error instanceof Error ? error.message : "That could not be done just now." });
+      toast({ text: error instanceof Error ? error.message : t("That could not be done just now.") });
     }
   }
   function close() {
@@ -168,11 +169,11 @@ export function ShareButton({ path, title, text, message, look = "button", class
         </button>
       ) : look === "clip" ? (
         // (in the clips, down the side: the icon alone, as the like and the comments beside it)
-        <button type="button" className={`flex h-11 w-11 items-center justify-center rounded-full text-white [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.8))] ${className}`} onClick={open} aria-label="Share" title="Share">
+        <button type="button" className={`flex h-11 w-11 items-center justify-center rounded-full text-white [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.8))] ${className}`} onClick={open} aria-label={t("Share")} title={t("Share")}>
           {icon}
         </button>
       ) : (
-        <button type="button" className={`flex h-11 w-11 items-center justify-center rounded-full text-ink-soft hover:bg-surface hover:text-ink ${className}`} onClick={open} aria-label="Share" title="Share">
+        <button type="button" className={`flex h-11 w-11 items-center justify-center rounded-full text-ink-soft hover:bg-surface hover:text-ink ${className}`} onClick={open} aria-label={t("Share")} title={t("Share")}>
           {icon}
         </button>
       )}
@@ -188,12 +189,12 @@ export function ShareButton({ path, title, text, message, look = "button", class
           {warning && !anyway ? (
             <div className="mt-3 grid gap-2" data-share-warning>
               <p className="font-semibold">{warning}</p>
-              <p className="text-sm text-ink-soft">Sharing it passes it on to people who may not see its label.</p>
+              <p className="text-sm text-ink-soft">{t("Sharing it passes it on to people who may not see its label.")}</p>
               <button type="button" className="button w-full" onClick={() => setAnyway(true)} autoFocus>
-                Share anyway
+                {t("Share anyway")}
               </button>
               <Link href={`${path}#context`} className="button button-quiet w-full" onClick={close}>
-                See what is known
+                {t("See what is known")}
               </Link>
               <button type="button" className="button button-quiet w-full" onClick={close}>
                 {t("Cancel")}
@@ -205,11 +206,11 @@ export function ShareButton({ path, title, text, message, look = "button", class
                 <figure className="mb-1 flex flex-col items-center" data-share-code>
                   {/* eslint-disable-next-line @next/next/no-img-element -- a picture drawn on the page from the address being shared */}
                   <img src={`data:image/svg+xml;utf8,${encodeURIComponent(qr)}`} alt="A code that opens it on another phone" width={192} height={192} className="h-48 w-48 rounded-xl border border-rule bg-white p-1" />
-                  <figcaption className="hint mt-2 text-center">Scan it with a phone&apos;s camera to open it.</figcaption>
+                  <figcaption className="hint mt-2 text-center">{t("Scan it with a phone's camera to open it.")}</figcaption>
                 </figure>
               ) : null}
               {message && people.length ? (
-                <ul className="-mx-4 mb-1 flex gap-3 overflow-x-auto px-4 pb-1" aria-label="Send to" data-acts>
+                <ul className="-mx-4 mb-1 flex gap-3 overflow-x-auto px-4 pb-1" aria-label={t("Send to")} data-acts>
                   {people.map((person) => (
                     <li key={person.username} className="shrink-0">
                       <Link href={`${message}&to=${encodeURIComponent(person.username)}`} className="flex w-16 flex-col items-center gap-1 text-center text-xs" onClick={close}>
@@ -224,7 +225,7 @@ export function ShareButton({ path, title, text, message, look = "button", class
                 {t(copied === "yes" ? "Link copied" : "Copy link")}
               </button>
               {copied === "no" ? (
-                <input readOnly value={url()} aria-label="The link" className="field" onFocus={(event) => event.currentTarget.select()} autoFocus />
+                <input readOnly value={url()} aria-label={t("The link")} className="field" onFocus={(event) => event.currentTarget.select()} autoFocus />
               ) : null}
               {/* (for a news website: the post in a frame, with its label as it is here, kept up to date) */}
               {embed ? (
@@ -233,20 +234,20 @@ export function ShareButton({ path, title, text, message, look = "button", class
                     {t(embedCopied === "yes" ? "Embed code copied" : "Copy embed code")}
                   </button>
                   {embedCopied === "no" ? (
-                    <textarea readOnly value={embed} aria-label="The embed code" rows={3} className="field" onFocus={(event) => event.currentTarget.select()} autoFocus />
+                    <textarea readOnly value={embed} aria-label={t("The embed code")} rows={3} className="field" onFocus={(event) => event.currentTarget.select()} autoFocus />
                   ) : null}
-                  {embedCopied ? <p className="hint">Put it in your website&apos;s page where the post should be. Its label there changes when it changes here.</p> : null}
+                  {embedCopied ? <p className="hint">{t("Put it in your website's page where the post should be. Its label there changes when it changes here.")}</p> : null}
                 </>
               ) : null}
               {message ? (
-                <Link href={message} className="button w-full" data-acts data-online-only="Sending it in a message needs a connection." onClick={close}>
+                <Link href={message} className="button w-full" data-acts data-online-only={t("Sending it in a message needs a connection.")} onClick={close}>
                   {t("Send in a message")}
                 </Link>
               ) : null}
               {repost && viewer && viewer.id !== repost.authorId ? (
                 <>
                   {/* (the spec's "Read before sharing": asked of this phone alone, components/posts/watched.tsx) */}
-                  {watchedHere(repost.postId) ? null : <p className="text-sm text-ink-soft" data-read-first>You have not opened this yet. <Link href={path} className="link" onClick={close}>Want to watch it first?</Link></p>}
+                  {watchedHere(repost.postId) ? null : <p className="text-sm text-ink-soft" data-read-first>{t("You have not opened this yet.")} <Link href={path} className="link" onClick={close}>{t("Want to watch it first?")}</Link></p>}
                   <button type="button" className="button w-full" onClick={() => void reposting()} data-acts>
                     {t("Repost")}
                   </button>

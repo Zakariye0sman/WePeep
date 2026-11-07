@@ -133,7 +133,7 @@ function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: 
     act();
   };
   // (a clip that is not confirmed asks before it is reposted, as before it is shared: components/posts/share-button.tsx)
-  const warning = shareWarning(clip.status, clip.stance, "Repost");
+  const warning = shareWarning(clip.status, clip.stance, "Repost", t);
   const [asking, setAsking] = useState(false);
   return (
     <>

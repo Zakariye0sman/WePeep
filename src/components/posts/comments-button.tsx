@@ -4,6 +4,7 @@
 // screen (components/clips/clip-panels.tsx), over the feed and not in place of it. It stops at two-thirds of the screen,
 // with the post brought up into the space left above it, and its handle takes it to nearly full height. Underneath it is
 // a link to the post's own page: where a wide screen goes, and what works before the page's scripts have started.
+import { useT } from "@/components/shell/language";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -28,6 +29,7 @@ export function CommentIcon() {
 
 /** `count`: how many to say, none on a heated thread (components/posts/post-card.tsx). */
 export function CommentsButton({ postId, count = 0 }: { postId: string; count?: number }) {
+  const t = useT();
   const viewer = useViewer();
   const link = useRef<HTMLAnchorElement>(null);
   const [open, setOpen] = useState(false);
@@ -41,8 +43,8 @@ export function CommentsButton({ postId, count = 0 }: { postId: string; count?: 
         ref={link}
         href={`/post/${postId}#discussion-title`}
         className="action"
-        aria-label="Comments"
-        title="Comments"
+        aria-label={t("Comments")}
+        title={t("Comments")}
         onClick={(event) => {
           if (window.matchMedia(WIDE).matches) return;
           event.preventDefault();

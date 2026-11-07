@@ -2,6 +2,7 @@
 
 // A post's like, under it in a feed and on its own page: a heart that fills in, and how many, as in the feeds people know.
 // A like is shown and counted, and never changes where a post appears. Liking is the app's: the website says how many.
+import { useT } from "@/components/shell/language";
 import { useEffect, useState } from "react";
 
 import { POST_LIKED, signInFor } from "@/components/clips/heart-burst";
@@ -19,6 +20,7 @@ function Heart({ filled = false }: { filled?: boolean }) {
 }
 
 export function LikeButton({ postId, likes: was, liked: wasLiked }: { postId: string; likes: number; liked: boolean }) {
+  const t = useT();
   const [liked, setLiked] = useState(wasLiked);
   const [likes, setLikes] = useState(was);
   const viewer = useViewer();
@@ -61,7 +63,7 @@ export function LikeButton({ postId, likes: was, liked: wasLiked }: { postId: st
 
   return (
     <>
-      <button type="button" className={`action ${liked ? "!text-[color:var(--breaking)]" : ""}`} onClick={() => void flip()} aria-pressed={liked} aria-label="Like" title="Likes are shown but never change where a post appears" data-acts>
+      <button type="button" className={`action ${liked ? "!text-[color:var(--breaking)]" : ""}`} onClick={() => void flip()} aria-pressed={liked} aria-label={t("Like")} title={t("Likes are shown but never change where a post appears")} data-acts>
         <Heart filled={liked} />
         {likes ? <span data-counts>{likes}</span> : null}
       </button>

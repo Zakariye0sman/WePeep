@@ -4,6 +4,7 @@
 // bookmark beside Share, filled when it is saved. Only the person sees what they saved ("Saved posts", on their You
 // screen). The app's: the website does not show it (data-acts). Taken out of Saved posts, it can be put back at once
 // ("Undo", components/shell/toasts.tsx): every button for that post on the page shows it (SAVED, heard here).
+import { useT } from "@/components/shell/language";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -40,6 +41,7 @@ function savedOut(postId: string): void {
 }
 
 export function SaveButton({ postId, saved: was, look = "icon", className = "" }: { postId: string; saved: boolean; look?: Look; className?: string }) {
+  const t = useT();
   const router = useRouter();
   const [saved, setSaved] = useState(was);
 
@@ -75,7 +77,7 @@ export function SaveButton({ postId, saved: was, look = "icon", className = "" }
     return (
       <button type="button" className={`button button-small ${className}`} onClick={() => void flip()} aria-pressed={saved} data-acts>
         {icon}
-        {saved ? "Saved" : "Save"}
+        {saved ? t("Saved") : t("Save")}
       </button>
     );
   }
@@ -86,8 +88,8 @@ export function SaveButton({ postId, saved: was, look = "icon", className = "" }
       className={look === "clip" ? `flex h-11 w-11 items-center justify-center rounded-full text-white [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.8))] ${className}` : `flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface ${saved ? "text-brand-ink" : "text-ink-soft hover:text-ink"} ${className}`}
       onClick={() => void flip()}
       aria-pressed={saved}
-      aria-label="Save"
-      title={saved ? "Saved" : "Save"}
+      aria-label={t("Save")}
+      title={saved ? t("Saved") : t("Save")}
       data-acts
     >
       {icon}

@@ -3,6 +3,7 @@
 // A poll in a post (lib/posts/polls.ts): its answers to choose from, for someone in the app who can still answer; otherwise
 // how many chose each, as bars, with their own answer marked. How long it has left, or "Final results". Who chose what
 // is never shown. Answering is the app's: the website shows the results.
+import { useT } from "@/components/shell/language";
 import { useEffect, useState } from "react";
 
 import { buzz } from "@/components/shell/haptics";
@@ -23,6 +24,7 @@ function viewOf(poll: CardPoll): PollView {
 const votesWord = (count: number) => (count === 1 ? "1 vote" : `${count.toLocaleString("en-GB")} votes`);
 
 export function PollBlock({ poll, authorId }: { poll: CardPoll; authorId: string }) {
+  const t = useT();
   const viewer = useViewer();
   const [view, setView] = useState<PollView>(() => viewOf(poll));
   /** Whether the person's own answer is known yet (someone signed in, in the app: asked of the site). */
@@ -57,7 +59,7 @@ export function PollBlock({ poll, authorId }: { poll: CardPoll; authorId: string
     try {
       const sent = await fetch(`/api/polls/${encodeURIComponent(poll.id)}/answer`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ optionId }) });
       const said = (await sent.json().catch(() => null)) as (PollView & { error?: string }) | null;
-      if (!sent.ok || !said || said.error) throw new Error(said?.error ?? "That answer could not be given just now. Please try again.");
+      if (!sent.ok || !said || said.error) throw new Error(said?.error ?? t("That answer could not be given just now. Please try again."));
       buzz("tap");
       setView(said);
     } catch (error) {
@@ -80,7 +82,7 @@ export function PollBlock({ poll, authorId }: { poll: CardPoll; authorId: string
           ))}
         </div>
       ) : null}
-      <ol className={`space-y-1.5 ${asking ? "app:hidden" : ""}`} aria-label="How people answered">
+      <ol className={`space-y-1.5 ${asking ? "app:hidden" : ""}`} aria-label={t("How people answered")}>
         {view.options.map((option) => {
           const share = view.total ? Math.round((option.votes / view.total) * 100) : 0;
           const chosen = view.mine === option.id;
@@ -90,7 +92,7 @@ export function PollBlock({ poll, authorId }: { poll: CardPoll; authorId: string
               <span className="relative flex items-center justify-between gap-3 px-3 py-2 text-sm">
                 <span className={chosen ? "font-semibold" : ""}>
                   {option.text}
-                  {chosen ? <span className="sr-only"> (your answer)</span> : null}
+                  {chosen ? <span className="sr-only">{t(" (your answer)")}</span> : null}
                   {chosen ? <span aria-hidden="true"> ✓</span> : null}
                 </span>
                 <span className="tabular-nums text-ink-soft">{share}%</span>
@@ -101,7 +103,7 @@ export function PollBlock({ poll, authorId }: { poll: CardPoll; authorId: string
       </ol>
       {/* (how long it has left is worked out on the server and again here a moment later: the two may differ by a minute) */}
       <p className="text-xs text-ink-soft" suppressHydrationWarning>
-        {votesWord(view.total)} · {view.open ? timeLeft(view.closesAt) : "Final results"}
+        {votesWord(view.total)} · {view.open ? timeLeft(view.closesAt) : t("Final results")}
       </p>
       {problem ? <p role="alert" className="error text-sm">{problem}</p> : null}
     </div>
