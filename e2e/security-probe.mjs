@@ -119,7 +119,8 @@ function names(text) {
 
 // ---------------------------------------------------------------- the posts everything below is about
 const anon = await publish(source, { type: "REPORT", headline: "PROBE anonymous alpha", body: "An anonymous report for the test. #secprobe", place: place.name, anonymous: true, placeDelay: 0 });
-const anonGood = await publish(source, { type: "REPORT", headline: "PROBE anonymous good news", body: "A rescue, reported anonymously. #goodnews", place: place.name, anonymous: true, placeDelay: 0 });
+// (one more anonymous post, in #goodnews: never looked at by name below)
+await publish(source, { type: "REPORT", headline: "PROBE anonymous good news", body: "A rescue, reported anonymously. #goodnews", place: place.name, anonymous: true, placeDelay: 0 });
 const LAT = 51.123456;
 const LONG = -1.987654;
 const delayed = await publish(source, { type: "REPORT", headline: "PROBE delayed place", body: "Where this was must stay secret for hours. #secdelay", place: place.name, anonymous: true, placeDelay: 180, precise: { latitude: LAT, longitude: LONG } });

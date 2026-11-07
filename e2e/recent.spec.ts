@@ -53,7 +53,11 @@ async function write(page: Page, headline: string, options: { file?: Upload; as?
     await page.getByRole("button", { name: "Upload without blurring" }).click();
     await expect(page.getByRole("button", { name: "Add a photo, video or PDF" })).toBeEnabled({ timeout: 120_000 });
   }
-  if (options.as) await page.locator("[data-post-as] select").selectOption({ label: options.as });
+  if (options.as) {
+    // (who it is posted as is under "More options")
+    await page.locator("[data-more-options] > summary").click();
+    await page.locator("[data-post-as] select").selectOption({ label: options.as });
+  }
   await page.getByRole("button", { name: "Next: mark claims" }).click();
   await page.getByRole("button", { name: options.send ?? "Publish", exact: true }).click();
 }
@@ -112,6 +116,7 @@ test("a news outlet's team: asked, joined, a report through the desk, and taken 
   // an editor can choose the outlet in the editor, where it is never anonymous
   await editor.page.goto("/new");
   await editor.page.getByLabel("What happened?").fill("A note for the outlet.");
+  await editor.page.locator("[data-more-options] > summary").click();
   await editor.page.locator("[data-post-as] select").selectOption({ label: `@${outlet.username}` });
   await expect(editor.page.getByText("A post for an outlet is in its name, and is never anonymous.")).toBeVisible();
   await expect(editor.page.getByRole("checkbox", { name: /Anonymous source/ })).toHaveCount(0);

@@ -204,12 +204,8 @@ function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: 
                   Clear mode
                 </button>
               </li>
-              <li>
-                <Link href={`/post/${clip.id}`} className={row} onClick={() => dialog.current?.close()}>
-                  <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5" /></svg>
-                  {clip.claims ? `${clip.claims === 1 ? "Its claim" : `Its ${clip.claims} claims`} and the evidence` : "The clip's page"}
-                </Link>
-              </li>
+              {/* (its page, with its claims and their evidence, is its label's and Sources' down the side: a third way to it
+                  here went on 7 November 2026, the owner) */}
               <li>
                 <Link href="/feedback" className={row} onClick={() => dialog.current?.close()}>
                   <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12zM9 10h6M9 13.5h4" /></svg>

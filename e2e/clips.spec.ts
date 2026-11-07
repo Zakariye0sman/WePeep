@@ -85,14 +85,13 @@ test("the app's camera icon opens the camera: a clip is recorded, posted in the 
 
   // nobody reposts or reports their own clip: neither is in its "…" (someone else reports it, below)
   await clip.getByRole("button", { name: "More" }).click();
-  const more = page.getByRole("dialog").filter({ hasText: "The clip's page" });
+  const more = page.getByRole("dialog").filter({ hasText: "Clear mode" });
   await expect(more.getByRole("button", { name: "Repost" })).toHaveCount(0);
   await expect(more.getByRole("button", { name: "Report this clip" })).toHaveCount(0);
   await more.getByRole("button", { name: "Cancel" }).click();
 
-  // a clip is a post like any other: its page has the video, and room for evidence and replies
-  await clip.getByRole("button", { name: "More" }).click();
-  await page.getByRole("dialog").getByRole("link", { name: "The clip's page" }).click();
+  // a clip is a post like any other: its page (Sources, down the side) has the video, and room for evidence and replies
+  await clip.getByRole("link", { name: "Sources and context" }).click();
   await expect(page).toHaveURL(/\/post\//);
   await expect(page.locator("main video")).toHaveCount(1);
   await expect(page.getByText("The bus shelter on Mill Street is down.").first()).toBeVisible();

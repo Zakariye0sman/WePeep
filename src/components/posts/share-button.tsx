@@ -69,7 +69,7 @@ async function copyText(text: string, within?: HTMLElement | null): Promise<bool
 
 type Look = "button" | "icon" | "clip";
 
-export function ShareButton({ path, title, text, message, look = "button", className = "", label = "Share", status, stance = null, repost, embed }: {
+export function ShareButton({ path, title, text, message, look = "button", className = "", label = "Share", status, stance = null, repost, embed, qr = null }: {
   /** The page on this site to share: "/post/abc", "/u/someone". */
   path: string;
   title: string;
@@ -79,7 +79,7 @@ export function ShareButton({ path, title, text, message, look = "button", class
   message?: string | null;
   look?: Look;
   className?: string;
-  /** What the button says, where "Share" would not (the You screen's "Invite friends"). */
+  /** What the button says, where "Share" would not (Search's "Invite friends", one's own profile's "Share profile"). */
   label?: string;
   /** A post's label, and whether it is an opinion: one not confirmed asks first (`shareWarning`). */
   status?: PostStatus | null;
@@ -88,6 +88,11 @@ export function ShareButton({ path, title, text, message, look = "button", class
   repost?: { postId: string; authorId: string };
   /** The code that shows a post on another website, with its label (lib/site/embed.ts), or nothing. */
   embed?: string;
+  /**
+   * A QR code of its address (an SVG drawn by the page), shown at the top of the window: one's own profile's "Share
+   * profile", as Instagram's (the owner, 7 November 2026).
+   */
+  qr?: string | null;
 }) {
   const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -196,6 +201,13 @@ export function ShareButton({ path, title, text, message, look = "button", class
             </div>
           ) : (
             <div className="mt-3 grid gap-2">
+              {qr ? (
+                <figure className="mb-1 flex flex-col items-center" data-share-code>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a picture drawn on the page from the address being shared */}
+                  <img src={`data:image/svg+xml;utf8,${encodeURIComponent(qr)}`} alt="A code that opens it on another phone" width={192} height={192} className="h-48 w-48 rounded-xl border border-rule bg-white p-1" />
+                  <figcaption className="hint mt-2 text-center">Scan it with a phone&apos;s camera to open it.</figcaption>
+                </figure>
+              ) : null}
               {message && people.length ? (
                 <ul className="-mx-4 mb-1 flex gap-3 overflow-x-auto px-4 pb-1" aria-label="Send to" data-acts>
                   {people.map((person) => (

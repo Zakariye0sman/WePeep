@@ -1,6 +1,6 @@
-// Social (the news app spec, batch 7; docs/features/social.md): notes above the Inbox, the local reporter directory,
-// communities and finding friends (stories, close friends, highlights and broadcast channels were closed on 5 November
-// 2026). Against a real (temporary) database. People and places are fictional.
+// Social (the news app spec, batch 7; docs/features/social.md): the local reporter directory, communities and finding
+// friends (stories, close friends, highlights and broadcast channels were closed on 5 November 2026, and notes above the
+// Inbox on 7 November). Against a real (temporary) database. People and places are fictional.
 import { describe, expect, it } from "vitest";
 
 import { withTestDatabase } from "./helpers/test-db";
@@ -10,7 +10,6 @@ const { db } = await import("@/lib/db");
 const { createPost } = await import("@/lib/posts/create");
 const { decide } = await import("@/lib/posts/verification");
 const { feed } = await import("@/lib/posts/queries");
-const { notesFor, setNote, NOTE_HOURS } = await import("@/lib/social/notes");
 const { reportersNear } = await import("@/lib/social/directory");
 const { CommunityError, communityPage, joinCommunity, manageMember, startCommunity, takeOutOfCommunity } = await import("@/lib/social/communities");
 const { emailFingerprint, findByFingerprints, setFindable } = await import("@/lib/social/find");
@@ -30,26 +29,6 @@ async function report(authorId: string, place = "Lindale", extra: Record<string,
   words += 1;
   return (await createPost(authorId, { type: "REPORT", headline: `Market moved at ${place}, report ${words}`, body: `The Saturday market moved to the square, ${words}.`, place, ...extra } as never)).id;
 }
-
-describe("notes above the Inbox", () => {
-  it("are seen by people who follow each other, for a day", async () => {
-    resetLimits();
-    const ana = await person("ana");
-    const mutual = await person("mutual");
-    const oneWay = await person("oneway");
-    await follow(mutual.id, ana.id);
-    await follow(ana.id, mutual.id);
-    await follow(oneWay.id, ana.id);
-    await setNote(ana.id, "  At the   town hall ");
-    expect((await notesFor(mutual.id)).others.map((one) => one.note)).toEqual(["At the town hall"]);
-    expect((await notesFor(oneWay.id)).others).toEqual([]);
-    expect((await notesFor(ana.id)).mine?.note).toBe("At the town hall");
-    const later = new Date(Date.now() + (NOTE_HOURS + 1) * 3_600_000);
-    expect((await notesFor(mutual.id, later)).others).toEqual([]);
-    await setNote(ana.id, "");
-    expect((await notesFor(ana.id)).mine).toBeNull();
-  });
-});
 
 describe("the local reporter directory", () => {
   it("puts verified reports first, never counts anonymous ones, and leaves out people who chose not to be found", async () => {

@@ -75,28 +75,41 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/di
           <h1 className="headline text-3xl">{place.name}</h1>
           {place.region || place.country ? <p className="text-ink-soft">{[place.region, place.country].filter(Boolean).join(", ")}</p> : null}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <FollowButton kind="place" id={place.id} following={Boolean(follow)} returnTo={here} what={place.name} />
-          {/* (told of each report from it, as of one's own place: lib/social/watch.ts) */}
-          {viewer ? (
+          {/* (followed: the bell, told of each report from it, three a day at most, as a person's profile and YouTube's
+              Subscribe have it: lib/social/watch.ts. Until 7 November 2026 (the owner) it was a button of its own beside
+              Follow, "Watch this place": two buttons for caring about one place) */}
+          {viewer && follow ? (
             <form action={watchPlaceAction} data-acts>
               <input type="hidden" name="locationId" value={place.id} />
-              <input type="hidden" name="watch" value={follow?.alerts ? "no" : "yes"} />
+              <input type="hidden" name="watch" value={follow.alerts ? "no" : "yes"} />
               <input type="hidden" name="returnTo" value={here} />
-              <button type="submit" className="button button-small" aria-pressed={Boolean(follow?.alerts)} title="Be told of each report from here, three a day at most">{follow?.alerts ? "Watching" : "Watch this place"}</button>
-            </form>
-          ) : null}
-          <ShareButton path={here} title={place.name} />
-          {viewer && me?.homeLocationId !== place.id ? (
-            <form action={setHomePlaceAction} data-acts>
-              <input type="hidden" name="place" value={place.name} />
-              <input type="hidden" name="returnTo" value={here} />
-              <button type="submit" className="button button-small">Make this my place</button>
+              <button type="submit" className="action" aria-pressed={follow.alerts} aria-label={follow.alerts ? `Stop telling me about each report from ${place.name}` : `Tell me about each report from ${place.name}`} title={follow.alerts ? "You are told of each report from here, three a day at most" : "Be told of each report from here, three a day at most"} data-place-bell>
+                <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill={follow.alerts ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0" /></svg>
+              </button>
             </form>
           ) : null}
           <Link href={`/new?type=LOCAL_ISSUE&place=${encodeURIComponent(place.slug)}`} className="button button-small button-primary" data-acts>Report from here</Link>
-          {/* (who reports from here, most trusted first: lib/social/directory.ts) */}
-          <Link href={`/discover/${place.slug}?reporters=1#reporters`} className="button button-small" scroll={false}>Reporters here</Link>
+          {/* (the rest a tap away (the owner, 7 November 2026: six buttons were too many): sharing it, making it one's own
+              place, and who reports from here, most trusted first, lib/social/directory.ts. Shut again once the reporters
+              are open, by its key) */}
+          <details key={query.reporters === "1" ? "reporters" : "place"} className="relative" data-place-more>
+            <summary className="action cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="More" title="More">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
+            </summary>
+            <div className="absolute right-0 z-10 mt-1 grid w-56 gap-1 rounded-2xl bg-raised p-2 shadow-xl [&_.button]:w-full [&_.button]:justify-start">
+              <ShareButton path={here} title={place.name} className="button-quiet" />
+              {viewer && me?.homeLocationId !== place.id ? (
+                <form action={setHomePlaceAction} data-acts>
+                  <input type="hidden" name="place" value={place.name} />
+                  <input type="hidden" name="returnTo" value={here} />
+                  <button type="submit" className="button button-small button-quiet">Make this my place</button>
+                </form>
+              ) : null}
+              <Link href={`/discover/${place.slug}?reporters=1#reporters`} className="button button-small button-quiet" scroll={false}>Reporters here</Link>
+            </div>
+          </details>
         </div>
       </div>
       {viewer && me?.homeLocationId === place.id ? <p className="hint mt-1">This is your place: Discover opens on it.</p> : null}

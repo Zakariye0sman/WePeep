@@ -254,7 +254,7 @@ export async function PostList({ posts: read, now, empty, emptyIcon, emptyAction
                 <PostCard post={post} now={now} saved={saved?.has(post.id)} liked={liked.has(post.id)} pinned={pinnedIds?.has(post.id)} feed={feed} />
               </li>
               {/* (something else the feed has, after this post: a newsroom's story on Home) */}
-              {between?.has(index) ? <li key={between.get(index)!.key} className="py-3">{between.get(index)!.card}</li> : null}
+              {between?.has(index) ? <li key={between.get(index)!.key} className="py-3 empty:hidden">{between.get(index)!.card}</li> : null}
             </Fragment>
           ))}
         </ol>

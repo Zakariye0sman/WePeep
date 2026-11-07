@@ -14,7 +14,6 @@ import Link from "next/link";
 import { signOut } from "@/auth";
 import { Avatar, InlineAvatar } from "@/components/people/avatar";
 import { AddAccount, SignOutPhone, SwitchAccount } from "@/components/accounts/phone-accounts";
-import { ShareButton } from "@/components/posts/share-button";
 import { PanicButton } from "@/components/safety/panic-button";
 import { panicDoes } from "@/lib/safety/panic";
 import { checkInAction, startCheckInAction } from "@/app/actions";
@@ -160,13 +159,9 @@ export default async function YouPage() {
             {/* (a teen's parent, or the teens someone supervises: lib/accounts/teens.ts) */}
             <Row href="/you/family" icon="person">Family</Row>
             <Row href="/communities" icon="people">Communities</Row>
-            <Row href="/search#people-you-know" icon="friends">Find friends</Row>
-            {/* (the app's address, to whoever they choose: the phone's share sheet, or the link to copy) */}
-            <li className="-mx-4 flex min-h-14 items-center gap-3.5 pl-4 pr-2">
-              <RowIcon name="send" />
-              <span className="min-w-0 flex-1">{t("Invite friends")}</span>
-              <ShareButton path="/app" title="WePeop" text="Join me on WePeop, where every claim carries its evidence." label="Invite" />
-            </li>
+            {/* (one row since 7 November 2026, the owner, as Instagram's "Follow and invite friends" is: the people they may
+                know, and the app's address to send everyone else, on one screen: app/search/page.tsx) */}
+            <Row href="/search#people-you-know" icon="friends">Find and invite friends</Row>
           </Group>
         </>
       ) : null}

@@ -90,10 +90,6 @@ model User {
   mentionsFrom       Audience     @default(EVERYONE)
   /// Who may respond to their posts with footage of their own ("Respond with footage": a clip or footage quoting it).
   footageFrom        Audience     @default(EVERYONE)
-  /// A note above the Inbox ("Notes or status text above the inbox"): a line, seen by the people they follow who follow
-  /// them back, for NOTE_HOURS from `noteAt` (lib/social/notes.ts).
-  note               String?
-  noteAt             DateTime?
   /// May be found by someone who has their email address in their contacts ("Find friends through contacts"): off
   /// unless they switch it on. `emailHash`: a fingerprint of the address, kept only while it is on (lib/social/find.ts).
   findableByEmail    Boolean      @default(false)

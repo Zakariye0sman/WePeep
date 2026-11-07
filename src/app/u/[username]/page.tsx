@@ -291,25 +291,14 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
       </details>
         {own ? (
           // (your own profile: changing your name, a line about you, your place, and the rest is on the Settings screen;
-          // how your reports are doing, and what is kept on this phone to finish)
-          <div className="mt-3 flex items-center gap-1.5 [&>a]:min-w-0 [&>a]:flex-auto [&>a]:whitespace-nowrap [&>a]:px-2 [&>a]:text-[0.8125rem]">
+          // sharing it; and how your reports are doing)
+          <div className="mt-3 flex items-center gap-1.5 [&>a]:min-w-0 [&>a]:flex-1 [&>a]:whitespace-nowrap [&>a]:px-2 [&>a]:text-[0.8125rem]">
             <Link href="/settings#settings-profile" className="button button-small" data-acts>{t("Edit profile")}</Link>
+            {/* (as Instagram's: one window with the code to scan, the link to copy and the phone's share sheet. Since 7 November
+                2026 (the owner) in place of a share icon and a QR code button side by side; Drafts is on the You screen) */}
+            <ShareButton path={here} title={person.displayName || `@${person.username}`} label="Share profile" qr={code} className="min-w-0 flex-1 whitespace-nowrap px-2 text-[0.8125rem] [&>svg]:hidden" />
             {/* (no counts of views for a teen's account to chase: lib/accounts/teens.ts) */}
             {viewer?.teen ? null : <Link href="/you/dashboard" className="button button-small" data-acts>{t("Insights")}</Link>}
-            <Link href="/outbox" className="button button-small" data-acts>{t("Drafts")}</Link>
-            <ShareButton look="icon" path={here} title={person.displayName || `@${person.username}`} />
-            {code ? (
-              <details className="relative" data-acts>
-                <summary className="action cursor-pointer list-none" aria-label={t("QR code")} title={t("QR code")}>
-                  <svg viewBox="0 0 24 24" className="h-[1.375rem] w-[1.375rem]" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><path d="M14 14h2.5v2.5M20.5 14v6.5H14" /></svg>
-                </summary>
-                <div className="absolute right-0 z-10 mt-2 w-56 rounded-2xl bg-surface p-3 shadow-lg">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- a picture drawn here from this profile's own address */}
-                  <img src={`data:image/svg+xml;utf8,${encodeURIComponent(code)}`} alt="A code that opens your profile on another phone" width={200} height={200} className="h-auto w-full rounded border border-rule bg-white" />
-                  <p className="hint mt-2">Scan it with a phone&apos;s camera to open your profile.</p>
-                </div>
-              </details>
-            ) : null}
           </div>
         ) : (
           <div className="mt-3 flex items-center gap-2 [&>a]:flex-1 [&>form]:flex-1 [&>form>button]:w-full">

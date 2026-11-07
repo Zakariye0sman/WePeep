@@ -22,7 +22,6 @@ import { developingEvents } from "@/lib/events";
 import { LiteracyTip } from "@/components/feed/literacy-tip";
 import { tipFor } from "@/lib/site/literacy";
 import { CalmNote } from "@/components/settings/calm";
-import { CompactToggle } from "@/components/feed/compact";
 import { SignInOrGetApp } from "@/components/shell/app-only";
 import { NewPosts } from "@/components/feed/new-posts";
 import { MorePosts } from "@/components/feed/more-posts";
@@ -55,6 +54,8 @@ export const dynamic = "force-dynamic";
  * person is on Discover, as a map or a list, since 6 November 2026: Nearby was here too, the same news twice.
  */
 const HOME_TABS = ["following", "breaking"] as const;
+/** On the first page, the day's tip goes after this many posts. */
+const TIP_AFTER = 2;
 type HomeTab = (typeof HOME_TABS)[number];
 const TABS: Record<HomeTab, { label: string; appOnly?: boolean }> = {
   following: { label: "Following", appOnly: true },
@@ -84,6 +85,14 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   // The newsrooms' stories among the posts of Breaking (components/feed/stories-among.tsx), fetched afresh after the page
   // is sent, when it is due.
   const { stories, between } = await storiesAmong(tab, result.posts.length, page, now);
+  // (the day's tip, one a day and put away with a tap, as a card among the posts as the newsrooms' stories are: since
+  // 7 November 2026, the owner, it is not above the feed; lib/site/literacy.ts)
+  if (page === 0 && result.posts.length) {
+    const at = Math.min(TIP_AFTER, result.posts.length) - 1;
+    const tip = <LiteracyTip {...tipFor(now)} />;
+    const there = between.get(at);
+    between.set(at, there ? { key: `${there.key}-tip`, card: <><div className="mb-3 empty:hidden">{tip}</div>{there.card}</> } : { key: "tip", card: tip });
+  }
   after(() => newsService().page("top").catch(() => undefined));
   const href = (to: HomeTab, toPage = 0) => `/?tab=${to}${toPage ? `&page=${toPage}` : ""}`;
 
@@ -112,18 +121,16 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           </Link>
         ))}
       </nav>
-      {/* (Listen: the reports here read aloud; Calm: no videos playing by themselves, upsetting pictures covered) */}
+      {/* (Listen: the reports here read aloud; Calm: no videos playing by themselves, upsetting pictures covered. Compact
+          is in Settings and the daily briefing comes by email since 7 November 2026, the owner: they piled up above the
+          first post) */}
       <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&>*]:shrink-0 [&>*]:whitespace-nowrap">
           <ListenButton items={result.posts.map((post) => ({ id: post.id, words: [labelWords(post.status, post.stance), `${postKind(post)}${post.location ? ` ${placeWord(post.type)} ${post.location.name}` : ""}`, post.headline, excerpt(post.body, 600)].filter(Boolean).join(". ") }))} />
-          <CompactToggle />
-          <Link href="/briefing" className="button button-small"><RowIcon name="sun" className="h-4 w-4" />{t("Daily briefing")}</Link>
           {tab === "following" ? <Link href="/tag/goodnews" className="button button-small"><RowIcon name="smile" className="h-4 w-4" />{t("Good news")}</Link> : null}
       </div>
       <CalmNote />
       {/* (on Breaking: the events still developing, along the top) */}
       {tab === "breaking" && page === 0 ? <DevelopingEvents events={await developingEvents(now)} now={now} /> : null}
-      {/* (one a day, put away with a tap: lib/site/literacy.ts) */}
-      {page === 0 ? <LiteracyTip {...tipFor(now)} /> : null}
 
       {/* (a new post comes into Breaking and Following at the top: a button says so, on the first page of them) */}
       {page === 0 && !result.empty && (tab === "breaking" || tab === "following") ? <NewPosts key={now.toISOString()} tab={tab} since={now.toISOString()} /> : null}

@@ -46,8 +46,6 @@ export async function exportData(userId: string, site: string) {
       footageFrom: true,
       coAuthored: { orderBy: { invitedAt: "asc" }, select: { postId: true, invitedAt: true, acceptedAt: true } },
       // (social: lib/social)
-      note: true,
-      noteAt: true,
       findableByEmail: true,
       allowCopies: true,
       pausedAt: true,
@@ -194,7 +192,6 @@ export async function exportData(userId: string, site: string) {
     emergencyContacts: user.emergencyContacts.map((one) => ({ person: handle(one.contact), since: iso(one.createdAt) })),
     peopleYouRestricted: user.restricting.map((one) => ({ person: handle(one.restricted), since: iso(one.createdAt) })),
     postsYouWereAskedToCoAuthor: user.coAuthored.map((one) => ({ post: page(one.postId), asked: iso(one.invitedAt), accepted: iso(one.acceptedAt) })),
-    yourNote: user.note ? { words: user.note, left: iso(user.noteAt) } : null,
     outletTeamsYouAreOn: user.teamsJoined.map((one) => ({ outlet: handle(one.outlet), role: one.role, asked: iso(one.createdAt), joined: iso(one.acceptedAt) })),
     reportsYouSentToOutlets: user.reportsForOutlets.map((one) => ({ outlet: handle(one.outlet), report: one.payload, status: one.status, editorSaid: one.note, at: iso(one.createdAt) })),
     communityNotesYouWrote: user.communityNotes.map((one) => ({ post: page(one.postId), words: one.text, source: one.sourceUrl, at: iso(one.createdAt) })),

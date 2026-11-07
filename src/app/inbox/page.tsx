@@ -1,8 +1,6 @@
 // The Inbox (the owner, 22 October 2026): a person's messages and notifications under one tab. Along the top, a bar of
 // its own: a new group chat at the left, "Inbox" in the middle with how their activity status looks to others
-// (components/messages/activity-status.tsx), and search at the right. Under it, the notes of the people they follow
-// (components/social/notes-strip.tsx). Then what has happened that
-// concerns them (notifications, message requests), and their conversations, the most recent first, with a green dot on
+// (components/messages/activity-status.tsx), and search at the right. Then what has happened that concerns them (notifications, message requests), and their conversations, the most recent first, with a green dot on
 // whoever is here now.
 //
 // One page since 6 November 2026 (the owner: Inbox, Notifications and Messages were three): ?view=notifications (with
@@ -22,8 +20,6 @@ import { db } from "@/lib/db";
 import { SEARCH_MESSAGES_MAX, activeNow, archivedCount, conversationsFor, requestCount } from "@/lib/messages";
 import { notificationsFor, unreadNotificationCount } from "@/lib/notifications";
 import { requireViewer } from "@/lib/accounts/session";
-import { notesFor } from "@/lib/social/notes";
-import { NotesStrip } from "@/components/social/notes-strip";
 import { serverT } from "@/lib/site/i18n-server";
 
 export const metadata: Metadata = { title: "Inbox" };
@@ -131,8 +127,6 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
     requestCount(viewer.id),
     archivedCount(viewer.id),
   ]);
-  // (notes above the Inbox: lib/social/notes.ts)
-  const notes = await notesFor(viewer.id);
   const active = await activeNow(viewer.id, conversations.flatMap((conversation) => (conversation.other ? [conversation.other.id] : [])));
   const now = new Date();
 
@@ -151,7 +145,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
           <h1 className="text-lg font-semibold">{t("Inbox")}</h1>
           <ActivityStatus on={me?.showActive !== false} />
         </div>
-        {/* (the search here is of one's messages, under the notes: the whole of WePeop is searched from Home. Since 7
+        {/* (the search here is of one's messages: the whole of WePeop is searched from Home. Since 7
             November 2026, the owner: two searches on one screen) */}
         <Link href="/messages/new" className={`${ICON} justify-self-end`} aria-label={t("New message")} title={t("New message")}>
           <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" {...stroke}>
@@ -161,8 +155,8 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
         </Link>
       </div>
 
-      <NotesStrip mine={notes.mine} others={notes.others} />
-
+      {/* (the notes of the people they follow were here until 7 November 2026, when the owner took them out: the last
+          line of status left after stories, and who is here now is shown already) */}
       <ul className="mt-2 divide-y divide-rule border-y border-rule" aria-label="Activity">
         <Row href="/inbox?view=notifications" title={t("Notifications")} detail={latest[0]?.text ?? t("Nothing yet")} count={notices}>
           <svg viewBox="0 0 24 24" className="h-6 w-6" {...stroke}>

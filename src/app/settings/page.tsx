@@ -31,8 +31,9 @@ import { NEARBY_RADII } from "@/lib/notifications/nearby";
 import { REPORTER_TYPE_WORDS } from "@/lib/accounts/record";
 import { AvatarPicker } from "@/components/settings/avatar-picker";
 import { CoverPicker } from "@/components/settings/cover-picker";
-import { DeviceSettings, LessDataToggle } from "@/components/settings/device-settings";
+import { AutoplayToggle, DeviceSettings, LessDataToggle } from "@/components/settings/device-settings";
 import { CalmToggle } from "@/components/settings/calm";
+import { CompactSetting } from "@/components/feed/compact";
 import { HapticsToggle } from "@/components/settings/haptics-toggle";
 import { PhoneNotifications } from "@/components/settings/phone-notifications";
 import { PlaceField } from "@/components/accounts/place-field";
@@ -408,6 +409,8 @@ export default async function SettingsPage() {
             </select>
           </label>
         </ActionForm>
+        {/* (headlines only: kept on this device, put on the page before it is drawn; a chip on Home until 7 November 2026) */}
+        <CompactSetting />
         <p className="hint mt-3">Calm mode (summaries, no autoplay, upsetting pictures covered) is under <a href="#settings-wellbeing" className="link">Wellbeing</a>.</p>
         {me._count.notInterested ? (
           <form action={resetNotInterestedAction} className="mt-3 flex items-center justify-between gap-3 text-sm" data-acts>
@@ -601,6 +604,8 @@ export default async function SettingsPage() {
         {/* (everything that helps someone take in less, or less often, in one place: the owner, 5 November 2026) */}
         <CalmToggle />
         <LessDataToggle />
+        {/* (whether videos play by themselves: here since 7 November 2026, the owner, beside the two that stop them too) */}
+        <AutoplayToggle />
         <h3 className="mt-5 font-semibold">Quiet hours</h3>
         <ActionForm action={quietHoursAction} submitLabel="Save quiet hours" submitClassName="button button-small" className="mt-2 space-y-2" resetOnSuccess={false}>
           <Tick name="quietHours" on={quietOn}>Nothing on my phone between</Tick>

@@ -1,5 +1,7 @@
 // The daily briefing (lib/posts/briefing.ts): the day's reports from the reader's place and what they follow, verified
-// ones first, and what is still developing. Short by design: it ends.
+// ones first, and what is still developing. Short by design: it ends. Where the briefing email's "All of it, on WePeop"
+// opens: since 7 November 2026 (the owner) Home has no button for it, as it is the posts of Home's own feeds and its
+// Developing strip again.
 import type { Metadata } from "next";
 import Link from "next/link";
 

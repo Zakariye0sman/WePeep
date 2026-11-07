@@ -752,7 +752,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
         title: null,
         sentAt: null,
       });
-      toast({ text: "Kept as a draft on this phone, under On this device" });
+      toast({ text: "Kept as a draft on this phone, in Drafts" });
       setCaption("");
       setTakes([]);
       retake();

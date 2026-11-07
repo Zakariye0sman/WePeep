@@ -61,7 +61,6 @@ export const ES: Readonly<Record<string, string>> = {
   "Feedback inbox": "Bandeja de comentarios",
   Family: "Familia",
   Communities: "Comunidades",
-  "Find friends": "Buscar amigos",
   Help: "Ayuda",
   "Transparency report": "Informe de transparencia",
   "Give feedback": "Enviar comentarios",
@@ -216,7 +215,6 @@ export const ES: Readonly<Record<string, string>> = {
   Insights: "Estadísticas",
   Drafts: "Borradores",
   Message: "Mensaje",
-  "QR code": "Código QR",
   Block: "Bloquear",
   Unblock: "Desbloquear",
   Restrict: "Restringir",
@@ -369,4 +367,8 @@ export const ES: Readonly<Record<string, string>> = {
   // the map's own search
   "Search the map": "Buscar en el mapa",
   "Search the map for a place": "Buscar un lugar en el mapa",
+  // what the app says twice no more (the owner's list, 7 November 2026)
+  "Find and invite friends": "Buscar e invitar amigos",
+  "Not here yet? Send them the app.": "¿Aún no están aquí? Envíales la aplicación.",
+  "Share profile": "Compartir perfil",
 };

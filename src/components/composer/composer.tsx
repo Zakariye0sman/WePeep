@@ -1,7 +1,10 @@
 "use client";
 
 // Writing a post. Three steps on one page, each a thumb-sized action:
-//   1. Write it (and add any photo, video or document).
+//   1. Write it (and add any photo, video or document). On the first screen only the words, the pictures and where;
+//      the rest (what kind of post it is, when it happened, a thread, a gathering, a poll, an exact position, who it is
+//      posted as and in, and staying anonymous) is under "More options", which says on it what is set (the owner,
+//      7 November 2026: "the first screen shows only media, words and Post, as TikTok and Instagram do").
 //   2. Mark which sentences are claims, and attach evidence to each.
 //   3. Publish.
 // A sentence that is not marked is just text. A marked sentence gets a badge, and the evidence attached to it is what
@@ -22,6 +25,7 @@ import { FileRow } from "@/components/composer/file-row";
 import { ACCEPTED_FILES, UploadError, describeUpload, uploadFile, uploadStatus, type BlurArea, type Uploaded } from "@/components/composer/upload";
 import { VideoBlur } from "@/components/composer/video-blur";
 import { VideoTrimmer } from "@/components/media/video-trimmer";
+import { Chevron } from "@/components/shell/row-icon";
 import { useMentions } from "@/components/posts/mentions";
 import { OutboxReceipt, useOutbox } from "@/components/composer/outbox";
 import type { EvidenceType } from "@/lib/claims/status";
@@ -148,6 +152,9 @@ export type ComposerProps = {
 /** How long a post waits, once Publish is pressed, for an Undo: nothing reaches the site meanwhile. */
 const UNDO_SECONDS = 5;
 
+/** What a post the site refused may be faulted for that is on the first screen: anything else opens "More options". */
+const SHOWN_FIELDS = new Set(["headline", "body", "media", "place", "claims", "challenge", "explanation", "publishAt"]);
+
 /**
  * What a post is, asked once (the owner, 6 November 2026: it was asked three ways, as a type, a stance and an appeal).
  * Each answer is a type, a stance and an appeal as the site keeps them (lib/posts/input.ts); footage is not asked: a
@@ -184,6 +191,8 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   const [body, setBody] = useState("");
   const mention = useMentions(body, setBody);   // (suggestions after an "@": components/posts/mentions.tsx)
   const [step, setStep] = useState<"write" | "claims">("write");
+  /** "More options" open: what the first screen leaves out (the owner, 7 November 2026). */
+  const [moreOpen, setMoreOpen] = useState(false);
   /** Marked claims, by the sentence's own words; each with its evidence. */
   const [marked, setMarked] = useState<Record<string, EvidenceRow[]>>({});
   const [place, setPlace] = useState(homePlace ?? "");
@@ -490,9 +499,10 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
         if (outcome.kind === "refused") {
           setResult({ error: outcome.error, field: outcome.field });
           if (outcome.field && outcome.field !== "claims" && outcome.field !== "challenge") setStep("write");
+          if (outcome.field && !SHOWN_FIELDS.has(outcome.field)) setMoreOpen(true);
           return;
         }
-        if (outcome.kind === "signed-out") return setResult({ error: keeps ? "Your sign-in has ended. Sign in again, then publish: what you wrote is kept on this device, under \"On this device\"." : "Your sign-in has ended. Copy what you wrote, then sign in again and publish it." });
+        if (outcome.kind === "signed-out") return setResult({ error: keeps ? "Your sign-in has ended. Sign in again, then publish: what you wrote is kept on this device, in Drafts." : "Your sign-in has ended. Copy what you wrote, then sign in again and publish it." });
         if (outcome.kind === "failed") return setResult({ error: "That could not be published. Please try again." });
       }
       // No connection (or files kept for want of one): the post is kept on this device, and sent when there is one.
@@ -532,9 +542,10 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
         return;
       }
       finished.current = false;
-      if (response.status === 401) return setResult({ error: "Your sign-in has ended. Sign in again, then schedule it: what you wrote is kept on this device, under \"On this device\"." });
+      if (response.status === 401) return setResult({ error: "Your sign-in has ended. Sign in again, then schedule it: what you wrote is kept on this device, in Drafts." });
       setResult({ error: data?.error ?? "That could not be scheduled. Please try again.", field: data?.field });
       if (data?.field && !["claims", "challenge", "publishAt", "event"].includes(data.field)) setStep("write");
+      if (data?.field && !SHOWN_FIELDS.has(data.field)) setMoreOpen(true);
     });
   }
 
@@ -589,6 +600,20 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   const left = afresh && items ? (items.filter((item) => item.kind === "draft" && item.draft?.editor && item.state !== "sent" && mine(item, viewerId)).sort((a, b) => b.createdAt - a.createdAt)[0] ?? null) : null;
 
   const canSchedule = !isReply && !challenge && held.length === 0;
+  // (what "More options" holds, said on it while it is shut: the kind of post, and whatever is not as it starts)
+  const happenedAt = eventAt ? new Date(eventAt) : null;
+  const optionsSaid = [
+    KIND_WORDS[kind],
+    happenedAt && !Number.isNaN(happenedAt.getTime()) ? `Happened ${happenedAt.toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}` : null,
+    parts.length ? `A thread of ${parts.length + 1}` : null,
+    event ? "A gathering" : null,
+    poll ? "A poll" : null,
+    exact ? "Exact position shared" : null,
+    team ? `As @${teams.find((one) => one.id === team)?.name ?? ""}` : null,
+    !team && inCommunity ? `In ${communities.find((one) => one.id === inCommunity)?.name ?? "a community"}` : null,
+    anonymous && !team ? "Anonymous source" : null,
+    placeDelay && place.trim() ? `Where shown ${PLACE_DELAY_WORDS[placeDelay].toLowerCase()}` : null,
+  ].filter(Boolean).join(" · ");
   const canContinue = text.length > 0 && !uploading && !reviewing && !blurring && (!challenge || explanation.trim().length > 0);
 
   if (queued) return <OutboxReceipt id={queued.id} sendingNow={queued.online} />;
@@ -647,42 +672,6 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
               {mention.list}
             </div>
           </div>
-
-          {/* (a whole thread written before it is posted, as X, Threads and Bluesky have it: each part after the post) */}
-          {!isReply ? (
-            <div className="space-y-2" data-thread-parts>
-              {parts.map((part, index) => (
-                <div key={index} className="rounded-2xl border border-rule p-2">
-                  <div className="flex items-center justify-between">
-                    <label htmlFor={`part-${index}`} className="text-sm font-semibold text-ink-soft">Part {index + 2}</label>
-                    <button type="button" className="link text-sm" onClick={() => setParts((current) => current.filter((_, at) => at !== index))}>Take it out</button>
-                  </div>
-                  <textarea id={`part-${index}`} className="field-plain" rows={3} maxLength={LIMITS.body} value={part} onChange={(event) => setParts((current) => current.map((one, at) => (at === index ? event.target.value : one)))} />
-                </div>
-              ))}
-              {parts.length < THREAD_PARTS_MAX ? (
-                <button type="button" className="button button-small" onClick={() => setParts((current) => [...current, ""])}>
-                  {parts.length ? "Add another part" : "Add a part: make it a thread"}
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-
-          {/* (what it is, asked once: its kind, whether it is the writer's own view, and any appeal; said on the post, beside its
-              label, so readers know a report from commentary and a personal view) */}
-          {!isReply ? (
-            <fieldset data-kind>
-              <legend className="label">What is it?</legend>
-              <div className="flex flex-wrap gap-2">
-                {KINDS.filter((one) => one !== "missing" || official).map((one) => (
-                  <button key={one} type="button" className="button button-small" aria-pressed={kind === one} onClick={() => setKind(one)}>
-                    {KIND_WORDS[one]}
-                  </button>
-                ))}
-              </div>
-              <p className="hint mt-1.5">{KIND_HELP[kind]}</p>
-            </fieldset>
-          ) : null}
 
           {challenge ? (
             <div>
@@ -854,144 +843,185 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
             </div>
           ) : null}
 
+          {/* (where, on the first screen with the words and the pictures: filled in with the writer's own place to begin with,
+              and said on every report. Everything else is under "More options" since 7 November 2026, the owner: "the first
+              screen shows only media, words and Post, as TikTok and Instagram do") */}
           {!isReply ? (
-            event ? (
-              <fieldset className="rounded-2xl bg-surface p-3" aria-invalid={result.field === "event" || undefined}>
-                <legend className="label px-1">Gathering</legend>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="block text-sm">
-                    Starts
-                    <input type="datetime-local" className="field mt-1" value={event.startsAt} onChange={(change) => setEvent({ ...event, startsAt: change.target.value })} />
-                  </label>
-                  <label className="block text-sm">
-                    Ends (optional)
-                    <input type="datetime-local" className="field mt-1" value={event.endsAt} onChange={(change) => setEvent({ ...event, endsAt: change.target.value })} />
-                  </label>
-                </div>
-                <label className="mt-3 block text-sm">
-                  Where
-                  <input className="field mt-1" maxLength={EVENT_PLACE_MAX} value={event.place} placeholder="The town hall, Mill Road" onChange={(change) => setEvent({ ...event, place: change.target.value })} />
-                </label>
-                <button type="button" className="button button-small button-quiet mt-3" onClick={() => setEvent(null)}>Take the gathering out</button>
-              </fieldset>
-            ) : (
-              <button type="button" className="button button-small me-2" onClick={() => setEvent({ startsAt: "", endsAt: "", place: "" })}>Add a gathering</button>
-            )
+            <div>
+              <label htmlFor="place" className="label">Where? (town, city or neighbourhood{type === "LOCAL_ISSUE" ? "" : ", optional"})</label>
+              <input id="place" className="field" list="known-places" maxLength={80} value={place} onChange={(event) => setPlace(event.target.value)} autoComplete="address-level2" aria-invalid={result.field === "place" || undefined} />
+              <datalist id="known-places">
+                {places.map((name) => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
+            </div>
           ) : null}
 
           {!isReply ? (
-            poll ? (
-              <fieldset className="rounded-2xl bg-surface p-3" aria-invalid={result.field === "poll" || undefined}>
-                <legend className="label px-1">Poll</legend>
-                <div className="space-y-2">
-                  {poll.options.map((option, at) => (
-                    <div key={at} className="flex gap-2">
-                      <input
-                        className="field"
-                        aria-label={`Answer ${at + 1}`}
-                        placeholder={`Answer ${at + 1}`}
-                        maxLength={POLL_OPTION_MAX}
-                        value={option}
-                        onChange={(event) => setPoll({ ...poll, options: poll.options.map((one, index) => (index === at ? event.target.value : one)) })}
-                      />
-                      {poll.options.length > POLL_OPTIONS_MIN ? (
-                        <button type="button" className="button button-small button-quiet shrink-0" aria-label={`Take out answer ${at + 1}`} onClick={() => setPoll({ ...poll, options: poll.options.filter((_, index) => index !== at) })}>✕</button>
-                      ) : null}
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  {poll.options.length < POLL_OPTIONS_MAX ? <button type="button" className="button button-small" onClick={() => setPoll({ ...poll, options: [...poll.options, ""] })}>Add an answer</button> : null}
-                  <label className="flex items-center gap-2 text-sm">
-                    Open for
-                    <select className="field w-auto py-1" value={poll.days} onChange={(event) => setPoll({ ...poll, days: Number(event.target.value) as PollDays })}>
-                      {POLL_DAYS.map((days) => (
-                        <option key={days} value={days}>{DAYS_LABEL[days]}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <button type="button" className="button button-small button-quiet" onClick={() => setPoll(null)}>Take the poll out</button>
-                </div>
-              </fieldset>
-            ) : (
-              <button type="button" className="button button-small" onClick={() => setPoll({ options: ["", ""], days: 1 })}>Add a poll</button>
-            )
-          ) : null}
-
-          {!isReply ? (
-            <>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="place" className="label">Where? (town, city or neighbourhood{type === "LOCAL_ISSUE" ? "" : ", optional"})</label>
-                  <input id="place" className="field" list="known-places" maxLength={80} value={place} onChange={(event) => setPlace(event.target.value)} autoComplete="address-level2" aria-invalid={result.field === "place" || undefined} />
-                  <datalist id="known-places">
-                    {places.map((name) => (
-                      <option key={name} value={name} />
+            <details className="group border-t border-rule" open={moreOpen} onToggle={(toggled) => setMoreOpen(toggled.currentTarget.open)} data-more-options>
+              <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-2 [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">More options</span>
+                  <span className="block truncate text-sm text-ink-soft" data-options-said>{optionsSaid}</span>
+                </span>
+                <Chevron className="shrink-0 transition-transform group-open:rotate-90" />
+              </summary>
+              <div className="space-y-4 pb-2 pt-1">
+                {/* (what it is, asked once: its kind, whether it is the writer's own view, and any appeal; said on the post, beside its
+                    label, so readers know a report from commentary and a personal view) */}
+                <fieldset data-kind>
+                  <legend className="label">What is it?</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {KINDS.filter((one) => one !== "missing" || official).map((one) => (
+                      <button key={one} type="button" className="button button-small" aria-pressed={kind === one} onClick={() => setKind(one)}>
+                        {KIND_WORDS[one]}
+                      </button>
                     ))}
-                  </datalist>
-                </div>
+                  </div>
+                  <p className="hint mt-1.5">{KIND_HELP[kind]}</p>
+                </fieldset>
+
                 <div>
                   <label htmlFor="eventAt" className="label">When did it happen? (optional)</label>
                   <input id="eventAt" type="datetime-local" className="field" value={eventAt} onChange={(event) => setEventAt(event.target.value)} aria-invalid={result.field === "eventAt" || undefined} />
                 </div>
-              </div>
 
-              <div className="rounded-2xl bg-surface p-3">
-                <p className="font-semibold">Exact position: {exact ? "shared for this post" : "not shared"}</p>
-                <p className="hint">By default a post says only the town or neighbourhood. Share an exact position only if it is safe for you to do so.</p>
-                {exact ? (
-                  <p className="mt-2 text-sm">
-                    {exactWords === "" ? "Finding the street…" : exactWords ? `Near ${exactWords}` : "Shared: it will be on the map."}{" "}
-                    <button type="button" className="link" onClick={() => setExact(null)}>Do not share it</button>
-                  </p>
-                ) : (
-                  <button type="button" className="button button-small mt-2" onClick={askForPosition}>Share my exact position for this post</button>
-                )}
-                {exactProblem ? <p role="alert" className="error mt-2">{exactProblem}</p> : null}
-              </div>
-
-              {/* (in one of the communities the writer is in: lib/social/communities.ts) */}
-              {teams.length && !isReply ? (
-                <div data-post-as>
-                  <label className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold">Post as</span>
-                    <select value={team} onChange={(event) => { setTeam(event.target.value); setInCommunity(""); }} className="field w-auto py-1">
-                      <option value="">Yourself</option>
-                      {teams.map((one) => <option key={one.id} value={one.id}>@{one.name}{one.role === "REPORTER" ? ", for its editors" : ""}</option>)}
-                    </select>
-                  </label>
-                  {forEditors ? <p className="hint mt-1">It goes to the outlet&apos;s editors, who decide whether to publish it.</p> : null}
+                {/* (a whole thread written before it is posted, as X, Threads and Bluesky have it: each part after the post) */}
+                <div className="space-y-2" data-thread-parts>
+                  {parts.map((part, index) => (
+                    <div key={index} className="rounded-2xl border border-rule p-2">
+                      <div className="flex items-center justify-between">
+                        <label htmlFor={`part-${index}`} className="text-sm font-semibold text-ink-soft">Part {index + 2}</label>
+                        <button type="button" className="link text-sm" onClick={() => setParts((current) => current.filter((_, at) => at !== index))}>Take it out</button>
+                      </div>
+                      <textarea id={`part-${index}`} className="field-plain" rows={3} maxLength={LIMITS.body} value={part} onChange={(event) => setParts((current) => current.map((one, at) => (at === index ? event.target.value : one)))} />
+                    </div>
+                  ))}
+                  {parts.length < THREAD_PARTS_MAX ? (
+                    <button type="button" className="button button-small" onClick={() => setParts((current) => [...current, ""])}>
+                      {parts.length ? "Add another part" : "Add a part: make it a thread"}
+                    </button>
+                  ) : null}
                 </div>
-              ) : null}
 
-              {communities.length && !team ? (
-                <label className="flex flex-wrap items-center justify-between gap-2" data-post-in>
-                  <span className="font-semibold">Post in</span>
-                  <select value={inCommunity} onChange={(event) => setInCommunity(event.target.value)} className="field w-auto py-1">
-                    <option value="">Your profile and feeds only</option>
-                    {communities.map((one) => <option key={one.id} value={one.id}>{one.name} too</option>)}
-                  </select>
-                </label>
-              ) : null}
-
-              {/* (protecting the reporter and their sources: lib/posts/anonymous.ts; their defaults are in Settings, Safety) */}
-              <div className="rounded-2xl bg-surface p-3" data-source-protection>
-                {team ? <p className="text-sm">A post for an outlet is in its name, and is never anonymous. To protect yourself or a source, post from your own account.</p> : (
-                <label className="flex items-start gap-3">
-                  <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={anonymous} onChange={(event) => setAnonymous(event.target.checked)} />
-                  <span>Post as &ldquo;Anonymous source&rdquo; <span className="block text-sm text-ink-soft">Your name, picture and profile are not shown with it, nor in what it sends anyone. WePeop&apos;s moderators can still see who posted it, and the law can require WePeop to say.</span></span>
-                </label>
+                {event ? (
+                  <fieldset className="rounded-2xl bg-surface p-3" aria-invalid={result.field === "event" || undefined}>
+                    <legend className="label px-1">Gathering</legend>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="block text-sm">
+                        Starts
+                        <input type="datetime-local" className="field mt-1" value={event.startsAt} onChange={(change) => setEvent({ ...event, startsAt: change.target.value })} />
+                      </label>
+                      <label className="block text-sm">
+                        Ends (optional)
+                        <input type="datetime-local" className="field mt-1" value={event.endsAt} onChange={(change) => setEvent({ ...event, endsAt: change.target.value })} />
+                      </label>
+                    </div>
+                    <label className="mt-3 block text-sm">
+                      Where
+                      <input className="field mt-1" maxLength={EVENT_PLACE_MAX} value={event.place} placeholder="The town hall, Mill Road" onChange={(change) => setEvent({ ...event, place: change.target.value })} />
+                    </label>
+                    <button type="button" className="button button-small button-quiet mt-3" onClick={() => setEvent(null)}>Take the gathering out</button>
+                  </fieldset>
+                ) : (
+                  <button type="button" className="button button-small me-2" onClick={() => setEvent({ startsAt: "", endsAt: "", place: "" })}>Add a gathering</button>
                 )}
-                {place.trim() ? (
-                  <label className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                    <span>Show where it was made</span>
-                    <select value={placeDelay} onChange={(event) => setPlaceDelay(Number(event.target.value) as PlaceDelay)} className="field w-auto py-1">
-                      {PLACE_DELAYS.map((minutes) => <option key={minutes} value={minutes}>{PLACE_DELAY_WORDS[minutes]}</option>)}
+
+                {poll ? (
+                  <fieldset className="rounded-2xl bg-surface p-3" aria-invalid={result.field === "poll" || undefined}>
+                    <legend className="label px-1">Poll</legend>
+                    <div className="space-y-2">
+                      {poll.options.map((option, at) => (
+                        <div key={at} className="flex gap-2">
+                          <input
+                            className="field"
+                            aria-label={`Answer ${at + 1}`}
+                            placeholder={`Answer ${at + 1}`}
+                            maxLength={POLL_OPTION_MAX}
+                            value={option}
+                            onChange={(event) => setPoll({ ...poll, options: poll.options.map((one, index) => (index === at ? event.target.value : one)) })}
+                          />
+                          {poll.options.length > POLL_OPTIONS_MIN ? (
+                            <button type="button" className="button button-small button-quiet shrink-0" aria-label={`Take out answer ${at + 1}`} onClick={() => setPoll({ ...poll, options: poll.options.filter((_, index) => index !== at) })}>✕</button>
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      {poll.options.length < POLL_OPTIONS_MAX ? <button type="button" className="button button-small" onClick={() => setPoll({ ...poll, options: [...poll.options, ""] })}>Add an answer</button> : null}
+                      <label className="flex items-center gap-2 text-sm">
+                        Open for
+                        <select className="field w-auto py-1" value={poll.days} onChange={(event) => setPoll({ ...poll, days: Number(event.target.value) as PollDays })}>
+                          {POLL_DAYS.map((days) => (
+                            <option key={days} value={days}>{DAYS_LABEL[days]}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <button type="button" className="button button-small button-quiet" onClick={() => setPoll(null)}>Take the poll out</button>
+                    </div>
+                  </fieldset>
+                ) : (
+                  <button type="button" className="button button-small" onClick={() => setPoll({ options: ["", ""], days: 1 })}>Add a poll</button>
+                )}
+
+                <div className="rounded-2xl bg-surface p-3">
+                  <p className="font-semibold">Exact position: {exact ? "shared for this post" : "not shared"}</p>
+                  <p className="hint">By default a post says only the town or neighbourhood. Share an exact position only if it is safe for you to do so.</p>
+                  {exact ? (
+                    <p className="mt-2 text-sm">
+                      {exactWords === "" ? "Finding the street…" : exactWords ? `Near ${exactWords}` : "Shared: it will be on the map."}{" "}
+                      <button type="button" className="link" onClick={() => setExact(null)}>Do not share it</button>
+                    </p>
+                  ) : (
+                    <button type="button" className="button button-small mt-2" onClick={askForPosition}>Share my exact position for this post</button>
+                  )}
+                  {exactProblem ? <p role="alert" className="error mt-2">{exactProblem}</p> : null}
+                </div>
+
+                {/* (in one of the communities the writer is in: lib/social/communities.ts) */}
+                {teams.length && !isReply ? (
+                  <div data-post-as>
+                    <label className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold">Post as</span>
+                      <select value={team} onChange={(event) => { setTeam(event.target.value); setInCommunity(""); }} className="field w-auto py-1">
+                        <option value="">Yourself</option>
+                        {teams.map((one) => <option key={one.id} value={one.id}>@{one.name}{one.role === "REPORTER" ? ", for its editors" : ""}</option>)}
+                      </select>
+                    </label>
+                    {forEditors ? <p className="hint mt-1">It goes to the outlet&apos;s editors, who decide whether to publish it.</p> : null}
+                  </div>
+                ) : null}
+
+                {communities.length && !team ? (
+                  <label className="flex flex-wrap items-center justify-between gap-2" data-post-in>
+                    <span className="font-semibold">Post in</span>
+                    <select value={inCommunity} onChange={(event) => setInCommunity(event.target.value)} className="field w-auto py-1">
+                      <option value="">Your profile and feeds only</option>
+                      {communities.map((one) => <option key={one.id} value={one.id}>{one.name} too</option>)}
                     </select>
                   </label>
                 ) : null}
+
+                {/* (protecting the reporter and their sources: lib/posts/anonymous.ts; their defaults are in Settings, Safety) */}
+                <div className="rounded-2xl bg-surface p-3" data-source-protection>
+                  {team ? <p className="text-sm">A post for an outlet is in its name, and is never anonymous. To protect yourself or a source, post from your own account.</p> : (
+                  <label className="flex items-start gap-3">
+                    <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={anonymous} onChange={(event) => setAnonymous(event.target.checked)} />
+                    <span>Post as &ldquo;Anonymous source&rdquo; <span className="block text-sm text-ink-soft">Your name, picture and profile are not shown with it, nor in what it sends anyone. WePeop&apos;s moderators can still see who posted it, and the law can require WePeop to say.</span></span>
+                  </label>
+                  )}
+                  {place.trim() ? (
+                    <label className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                      <span>Show where it was made</span>
+                      <select value={placeDelay} onChange={(event) => setPlaceDelay(Number(event.target.value) as PlaceDelay)} className="field w-auto py-1">
+                        {PLACE_DELAYS.map((minutes) => <option key={minutes} value={minutes}>{PLACE_DELAY_WORDS[minutes]}</option>)}
+                      </select>
+                    </label>
+                  ) : null}
+                </div>
               </div>
-            </>
+            </details>
           ) : null}
 
           {result.error ? <p role="alert" className="error">{result.error}</p> : null}

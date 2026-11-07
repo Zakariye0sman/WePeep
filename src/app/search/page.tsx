@@ -9,6 +9,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { FindFriends } from "@/components/people/find-friends";
+import { ShareButton } from "@/components/posts/share-button";
 import { Avatar } from "@/components/people/avatar";
 import { VerifiedMark } from "@/components/people/verified-mark";
 import { checkMarkOf } from "@/lib/accounts/about";
@@ -209,6 +210,12 @@ async function Explore({ viewerId }: { viewerId: string | null }) {
           {viewerId ? (
             <>
               <div className="mt-3"><FindFriends /></div>
+              {/* (and for those not here yet, the app's address: the phone's share sheet, or the link to copy; the You screen's
+                  "Find and invite friends" comes here) */}
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2" data-invite>
+                <span className="text-sm">{t("Not here yet? Send them the app.")}</span>
+                <ShareButton path="/app" title="WePeop" text="Join me on WePeop, where every claim carries its evidence." label="Invite friends" />
+              </div>
               <p className="hint mt-2">Whether people who have your email address can find you is in <Link href="/settings#settings-privacy" className="link">Settings, Privacy</Link>.</p>
             </>
           ) : null}

@@ -39,7 +39,6 @@ import { CommentError, pinComment } from "@/lib/posts/comments";
 import { hidePost, showPost } from "@/lib/posts/hidden";
 import { approveComment, declineComment, removeComment, setLimits, toggleRestrict } from "@/lib/safety/comments";
 import { endSignIn } from "@/lib/safety/sessions";
-import { setNote } from "@/lib/social/notes";
 import { SlowModeError, setSlowMode } from "@/lib/posts/slow-mode";
 import { watchPlace } from "@/lib/social/watch";
 import { checkIn, startCheckIn } from "@/lib/safety/check-in";
@@ -1482,22 +1481,6 @@ export async function removeCollaboratorAction(form: FormData): Promise<void> {
     if (!(error instanceof CollabError)) throw error;
   });
   refresh();
-}
-
-// ---------------------------------------------------------------- notes, close friends (lib/social)
-
-/** Leaves a note above the Inbox, or takes it away (empty). */
-export async function setNoteAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
-  const viewer = await viewerOrSignIn("/inbox");
-  try {
-    take("settings", viewer.id);
-  } catch (error) {
-    return { error: (error as Error).message };
-  }
-  const note = text(form, "note");
-  await setNote(viewer.id, form.has("remove") ? "" : note);
-  refresh();
-  return { ok: note && !form.has("remove") ? "Your note is up for a day." : "Your note is taken away." };
 }
 
 // ---------------------------------------------------------------- communities (lib/social)

@@ -17,7 +17,6 @@ import { databaseHolder } from "@/lib/site/database-holder";
 /** Who holds the database: Supabase once the data is there (lib/site/database-holder.ts), or the person who runs WePeop. */
 const holder = databaseHolder();
 import { mapboxMaps } from "@/lib/places/map-provider";
-import { NOTE_HOURS } from "@/lib/social/notes";
 import { WATCHED_DAYS } from "@/lib/posts/changes";
 
 export const metadata: Metadata = { title: "Privacy Policy", description: "What WePeop collects, why, who else sees it, how long it is kept, and what you can do about it." };
@@ -78,7 +77,6 @@ const sections: PolicySection[] = [
           <li>A note you propose on a post, and how you rated others&apos; notes. A note that is shown says it comes from people on WePeop, without your name; moderators can see whose it is.</li>
           <li>The posts you said you are not interested in, and the hour you chose for your daily briefing. Only you see them; you can clear them in Settings.</li>
           <li>The communities you start or join, and whether you are an admin of one. What you post in a community is public, as every post is.</li>
-          <li>A note you leave above the Inbox: the latest one, for {NOTE_HOURS} hours, seen by the people you follow who follow you back.</li>
           <li>If you switch on &ldquo;Let people who have my email address find me&rdquo;: a fingerprint of your address, kept only while it is on. When you look for friends, your phone sends fingerprints of the addresses you chose, never the addresses, and we keep nothing of what it sends.</li>
           <li>If you say &ldquo;I saw this too&rdquo; on a post: that you did, and, only if you let your phone work it out, how far you were from the post&apos;s place, in metres (again, your position is not sent). The post&apos;s reporter is told who said it; everyone else sees how many people did.</li>
           <li>If you appeal your post&apos;s label: what you wrote, and the decision on it. If you are a verifier, your decisions on posts are shown on them with your name, what you checked and your sources.</li>
@@ -160,7 +158,7 @@ const sections: PolicySection[] = [
           <li>It is sent when WePeop is next open with a connection and you are signed in. Once it is published it is removed from the device; a line saying it was published stays for a few days.</li>
           <li>Until then its files are on your device as you chose them. A photo whose faces you blurred is kept blurred; other files still carry their hidden details (location, device), which are removed when they reach us, as with every upload. Anyone who can open your browser on that device could open them.</li>
           <li>A clip you take in the app is kept on your device in the same way, from the moment you press Post until it has been sent. With a connection that takes moments. One you keep as a draft stays on your device until you post it or delete it (with the picture as it was before your edits, if you edited it, so that you can change them).</li>
-          <li>You can see and delete what is kept on the <Link href="/outbox" className="link">On this device</Link> page. Clearing this site&apos;s data in your browser removes it too, for good.</li>
+          <li>You can see and delete what is kept on the <Link href="/outbox" className="link">Drafts</Link> page, under On this device. Clearing this site&apos;s data in your browser removes it too, for good.</li>
         </Points>
         <h3 className="pt-2 font-semibold">Kept on your phone only</h3>
         <Points>
@@ -286,7 +284,6 @@ const sections: PolicySection[] = [
         <li>A sign-in session: {SESSION_DAYS} days, or until you sign out. Expired sessions are deleted automatically.</li>
         <li>A sign-in link: it works once, for {SIGNIN_LINK_MINUTES} minutes, and is stored only as a one-way fingerprint. Used and expired links are deleted automatically.</li>
         <li>A file you uploaded but did not post: {UNPOSTED_UPLOAD_HOURS} hours.</li>
-        <li>A note above the Inbox: until you replace it or take it away (it is shown for {NOTE_HOURS} hours).</li>
         <li>A notification you have seen: 90 days.</li>
         <li>A tip sent to a news outlet: {TIP_DAYS} days, or until the outlet deletes it.</li>
         <li>Feedback you sent: {HANDLED_FEEDBACK_KEPT_DAYS} days after it has been dealt with, and never more than {FEEDBACK_KEPT_DAYS} days. Deleting your account deletes the feedback you sent while signed in.</li>

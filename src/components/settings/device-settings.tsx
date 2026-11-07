@@ -1,10 +1,10 @@
 "use client";
 
 // Choices kept on this device (Settings, "Appearance"; the owner's list, 15 October 2026: "text size ... autoplay
-// or data saver"): how large the words are (everything on the page is measured from them, so it all grows), whether
-// videos play by themselves (components/feed/autoplay.ts), captions, and the camera's tips; they apply at once. Using
-// less data is under Wellbeing, with Calm mode (LessDataToggle; the owner, 5 November 2026: "Group them under one
-// 'Wellbeing' section").
+// or data saver"): how large the words are (everything on the page is measured from them, so it all grows), captions,
+// and the camera's tips; they apply at once. Using less data (LessDataToggle) and whether videos play by themselves
+// (AutoplayToggle, components/feed/autoplay.ts) are under Wellbeing, with Calm mode, which stops them too (the owner,
+// 5 November 2026: "Group them under one 'Wellbeing' section"; the autoplay switch joined them on 7 November).
 import { useEffect, useState } from "react";
 
 import { autoplayChosen, savingData } from "@/components/feed/autoplay";
@@ -26,15 +26,11 @@ function keep(key: string, value: string | null) {
 export function DeviceSettings() {
   const captions = useCaptions();
   const [size, setSize] = useState<TextSize>("usual");
-  const [autoplay, setAutoplay] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [tips, setTips] = useState(true);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the choices live outside React (in the browser's storage): read once after mounting
-    setAutoplay(autoplayChosen());
-    setSaving(savingData());
     try {
       const kept = localStorage.getItem(TEXT_SIZE_KEY) as TextSize | null;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the choices live outside React (in the browser's storage): read once after mounting
       if (kept && kept in TEXT_SIZES) setSize(kept);
       setTips(localStorage.getItem(CAMERA_TIPS_KEY) !== "off");
     } catch {
@@ -61,21 +57,6 @@ export function DeviceSettings() {
           ))}
         </select>
       </label>
-      <label className="mt-3 flex items-center justify-between gap-3" data-not-for-teens>
-        <span>
-          Play videos by themselves
-          {saving ? <span className="block text-sm text-ink-soft">Off while your phone saves data.</span> : null}
-        </span>
-        <input
-          type="checkbox"
-          className="h-5 w-5 shrink-0 accent-[var(--brand)]"
-          checked={autoplay}
-          onChange={(event) => {
-            setAutoplay(event.target.checked);
-            keep(AUTOPLAY_KEY, event.target.checked ? null : "off");
-          }}
-        />
-      </label>
       <label className="mt-3 flex items-center justify-between gap-3">
         <span>Show the captions and labels reporters put on their videos</span>
         <input type="checkbox" className="h-5 w-5 shrink-0 accent-[var(--brand)]" checked={captions} onChange={(event) => setCaptions(event.target.checked)} />
@@ -93,6 +74,37 @@ export function DeviceSettings() {
         />
       </label>
     </>
+  );
+}
+
+/**
+ * Whether videos play by themselves (components/feed/autoplay.ts): under Wellbeing, beside Calm mode and less data, which
+ * stop them too. Never for a teen's account, whose videos never play by themselves.
+ */
+export function AutoplayToggle() {
+  const [autoplay, setAutoplay] = useState(true);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the choice lives outside React (in the browser's storage): read once after mounting
+    setAutoplay(autoplayChosen());
+    setSaving(savingData());
+  }, []);
+  return (
+    <label className="mt-3 flex items-center justify-between gap-3" data-not-for-teens>
+      <span>
+        Play videos by themselves
+        {saving ? <span className="block text-sm text-ink-soft">Off while your phone saves data.</span> : null}
+      </span>
+      <input
+        type="checkbox"
+        className="h-5 w-5 shrink-0 accent-[var(--brand)]"
+        checked={autoplay}
+        onChange={(event) => {
+          setAutoplay(event.target.checked);
+          keep(AUTOPLAY_KEY, event.target.checked ? null : "off");
+        }}
+      />
+    </label>
   );
 }
 

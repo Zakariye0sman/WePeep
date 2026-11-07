@@ -1,14 +1,14 @@
 "use client";
 
 // The compact feed (the owner, 6 November 2026, as Reddit, Google News and Feedly offer it): each post its label, its
-// headline, and where and when, for scanning a lot of news fast; a tap opens it whole. Chosen with the chip on Home, kept
-// on this device (COMPACT_KEY), put on the page before it is drawn (lib/site/index.ts TEXT_BOOT: data-compact on <html>).
+// headline, and where and when, for scanning a lot of news fast; a tap opens it whole. Chosen in Settings, "Content and
+// feed" (since 7 November 2026, the owner: it is set once, and was a chip on Home, above the first post), kept on this
+// device (COMPACT_KEY), put on the page before it is drawn (lib/site/index.ts TEXT_BOOT: data-compact on <html>).
 // What a card leaves out then is marked on it (components/posts/post-card.tsx, data-card-more), on Home and Discover's
 // list alone (data-compactable): a profile or a post's page is read whole.
 import { useSyncExternalStore } from "react";
 
 import { COMPACT_KEY } from "@/lib/site";
-import { useT } from "@/components/shell/language";
 
 const listeners = new Set<() => void>();
 function subscribe(changed: () => void) {
@@ -30,16 +30,16 @@ function setCompact(on: boolean): void {
   for (const changed of listeners) changed();
 }
 
-/** The chip on Home: headlines only, or whole posts again. */
-export function CompactToggle() {
-  const t = useT();
+/** The switch in Settings, "Content and feed": headlines only, or whole posts. */
+export function CompactSetting() {
   const on = useSyncExternalStore(subscribe, compactOn, () => false);
   return (
-    <button type="button" className="button button-small shrink-0" aria-pressed={on} onClick={() => setCompact(!on)} title={on ? "Show whole posts again" : "Headlines only, to look through a lot fast"} data-compact-toggle>
-      <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M4 6h16M4 12h16M4 18h16" />
-      </svg>
-      {t("Compact")}
-    </button>
+    <label className="mt-3 flex items-center justify-between gap-3" data-compact-setting>
+      <span>
+        Compact feed
+        <span className="block text-sm text-ink-soft">Each post as its label, headline, and where and when, to look through a lot fast. Kept on this device.</span>
+      </span>
+      <input type="checkbox" className="h-5 w-5 shrink-0 accent-[var(--brand)]" checked={on} onChange={(event) => setCompact(event.target.checked)} />
+    </label>
   );
 }

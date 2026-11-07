@@ -10,6 +10,8 @@ test("a news story shared into the app can be reported on, and attached as evide
   await page.goto(`/new?link=${encodeURIComponent(story)}&title=${encodeURIComponent("Harbour bridge reopens after two years")}`);
   await expect(page.getByText("About the news story:")).toContainText("Harbour bridge reopens after two years");
   // (one question since 6 November 2026: footage is a report with a photo or a video and no headline; a missing person is for official accounts)
+  // (under "More options" since 7 November 2026: the first screen is the words, the pictures and where)
+  await page.locator("[data-more-options] > summary").click();
   await expect(page.getByRole("group", { name: "What is it?" }).getByRole("button")).toHaveText(["A report", "A local issue", "Analysis", "Opinion", "A lost pet", "A pet found"]);
   await page.getByLabel("Headline").fill("The harbour bridge is open again");
   await page.getByLabel("What happened?").fill("The harbour bridge reopened this week. It took far too long.");
