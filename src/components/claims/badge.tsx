@@ -1,5 +1,6 @@
 // The badge on a claim. Five statuses (and, on an analysis, "Insufficient evidence"). Each has its own colour, its own
 // shape and its own words, so none is told apart by colour alone.
+import { serverT } from "@/lib/site/i18n-server";
 import { STATUS_LABEL, type ClaimStatus, type FactCheckRating } from "@/lib/claims/status";
 
 const SHAPE: Record<FactCheckRating, React.ReactNode> = {
@@ -55,12 +56,13 @@ export function StatusIcon({ status, className = "h-3.5 w-3.5" }: { status: Fact
   );
 }
 
-export function StatusBadge({ status, count, className = "" }: { status: ClaimStatus | FactCheckRating; count?: number; className?: string }) {
+export async function StatusBadge({ status, count, className = "" }: { status: ClaimStatus | FactCheckRating; count?: number; className?: string }) {
+  const t = await serverT();
   return (
     <span className={`badge ${TONE[status]} ${className}`}>
       <StatusIcon status={status} />
       {count !== undefined ? `${count} ` : ""}
-      {count !== undefined ? RATING_LABEL[status].toLowerCase() : RATING_LABEL[status]}
+      {count !== undefined ? t(RATING_LABEL[status]).toLowerCase() : t(RATING_LABEL[status])}
     </span>
   );
 }
@@ -68,8 +70,9 @@ export function StatusBadge({ status, count, className = "" }: { status: ClaimSt
 const ORDER: ClaimStatus[] = ["CORROBORATED", "SUPPORTED", "DISPUTED", "CONTRADICTED", "UNSUPPORTED"];
 
 /** A post's claims at a glance: how many carry each badge. */
-export function ClaimSummary({ claims }: { claims: readonly { status: string }[] }) {
-  if (claims.length === 0) return <span className="hint">No claims marked</span>;
+export async function ClaimSummary({ claims }: { claims: readonly { status: string }[] }) {
+  const t = await serverT();
+  if (claims.length === 0) return <span className="hint">{t("No claims marked")}</span>;
   const counts = new Map<string, number>();
   for (const claim of claims) counts.set(claim.status, (counts.get(claim.status) ?? 0) + 1);
   return (

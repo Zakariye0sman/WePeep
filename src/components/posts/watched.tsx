@@ -5,6 +5,7 @@
 // clips). Now and then, the phone asks the site for the latest posts corrected, disputed or rated false, the same list
 // for everyone, and says so when one is a post it watched: a line at the foot of the screen, and a list at the top of
 // Notifications. Storage that is full, blocked or private simply keeps nothing.
+import { useT } from "@/components/shell/language";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -51,6 +52,7 @@ export function noteWatched(postId: string, title?: string, now = Date.now()): v
 
 /** Watch history (the spec: "Watch history"): what this phone watched, the latest first. Nothing of it is on the site. */
 export function WatchHistory() {
+  const t = useT();
   const [rows, setRows] = useState<{ id: string; title: string; at: number }[] | null>(null);
   useEffect(() => {
     const titles = read<Record<string, string>>(TITLES_KEY, {});
@@ -58,7 +60,7 @@ export function WatchHistory() {
     setRows(Object.entries(keptWatched(read<Record<string, number>>(WATCHED_KEY, {}), Date.now())).map(([id, at]) => ({ id, at, title: titles[id] ?? "A post" })));
   }, []);
   if (rows === null) return null;
-  if (rows.length === 0) return <EmptyState icon="eye">Nothing yet. Posts you open and clips you watch are listed here, on this phone only.</EmptyState>;
+  if (rows.length === 0) return <EmptyState icon="eye">{t("Nothing yet. Posts you open and clips you watch are listed here, on this phone only.")}</EmptyState>;
   return (
     <>
       <ul className="card mt-3 divide-y divide-rule" data-watch-history>
@@ -78,7 +80,7 @@ export function WatchHistory() {
           setRows([]);
         }}
       >
-        Clear it
+        {t("Clear it")}
       </button>
     </>
   );
@@ -145,6 +147,7 @@ export function WatchedChanges() {
 
 /** At the top of Notifications: the posts this phone watched that changed since (nothing when there are none). */
 export function WatchedList() {
+  const t = useT();
   const [changes, setChanges] = useState<Change[]>([]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- kept on this phone only (the server cannot know it): read once after mounting
@@ -154,10 +157,10 @@ export function WatchedList() {
   return (
     <section id="watched" aria-labelledby="watched-title" className="mt-4 scroll-mt-20 rounded-2xl bg-surface p-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="watched-title" className="font-semibold">Posts you watched that changed</h2>
-        <button type="button" className="link text-sm" onClick={() => { write(FOUND_KEY, []); setChanges([]); }}>Clear</button>
+        <h2 id="watched-title" className="font-semibold">{t("Posts you watched that changed")}</h2>
+        <button type="button" className="link text-sm" onClick={() => { write(FOUND_KEY, []); setChanges([]); }}>{t("Clear")}</button>
       </div>
-      <p className="hint mt-1">Kept on this phone only: WePeop does not keep what you watch.</p>
+      <p className="hint mt-1">{t("Kept on this phone only: WePeop does not keep what you watch.")}</p>
       <ul className="mt-2 space-y-2">
         {changes.map((change) => (
           <li key={changeKey(change)} className="text-sm">

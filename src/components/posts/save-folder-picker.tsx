@@ -1,12 +1,14 @@
 "use client";
 
 // Which folder a saved post is in (lib/posts/saves.ts): one of the person's folders, a new one named here, or none.
+import { useT } from "@/components/shell/language";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { saveFolderAction } from "@/app/actions";
 
 export function SaveFolderPicker({ postId, folder, folders }: { postId: string; folder: string | null; folders: string[] }) {
+  const t = useT();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [naming, setNaming] = useState("");
@@ -27,7 +29,7 @@ export function SaveFolderPicker({ postId, folder, folders }: { postId: string; 
     return (
       <p className="mt-1 px-1 text-sm" data-folder-picker>
         {folder ? <span className="text-ink-soft">In “{folder}” · </span> : null}
-        <button type="button" className="link" onClick={() => setOpen(true)}>{folder ? "Move" : "Put in a folder"}</button>
+        <button type="button" className="link" onClick={() => setOpen(true)}>{folder ? t("Move") : t("Put in a folder")}</button>
       </p>
     );
   }
@@ -50,11 +52,11 @@ export function SaveFolderPicker({ postId, folder, folders }: { postId: string; 
           if (naming.trim()) put(naming);
         }}
       >
-        <label htmlFor={`folder-${postId}`} className="sr-only">A new folder</label>
+        <label htmlFor={`folder-${postId}`} className="sr-only">{t("A new folder")}</label>
         <input id={`folder-${postId}`} className="field min-w-0 flex-1" placeholder="A new folder" maxLength={40} value={naming} onChange={(event) => setNaming(event.target.value)} />
-        <button type="submit" className="button button-small button-primary" disabled={busy || !naming.trim()}>Add</button>
+        <button type="submit" className="button button-small button-primary" disabled={busy || !naming.trim()}>{t("Add")}</button>
       </form>
-      <button type="button" className="link" onClick={() => setOpen(false)}>Close</button>
+      <button type="button" className="link" onClick={() => setOpen(false)}>{t("Close")}</button>
       {problem ? <p role="alert" className="error">{problem}</p> : null}
     </div>
   );

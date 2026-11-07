@@ -4,6 +4,7 @@
 // in the app, Going and Interested (pressed again, taken back); "Add to calendar", and "Directions" in the phone's own maps
 // app (the owner, 5 November 2026, as Facebook's events and Nextdoor have it). Over, it says so. Who answered what is never
 // shown.
+import { useT } from "@/components/shell/language";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { buzz } from "@/components/shell/haptics";
@@ -14,6 +15,7 @@ import { whenWords, type EventView } from "@/lib/posts/event-rules";
 export type CardEvent = { id: string; startsAt: Date | string; endsAt: Date | string | null; place: string };
 
 export function EventBlock({ event }: { event: CardEvent }) {
+  const t = useT();
   const viewer = useViewer();
   const [view, setView] = useState<EventView | null>(null);
   const [when, setWhen] = useState("");
@@ -42,7 +44,7 @@ export function EventBlock({ event }: { event: CardEvent }) {
     try {
       const sent = await fetch(`/api/events/${encodeURIComponent(event.id)}/answer`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ answer: view.mine === said ? "none" : said }) });
       const fresh = (await sent.json().catch(() => null)) as (EventView & { error?: string }) | null;
-      if (!sent.ok || !fresh || fresh.error) throw new Error(fresh?.error ?? "That could not be saved just now. Please try again.");
+      if (!sent.ok || !fresh || fresh.error) throw new Error(fresh?.error ?? t("That could not be saved just now. Please try again."));
       buzz("tap");
       setView(fresh);
     } catch (error) {
@@ -59,19 +61,19 @@ export function EventBlock({ event }: { event: CardEvent }) {
       <p className="flex items-start gap-2 font-semibold">
         <svg viewBox="0 0 24 24" className="mt-0.5 h-5 w-5 shrink-0 text-brand-ink" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
         <time dateTime={new Date(event.startsAt).toISOString()}>{when || "\u00a0"}</time>
-        {over ? <span className="ml-auto rounded-full bg-surface px-2 py-0.5 text-xs text-ink-soft">Over</span> : null}
+        {over ? <span className="ml-auto rounded-full bg-surface px-2 py-0.5 text-xs text-ink-soft">{t("Over")}</span> : null}
       </p>
       <p className="mt-1 text-sm text-ink-soft">{event.place}</p>
-      <p className="mt-2 text-sm">{view ? `${view.going} going · ${view.interested} interested` : "\u00a0"}</p>
+      <p className="mt-2 text-sm">{view ? t("{going} going · {interested} interested", { going: view.going, interested: view.interested }) : "\u00a0"}</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         {!over ? (
           <span className="contents" data-acts>
-            <button type="button" className="button button-small" aria-pressed={view?.mine === "going"} disabled={busy || !view || !inTheAppSafe()} onClick={() => void answer("going")}>Going</button>
-            <button type="button" className="button button-small" aria-pressed={view?.mine === "interested"} disabled={busy || !view || !inTheAppSafe()} onClick={() => void answer("interested")}>Interested</button>
+            <button type="button" className="button button-small" aria-pressed={view?.mine === "going"} disabled={busy || !view || !inTheAppSafe()} onClick={() => void answer("going")}>{t("Going")}</button>
+            <button type="button" className="button button-small" aria-pressed={view?.mine === "interested"} disabled={busy || !view || !inTheAppSafe()} onClick={() => void answer("interested")}>{t("Interested")}</button>
           </span>
         ) : null}
-        <a href={`/api/events/${encodeURIComponent(event.id)}/ics`} className="button button-small button-quiet">Add to calendar</a>
-        {!over ? <a href={directionsTo(event.place, agent)} target="_blank" rel="noopener noreferrer" className="button button-small button-quiet" data-directions>Directions</a> : null}
+        <a href={`/api/events/${encodeURIComponent(event.id)}/ics`} className="button button-small button-quiet">{t("Add to calendar")}</a>
+        {!over ? <a href={directionsTo(event.place, agent)} target="_blank" rel="noopener noreferrer" className="button button-small button-quiet" data-directions>{t("Directions")}</a> : null}
       </div>
       {problem ? <p role="alert" className="error mt-2 text-sm">{problem}</p> : null}
     </div>

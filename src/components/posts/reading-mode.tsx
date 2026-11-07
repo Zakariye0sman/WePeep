@@ -4,6 +4,7 @@
 // fonts and no distractions"): the post alone, its words larger, in a narrower column, with the app's bars, the buttons
 // under it, the context, the claims and the discussion put away (globals.css, html[data-reading]) until it is closed.
 // The size chosen is kept on this device (READING_SIZE_KEY).
+import { useT } from "@/components/shell/language";
 import { useEffect, useState } from "react";
 
 import { READING_SIZE_KEY } from "@/lib/site";
@@ -21,6 +22,7 @@ function keptSize(): number {
 }
 
 export function ReadingMode() {
+  const t = useT();
   const [on, setOn] = useState(false);
   const [size, setSize] = useState(USUAL);
 
@@ -56,17 +58,17 @@ export function ReadingMode() {
         <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z" />
         </svg>
-        Reading mode
+        {t("Reading mode")}
       </button>
     );
   }
   return (
-    <div className="fixed inset-x-0 bottom-4 z-[55] flex justify-center px-4 pb-[env(safe-area-inset-bottom)]" role="region" aria-label="Reading mode" data-reading-bar>
+    <div className="fixed inset-x-0 bottom-4 z-[55] flex justify-center px-4 pb-[env(safe-area-inset-bottom)]" role="region" aria-label={t("Reading mode")} data-reading-bar>
       <div className="flex items-center gap-1 rounded-xl border border-rule bg-raised px-2 py-1.5 text-sm shadow-lg">
-        <button type="button" className="rounded-lg px-3 py-1.5 font-semibold disabled:opacity-40" onClick={() => resize(-1)} disabled={size === 0} aria-label="Smaller words">A−</button>
-        <button type="button" className="rounded-lg px-3 py-1.5 text-lg font-semibold disabled:opacity-40" onClick={() => resize(1)} disabled={size === SIZES.length - 1} aria-label="Larger words">A+</button>
+        <button type="button" className="rounded-lg px-3 py-1.5 font-semibold disabled:opacity-40" onClick={() => resize(-1)} disabled={size === 0} aria-label={t("Smaller words")}>A−</button>
+        <button type="button" className="rounded-lg px-3 py-1.5 text-lg font-semibold disabled:opacity-40" onClick={() => resize(1)} disabled={size === SIZES.length - 1} aria-label={t("Larger words")}>A+</button>
         <span className="mx-1 h-5 w-px bg-rule" aria-hidden="true" />
-        <button type="button" className="rounded-lg px-3 py-1.5 font-semibold" onClick={() => setOn(false)}>Done</button>
+        <button type="button" className="rounded-lg px-3 py-1.5 font-semibold" onClick={() => setOn(false)}>{t("Done")}</button>
       </div>
     </div>
   );
