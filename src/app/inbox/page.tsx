@@ -127,7 +127,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
     db.user.findUnique({ where: { id: viewer.id }, select: { showActive: true } }),
     conversationsFor(viewer.id),
     unreadNotificationCount(viewer.id),
-    notificationsFor(viewer.id, { me: viewer.username ?? null, limit: 1 }),
+    notificationsFor(viewer.id, { me: viewer.username ?? null, limit: 1, t }),
     requestCount(viewer.id),
     archivedCount(viewer.id),
   ]);

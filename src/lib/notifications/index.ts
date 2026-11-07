@@ -11,6 +11,10 @@ import { db } from "@/lib/db";
 import { enqueue } from "@/lib/jobs/queue";
 import { PUSH_NOTIFICATION_JOB, pushReady } from "@/lib/notifications/push-jobs";
 import { tell } from "@/lib/notifications/live";
+import { translate, type Words } from "@/lib/site/i18n";
+
+/** English, for what is said with no page to say it in (a phone's own notification). */
+const english: Words = (phrase, values) => translate("en", phrase, values);
 
 export type { NotificationKind };
 
@@ -163,15 +167,15 @@ const MENTION_KINDS: readonly NotificationKind[] = ["MENTION", "REPLY"];
 /** Which of a person's notifications a list shows. */
 export type NotificationsShown = "all" | "mentions";
 
-function nameOf(person: { username: string | null; displayName: string | null } | null): string {
-  return person ? person.displayName || (person.username ? `@${person.username}` : "Someone") : "Someone";
+function nameOf(person: { username: string | null; displayName: string | null } | null, t: Words = english): string {
+  return person ? person.displayName || (person.username ? `@${person.username}` : t("Someone")) : t("Someone");
 }
 
-/** Who did it, said as one name: "Ana", "Ana and Ben", "Ana and 3 others". */
-export function namesTogether(names: readonly string[]): string {
-  if (names.length <= 1) return names[0] ?? "Someone";
-  if (names.length === 2) return `${names[0]} and ${names[1]}`;
-  return `${names[0]} and ${names.length - 1} others`;
+/** Who did it, said as one name: "Ana", "Ana and Ben", "Ana and 3 others" (in the page's words, `t`). */
+export function namesTogether(names: readonly string[], t: Words = english): string {
+  if (names.length <= 1) return names[0] ?? t("Someone");
+  if (names.length === 2) return t("{one} and {other}", { one: names[0], other: names[1] });
+  return t("{one} and {count} others", { one: names[0], count: names.length - 1 });
 }
 
 /** The people in rows, the newest first, each once. */
@@ -187,115 +191,116 @@ function distinct<T extends { actorId: string | null; actor: Person | null }>(ro
 }
 
 /** What happened, in words: the same on the Notifications screen and on a phone (lib/notifications/push.ts). */
-export function notificationSentence(kind: NotificationKind, who: string, detail: string | null): string {
+/** `t`: the reader's words (lib/site/i18n.ts); English when there is no page to say it in. */
+export function notificationSentence(kind: NotificationKind, who: string, detail: string | null, t: Words = english): string {
   switch (kind) {
     case "REPLY":
-      return `${who} replied to your post`;
+      return t("{who} replied to your post", { who });
     case "CHALLENGE":
-      return `${who} challenged your claim, with counter-evidence`;
+      return t("{who} challenged your claim, with counter-evidence", { who });
     case "EVIDENCE_FOR":
-      return `${who} attached evidence for your claim`;
+      return t("{who} attached evidence for your claim", { who });
     case "EVIDENCE_AGAINST":
-      return `${who} attached evidence against your claim`;
+      return t("{who} attached evidence against your claim", { who });
     case "ANALYSIS":
-      return "The analysis of your claim is ready";
+      return t("The analysis of your claim is ready");
     case "FOLLOW":
-      return `${who} followed you`;
+      return t("{who} followed you", { who });
     case "REPOST":
-      return `${who} reposted your post`;
+      return t("{who} reposted your post", { who });
     case "QUOTE":
-      return `${who} quoted your post`;
+      return t("{who} quoted your post", { who });
     case "NEARBY":
-      return `${who} reported from your place`;
+      return t("{who} reported from your place", { who });
     case "EVENT_SOON":
-      return "A gathering you are going to starts within the hour";
+      return t("A gathering you are going to starts within the hour");
     case "SCHEDULED_PUBLISHED":
-      return "Your scheduled post was published";
+      return t("Your scheduled post was published");
     case "SCHEDULED_FAILED":
-      return `Your scheduled post could not be published${detail ? `: ${detail}` : ""}`;
+      return (detail ? t("Your scheduled post could not be published: {detail}", { detail }) : t("Your scheduled post could not be published"));
     case "LIKE":
-      return `${who} liked your post`;
+      return t("{who} liked your post", { who });
     case "MENTION":
-      return `${who} mentioned you`;
+      return t("{who} mentioned you", { who });
     case "SIGN_IN":
-      return "Your account was signed in to. If that was not you, sign out everywhere in Settings.";
+      return t("Your account was signed in to. If that was not you, sign out everywhere in Settings.");
     case "ACCOUNT":
-      return detail ?? "Something about your account changed";
+      return detail ?? t("Something about your account changed");
     case "POST_REMOVED":
-      return "A moderator took down your post";
+      return t("A moderator took down your post");
     case "POST_RESTORED":
-      return "A moderator put your post back up";
+      return t("A moderator put your post back up");
     case "FLAG_DECIDED":
-      return "A moderator decided on a flag you raised";
+      return t("A moderator decided on a flag you raised");
     // (retired on 5 November 2026 with stories and broadcast channels: never made now, and those made were deleted)
     case "STORY_LIKE":
     case "CHANNEL_POST":
-      return "Something that is no longer on WePeop";
+      return t("Something that is no longer on WePeop");
     case "CONTEXT_ADDED":
-      return "A moderator added context to your post";
+      return t("A moderator added context to your post");
     case "CORROBORATED":
-      return detail === "on scene" ? `${who} saw this too, on scene` : `${who} saw what you reported too`;
+      return (detail === "on scene" ? t("{who} saw this too, on scene", { who }) : t("{who} saw what you reported too", { who }));
     case "VERDICT":
-      return detail === "withdrawn" ? "A verifier withdrew the label on your post" : `A verifier labelled your post ${detail ?? ""}`.trim();
+      return (detail === "withdrawn" ? t("A verifier withdrew the label on your post") : detail ? t("A verifier labelled your post {detail}", { detail: t(detail) }) : t("A verifier labelled your post"));
     case "CORRECTION":
-      return `A post you saw or shared was ${detail ?? "corrected"}`;
+      return t("A post you saw or shared was {detail}", { detail: t(detail ?? "corrected") });
     case "APPEAL_DECIDED":
-      return `Your appeal against the label on your post was ${detail ?? "decided"}`;
+      return t("Your appeal against the label on your post was {detail}", { detail: t(detail ?? "decided") });
     case "EVENT_UPDATE":
-      return `News on an event you follow${detail ? `: ${detail}` : ""}`;
+      return (detail ? t("News on an event you follow: {detail}", { detail }) : t("News on an event you follow"));
     case "QUESTION_ANSWERED":
-      return `${who} answered your question on an event`;
+      return t("{who} answered your question on an event", { who });
     case "MARKED_SAFE":
-      return `${who} marked themselves safe${detail ? ` near ${detail}` : ""}`;
+      return (detail ? t("{who} marked themselves safe near {detail}", { who, detail }) : t("{who} marked themselves safe", { who }));
     case "COVERAGE_REQUEST":
-      return `Anyone nearby? ${who} asked for an event near you to be covered${detail ? `: ${detail}` : ""}`;
+      return (detail ? t("Anyone nearby? {who} asked for an event near you to be covered: {detail}", { who, detail }) : t("Anyone nearby? {who} asked for an event near you to be covered", { who }));
     case "COVERAGE_CLAIMED":
-      return `${who} offered to cover the event you asked about`;
+      return t("{who} offered to cover the event you asked about", { who });
     case "PANIC":
-      return `${who} pressed their panic button. Check on them if you can`;
+      return t("{who} pressed their panic button. Check on them if you can", { who });
     case "EMERGENCY_CONTACT":
-      return `${who} made you one of their emergency contacts: you will be told if they press their panic button`;
+      return t("{who} made you one of their emergency contacts: you will be told if they press their panic button", { who });
     case "COMMENT_WAITING":
-      return `${who} commented on your post: it waits for your approval`;
+      return t("{who} commented on your post: it waits for your approval", { who });
     case "BLUR_ASKED":
-      return "Someone shown in your post asked to be blurred. Please blur them, or take the post down";
+      return t("Someone shown in your post asked to be blurred. Please blur them, or take the post down");
     case "TEAM_INVITE":
-      return `${who} asked you to join their team`;
+      return t("{who} asked you to join their team", { who });
     case "TEAM_JOINED":
-      return `${who} joined your team`;
+      return t("{who} joined your team", { who });
     case "TEAM_SUBMITTED":
-      return `${who} sent a report to the desk`;
+      return t("{who} sent a report to the desk", { who });
     case "TEAM_DECIDED":
-      return detail ? `${who} sent your report back: ${detail}` : `${who} published your report`;
+      return (detail ? t("{who} sent your report back: {detail}", { who, detail }) : t("{who} published your report", { who }));
     case "FOOTAGE_CREDITED":
-      return "Someone posted your footage again. A moderator confirmed it, and their post now says you posted it first";
+      return t("Someone posted your footage again. A moderator confirmed it, and their post now says you posted it first");
     case "CREDITED_ORIGINAL":
-      return "A moderator found that someone else posted this footage first. Your post now says so";
+      return t("A moderator found that someone else posted this footage first. Your post now says so");
     case "COLLAB_INVITE":
-      return `${who} asked you to be a co-author of their post`;
+      return t("{who} asked you to be a co-author of their post", { who });
     case "COLLAB_ACCEPTED":
-      return `${who} is now a co-author of your post`;
+      return t("{who} is now a co-author of your post", { who });
     case "SEARCH_ALERT":
-      return `A new post for "${detail ?? ""}", a search you saved`;
+      return t("A new post for \"{detail}\", a search you saved", { detail: detail ?? "" });
     case "FOLLOWED_POSTED":
-      return `${who} posted`;
+      return t("{who} posted", { who });
     case "TIP_RECEIVED":
-      return `A tip came for @${detail ?? "your outlet"}`;
+      return t("A tip came for @{outlet}", { outlet: detail ?? "your outlet" });
     case "BRIEFING":
-      return "Your daily briefing is ready";
+      return t("Your daily briefing is ready");
     case "IMPACT_RECAP":
-      return `Your week: ${detail ?? "see how your reports did"}`;
+      return t("Your week: {detail}", { detail: detail ?? t("see how your reports did") });
     // (retired on 5 November 2026, with thanks and helpful votes on comments: never made now)
     case "THANKED":
-      return `${who} thanked you for your report`;
+      return t("{who} thanked you for your report", { who });
     case "COMMENT_HELPFUL":
-      return `${who} found your comment helpful`;
+      return t("{who} found your comment helpful", { who });
     case "FIRST_REPORT":
-      return "Your first report is up. Thank you for reporting: here is how to report safely and well";
+      return t("Your first report is up. Thank you for reporting: here is how to report safely and well");
     case "ASKED_NEARBY":
-      return `Someone near you asks: ${detail ?? "what's happening?"}`;
+      return t("Someone near you asks: {question}", { question: detail ?? t("what's happening?") });
     case "CHECK_IN_MISSED":
-      return `${who} did not check in when they said they would.${detail ? ` They said: ${detail}.` : ""} Check on them if you can`;
+      return (detail ? t("{who} did not check in when they said they would. They said: {detail}. Check on them if you can", { who, detail }) : t("{who} did not check in when they said they would. Check on them if you can", { who }));
   }
 }
 
@@ -335,7 +340,7 @@ const rowSelect = {
  * in time said in one line. `show`: all of them, or the Mentions list. `me`: the person's username (where a line about
  * several new followers leads: their list).
  */
-export async function notificationsFor(userId: string, { show = "all", me = null, limit = 100 }: { show?: NotificationsShown; me?: string | null; limit?: number } = {}): Promise<ShownNotification[]> {
+export async function notificationsFor(userId: string, { show = "all", me = null, limit = 100, t = english }: { show?: NotificationsShown; me?: string | null; limit?: number; t?: Words } = {}): Promise<ShownNotification[]> {
   const rows = await db.notification.findMany({
     where: { userId, ...(show === "mentions" ? { kind: { in: [...MENTION_KINDS] } } : {}) },
     orderBy: { createdAt: "desc" },
@@ -374,7 +379,7 @@ export async function notificationsFor(userId: string, { show = "all", me = null
       actors: actors.length ? actors : row.actor ? [row.actor] : [],
       count,
       href: many && row.kind === "FOLLOW" && me ? `/u/${me}/follows?tab=followers` : notificationHref(row),
-      text: notificationSentence(row.kind, many ? namesTogether(actors.map(nameOf)) : nameOf(row.actor), row.detail),
+      text: notificationSentence(row.kind, many ? namesTogether(actors.map((actor) => nameOf(actor, t)), t) : nameOf(row.actor, t), row.detail, t),
       // (what an account notice says IS its detail: it is not repeated under it)
       detail: row.kind === "ACCOUNT" ? null : row.detail,
     };
@@ -403,7 +408,7 @@ export async function phoneWords(notificationId: string): Promise<{ userId: stri
     take: 50,
     select: { actorId: true, actor: { select: { username: true, displayName: true, avatarId: true } } },
   });
-  const names = distinct(unseen).map(nameOf);
+  const names = distinct(unseen).map((person) => nameOf(person));
   const many = names.length > 1;
   return {
     userId: row.userId,

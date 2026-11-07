@@ -56,10 +56,10 @@ function Faces({ note }: { note: ShownNotification }) {
 }
 
 export async function NotificationList({ viewerId, me, show }: { viewerId: string; me: string | null; show: NotificationsShown }) {
-  const notifications = await notificationsFor(viewerId, { show, me });
+  const t = await serverT();
+  const notifications = await notificationsFor(viewerId, { show, me, t });
   await markAllRead(viewerId, show);
   const now = new Date();
-  const t = await serverT();
   const lang = await currentLang();
   return (
     <>
