@@ -297,4 +297,31 @@ describe("the portal itself", () => {
     expect((await db.feedback.findUniqueOrThrow({ where: { id: feedback.id } })).status).toBe("DONE");
     expect((await page("/feedback?show=done")).text).toContain("The map does not load on my phone.");
   });
+
+  it("writes down requests from authorities, only to be counted, and says them in public only when cleared", async () => {
+    const { requestCounts, requestsPublished } = await import("@/lib/site/authority-requests");
+    expect((await page("/requests")).text).toContain("None so far.");
+    const refused = await send("/requests", { receivedOn: "2999-01-01", source: "COURT", kind: "DATA" });
+    expect(error(refused.headers.location)).toBe("Give the day it arrived.");
+    expect(error((await send("/requests", { receivedOn: "2026-10-01", source: "NOBODY", kind: "DATA" })).headers.location)).toBe("Choose who sent it.");
+    await send("/requests", { receivedOn: "2026-10-01", source: "COURT", kind: "REMOVAL" });
+    await send("/requests", { receivedOn: "2026-10-02", source: "LAW_ENFORCEMENT", kind: "DATA" });
+    const [first] = await db.authorityRequest.findMany({ orderBy: { receivedAt: "asc" }, select: { id: true, outcome: true } });
+    expect(first.outcome).toBe("OPEN");
+    await send(`/requests/${first.id}`, { outcome: "REFUSED" });
+    expect((await db.authorityRequest.findUniqueOrThrow({ where: { id: first.id } })).outcome).toBe("REFUSED");
+    expect(error((await send(`/requests/${first.id}`, { outcome: "WHATEVER" })).headers.location)).toBe("Choose how it ended.");
+    const counts = await requestCounts(null);
+    expect(counts.all).toBe(2);
+    expect(counts.sources.find((one) => one.source === "COURT")?.count).toBe(1);
+    expect(counts.outcomes.find((one) => one.outcome === "REFUSED")?.count).toBe(1);
+    // the record holds nothing but the day, who, what and how it ended
+    expect(Object.keys(await db.authorityRequest.findFirstOrThrow()).sort()).toEqual(["createdAt", "id", "kind", "outcome", "receivedAt", "source"]);
+    // private until cleared
+    delete process.env.PUBLISH_AUTHORITY_REQUESTS;
+    expect(requestsPublished()).toBe(false);
+    process.env.PUBLISH_AUTHORITY_REQUESTS = "yes";
+    expect(requestsPublished()).toBe(true);
+    delete process.env.PUBLISH_AUTHORITY_REQUESTS;
+  });
 });

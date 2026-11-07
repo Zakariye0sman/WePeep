@@ -66,6 +66,7 @@ const NAV = [
   ["/posts", "Posts"],
   ["/people", "People"],
   ["/feedback", "Feedback"],
+  ["/requests", "Requests"],
 ] as const;
 
 export function page(frame: Frame, body: Html): string {

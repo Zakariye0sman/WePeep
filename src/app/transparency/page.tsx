@@ -4,10 +4,26 @@ import type { Metadata } from "next";
 
 import { PublicRecord } from "@/components/moderation/public-record";
 import { REMOVAL_LABEL, REMOVAL_REASONS } from "@/lib/moderation/removal-reasons";
+import { KIND_WORDS, OUTCOME_WORDS, SOURCE_WORDS } from "@/lib/site/authority-requests";
 import { transparencyReport, type Period } from "@/lib/site/transparency";
 
 export const metadata: Metadata = { title: "Transparency report" };
 export const dynamic = "force-dynamic";
+
+function Table({ rows }: { rows: [string, number][] }) {
+  return (
+    <table className="mt-2 w-full text-sm">
+      <tbody className="divide-y divide-rule">
+        {rows.map(([name, count]) => (
+          <tr key={name}>
+            <th scope="row" className="py-2 pr-3 text-left font-normal">{name}</th>
+            <td className="py-2 text-right font-semibold tabular-nums">{count}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
 
 function Rows({ period }: { period: Period }) {
   const rows: [string, number][] = [
@@ -23,22 +39,19 @@ function Rows({ period }: { period: Period }) {
     ["Complaints still open", period.complaints.open],
     ["Rights of reply published", period.complaints.repliesPublished],
   ];
-  return (
-    <table className="mt-2 w-full text-sm">
-      <tbody className="divide-y divide-rule">
-        {rows.map(([name, count]) => (
-          <tr key={name}>
-            <th scope="row" className="py-2 pr-3 text-left font-normal">{name}</th>
-            <td className="py-2 text-right font-semibold tabular-nums">{count}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
+  return <Table rows={rows} />;
 }
 
 export default async function TransparencyPage() {
-  const { month, ever } = await transparencyReport();
+  const { month, ever, requests } = await transparencyReport();
+  const asked: [string, number][] = requests
+    ? [
+        ["Requests from authorities, in all", requests.all],
+        ...requests.sources.map((one): [string, number] => [SOURCE_WORDS[one.source], one.count]),
+        ...requests.kinds.map((one): [string, number] => [KIND_WORDS[one.kind], one.count]),
+        ...requests.outcomes.map((one): [string, number] => [OUTCOME_WORDS[one.outcome], one.count]),
+      ]
+    : [];
   return (
     <div className="mx-auto max-w-2xl">
       <h1 className="headline text-3xl">Transparency report</h1>
@@ -51,6 +64,12 @@ export default async function TransparencyPage() {
         <h2 id="ever" className="kicker">Since WePeop began</h2>
         <Rows period={ever} />
       </section>
+      {requests ? (
+        <section className="card mt-5 p-4" aria-labelledby="authorities">
+          <h2 id="authorities" className="kicker">Requests from authorities, since WePeop began</h2>
+          <Table rows={asked} />
+        </section>
+      ) : null}
       <PublicRecord />
     </div>
   );

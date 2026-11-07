@@ -4,6 +4,7 @@
 // asked for (lib/safety/complaints.ts). Nothing here is kept apart from the decisions themselves.
 import { db } from "@/lib/db";
 import { REMOVAL_REASONS, type RemovalReason } from "@/lib/moderation/removal-reasons";
+import { requestCounts, requestsPublished } from "@/lib/site/authority-requests";
 
 export type Period = {
   removals: Record<RemovalReason, number>;
@@ -35,5 +36,6 @@ async function period(since: Date | null): Promise<Period> {
 
 export async function transparencyReport(now = new Date()) {
   const [month, ever] = await Promise.all([period(new Date(now.getTime() - 30 * 86_400_000)), period(null)]);
-  return { month, ever };
+  // (requests from authorities: only once they are cleared to be said in public, lib/site/authority-requests.ts)
+  return { month, ever, requests: requestsPublished() ? await requestCounts(null) : null };
 }

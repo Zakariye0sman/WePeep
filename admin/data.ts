@@ -230,6 +230,11 @@ export async function personDetail(id: string) {
 /** How many administrators there are (the last one cannot be taken away). */
 export const adminCount = () => db.user.count({ where: { role: "ADMIN" } });
 
+/** Requests from authorities, the latest first: all there is to them is what can be counted (lib/site/authority-requests.ts). */
+export function authorityRequests() {
+  return db.authorityRequest.findMany({ orderBy: { receivedAt: "desc" }, take: 200, select: { id: true, receivedAt: true, source: true, kind: true, outcome: true } });
+}
+
 /**
  * A file the portal may show: one in a post, a profile picture, evidence, or a photo in a message someone reported.
  * Null for anything else (a photo in a conversation nobody reported is private to that conversation).

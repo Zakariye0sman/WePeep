@@ -14,6 +14,7 @@ import { FeedbackError, feedbackInbox, handleFeedback } from "@/lib/site/feedbac
 import { FlagError, resolveFlag, restorePost, takeDown } from "@/lib/moderation";
 import { getStorage } from "@/lib/storage";
 import { setVerified } from "@/lib/accounts/verified";
+import { AuthorityRequestError, decideRequest, recordRequest, requestCounts, requestsPublished } from "@/lib/site/authority-requests";
 
 import * as data from "./data";
 import { type Flash, type Frame, lockedPage, page, STYLE } from "./html";
@@ -134,6 +135,7 @@ export function createPortal({ port, key }: { port: number; key: string }): Serv
       const list = (await feedbackInbox(await data.actingAdmin(), which)) ?? [];
       return render(response, url, pages.feedbackPage(list, which, token));
     }
+    if (at === "/requests") return render(response, url, pages.requestsPage(await data.authorityRequests(), await requestCounts(null), token, requestsPublished()));
     if ((found = /^\/media\/([\w-]{1,64})$/.exec(at))) return sendMedia(request, response, found[1]);
     return render(response, url, pages.notFoundPage(), 404);
   }
@@ -207,9 +209,20 @@ export function createPortal({ port, key }: { port: number; key: string }): Serv
         await handleFeedback(admin, found[1], what);
         return redirect(response, withFlash(back, { done: what === "delete" ? "Deleted." : what === "done" ? "Marked as dealt with." : "Back with the new feedback." }));
       }
+      if (at === "/requests") {
+        back = "/requests";
+        await recordRequest({ receivedOn: form.get("receivedOn"), source: form.get("source"), kind: form.get("kind") });
+        console.log("[admin] a request from an authority was written down");
+        return redirect(response, withFlash(back, { done: "Written down." }));
+      }
+      if ((found = /^\/requests\/([\w-]{1,64})$/.exec(at))) {
+        back = "/requests";
+        await decideRequest(found[1], form.get("outcome"));
+        return redirect(response, withFlash(back, { done: "Saved." }));
+      }
       return render(response, url, pages.notFoundPage(), 404);
     } catch (error) {
-      if (error instanceof PortalError || error instanceof FlagError || error instanceof FeedbackError) return redirect(response, withFlash(back, { error: error.message }));
+      if (error instanceof PortalError || error instanceof FlagError || error instanceof FeedbackError || error instanceof AuthorityRequestError) return redirect(response, withFlash(back, { error: error.message }));
       throw error;
     }
   }

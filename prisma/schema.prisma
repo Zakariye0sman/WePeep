@@ -269,6 +269,19 @@ enum Audience {
   NOBODY
 }
 
+/// A request from a government body or a court, kept only to be counted (lib/site/authority-requests.ts): it has no
+/// field for who or what it concerned, or for any words, so nothing about anyone can be read back from it.
+model AuthorityRequest {
+  id         String   @id @default(cuid())
+  receivedAt DateTime
+  source     String
+  kind       String
+  outcome    String   @default("OPEN")
+  createdAt  DateTime @default(now())
+
+  @@index([receivedAt])
+}
+
 // ---- Auth.js (email magic link + OAuth): its adapter's own tables, unchanged.
 
 /// A teen's account and the parent or guardian who agreed for it, with the limits they set (lib/accounts/teens.ts).

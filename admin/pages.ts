@@ -1,6 +1,7 @@
 // The portal's pages: what each shows, and the forms on it. (Its data: data.ts. Its frame and its safety: html.ts.)
 import { FEEDBACK_KIND_LABEL, type FeedbackKind } from "@/lib/site/feedback";
 import { REMOVAL_LABEL, REMOVAL_REASONS, type RemovalReason } from "@/lib/moderation/removal-reasons";
+import { KIND_WORDS, OUTCOME_WORDS, SOURCE_WORDS, type RequestKind, type RequestSource, type requestCounts } from "@/lib/site/authority-requests";
 
 import type * as data from "./data";
 import { badge, excerpt, form, Html, html, tabs, type Tone, who } from "./html";
@@ -340,6 +341,39 @@ ${form(
 )}</div>`}
 </aside>
 </div>`,
+  };
+}
+
+// ---------------------------------------------------------------- Requests from authorities
+
+const options = (words: Record<string, string>, chosen?: string) => Object.entries(words).map(([value, label]) => html`<option value="${value}"${value === chosen ? new Html(" selected") : ""}>${label}</option>`);
+
+export function requestsPage(list: Rows<typeof data.authorityRequests>, counts: Awaited<ReturnType<typeof requestCounts>>, token: string, published: boolean): Body {
+  return {
+    title: "Requests",
+    at: "/requests",
+    body: html`<h1>Requests from authorities</h1>
+<p class="muted">Only what can be counted is kept: never who or what it concerned. ${published ? "The counts are on the public transparency report." : "The counts are not public until a lawyer has cleared them (PUBLISH_AUTHORITY_REQUESTS)."} Before answering one, speak to a lawyer. Some orders limit what may be said of them.</p>
+<div class="card"><h3>Write one down</h3>
+${form("/requests", token, html`<label>The day it arrived <input type="date" name="receivedOn" required></label>
+<label>From <select name="source" required>${options(SOURCE_WORDS)}</select></label>
+<label>Asking <select name="kind" required>${options(KIND_WORDS)}</select></label>
+<button class="go">Write it down</button>`)}
+</div>
+<p class="small">${counts.all} in all.</p>
+${list.length === 0
+  ? nothing("None so far.")
+  : html`<table>
+<thead><tr><th>Arrived</th><th>From</th><th>Asking</th><th>How it ended</th></tr></thead>
+<tbody>${list.map(
+      (item) => html`<tr>
+<td class="small">${item.receivedAt.toISOString().slice(0, 10)}</td>
+<td>${SOURCE_WORDS[item.source as RequestSource] ?? item.source}</td>
+<td>${KIND_WORDS[item.kind as RequestKind] ?? item.kind}</td>
+<td>${form(`/requests/${item.id}`, token, html`<select name="outcome">${options(OUTCOME_WORDS, item.outcome)}</select> <button>Save</button>`)}</td>
+</tr>`,
+    )}</tbody>
+</table>`}`,
   };
 }
 

@@ -67,6 +67,7 @@ All in `.env` (see `.env.example`). Never commit `.env`.
 | `STORAGE_DRIVER` | `local` (a folder) or `s3` (any S3-compatible storage). |
 | `STORAGE_LOCAL_DIR` | The folder, for `local`. Default `./storage`. |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | For `s3`. |
+| `PUBLISH_AUTHORITY_REQUESTS` | `yes` shows the counts of requests from authorities on the Transparency report. Leave it empty until a lawyer has cleared saying them in public; once said, they must keep being said. |
 | `C2PA_SIGN_CERT`, `C2PA_SIGN_KEY` | The certificate (with its authority's after it) and its private key that published files are signed with: a file's path, or the PEM text. Empty: files are published unsigned. `npm run c2pa:cert` makes a pair for development. |
 | `C2PA_TSA_URL` | Optional. A time-stamping service, called once for each file signed, so a signature still checks after the certificate expires. |
 | `C2PA_TRUST_ANCHORS` | Optional. The authorities whose signers the site recognises (PEM: a path or the text). |
