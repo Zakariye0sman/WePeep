@@ -20,7 +20,6 @@ import { knownPlaceNames } from "@/lib/places/home";
 import { getViewer } from "@/lib/accounts/session";
 import { feed } from "@/lib/posts/queries";
 import { savedAmong } from "@/lib/posts/saves";
-import { plural } from "@/lib/site/format";
 import { serverT } from "@/lib/site/i18n-server";
 import { reportersNear } from "@/lib/social/directory";
 

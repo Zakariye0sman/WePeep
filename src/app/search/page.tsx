@@ -17,7 +17,7 @@ import { PeopleToFollow } from "@/components/search/people-to-follow";
 import { PostList } from "@/components/posts/post-card";
 import { RecentSearches, RememberSearch } from "@/components/search/recent-searches";
 import { peopleToFollow, trendingNow } from "@/lib/search/discovery";
-import { plural, timeAgo } from "@/lib/site/format";
+import { timeAgo } from "@/lib/site/format";
 import { savedAmong } from "@/lib/posts/saves";
 import { search, SEARCH_KINDS, SEARCH_MAX, SEARCH_WHEN, type SearchKind, type SearchWhen } from "@/lib/search";
 import { getViewer } from "@/lib/accounts/session";
