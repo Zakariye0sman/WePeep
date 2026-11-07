@@ -2,6 +2,7 @@
 
 // A person's scheduled posts, each with what can be done to it (lib/posts/scheduled.ts; the page is app/you/scheduled): when it
 // will be published, in their own time; Publish now, Change the time, Cancel it (asked twice: what was written goes).
+import { useT } from "@/components/shell/language";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -29,6 +30,7 @@ export function ScheduledList({ items }: { items: Item[] }) {
 }
 
 function ScheduledItem({ item }: { item: Item }) {
+  const t = useT();
   const router = useRouter();
   const [busy, start] = useTransition();
   const [mode, setMode] = useState<"idle" | "time" | "cancel">("idle");
@@ -40,21 +42,21 @@ function ScheduledItem({ item }: { item: Item }) {
       try {
         await work();
       } catch {
-        setProblem("That could not be done just now. Please try again.");
+        setProblem(t("That could not be done just now. Please try again."));
       }
     });
 
   return (
     <li className="card p-4" data-scheduled={item.id}>
-      <p className="text-sm font-semibold text-brand-ink">{item.problem ? "Could not be published" : <>Publishes <EventWhen startsAt={item.publishAt} endsAt={null} /></>}</p>
+      <p className="text-sm font-semibold text-brand-ink">{item.problem ? t("Could not be published") : <>{t("Publishes")} <EventWhen startsAt={item.publishAt} endsAt={null} /></>}</p>
       <p className="mt-1 font-semibold">{item.headline ?? excerpt(item.body, 90)}</p>
       {item.headline ? <p className="mt-1 text-sm text-ink-soft">{excerpt(item.body, 160)}</p> : null}
-      {item.files ? <p className="mt-1 text-sm text-ink-soft">{item.files === 1 ? "With 1 file" : `With ${item.files} files`}</p> : null}
+      {item.files ? <p className="mt-1 text-sm text-ink-soft">{item.files === 1 ? t("With 1 file") : t("With {count} files", { count: item.files })}</p> : null}
       {item.problem ? <p className="error mt-2 text-sm">{item.problem}</p> : null}
       {mode === "time" ? (
         <div className="mt-3 flex flex-wrap items-end gap-2">
           <label className="min-w-0 flex-1">
-            <span className="label">Publish at</span>
+            <span className="label">{t("Publish at")}</span>
             <input type="datetime-local" className="field" value={when} onChange={(event) => setWhen(event.target.value)} />
           </label>
           <button
@@ -71,15 +73,15 @@ function ScheduledItem({ item }: { item: Item }) {
               })
             }
           >
-            Set
+            {t("Set")}
           </button>
-          <button type="button" className="button button-small button-quiet" onClick={() => setMode("idle")}>Keep the time</button>
+          <button type="button" className="button button-small button-quiet" onClick={() => setMode("idle")}>{t("Keep the time")}</button>
         </div>
       ) : mode === "cancel" ? (
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold">Cancel this post? What you wrote goes.</span>
-          <button type="button" className="button button-small" disabled={busy} onClick={() => run(async () => { await cancelScheduledAction(item.id); router.refresh(); })}>Yes, cancel it</button>
-          <button type="button" className="button button-small button-quiet" onClick={() => setMode("idle")}>Keep it</button>
+          <span className="text-sm font-semibold">{t("Cancel this post? What you wrote goes.")}</span>
+          <button type="button" className="button button-small" disabled={busy} onClick={() => run(async () => { await cancelScheduledAction(item.id); router.refresh(); })}>{t("Yes, cancel it")}</button>
+          <button type="button" className="button button-small button-quiet" onClick={() => setMode("idle")}>{t("Keep it")}</button>
         </div>
       ) : (
         <div className="mt-3 flex flex-wrap gap-2">
@@ -91,15 +93,15 @@ function ScheduledItem({ item }: { item: Item }) {
               run(async () => {
                 const result = await publishScheduledAction(item.id);
                 if (result.url) return router.push(result.url);
-                setProblem(result.error ?? "That could not be published. Please try again.");
+                setProblem(result.error ?? t("That could not be published. Please try again."));
                 router.refresh();
               })
             }
           >
-            {busy ? "Working…" : "Publish now"}
+            {busy ? t("Working…") : t("Publish now")}
           </button>
-          <button type="button" className="button button-small" disabled={busy} onClick={() => { setWhen(asLocalInput(item.publishAt)); setMode("time"); }}>Change the time</button>
-          <button type="button" className="button button-small button-quiet" disabled={busy} onClick={() => setMode("cancel")}>Cancel it</button>
+          <button type="button" className="button button-small" disabled={busy} onClick={() => { setWhen(asLocalInput(item.publishAt)); setMode("time"); }}>{t("Change the time")}</button>
+          <button type="button" className="button button-small button-quiet" disabled={busy} onClick={() => setMode("cancel")}>{t("Cancel it")}</button>
         </div>
       )}
       {problem ? <p role="alert" className="error mt-2 text-sm">{problem}</p> : null}

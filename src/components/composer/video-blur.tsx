@@ -3,6 +3,7 @@
 // Blurring faces in a video. The reporter marks each face on a frame; the areas go with the video and the site makes
 // the blurred copy (lib/media/blur-video.ts). The preview here shows the areas exactly as they will look. They stay
 // where they are drawn for the whole video, so the reporter goes through it and checks every face stays covered.
+import { useT } from "@/components/shell/language";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { canFindFaces, facesIn, outline, pixelate, useBoxDrawing, type Box } from "@/components/composer/blur-tools";
@@ -19,6 +20,7 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.fl
 /** `onDone` is given the areas as fractions of the picture (0 to 1), the right way up. `within`: the part kept, when the
  *  video is trimmed (only that part is shown and checked). */
 export function VideoBlur({ file, within, onDone, onCancel }: { file: File; within?: Trim | null; onDone: (areas: Box[]) => void; onCancel: () => void }) {
+  const t = useT();
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [boxes, setBoxes] = useState<Box[]>([]);
@@ -91,10 +93,10 @@ export function VideoBlur({ file, within, onDone, onCancel }: { file: File; with
     setProblem(null);
     try {
       const faces = await facesIn(source, element.width / source.videoWidth, element);
-      if (faces.length === 0) setProblem("No faces were found automatically in this frame. Draw a box over each face yourself.");
+      if (faces.length === 0) setProblem(t("No faces were found automatically in this frame. Draw a box over each face yourself."));
       setBoxes((current) => [...current, ...faces]);
     } catch {
-      setProblem("Faces could not be found automatically here. Draw a box over each face yourself.");
+      setProblem(t("Faces could not be found automatically here. Draw a box over each face yourself."));
     } finally {
       setFinding(false);
     }
@@ -109,7 +111,7 @@ export function VideoBlur({ file, within, onDone, onCancel }: { file: File; with
 
   return (
     <div className="rounded-2xl bg-surface p-3">
-      <p className="font-semibold">Blur faces</p>
+      <p className="font-semibold">{t("Blur faces")}</p>
       <p className="hint">
         Drag a box over each face. A box stays where you draw it for the whole video, so play it through or move the slider and check that every face stays covered; add a box wherever someone moves out of one.
       </p>
@@ -151,7 +153,7 @@ export function VideoBlur({ file, within, onDone, onCancel }: { file: File; with
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
         onError={() =>
-          setProblem("This video cannot be shown here, so faces cannot be marked. Upload it without blurring, or blur it on your phone first.")
+          setProblem(t("This video cannot be shown here, so faces cannot be marked. Upload it without blurring, or blur it on your phone first."))
         }
       />
       <canvas
@@ -178,7 +180,7 @@ export function VideoBlur({ file, within, onDone, onCancel }: { file: File; with
               void source.play().catch(() => undefined);
             }}
           >
-            {playing ? "Pause" : "Play preview"}
+            {playing ? t("Pause") : t("Play preview")}
           </button>
           <input
             type="range"
@@ -188,7 +190,7 @@ export function VideoBlur({ file, within, onDone, onCancel }: { file: File; with
             step={0.04}
             value={Math.min(Math.max(time, low), high)}
             disabled={!ready}
-            aria-label="Position in the video"
+            aria-label={t("Position in the video")}
             onChange={(event) => {
               const at = Number(event.target.value);
               if (video.current) video.current.currentTime = at;
@@ -200,16 +202,16 @@ export function VideoBlur({ file, within, onDone, onCancel }: { file: File; with
       ) : null}
       {tooLong ? <p role="alert" className="error mt-2">Faces can be blurred in videos up to {MAX_SECONDS / 60} minutes long. Trim it to {MAX_SECONDS / 60} minutes or less, or upload it without blurring.</p> : null}
       {problem ? <p role="alert" className="error mt-2">{problem}</p> : null}
-      <p className="mt-2 text-sm" role="status">{boxes.length === 0 ? "Nothing marked yet." : `${boxes.length} ${boxes.length === 1 ? "area" : "areas"} will be blurred.`}</p>
+      <p className="mt-2 text-sm" role="status">{boxes.length === 0 ? t("Nothing marked yet.") : boxes.length === 1 ? t("1 area will be blurred.") : t("{count} areas will be blurred.", { count: boxes.length })}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {canFindFaces() ? (
           <button type="button" className="button button-small" onClick={findFaces} disabled={finding || !ready}>
-            {finding ? "Looking…" : "Find faces in this frame"}
+            {finding ? t("Looking…") : t("Find faces in this frame")}
           </button>
         ) : null}
-        <button type="button" className="button button-small" onClick={() => setBoxes((current) => current.slice(0, -1))} disabled={boxes.length === 0}>Undo last</button>
-        <button type="button" className="button button-small button-primary" onClick={finish} disabled={boxes.length === 0 || !ready || tooLong}>Blur these areas and upload</button>
-        <button type="button" className="button button-small button-quiet" onClick={onCancel}>Cancel</button>
+        <button type="button" className="button button-small" onClick={() => setBoxes((current) => current.slice(0, -1))} disabled={boxes.length === 0}>{t("Undo last")}</button>
+        <button type="button" className="button button-small button-primary" onClick={finish} disabled={boxes.length === 0 || !ready || tooLong}>{t("Blur these areas and upload")}</button>
+        <button type="button" className="button button-small button-quiet" onClick={onCancel}>{t("Cancel")}</button>
       </div>
       <p className="hint mt-2">
         To blur a video, it is sent to the site as it is; the site makes the blurred copy, deletes the unblurred one straight away, and shows only the blurred one. If even that is too risky, blur the video on your phone before uploading it.

@@ -3,7 +3,7 @@
 // The page's language on the phone (lib/site/i18n.ts): given by the layout, read by any part of the page that has words
 // (useT), and chosen in Settings (LanguageChoice), kept with the account.
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useTransition } from "react";
+import { createContext, useCallback, useContext, useTransition } from "react";
 
 import { languageAction } from "@/app/actions";
 import { LANGUAGES, translate, type Lang, type Words } from "@/lib/site/i18n";
@@ -17,7 +17,8 @@ export function LanguageProvider({ lang, children }: { lang: Lang; children: Rea
 /** Words in the page's language: each English phrase as it is said in it (or the English, where there is none yet). */
 export function useT(): Words {
   const lang = useContext(Language);
-  return (phrase, values) => translate(lang, phrase, values);
+  // (the same function for as long as the language is the same, so a callback or an effect that uses it need not run again)
+  return useCallback<Words>((phrase, values) => translate(lang, phrase, values), [lang]);
 }
 
 /** The page's language itself (for times and dates said in it: lib/site/format.ts). */

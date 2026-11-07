@@ -2,6 +2,7 @@
 
 // The evidence attached to one claim while a post is being written: links and uploaded files, each with what kind of
 // evidence it is and what it shows.
+import { useT } from "@/components/shell/language";
 import { useRef, useState } from "react";
 
 import { ACCEPTED_FILES, uploadFile } from "@/components/composer/upload";
@@ -33,6 +34,7 @@ export function rowAsInput(row: EvidenceRow, origin: string) {
 }
 
 export function EvidenceRows({ rows, onChange, idPrefix, noteLabel = "What does it show? (optional)" }: { rows: EvidenceRow[]; onChange: (rows: EvidenceRow[]) => void; idPrefix: string; noteLabel?: string }) {
+  const t = useT();
   const picker = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -59,43 +61,43 @@ export function EvidenceRows({ rows, onChange, idPrefix, noteLabel = "What does 
           <fieldset key={row.key} className="rounded-2xl bg-surface p-3">
             <legend className="px-1 text-sm font-semibold">Evidence {index + 1}</legend>
             {row.media ? (
-              <p className="text-sm">Uploaded file: <strong>{row.media.name}</strong>. Its location and device details have been removed.</p>
+              <p className="text-sm">{t("Uploaded file:")} <strong>{row.media.name}</strong>{t(". Its location and device details have been removed.")}</p>
             ) : (
               <div>
-                <label htmlFor={`${id}-url`} className="label">Link</label>
+                <label htmlFor={`${id}-url`} className="label">{t("Link")}</label>
                 <input id={`${id}-url`} type="url" inputMode="url" maxLength={2000} placeholder="https://" className="field" value={row.url} onChange={(event) => change(row.key, { url: event.target.value })} />
-                <p className="hint mt-1">A page, a document, or a post on WePeop.</p>
+                <p className="hint mt-1">{t("A page, a document, or a post on WePeop.")}</p>
               </div>
             )}
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <div>
-                <label htmlFor={`${id}-type`} className="label">Kind of evidence</label>
+                <label htmlFor={`${id}-type`} className="label">{t("Kind of evidence")}</label>
                 <select id={`${id}-type`} className="field" value={row.type} onChange={(event) => change(row.key, { type: event.target.value as EvidenceType })}>
                   {EVIDENCE_TYPES.map((type) => (
-                    <option key={type} value={type}>{EVIDENCE_TYPE_LABEL[type]}</option>
+                    <option key={type} value={type}>{t(EVIDENCE_TYPE_LABEL[type])}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label htmlFor={`${id}-title`} className="label">Title (optional)</label>
+                <label htmlFor={`${id}-title`} className="label">{t("Title (optional)")}</label>
                 <input id={`${id}-title`} maxLength={200} className="field" value={row.title} onChange={(event) => change(row.key, { title: event.target.value })} />
               </div>
             </div>
             <div className="mt-3">
-              <label htmlFor={`${id}-note`} className="label">{noteLabel}</label>
+              <label htmlFor={`${id}-note`} className="label">{t(noteLabel)}</label>
               <textarea id={`${id}-note`} rows={2} maxLength={1000} className="field" value={row.note} onChange={(event) => change(row.key, { note: event.target.value })} />
             </div>
             <button type="button" className="button button-small button-quiet mt-2" onClick={() => onChange(rows.filter((other) => other.key !== row.key))}>
-              Remove this evidence
+              {t("Remove this evidence")}
             </button>
           </fieldset>
         );
       })}
       {problem ? <p role="alert" className="error">{problem}</p> : null}
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="button button-small" onClick={() => onChange([...rows, newRow()])}>+ Add a link</button>
+        <button type="button" className="button button-small" onClick={() => onChange([...rows, newRow()])}>{t("+ Add a link")}</button>
         <button type="button" className="button button-small" onClick={() => picker.current?.click()} disabled={busy}>
-          {busy ? "Uploading…" : "+ Upload a file"}
+          {busy ? t("Uploading…") : t("+ Upload a file")}
         </button>
         <input
           ref={picker}
