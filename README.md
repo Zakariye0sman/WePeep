@@ -29,6 +29,9 @@ Signing in during development, made-up data, the commands and every setting are 
 | [`docs/features/`](docs/features/) | What each part does and why: posts, claims and the fact-check, clips and the camera, stories, the map, messages and notifications, newsroom reports, accounts and settings, moderation and safety, community and wellbeing, the app, the legal pages. |
 | [`docs/running/`](docs/running/) | Running it: development, background work, the live site, the database, the admin portal, known limits. |
 | [`docs/decisions/`](docs/decisions/) | The plans and the decisions behind them, as the owner made them. |
+| [`docs/product/`](docs/product/) | Every feature with its status (internal), and a short public version. |
+| [`docs/launch/`](docs/launch/) | What a public launch needs, and the iOS and Android apps. |
+| [`docs/plans/`](docs/plans/) | Proposals waiting for the owner's approval: the design audit, simplifying the app, the map. |
 
 Start at [`docs/README.md`](docs/README.md).
 
