@@ -103,7 +103,7 @@ export default async function YouPage() {
         <section className="mt-3 border-t border-rule pt-3" aria-labelledby="you-safety">
           <h2 id="you-safety" className="kicker">{t("Safety")}</h2>
           <div className="mt-2">
-            <PanicButton does={panicDoes(panicChoices, contacts)} />
+            <PanicButton does={panicDoes(panicChoices, contacts, t)} />
           </div>
           {/* (a timer while reporting: if it runs out, their emergency contacts are told; lib/safety/check-in.ts) */}
           <details className="group mt-1" open={Boolean(timer)} data-check-in>

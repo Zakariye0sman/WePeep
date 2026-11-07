@@ -8,6 +8,7 @@
 // - pictures and videos of injury, violence or death stay covered, whatever Settings say (components/posts/sensitive-cover.tsx);
 // - counts of likes and views are not shown, nor the "New posts" button (globals.css, html[data-calm]);
 // - Home says it is on, with the way to turn it off.
+import { useT } from "@/components/shell/language";
 import { useSyncExternalStore } from "react";
 
 import { CALM_KEY } from "@/lib/site";
@@ -48,12 +49,13 @@ const LEAF = (
 
 /** The switch, in Settings (Wellbeing): the one way to turn it on (since 7 November 2026, the owner: there were two). */
 export function CalmToggle() {
+  const t = useT();
   const on = useCalm();
   return (
     <label className="mt-3 flex items-center justify-between gap-3">
       <span>
-        Calm mode
-        <span className="block text-sm text-ink-soft">Words and pictures first: no video plays by itself, upsetting pictures stay covered, and likes and views are not counted out.</span>
+        {t("Calm mode")}
+        <span className="block text-sm text-ink-soft">{t("Words and pictures first: no video plays by itself, upsetting pictures stay covered, and likes and views are not counted out.")}</span>
       </span>
       <input type="checkbox" className="h-5 w-5 shrink-0 accent-[var(--brand)]" checked={on} onChange={(event) => setCalm(event.target.checked)} />
     </label>
@@ -62,12 +64,13 @@ export function CalmToggle() {
 
 /** On Home while Calm mode is on: that it is, and the way out. */
 export function CalmNote() {
+  const t = useT();
   const on = useCalm();
   if (!on) return null;
   return (
     <p className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-surface px-3 py-2 text-sm" role="status" data-calm-note>
-      <span className="flex items-center gap-2">{LEAF} Calm mode is on: nothing plays by itself, and upsetting pictures stay covered.</span>
-      <button type="button" className="link" onClick={() => setCalm(false)}>Turn it off</button>
+      <span className="flex items-center gap-2">{LEAF} {t("Calm mode is on: nothing plays by itself, and upsetting pictures stay covered.")}</span>
+      <button type="button" className="link" onClick={() => setCalm(false)}>{t("Turn it off")}</button>
     </p>
   );
 }

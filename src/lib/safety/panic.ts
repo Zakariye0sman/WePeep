@@ -9,6 +9,7 @@
 //
 // Emergency contacts are up to EMERGENCY_CONTACTS_MAX people on WePeop, each told when they are made one. Sending a
 // text message to a phone number would need a paid service: the owner's to decide (docs/decisions/news-app-spec.md).
+import { translate, type Words } from "@/lib/site/i18n";
 import { db } from "@/lib/db";
 import { discardPartsOf } from "@/lib/media/parts";
 import { notify } from "@/lib/notifications";
@@ -24,15 +25,15 @@ export type PanicDone = { hidden: number; told: number; signedOut: boolean };
 export type PanicChoices = { panicHide: boolean; panicTell: boolean; panicSignOut: boolean };
 
 /** What the panic button will do, in words (under the button, on the You screen and in Settings). */
-export function panicDoes(choices: PanicChoices, contacts: number): string {
+export function panicDoes(choices: PanicChoices, contacts: number, t: Words = (phrase, values) => translate("en", phrase, values)): string {
   const parts = [
-    choices.panicHide ? `hides your posts of the last ${PANIC_HIDES_HOURS} hours` : null,
-    choices.panicTell && contacts ? `tells your ${contacts === 1 ? "emergency contact" : `${contacts} emergency contacts`}` : null,
-    choices.panicSignOut ? "signs you out everywhere" : null,
-    "locks the app if you set a lock",
+    choices.panicHide ? t("hides your posts of the last {hours} hours", { hours: PANIC_HIDES_HOURS }) : null,
+    choices.panicTell && contacts ? (contacts === 1 ? t("tells your emergency contact") : t("tells your {count} emergency contacts", { count: contacts })) : null,
+    choices.panicSignOut ? t("signs you out everywhere") : null,
+    t("locks the app if you set a lock"),
   ].filter((part): part is string => Boolean(part));
-  const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0];
-  return `Hold it for a moment: it ${list}.`;
+  const list = parts.length > 1 ? t("{some} and {last}", { some: parts.slice(0, -1).join(", "), last: parts.at(-1) ?? "" }) : parts[0];
+  return t("Hold it for a moment: it {list}.", { list });
 }
 
 /** Does what the person chose their panic button to do. */

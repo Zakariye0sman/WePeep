@@ -5,6 +5,7 @@
 // and the camera's tips; they apply at once. Using less data (LessDataToggle) and whether videos play by themselves
 // (AutoplayToggle, components/feed/autoplay.ts) are under Wellbeing, with Calm mode, which stops them too (the owner,
 // 5 November 2026: "Group them under one 'Wellbeing' section"; the autoplay switch joined them on 7 November).
+import { useT } from "@/components/shell/language";
 import { useEffect, useState } from "react";
 
 import { autoplayChosen, savingData } from "@/components/feed/autoplay";
@@ -24,6 +25,7 @@ function keep(key: string, value: string | null) {
 }
 
 export function DeviceSettings() {
+  const t = useT();
   const captions = useCaptions();
   const [size, setSize] = useState<TextSize>("usual");
   const [tips, setTips] = useState(true);
@@ -41,7 +43,7 @@ export function DeviceSettings() {
   return (
     <>
       <label className="mt-3 flex items-center justify-between gap-3">
-        <span>Text size</span>
+        <span>{t("Text size")}</span>
         <select
           className="field w-auto py-1"
           value={size}
@@ -53,16 +55,16 @@ export function DeviceSettings() {
           }}
         >
           {(Object.keys(TEXT_SIZES) as TextSize[]).map((one) => (
-            <option key={one} value={one}>{SIZE_LABEL[one]}</option>
+            <option key={one} value={one}>{t(SIZE_LABEL[one])}</option>
           ))}
         </select>
       </label>
       <label className="mt-3 flex items-center justify-between gap-3">
-        <span>Show the captions and labels reporters put on their videos</span>
+        <span>{t("Show the captions and labels reporters put on their videos")}</span>
         <input type="checkbox" className="h-5 w-5 shrink-0 accent-[var(--brand)]" checked={captions} onChange={(event) => setCaptions(event.target.checked)} />
       </label>
       <label className="mt-3 flex items-center justify-between gap-3">
-        <span>Tips while recording (&ldquo;Say where and when you are&rdquo;)</span>
+        <span>{t("Tips while recording (“Say where and when you are”)")}</span>
         <input
           type="checkbox"
           className="h-5 w-5 shrink-0 accent-[var(--brand)]"
@@ -82,6 +84,7 @@ export function DeviceSettings() {
  * stop them too. Never for a teen's account, whose videos never play by themselves.
  */
 export function AutoplayToggle() {
+  const t = useT();
   const [autoplay, setAutoplay] = useState(true);
   const [saving, setSaving] = useState(false);
   useEffect(() => {
@@ -92,8 +95,8 @@ export function AutoplayToggle() {
   return (
     <label className="mt-3 flex items-center justify-between gap-3" data-not-for-teens>
       <span>
-        Play videos by themselves
-        {saving ? <span className="block text-sm text-ink-soft">Off while your phone saves data.</span> : null}
+        {t("Play videos by themselves")}
+        {saving ? <span className="block text-sm text-ink-soft">{t("Off while your phone saves data.")}</span> : null}
       </span>
       <input
         type="checkbox"
@@ -110,6 +113,7 @@ export function AutoplayToggle() {
 
 /** Using less data (components/feed/low-data.ts): smaller pictures in the feeds, and no video playing by itself. */
 export function LessDataToggle() {
+  const t = useT();
   const [low, setLow] = useState(false);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the choice lives outside React (in the browser's storage): read once after mounting
@@ -117,7 +121,7 @@ export function LessDataToggle() {
   }, []);
   return (
     <label className="mt-3 flex items-center justify-between gap-3">
-      <span>Use less data <span className="block text-sm text-ink-soft">Smaller pictures in the feeds, and no video plays by itself.</span></span>
+      <span>{t("Use less data")} <span className="block text-sm text-ink-soft">{t("Smaller pictures in the feeds, and no video plays by itself.")}</span></span>
       <input
         type="checkbox"
         className="h-5 w-5 shrink-0 accent-[var(--brand)]"

@@ -1,6 +1,8 @@
 // The app in other languages (lib/site/i18n.ts; the owner, 5 November 2026): the language chosen comes first, then the
 // phone's, by what it prefers most, then English; a phrase with no translation yet is shown in English; and the words
 // seen on every screen (the tabs, Home's feeds, a post's label, Settings' parts) are all translated. No database.
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { APP_TABS } from "@/lib/site/app";
@@ -45,5 +47,21 @@ describe("the Spanish words", () => {
       "Safety", "Profile", "Content and feed", "Privacy", "Notifications", "Messages", "Blocked and muted", "Wellbeing", "Appearance", "Account",
     ];
     for (const phrase of everywhere) expect(ES[phrase], phrase).toBeTruthy();
+  });
+
+  it("cover every phrase Settings says, its parts on the phone and the lock screen included (since 8 November 2026)", () => {
+    const files = [
+      "app/settings/page.tsx", "lib/safety/panic.ts", "components/safety/panic-button.tsx", "components/safety/app-lock.tsx",
+      "components/safety/wellbeing.tsx", "components/settings/settings-search.tsx", "components/settings/calm.tsx",
+      "components/settings/haptics-toggle.tsx", "components/settings/hide-counts.tsx", "components/feed/compact.tsx",
+      "components/settings/avatar-picker.tsx", "components/settings/cover-picker.tsx", "components/settings/device-settings.tsx",
+      "components/settings/add-passkey.tsx", "components/settings/phone-notifications.tsx",
+    ];
+    for (const file of files) {
+      const source = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
+      const phrases = [...source.matchAll(/\bt\(("(?:[^"\\]|\\.)*")/g)].map((found) => JSON.parse(found[1]) as string);
+      expect(phrases.length, file).toBeGreaterThan(0);
+      for (const phrase of phrases) expect(ES[phrase], `${file}: ${phrase}`).toBeTruthy();
+    }
   });
 });

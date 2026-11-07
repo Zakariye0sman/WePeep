@@ -11,6 +11,7 @@
 // not a vault: the phone's own lock is the real one, and the Safety settings say so.
 //
 // Forgot the passcode? "Sign out of this phone" ends every account on it and takes the lock away.
+import { useT } from "@/components/shell/language";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import { signOutPhoneAction } from "@/app/actions";
@@ -89,6 +90,7 @@ function subscribeLocked(changed: () => void) {
 
 /** The screen over everything while the app is locked. In the app's frame (app/layout.tsx). */
 export function AppLock() {
+  const t = useT();
   const locked = useSyncExternalStore(subscribeLocked, lockedNow, () => false);
   const [code, setCode] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
@@ -128,13 +130,13 @@ export function AppLock() {
     const lock = kept();
     if (!lock) return unlock();
     const before = triesSoFar();
-    if (Date.now() < before.until) return setProblem("Too many tries. Please wait a while, and try again.");
+    if (Date.now() < before.until) return setProblem(t("Too many tries. Please wait a while, and try again."));
     if ((await hashOf(code, bytes(lock.salt))) === lock.hash) return unlock();
     const wrong = before.wrong + 1;
     const until = wrong < FREE_TRIES ? 0 : Date.now() + Math.min(30_000 * 2 ** (wrong - FREE_TRIES), LONGEST_WAIT_MS);
     noteTries({ wrong, until });
     setCode("");
-    setProblem(until ? "Too many tries. Please wait a while, and try again." : "That is not the passcode.");
+    setProblem(until ? t("Too many tries. Please wait a while, and try again.") : t("That is not the passcode."));
   }
 
   async function tryPhone() {
@@ -144,7 +146,7 @@ export function AppLock() {
       await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: "public-key", id: bytes(lock.credential) }], userVerification: "required", timeout: 60_000 } });
       unlock();
     } catch {
-      setProblem("The phone did not unlock it. Use the passcode.");
+      setProblem(t("The phone did not unlock it. Use the passcode."));
     }
   }
 
@@ -162,21 +164,22 @@ export function AppLock() {
   if (!locked) return null;
   return (
     <div data-lock-screen className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-paper p-6 text-ink" role="dialog" aria-modal="true" aria-labelledby="lock-title">
-      <h1 id="lock-title" className="headline text-2xl">WePeop is locked</h1>
+      <h1 id="lock-title" className="headline text-2xl">{t("WePeop is locked")}</h1>
       <form onSubmit={(event) => void tryCode(event)} className="mt-6 w-full max-w-xs space-y-3">
-        <label htmlFor="lock-code" className="label">Passcode</label>
+        <label htmlFor="lock-code" className="label">{t("Passcode")}</label>
         <input id="lock-code" type="password" inputMode="numeric" autoComplete="off" pattern="[0-9]*" maxLength={8} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} className="field text-center text-2xl tracking-[0.5em]" autoFocus />
-        <button type="submit" className="button button-primary w-full" disabled={code.length < 4}>Unlock</button>
-        {kept()?.credential ? <button type="button" className="button w-full" onClick={() => void tryPhone()}>Use fingerprint or face</button> : null}
+        <button type="submit" className="button button-primary w-full" disabled={code.length < 4}>{t("Unlock")}</button>
+        {kept()?.credential ? <button type="button" className="button w-full" onClick={() => void tryPhone()}>{t("Use fingerprint or face")}</button> : null}
         {problem ? <p role="alert" className="error text-center">{problem}</p> : null}
       </form>
-      <button type="button" className="link mt-8 text-sm" onClick={() => void signOutHere()}>Forgot it? Sign out of this phone</button>
+      <button type="button" className="link mt-8 text-sm" onClick={() => void signOutHere()}>{t("Forgot it? Sign out of this phone")}</button>
     </div>
   );
 }
 
 /** Settings, Safety: setting the lock, the phone's own check, or taking the lock away. */
 export function AppLockSetup() {
+  const t = useT();
   const [has, setHas] = useState<Kept | null>(null);
   const [code, setCode] = useState("");
   const [again, setAgain] = useState("");
@@ -188,20 +191,20 @@ export function AppLockSetup() {
 
   async function set(event: React.FormEvent) {
     event.preventDefault();
-    if (!/^\d{4,8}$/.test(code)) return setSaid("A passcode is 4 to 8 numbers.");
-    if (code !== again) return setSaid("The two passcodes are not the same.");
+    if (!/^\d{4,8}$/.test(code)) return setSaid(t("A passcode is 4 to 8 numbers."));
+    if (code !== again) return setSaid(t("The two passcodes are not the same."));
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const lock: Kept = { salt: text64(salt), hash: await hashOf(code, salt) };
     try {
       localStorage.setItem(LOCK_KEY, JSON.stringify(lock));
     } catch {
-      return setSaid("This phone would not keep it (private browsing?).");
+      return setSaid(t("This phone would not keep it (private browsing?)."));
     }
     stamp();
     setHas(lock);
     setCode("");
     setAgain("");
-    setSaid("The app lock is on.");
+    setSaid(t("The app lock is on."));
   }
 
   async function addPhone() {
@@ -222,9 +225,9 @@ export function AppLockSetup() {
       const next = { ...lock, credential: text64(made.rawId) };
       localStorage.setItem(LOCK_KEY, JSON.stringify(next));
       setHas(next);
-      setSaid("Your fingerprint or face can unlock it now, as well as the passcode.");
+      setSaid(t("Your fingerprint or face can unlock it now, as well as the passcode."));
     } catch {
-      setSaid("This phone could not set that up. The passcode still works.");
+      setSaid(t("This phone could not set that up. The passcode still works."));
     }
   }
 
@@ -235,27 +238,27 @@ export function AppLockSetup() {
       /* nothing kept */
     }
     setHas(null);
-    setSaid("The app lock is off.");
+    setSaid(t("The app lock is off."));
   }
 
   return (
     <div className="space-y-3" data-app-lock>
-      <p className="text-sm">{has ? "On, on this phone: it locks when the app is opened, and after a minute away." : "Off on this phone. With it on, the app asks for a passcode when it is opened, and after a minute away."}</p>
+      <p className="text-sm">{has ? t("On, on this phone: it locks when the app is opened, and after a minute away.") : t("Off on this phone. With it on, the app asks for a passcode when it is opened, and after a minute away.")}</p>
       {has ? (
         <div className="flex flex-wrap gap-2">
-          {has.credential ? null : <button type="button" className="button button-small" onClick={() => void addPhone()}>Use fingerprint or face too</button>}
-          <button type="button" className="button button-small" onClick={lockNow}>Lock now</button>
-          <button type="button" className="button button-small button-quiet" onClick={remove}>Turn it off</button>
+          {has.credential ? null : <button type="button" className="button button-small" onClick={() => void addPhone()}>{t("Use fingerprint or face too")}</button>}
+          <button type="button" className="button button-small" onClick={lockNow}>{t("Lock now")}</button>
+          <button type="button" className="button button-small button-quiet" onClick={remove}>{t("Turn it off")}</button>
         </div>
       ) : (
         <form onSubmit={(event) => void set(event)} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-          <input type="password" inputMode="numeric" autoComplete="new-password" maxLength={8} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} className="field" aria-label="A passcode, 4 to 8 numbers" placeholder="Passcode" />
-          <input type="password" inputMode="numeric" autoComplete="new-password" maxLength={8} value={again} onChange={(event) => setAgain(event.target.value.replace(/\D/g, ""))} className="field" aria-label="The passcode again" placeholder="Again" />
-          <button type="submit" className="button button-small">Turn it on</button>
+          <input type="password" inputMode="numeric" autoComplete="new-password" maxLength={8} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} className="field" aria-label={t("A passcode, 4 to 8 numbers")} placeholder={t("Passcode")} />
+          <input type="password" inputMode="numeric" autoComplete="new-password" maxLength={8} value={again} onChange={(event) => setAgain(event.target.value.replace(/\D/g, ""))} className="field" aria-label={t("The passcode again")} placeholder={t("Again")} />
+          <button type="submit" className="button button-small">{t("Turn it on")}</button>
         </form>
       )}
       {said ? <p role="status" className="text-sm">{said}</p> : null}
-      <p className="hint">It keeps the app from whoever picks up your phone. Your phone&apos;s own lock is the stronger one: use both.</p>
+      <p className="hint">{t("It keeps the app from whoever picks up your phone. Your phone's own lock is the stronger one: use both.")}</p>
     </div>
   );
 }

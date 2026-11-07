@@ -8,6 +8,7 @@
 // set (components/safety/app-lock.tsx), and opens the front page in place of where they were.
 //
 // With no connection, what the phone can do alone is still done, and it says what could not be.
+import { useT } from "@/components/shell/language";
 import { useEffect, useRef, useState } from "react";
 
 import { panicAction, signOutPhoneAction } from "@/app/actions";
@@ -59,6 +60,7 @@ export async function wipePhone(): Promise<void> {
 
 /** Whether this phone clears itself too when the panic button is used (Settings, Safety). */
 export function PanicWipeChoice() {
+  const t = useT();
   const [on, setOn] = useState(false);
   useEffect(() => {
     try {
@@ -84,12 +86,13 @@ export function PanicWipeChoice() {
         }}
         className="h-5 w-5 shrink-0 accent-[var(--brand)]"
       />
-      <span>Clear this phone too: drafts waiting to be sent, searches, the posts it watched (kept on this phone only)</span>
+      <span>{t("Clear this phone too: drafts waiting to be sent, searches, the posts it watched (kept on this phone only)")}</span>
     </label>
   );
 }
 
 export function PanicButton({ does }: { does: string }) {
+  const t = useT();
   const [held, setHeld] = useState(false);
   const [working, setWorking] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
@@ -135,7 +138,7 @@ export function PanicButton({ does }: { does: string }) {
     if (!done || "error" in done) {
       lockNow();
       setWorking(false);
-      setSaid(done && "error" in done ? done.error : "WePeop could not be reached, so your posts are not hidden yet. Try again when there is a connection.");
+      setSaid(done && "error" in done ? done.error : t("WePeop could not be reached, so your posts are not hidden yet. Try again when there is a connection."));
       return;
     }
     if (done.signedOut) await signOutPhoneAction().catch(() => undefined);
@@ -166,7 +169,7 @@ export function PanicButton({ does }: { does: string }) {
         className="relative w-full touch-none select-none overflow-hidden rounded-lg border-2 border-[color:var(--breaking)] px-4 py-3 text-center font-semibold text-[color:var(--danger)]"
       >
         <span aria-hidden="true" className="absolute inset-y-0 left-0 bg-[color:var(--breaking)] opacity-25" style={{ width: held ? "100%" : "0%", transition: held ? `width ${HOLD_MS}ms linear` : "none" }} />
-        <span className="relative">{working ? "Doing it…" : held ? "Keep holding…" : "Panic button: hold it"}</span>
+        <span className="relative">{working ? t("Doing it…") : held ? t("Keep holding…") : t("Panic button: hold it")}</span>
       </button>
       <p id="panic-does" className="hint mt-1">{does}</p>
       {said ? <p role="alert" className="error mt-1">{said}</p> : null}

@@ -10,6 +10,7 @@
 // - Break reminders: after so many minutes in one go (a pause of five minutes starts a new one).
 // - After a lot of hard news (minutes with a covered upsetting picture on the screen, or a serious event's page): a
 //   check-in, once a day, offering Calm mode (components/settings/calm.tsx).
+import { useT } from "@/components/shell/language";
 import { useEffect, useState } from "react";
 
 import { calmOn, setCalm } from "@/components/settings/calm";
@@ -116,6 +117,7 @@ export function Wellbeing() {
 
 /** Settings, "Wellbeing": the choices, kept on this device. */
 export function WellbeingSettings() {
+  const t = useT();
   const [{ choices, minutes }, setKept] = useState({ choices: DEFAULTS, minutes: 0 });
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- kept on this device only: read once after mounting
@@ -132,26 +134,26 @@ export function WellbeingSettings() {
   const number = (value: string) => (value ? Number(value) : null);
   return (
     <div className="space-y-3" data-wellbeing-settings>
-      <p className="text-sm">Today on this phone: {minutes < 1 ? "under a minute" : `${minutes} minute${minutes === 1 ? "" : "s"}`}.</p>
+      <p className="text-sm">{t("Today on this phone: {time}.", { time: minutes < 1 ? t("under a minute") : minutes === 1 ? t("1 minute") : t("{minutes} minutes", { minutes }) })}</p>
       <label className="flex items-center justify-between gap-3">
-        <span>A daily limit</span>
+        <span>{t("A daily limit")}</span>
         <select value={choices.limit ?? ""} onChange={(event) => change({ ...choices, limit: number(event.target.value) })} className="field w-auto py-1">
-          <option value="">None</option>
-          {DAILY_LIMITS.map((value) => <option key={value} value={value}>{value < 60 ? `${value} minutes` : `${value / 60} hour${value === 60 ? "" : "s"}`}</option>)}
+          <option value="">{t("None")}</option>
+          {DAILY_LIMITS.map((value) => <option key={value} value={value}>{value < 60 ? t("{minutes} minutes", { minutes: value }) : value === 60 ? t("1 hour") : t("{hours} hours", { hours: value / 60 })}</option>)}
         </select>
       </label>
       <label className="flex items-center justify-between gap-3">
-        <span>Remind me to take a break</span>
+        <span>{t("Remind me to take a break")}</span>
         <select value={choices.breakEvery ?? ""} onChange={(event) => change({ ...choices, breakEvery: number(event.target.value) })} className="field w-auto py-1">
-          <option value="">Never</option>
-          {BREAK_EVERY.map((value) => <option key={value} value={value}>Every {value} minutes</option>)}
+          <option value="">{t("Never")}</option>
+          {BREAK_EVERY.map((value) => <option key={value} value={value}>{t("Every {minutes} minutes", { minutes: value })}</option>)}
         </select>
       </label>
       <label className="flex items-center gap-3 py-1.5">
         <input type="checkbox" checked={choices.checkIn} onChange={(event) => change({ ...choices, checkIn: event.target.checked })} className="h-5 w-5 shrink-0 accent-[var(--brand)]" />
-        <span>After a lot of hard news, ask how I am and offer Calm mode</span>
+        <span>{t("After a lot of hard news, ask how I am and offer Calm mode")}</span>
       </label>
-      <p className="hint">Kept on this phone only: WePeop never sees how long you spend here. A limit is a reminder, not a lock.</p>
+      <p className="hint">{t("Kept on this phone only: WePeop never sees how long you spend here. A limit is a reminder, not a lock.")}</p>
     </div>
   );
 }

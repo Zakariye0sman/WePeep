@@ -4,11 +4,13 @@
 // Each section is a line that opens where it is, so the list of them is the page itself. Typing leaves only the
 // sections with those words in them, open; nothing is sent anywhere. An address that names a section opens it (a
 // notification leads to Account, You to Safety).
+import { useT } from "@/components/shell/language";
 import { useEffect, useState } from "react";
 
 const sections = () => document.querySelectorAll<HTMLDetailsElement>("[data-settings-part]");
 
 export function SettingsSearch() {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [none, setNone] = useState(false);
 
@@ -41,9 +43,9 @@ export function SettingsSearch() {
 
   return (
     <div className="mb-2 mt-1 app:mt-0" data-settings-search>
-      <label htmlFor="settings-search" className="sr-only">Search settings</label>
-      <input id="settings-search" type="search" value={query} onChange={(event) => search(event.target.value)} placeholder="Search settings" autoComplete="off" className="field rounded-full border-transparent bg-surface px-4" />
-      {none ? <p className="mt-2 text-ink-soft">No setting has those words.</p> : null}
+      <label htmlFor="settings-search" className="sr-only">{t("Search settings")}</label>
+      <input id="settings-search" type="search" value={query} onChange={(event) => search(event.target.value)} placeholder={t("Search settings")} autoComplete="off" className="field rounded-full border-transparent bg-surface px-4" />
+      {none ? <p className="mt-2 text-ink-soft">{t("No setting has those words.")}</p> : null}
     </div>
   );
 }
