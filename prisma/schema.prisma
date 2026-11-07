@@ -663,6 +663,8 @@ model Post {
   pinnedOn        Post[]  @relation("PinnedComment")
   /// When its author pinned it to the top of their profile: up to three at a time (lib/accounts/profile.ts pinPost).
   pinnedAt        DateTime?
+  /// A local issue its reporter said is fixed, and when (lib/posts/fixed.ts): "Fixed" on it and on the map.
+  fixedAt         DateTime?
   /// The event it is part of (lib/events): every report of one incident, together on its page.
   /// Posted anonymously: shown as "Anonymous source" to everyone but its author (and WePeop's moderators, who can see
   /// who posted it; the law can require it too). lib/posts/anonymous.ts.
@@ -1648,6 +1650,8 @@ enum NotificationKind {
   TIP_RECEIVED
   /// Someone whose bell they turned on posted (lib/notifications/followed.ts).
   FOLLOWED_POSTED
+  /// A local issue they saw too, or saved, was marked fixed by its reporter (lib/posts/fixed.ts).
+  ISSUE_FIXED
 }
 
 /// Something a person is told about. Private to them.

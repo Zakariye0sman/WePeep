@@ -39,6 +39,7 @@ export const NOTIFICATION_CHOICES = [
   { key: "COMMENT_WAITING", label: "Comments waiting for your approval", kinds: ["COMMENT_WAITING"] },
   { key: "RECAP", label: "Your week's recap: how your reports were seen", kinds: ["IMPACT_RECAP"] },
   { key: "ASKED_NEARBY", label: "Questions from people near your place", kinds: ["ASKED_NEARBY"] },
+  { key: "ISSUE_FIXED", label: "Local issues you saw or saved, marked fixed", kinds: ["ISSUE_FIXED"] },
   { key: "TEAM", label: "Your team at a news outlet, and tips sent to it", kinds: ["TEAM_INVITE", "TEAM_JOINED", "TEAM_SUBMITTED", "TEAM_DECIDED", "TIP_RECEIVED"] },
 ] as const satisfies readonly { key: string; label: string; kinds: readonly NotificationKind[] }[];
 
@@ -282,6 +283,8 @@ export function notificationSentence(kind: NotificationKind, who: string, detail
       return t("{who} is now a co-author of your post", { who });
     case "SEARCH_ALERT":
       return t("A new post for \"{detail}\", a search you saved", { detail: detail ?? "" });
+    case "ISSUE_FIXED":
+      return t("{who} marked a local issue you saw as fixed", { who });
     case "FOLLOWED_POSTED":
       return t("{who} posted", { who });
     case "TIP_RECEIVED":

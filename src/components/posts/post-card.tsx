@@ -173,6 +173,7 @@ export async function PostCard({ post, now, saved = false, liked = false, pinned
             {/* (a question to people nearby is not a report: it has no label, /ask) */}
             {post.asking ? <span className="kicker" data-asking>{t("Someone asks")}</span> : <StatusLabel status={post.status} stance={post.stance} href={`/post/${post.id}#context`} />}
             <AppealMark appeal={post.appeal} closedAt={post.appealClosedAt} />
+            {post.fixedAt ? <span className="badge label-verified" data-fixed>{t("Fixed")}</span> : null}
             {isDeveloping({ ...post, latestPartAt: latestPart(post.author.id, post.thread) }, now) ? <DevelopingMark /> : null}
             <Kicker post={post} t={t} lang={lang} happened={post.eventAt ? timeAgo(post.eventAt, now, lang) : null} />
           </div>

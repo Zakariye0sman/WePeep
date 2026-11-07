@@ -30,6 +30,8 @@ export const cardSelect = {
   id: true,
   // (a lost or found pet, or a missing person: components/posts/appeal-mark.tsx)
   appeal: true,
+  // (a local issue its reporter said is fixed: lib/posts/fixed.ts)
+  fixedAt: true,
   appealClosedAt: true,
   // (a tragedy has no like: components/posts/post-card.tsx)
   incident: { select: { serious: true, memorial: true } },

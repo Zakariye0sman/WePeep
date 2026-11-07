@@ -34,5 +34,5 @@ export function bubbleHtml(bubble: Bubble): string {
   const place = onePlace(bubble.news);
   // (a play mark on what plays: a clip, or a post whose picture is a video's first moment; not a photo, whatever the post)
   const moving = first.sort === "clip" || first.media?.kind === "VIDEO" ? '<span class="news-bubble-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>' : "";
-  return `<span class="news-bubble-face news-bubble-${first.sort}">${face}</span>${moving}${count}${place ? `<span class="news-bubble-name">${escapeHtml(place.name)}</span>` : ""}`;
+  return `<span class="news-bubble-face news-bubble-${first.sort}${first.fixed ? " news-bubble-fixed" : ""}">${face}</span>${moving}${count}${place ? `<span class="news-bubble-name">${escapeHtml(place.name)}</span>` : ""}`;
 }

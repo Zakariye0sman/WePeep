@@ -20,6 +20,8 @@ export type MapNews = {
   /** Its reporter chose to share exactly where it was. Otherwise it sits at the centre of its place. */
   exact: boolean;
   media: { id: string; kind: "IMAGE" | "VIDEO"; altText: string | null } | null;
+  /** A local issue its reporter said is fixed (lib/posts/fixed.ts). */
+  fixed?: boolean;
 };
 
 export type Position = { latitude: number; longitude: number };
@@ -146,7 +148,7 @@ export function bubblesAt(news: readonly MapNews[], zoom: number, reach = BUBBLE
 /** What a bubble is called (read out, and shown when it is pointed at). */
 export function bubbleName(bubble: Bubble): string {
   const [first] = bubble.news;
-  const one = `${first.kind}${first.place ? ` ${first.joiner} ${first.place.name}` : ""}: ${first.title}`;
+  const one = `${first.kind}${first.place ? ` ${first.joiner} ${first.place.name}` : ""}${first.fixed ? " (fixed)" : ""}: ${first.title}`;
   return bubble.news.length === 1 ? one : `${bubble.news.length} posts. The newest: ${one}`;
 }
 

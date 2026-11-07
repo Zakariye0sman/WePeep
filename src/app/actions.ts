@@ -62,6 +62,7 @@ import { removeFolder, SaveError, setSaveFolder } from "@/lib/posts/saves";
 import { renamed } from "@/lib/accounts/verified";
 import { spotName } from "@/lib/places/geocode";
 import { chooseLanguage } from "@/lib/site/i18n-server";
+import { FixError, markFixed } from "@/lib/posts/fixed";
 
 export type ActionResult = { error?: string; field?: string; ok?: string };
 
@@ -269,6 +270,16 @@ export async function coverAction(mediaId: string | null): Promise<ActionResult>
   }
   refresh();
   return { ok: mediaId ? "Cover saved." : "Cover taken off." };
+}
+
+/** Its reporter says a local issue is fixed, or that it is not after all (lib/posts/fixed.ts). */
+export async function fixedAction(form: FormData): Promise<void> {
+  const postId = text(form, "postId");
+  const viewer = await viewerOrSignIn(`/post/${postId}`);
+  await markFixed(viewer.id, postId, text(form, "fixed") === "yes").catch((error: unknown) => {
+    if (!(error instanceof FixError)) throw error;
+  });
+  refresh();
 }
 
 /** Pins one of one's own posts to the top of one's profile (three at most: a fourth unpins the oldest), or unpins it. */

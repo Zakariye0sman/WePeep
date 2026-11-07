@@ -13,7 +13,7 @@ import { NOTE_TEXT_MAX, NOTE_TEXT_MIN, notesOn } from "@/lib/posts/community-not
 import { addNoteAction, answerInvitationAction, approveCommentAction, slowModeAction, declineCommentAction, hidePostAction, inviteCollaboratorAction, rateNoteAction, removeCollaboratorAction, removeCommentAction, removeNoteAction, showPostAction } from "@/app/actions";
 import { COLLABORATORS_MAX, collaboratorsOf } from "@/lib/posts/collaborators";
 import { hideWhoAndWhere, shownAuthor } from "@/lib/posts/anonymous";
-import { aiMadeAction, appealAction, closeAppealAction, pinCommentAction, decideAppealAction, deletePostAction, pinAction, sensitiveAction, verifyAction, withdrawVerdictAction } from "@/app/actions";
+import { aiMadeAction, appealAction, closeAppealAction, fixedAction, pinCommentAction, decideAppealAction, deletePostAction, pinAction, sensitiveAction, verifyAction, withdrawVerdictAction } from "@/app/actions";
 import { ActionForm } from "@/components/shell/action-form";
 import { ConfidenceMeter } from "@/components/posts/confidence-meter";
 import { CorroborateButton } from "@/components/posts/corroborate-button";
@@ -207,6 +207,14 @@ function OwnerTools({ post, pinned = false, asked = [] }: { post: FullPost; pinn
           </div>
         </details>
       )}
+      {/* (a local issue that has been fixed, as Nextdoor and FixMyStreet let its reporter say: lib/posts/fixed.ts) */}
+      {post.type === "LOCAL_ISSUE" && !post.appeal && !post.parentId ? (
+        <form action={fixedAction}>
+          <input type="hidden" name="postId" value={post.id} />
+          <input type="hidden" name="fixed" value={post.fixedAt ? "no" : "yes"} />
+          <button type="submit" className="button button-small" aria-pressed={Boolean(post.fixedAt)} data-mark-fixed>{post.fixedAt ? "Not fixed after all" : "Mark as fixed"}</button>
+        </form>
+      ) : null}
       {/* (one post of one's own, shown first on one's profile) */}
       {post.parentId ? null : (
         <form action={pinAction}>
@@ -933,6 +941,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {post.removedAt || post.asking ? null : <StatusLabel status={post.status} stance={post.stance} href={known ? "#context" : undefined} />}
           {post.removedAt ? null : <AppealMark appeal={post.appeal} closedAt={post.appealClosedAt} />}
+          {!post.removedAt && post.fixedAt ? <span className="badge label-verified" data-fixed>{t("Fixed")}</span> : null}
           {!post.removedAt && !post.parentId && isDeveloping({ ...post, latestPartAt: latestPart(post.authorId, [...replies].reverse().map((reply) => ({ ...reply, parent: { authorId: [post, ...replies].find((one) => one.id === reply.parentId)?.authorId ?? "" } }))) }, now) ? <DevelopingMark /> : null}
           <Kicker post={post} t={t} lang={lang} />
         </div>

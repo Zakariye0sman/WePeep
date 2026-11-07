@@ -44,6 +44,7 @@ export async function mapNews(take = MAP_NEWS_MAX, only: Prisma.PostWhereInput =
       createdAt: true,
       anonymous: true,
       preciseLocationOptIn: true,
+      fixedAt: true,
       preciseLatitude: true,
       preciseLongitude: true,
       author: { select: { username: true, displayName: true } },
@@ -71,6 +72,7 @@ export async function mapNews(take = MAP_NEWS_MAX, only: Prisma.PostWhereInput =
         longitude,
         exact,
         media: file && (file.kind === "IMAGE" || file.kind === "VIDEO") ? { id: file.id, kind: file.kind, altText: file.altText } : null,
+        fixed: post.type === "LOCAL_ISSUE" && Boolean(post.fixedAt),
       },
     ];
   });

@@ -363,4 +363,7 @@ export const ES: Readonly<Record<string, string>> = {
   Saved: "Guardado",
   Liked: "Me gusta",
   "No liked posts yet. Only you see this list.": "Aún no te ha gustado ninguna publicación. Solo tú ves esta lista.",
+  // a local issue marked fixed
+  Fixed: "Resuelto",
+  "{who} marked a local issue you saw as fixed": "{who} marcó como resuelto un problema local que viste",
 };
