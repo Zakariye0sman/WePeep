@@ -7,12 +7,18 @@
 import { db } from "@/lib/db";
 import { hideWhoAndWhere, placeShown } from "@/lib/posts/anonymous";
 import { quietFor, quietWhere } from "@/lib/moderation/mutes";
-import { cardSelect, type PostCard } from "@/lib/posts/queries";
+import { cardSelect, type PostCard, PAGE_SIZE } from "@/lib/posts/queries";
 import { hashtagsIn, normalTag } from "@/lib/posts/tags";
 
 const live = { parentId: null, removedAt: null } as const;
 
 /** Posts with a hashtag, newest first (what the reader muted stays out). */
+/** A page of a tag's posts (PAGE_SIZE, the newest first), and whether there are more: its page, and the pages after it. */
+export async function taggedPage(raw: string, viewerId: string | null | undefined, page = 0): Promise<{ posts: PostCard[]; more: boolean }> {
+  const all = await postsTagged(raw, viewerId, 300);
+  return { posts: all.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE), more: all.length > (page + 1) * PAGE_SIZE };
+}
+
 export async function postsTagged(raw: string, viewerId: string | null | undefined, limit = 40): Promise<PostCard[]> {
   const tag = normalTag(raw);
   const quiet = await quietFor(viewerId);

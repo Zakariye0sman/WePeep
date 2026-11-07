@@ -6,6 +6,8 @@ import { notFound } from "next/navigation";
 
 import { joinCommunityAction, manageMemberAction, takeOutOfCommunityAction } from "@/app/actions";
 import { PostList } from "@/components/posts/post-card";
+import { MorePosts } from "@/components/feed/more-posts";
+import { moreOfCommunity } from "@/app/feed-actions";
 import { ShareButton } from "@/components/posts/share-button";
 import { db } from "@/lib/db";
 import { getViewer } from "@/lib/accounts/session";
@@ -59,7 +61,10 @@ export default async function CommunityPage({ params, searchParams }: PageProps<
       <div className="mt-5">
         <PostList posts={posts} now={now} saved={saved} empty="Nothing has been posted here yet." />
       </div>
-      {page > 0 || more ? (
+      {/* (the pages after the first come in as the reader scrolls: components/feed/more-posts.tsx) */}
+      {page === 0 && more ? (
+        <MorePosts key={now.toISOString()} loadAction={moreOfCommunity.bind(null, slug)} href={here} />
+      ) : page > 0 || more ? (
         <nav aria-label="Pages" className="mt-6 flex justify-between">
           {page > 0 ? <Link href={`${here}?page=${page - 1}`} className="button">Newer</Link> : <span />}
           {more ? <Link href={`${here}?page=${page + 1}`} className="button">Older</Link> : <span />}

@@ -24,6 +24,8 @@ import { ActionForm } from "@/components/shell/action-form";
 import { TIP_CONTACT_MAX, TIP_MAX, TIP_MIN, takesTips } from "@/lib/accounts/tips";
 import { Avatar } from "@/components/people/avatar";
 import { EmptyState } from "@/components/shell/empty-state";
+import { MorePosts } from "@/components/feed/more-posts";
+import { moreOfProfile } from "@/app/feed-actions";
 import { StatusBadge } from "@/components/claims/badge";
 import { FollowButton } from "@/components/people/follow-button";
 import { MuteButton } from "@/components/people/mute-button";
@@ -445,7 +447,11 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
           />
         )}
       </div>
-      {page > 0 || more ? (
+      {/* (posts and reposts after the first page come in as the reader scrolls: components/feed/more-posts.tsx; the clips'
+          grid goes by its pages) */}
+      {page === 0 && more && (tab === "posts" || tab === "reposts") ? (
+        <MorePosts key={now.toISOString()} loadAction={moreOfProfile.bind(null, person.username, tab)} href={tabHref(tab)} />
+      ) : page > 0 || more ? (
         <nav aria-label="Pages" className="mt-6 flex justify-between">
           {page > 0 ? <Link href={tabHref(tab, page - 1)} className="button">{t("Newer")}</Link> : <span />}
           {more ? <Link href={tabHref(tab, page + 1)} className="button">{t("Older")}</Link> : <span />}

@@ -20,14 +20,15 @@ import { savedAmong } from "@/lib/posts/saves";
 import { getViewer } from "@/lib/accounts/session";
 import { shareMeta } from "@/lib/site/share";
 import { PlaceReporters } from "@/components/places/place-reporters";
+import { PLACE_KINDS } from "@/lib/places/kinds";
+import { PAGE_SIZE } from "@/lib/posts/queries";
+import { MorePosts } from "@/components/feed/more-posts";
+import { moreOfPlace } from "@/app/feed-actions";
 
 export const dynamic = "force-dynamic";
 
-const KINDS = [
-  { key: "all", label: "Everything", types: null },
-  { key: "issues", label: "Local issues", types: ["LOCAL_ISSUE"] },
-  { key: "reports", label: "Reports and footage", types: ["REPORT", "FOOTAGE"] },
-] as const;
+// (what it can show: lib/places/kinds.ts)
+const KINDS = PLACE_KINDS;
 
 export async function generateMetadata({ params }: PageProps<"/discover/[place]">): Promise<Metadata> {
   const { place: slug } = await params;
@@ -48,6 +49,8 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/di
   const now = new Date();
   const asked = Array.isArray(query.show) ? query.show[0] : query.show;
   const kind = KINDS.find((item) => item.key === asked) ?? KINDS[0];
+  const pageAsked = Array.isArray(query.page) ? query.page[0] : query.page;
+  const page = Math.max(0, Number(pageAsked) || 0);
 
   const [found, me, follow] = await Promise.all([
     placePosts(place.id, now, await quietFor(viewer?.id)),
@@ -157,8 +160,17 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/di
         ))}
       </nav>
       <div className="mt-4">
-        <PostList posts={posts.slice(0, 60)} now={now} saved={await savedAmong(viewer?.id, posts.slice(0, 60).map((post) => post.id))} empty="Nothing of this kind has been reported from here yet." />
+        <PostList posts={posts.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)} now={now} saved={await savedAmong(viewer?.id, posts.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((post) => post.id))} empty="Nothing of this kind has been reported from here yet." />
       </div>
+      {/* (the pages after the first come in as the reader scrolls: components/feed/more-posts.tsx) */}
+      {page === 0 && posts.length > PAGE_SIZE ? (
+        <MorePosts key={now.toISOString()} loadAction={moreOfPlace.bind(null, place.slug, kind.key)} href={kind.key === "all" ? here : `${here}?show=${kind.key}`} />
+      ) : page > 0 ? (
+        <nav aria-label="Pages" className="mt-6 flex justify-between">
+          <Link href={`${here}?${new URLSearchParams({ ...(kind.key === "all" ? {} : { show: kind.key }), ...(page > 1 ? { page: String(page - 1) } : {}) })}`} className="button">Newer</Link>
+          {posts.length > (page + 1) * PAGE_SIZE ? <Link href={`${here}?${new URLSearchParams({ ...(kind.key === "all" ? {} : { show: kind.key }), page: String(page + 1) })}`} className="button">Older</Link> : <span />}
+        </nav>
+      ) : null}
     </div>
   );
 }
