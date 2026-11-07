@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 
 /** Heard from the live connection (components/shell/live-updates.tsx). */
-export const TYPING = "prosophic:typing";
+export const TYPING = "wepeop:typing";
 /** How often the page says its person is typing, and how long the line stays after the last word of it. */
 export const TYPING_EVERY_MS = 3000;
 const SHOWN_MS = 6000;

@@ -12,11 +12,11 @@ const IDLE_MS = 3_000;
 const AFTER_ERROR_MS = 15_000;
 const HOUSEKEEPING_EVERY_MS = 60 * 60 * 1000;
 
-const holder = globalThis as unknown as { prosophicWorker?: { stop: () => void } };
+const holder = globalThis as unknown as { wepeopWorker?: { stop: () => void } };
 
 /** Starts the loop (once per process, however often this is called). Returns a way to stop it. */
 export function startWorker(label = "worker"): { stop: () => void } {
-  if (holder.prosophicWorker) return holder.prosophicWorker;
+  if (holder.wepeopWorker) return holder.wepeopWorker;
   const workerId = `${label}-${randomUUID().slice(0, 8)}`;
   const handlers = jobHandlers();
   let stopped = false;
@@ -70,12 +70,12 @@ export function startWorker(label = "worker"): { stop: () => void } {
   };
   void tick();
 
-  holder.prosophicWorker = {
+  holder.wepeopWorker = {
     stop() {
       stopped = true;
       if (timer) clearTimeout(timer);
-      holder.prosophicWorker = undefined;
+      holder.wepeopWorker = undefined;
     },
   };
-  return holder.prosophicWorker;
+  return holder.wepeopWorker;
 }

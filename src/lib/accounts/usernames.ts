@@ -3,7 +3,7 @@ import { z } from "zod";
 
 /** Names that would read as the site speaking, or collide with an address of the site. */
 export const RESERVED_USERNAMES = new Set([
-  "admin", "administrator", "moderator", "mod", "prosophic", "staff", "support", "system", "ai", "factcheck", "official",
+  "admin", "administrator", "moderator", "mod", "prosophic", "wepeop", "staff", "support", "system", "ai", "factcheck", "official",
   "new", "debate", "local", "rules", "signin", "signout", "welcome", "api", "post", "u", "about", "help", "null", "undefined",
 ]);
 

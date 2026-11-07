@@ -16,8 +16,8 @@ type Listener = (event: LiveEvent) => void;
 /** One person may have this many pages listening at once (a phone, a computer, a few tabs): more are turned away. */
 export const LISTENERS_MAX = 8;
 
-const holder = globalThis as unknown as { prosophicLive?: Map<string, Set<Listener>> };
-const listeners = (holder.prosophicLive ??= new Map());
+const holder = globalThis as unknown as { wepeopLive?: Map<string, Set<Listener>> };
+const listeners = (holder.wepeopLive ??= new Map());
 
 /** Starts listening for one person. Gives back what stops it; null when they have too many pages open already. */
 export function listen(userId: string, listener: Listener): (() => void) | null {

@@ -128,7 +128,7 @@ export async function editVideo(input: Buffer, plan: VideoPlan): Promise<Process
   if (!boxes && !trim && !mute) throw new MediaError("Nothing was asked of that video.");
   const remake = Boolean(boxes || trim);
   const out = remake ? { extension: "mp4", mimeType: "video/mp4" } : { extension: sniffed.extension, mimeType: sniffed.mimeType };
-  const work = await mkdtemp(path.join(tmpdir(), "prosophic-blur-"));
+  const work = await mkdtemp(path.join(tmpdir(), "wepeop-blur-"));
   const source = path.join(work, `in.${sniffed.extension}`);
   const target = path.join(work, `out.${out.extension}`);
   try {

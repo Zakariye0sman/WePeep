@@ -146,7 +146,7 @@ export async function runOutbox(viewerId: string): Promise<void> {
       }
     };
     if (navigator.locks?.request) {
-      await navigator.locks.request("prosophic-outbox", { ifAvailable: true }, async (lock) => {
+      await navigator.locks.request("wepeop-outbox", { ifAvailable: true }, async (lock) => {
         if (lock) await work();
       });
     } else {

@@ -20,7 +20,7 @@ test.describe("someone visiting for the first time", () => {
     await page.reload();
     await expect(page.getByRole("heading", { level: 1, name: "Discover" })).toBeVisible();
     await expect(notice).toBeHidden();
-    expect(await page.evaluate(() => window.localStorage.getItem("prosophic.cookie-notice"))).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(await page.evaluate(() => window.localStorage.getItem("wepeop.cookie-notice"))).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 
     await page.goto("/help");
     await page.goto("/signin");
@@ -49,7 +49,7 @@ test("the bottom of every page leads to the terms, the privacy policy and the co
   await page.getByRole("navigation", { name: "Legal" }).getByRole("link", { name: "Cookie Policy" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Cookie Policy" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "authjs.session-token" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "prosophic.cookie-notice" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "wepeop.cookie-notice" })).toBeVisible();
 });
 });
 

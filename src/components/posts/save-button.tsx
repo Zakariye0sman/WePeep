@@ -13,7 +13,7 @@ import { toast } from "@/components/shell/toasts";
 type Look = "icon" | "button" | "clip";
 
 /** A post saved or taken out of Saved posts, told to every button for it on the page. */
-export const SAVED = "prosophic:saved";
+export const SAVED = "wepeop:saved";
 
 /** Saves a post or takes it out (the site switches it): whether it is saved now; "sign in"; or null when it could not. */
 async function switchSaved(postId: string): Promise<boolean | "sign in" | null> {

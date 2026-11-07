@@ -16,11 +16,11 @@
 // lines of its own, since it can load nothing: the names below are repeated there (and a test checks they match).
 import type { ClipAnswer } from "@/lib/clips/rules";
 
-export const OUTBOX_DB = "prosophic-outbox";
+export const OUTBOX_DB = "wepeop-outbox";
 export const OUTBOX_VERSION = 1;
 export const OUTBOX_STORE = "items";
 /** Where the signed-in person's id is kept for the offline page, which cannot ask the site who is signed in. */
-export const OUTBOX_OWNER_KEY = "prosophic.viewer";
+export const OUTBOX_OWNER_KEY = "wepeop.viewer";
 /** A published item's line ("Published: see it") is kept this long, then forgotten. It holds no files. */
 export const SENT_KEPT_MS = 3 * 24 * 60 * 60 * 1000;
 

@@ -12,11 +12,11 @@ import { toast } from "@/components/shell/toasts";
 import { changeKey, changeWords, changesToTell, keptWatched, type Change } from "@/lib/posts/changes";
 import { EmptyState } from "@/components/shell/empty-state";
 
-const WATCHED_KEY = "prosophic.watched";
-const CHECKED_KEY = "prosophic.watched.checked";
-const FOUND_KEY = "prosophic.watched.changes";
+const WATCHED_KEY = "wepeop.watched";
+const CHECKED_KEY = "wepeop.watched.checked";
+const FOUND_KEY = "wepeop.watched.changes";
 /** What each was called, for the phone's own watch history (Saved, "Watched on this phone"). */
-const TITLES_KEY = "prosophic.watched.titles";
+const TITLES_KEY = "wepeop.watched.titles";
 /** The list is asked for again at most this often. */
 const CHECK_EVERY_MS = 30 * 60_000;
 /** The most changes kept to show. */

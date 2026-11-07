@@ -30,7 +30,7 @@ export default async function WelcomeDonePage({ searchParams }: PageProps<"/welc
   return (
     <section className="rise-in max-w-xl" aria-labelledby="done-title">
       <Link href="/" aria-label="WePeop, home" className="mb-6 inline-block">
-        <span className="sway block"><Logo large className="sprout h-24 w-24" /></span>
+        <span className="sway block"><Logo className="sprout h-14 w-auto" /></span>
       </Link>
       <h1 id="done-title" className="headline text-3xl">You&apos;re all set, {displayName || `@${username}`}.</h1>
 

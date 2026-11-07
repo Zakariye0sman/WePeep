@@ -11,7 +11,7 @@ import { useSyncExternalStore } from "react";
 import { mapboxMaps } from "@/lib/places/map-provider";
 import { COOKIE_NOTICE_KEY } from "@/lib/site";
 
-const CHANGED = "prosophic:cookie-notice";
+const CHANGED = "wepeop:cookie-notice";
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener(CHANGED, onChange);

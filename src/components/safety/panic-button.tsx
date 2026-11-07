@@ -18,25 +18,40 @@ import { LOCK_KEY, PANIC_WIPE_KEY, TEXT_SIZE_KEY, THEME_KEY } from "@/lib/site";
 
 const HOLD_MS = 1500;
 
-/** What the phone keeps of the person, cleared: all of WePeop's own keys but the lock and how the app looks. */
+/**
+ * What the phone keeps of the person, cleared: everything this site keeps on it (all of it is WePeop's, whatever it was
+ * called when it was kept: the app's name changed on 7 November 2026) but the lock and how the app looks.
+ */
 export async function wipePhone(): Promise<void> {
   const keep = new Set<string>([LOCK_KEY, PANIC_WIPE_KEY, THEME_KEY, TEXT_SIZE_KEY]);
   try {
-    for (const key of Object.keys(localStorage)) if (key.startsWith("prosophic.") && !keep.has(key)) localStorage.removeItem(key);
+    for (const key of Object.keys(localStorage)) if (!keep.has(key)) localStorage.removeItem(key);
     sessionStorage.clear();
   } catch {
     /* nothing kept */
   }
-  await new Promise<void>((done) => {
-    try {
-      const request = indexedDB.deleteDatabase(OUTBOX_DB);
-      request.onsuccess = request.onerror = request.onblocked = () => done();
-    } catch {
-      done();
-    }
-  });
+  // (every database it keeps, where the browser can list them; the outbox, where it cannot)
+  let databases: string[] = [OUTBOX_DB];
   try {
-    for (const name of await caches.keys()) if (name.startsWith("prosophic-")) await caches.delete(name);
+    if (typeof indexedDB.databases === "function") databases = [...new Set([OUTBOX_DB, ...(await indexedDB.databases()).flatMap((one) => (one.name ? [one.name] : []))])];
+  } catch {
+    /* not listed */
+  }
+  await Promise.all(
+    databases.map(
+      (name) =>
+        new Promise<void>((done) => {
+          try {
+            const request = indexedDB.deleteDatabase(name);
+            request.onsuccess = request.onerror = request.onblocked = () => done();
+          } catch {
+            done();
+          }
+        }),
+    ),
+  );
+  try {
+    for (const name of await caches.keys()) await caches.delete(name);
   } catch {
     /* no saved pages */
   }

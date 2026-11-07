@@ -8,7 +8,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 
 import { PrismaClient } from "@/generated/prisma/client";
 
-const holder = globalThis as unknown as { prosophicDb?: PrismaClient };
+const holder = globalThis as unknown as { wepeopDb?: PrismaClient };
 
 /** Encrypted unless the database is on this computer; checked against DATABASE_SSL_CA when the owner gives it. */
 function sslFor(address: URL) {
@@ -44,5 +44,5 @@ function upToDate(client: unknown): client is PrismaClient {
 
 // Kept on globalThis so that reloading code in development does not open a new connection each time -- unless the data
 // model has changed since it was opened, in which case a running dev server gets a fresh one without being restarted.
-export const db: PrismaClient = holder.prosophicDb && upToDate(holder.prosophicDb) ? holder.prosophicDb : connect();
-if (process.env.NODE_ENV !== "production") holder.prosophicDb = db;
+export const db: PrismaClient = holder.wepeopDb && upToDate(holder.wepeopDb) ? holder.wepeopDb : connect();
+if (process.env.NODE_ENV !== "production") holder.wepeopDb = db;

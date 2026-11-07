@@ -44,7 +44,7 @@ export function joinFilterGraph(takes: { sound: boolean; seconds: number }[], fr
 export async function joinTakes(inputs: Buffer[]): Promise<Processed> {
   if (inputs.length < 2) throw new MediaError("There is nothing to join.");
   if (inputs.length > TAKES_MAX) throw new MediaError(`Up to ${TAKES_MAX} takes can be joined.`);
-  const work = await mkdtemp(path.join(tmpdir(), "prosophic-join-"));
+  const work = await mkdtemp(path.join(tmpdir(), "wepeop-join-"));
   try {
     const takes: { file: string; sound: boolean; seconds: number }[] = [];
     for (const [at, input] of inputs.entries()) {

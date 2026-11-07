@@ -21,7 +21,7 @@ jobs:
       E2E_SEED: "1"
       E2E_PUBLIC_URL: http://127.0.0.1:3100   # (the production build: scripts/e2e-server.mjs. There is no tunnel here)
       NEXT_TELEMETRY_DISABLED: "1"
-      PROSOPHIC_TYPES_CHECKED: "1"   # (the Checks workflow does the types)
+      WEPEOP_TYPES_CHECKED: "1"   # (the Checks workflow does the types)
     steps:
       - uses: actions/checkout@v4
         with:

@@ -220,7 +220,7 @@ describe("the copy itself", () => {
     const { postId } = await post(ana.id, await video(2));
     const copy = await copyOfPost(postId, ana.id);
     expect(copy.mimeType).toBe("video/mp4");
-    expect(copy.name).toBe(`prosophic-${postId}.mp4`);
+    expect(copy.name).toBe(`wepeop-${postId}.mp4`);
     const file = path.join(work, "saved.mp4");
     await writeFile(file, copy.data);
     const described = await describeVideo(file);
@@ -241,7 +241,7 @@ describe("the copy itself", () => {
     const ana = await person();
     const { postId } = await post(ana.id, await picture());
     const copy = await copyOfPost(postId, ana.id);
-    expect(copy).toMatchObject({ mimeType: "image/jpeg", name: `prosophic-${postId}.jpg` });
+    expect(copy).toMatchObject({ mimeType: "image/jpeg", name: `wepeop-${postId}.jpg` });
     expect((await sharp(copy.data).metadata()).format).toBe("jpeg");
   });
 

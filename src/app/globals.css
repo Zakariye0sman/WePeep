@@ -53,7 +53,7 @@
   --ink-soft: #5c635f;
   --rule: #e4e7e5;
   --rule-strong: #8a918d;
-  /* The green is the logo's own (assets/logo-source.png: #08753a; a test keeps the two in step). Buttons and marks
+  /* The green is the logo's own (assets/logo.svg, the owner's "We": #08753a; a test keeps the two in step). Buttons and marks
      use it exactly. Green TEXT on white is one step deeper, the least that keeps small text at 4.5:1 on every surface. */
   --brand: #08753a;
   --brand-strong: #076231;
@@ -212,7 +212,7 @@ html:not([data-app]) [data-acts] { display: none !important; }
 @keyframes rise-in { from { opacity: 0; transform: translateY(0.9rem); } to { opacity: 1; transform: none; } }
 .rise-in { animation: rise-in 0.5s ease-out both; }
 
-/* "You're all set": the logo comes up out of the ground like the shoot it is, then sways a little */
+/* "You're all set": the logo springs up from the ground, then sways a little */
 @keyframes sprout { 0% { opacity: 0; transform: scale(0.1); } 55% { opacity: 1; transform: scale(1.1); } 75% { transform: scale(0.96); } 100% { opacity: 1; transform: scale(1); } }
 @keyframes sway { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
 .sprout { transform-origin: 50% 100%; animation: sprout 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
@@ -377,11 +377,10 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
 .trim-handle:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(--brand); }
 
 /* ---- The app's opening (components/shell/app-opening.tsx) ----
-   As the installed app is opened: the logo, there from the first moment, in the middle of the screen, as large as the
-   phone's own opening screen showed it (on the same white: the manifest's background_color), so that it is one logo
-   all along, never a second one appearing; then it settles into its place in the name as the letters come out of it
-   and the name moves to the middle; a moment to read it; then all of it fading away over the app (about two
-   seconds). Only on a page APP_BOOT has marked (data-opening): once each time the app is opened, never in a browser
+   As the installed app is opened: the logo, there from the first moment, in the middle of the screen, about as large as
+   the phone's own opening screen showed it; then it settles into its place at the start of the name as the rest of
+   the letters come out of it to its right ("We", then "Peop") and the name moves to the middle; a moment to read it;
+   then all of it fading away over the app (about two seconds). Only on a page APP_BOOT has marked (data-opening): once each time the app is opened, never in a browser
    tab, and never for someone whose device asks for less motion. */
 .app-opening { display: none; }
 :root[data-opening] .app-opening {
@@ -395,7 +394,7 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
 }
 .app-opening-name { font-size: min(18vw, 5.5rem); }
 .app-opening-logo { position: relative; z-index: 1; animation: opening-logo 0.8s cubic-bezier(0.65, 0, 0.35, 1) 0.45s both; }
-/* the letters are drawn in a window that ends where the logo starts and opens to the left, as wide as they are: the
+/* the letters are drawn in a window that starts where the logo ends and opens to the right, as wide as they are: the
    name, centred all along, moves to the middle as it grows */
 .app-opening-letters { display: grid; grid-template-columns: 0fr; animation: opening-letters 0.8s cubic-bezier(0.65, 0, 0.35, 1) 0.45s both; }
 .app-opening-letters > .wordmark-letters { display: flex; justify-content: flex-end; min-width: 0; overflow: hidden; }
@@ -405,12 +404,12 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
 @keyframes opening-away { to { opacity: 0; visibility: hidden; } }
 
 /* ---- The name (components/shell/logo.tsx Wordmark, components/shell/app-opening.tsx) ----
-   "WePeo" typed in the app's own font, in the logo's green, and the logo itself as the last letter, the p: its round
-   part as tall as the letters' own rounds and sitting on their line, its stem going down below it as a p's does (the
-   owner, 5 November 2026, until lettering of their own: lib/site/wordmark.ts). */
-.wordmark { display: inline-flex; align-items: flex-start; font: 800 1em / 1 var(--font-display); letter-spacing: -0.04em; color: var(--brand); white-space: nowrap; }
+   The logo's "We", then "Peop" typed in the app's own font in the logo's green: the logo as tall as the letters'
+   capitals and sitting on their line, so the two read as one word (the owner, 7 November 2026: the logo is the "We" of
+   the app's icon; lib/site/wordmark.ts). */
+.wordmark { display: inline-flex; align-items: baseline; font: 800 1em / 1 var(--font-display); letter-spacing: -0.04em; color: var(--brand); white-space: nowrap; }
 .wordmark-letters { display: block; }
-.wordmark-logo { display: block; flex: none; width: 0.88em; height: 0.88em; margin: 0.307em 0 0 -0.02em; background: url(/logo-512.png) center / contain no-repeat; }
+.wordmark-logo { display: block; flex: none; height: 0.72em; width: calc(0.72em * 1000 / 549); margin-right: 0.04em; background: url(/logo.svg) left bottom / contain no-repeat; }
 
 /* ---- Maps (components/maps/news-map.tsx, components/maps/places-map.tsx) ----
    The map is drawn from OpenStreetMap's data, in WePeop's own colours: calm on a white page, dark on a dark

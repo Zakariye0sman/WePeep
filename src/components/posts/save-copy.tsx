@@ -14,7 +14,7 @@ export async function saveCopy(postId: string): Promise<void> {
       return;
     }
     const blob = await answer.blob();
-    const name = /filename="([^"]+)"/.exec(answer.headers.get("content-disposition") ?? "")?.[1] ?? "prosophic-copy";
+    const name = /filename="([^"]+)"/.exec(answer.headers.get("content-disposition") ?? "")?.[1] ?? "wepeop-copy";
     await saveToPhone(new File([blob], name, { type: blob.type }));
   } catch {
     toast({ text: "The copy could not be made. Please try again later." });

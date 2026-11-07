@@ -69,9 +69,9 @@ export class MapTiles {
   }
 }
 
-const holder = globalThis as unknown as { prosophicMapTiles?: MapTiles };
+const holder = globalThis as unknown as { wepeopMapTiles?: MapTiles };
 
 export function mapTiles(): MapTiles {
-  holder.prosophicMapTiles ??= new MapTiles();
-  return holder.prosophicMapTiles;
+  holder.wepeopMapTiles ??= new MapTiles();
+  return holder.wepeopMapTiles;
 }

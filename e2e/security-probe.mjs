@@ -449,7 +449,7 @@ const open_ = await plantedIn("unguarded", false);
 check("controls", open_[0] && open_[1], "without the policy, a planted script and a planted onerror do run (so the check below can see one)", open_.join(" "));
 check("headers", !blocked[0], "a script planted in a page does not run", String(blocked[0]));
 check("headers", !blocked[1], "a planted picture's onerror does not run", String(blocked[1]));
-await tab.evaluate(() => localStorage.setItem("prosophic.theme", "dark"));
+await tab.evaluate(() => localStorage.setItem("wepeop.theme", "dark"));
 await tab.goto("/no/such/page", { waitUntil: "networkidle" });
 check("headers", (await tab.evaluate(() => document.documentElement.dataset.theme)) === "dark", "a dead link still gets the start-up script (and with it the app lock), under the policy");
 await browser.close();

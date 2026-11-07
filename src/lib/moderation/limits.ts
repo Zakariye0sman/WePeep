@@ -82,8 +82,8 @@ export function limitFor(max: number, createdAt: Date | null | undefined, now = 
 export class LimitError extends Error {}
 
 type Counts = { windows: Map<string, number[]>; secret: Buffer; sweptAt: number };
-const holder = globalThis as unknown as { prosophicLimits?: Counts };
-const state: Counts = (holder.prosophicLimits ??= { windows: new Map<string, number[]>(), secret: randomBytes(32), sweptAt: 0 });
+const holder = globalThis as unknown as { wepeopLimits?: Counts };
+const state: Counts = (holder.wepeopLimits ??= { windows: new Map<string, number[]>(), secret: randomBytes(32), sweptAt: 0 });
 const LONGEST = Math.max(...Object.values(RULES).map((rule) => rule.perMs));
 
 /** Now and then, windows nobody has added to for longer than the longest limit are dropped, so the memory stays small. */

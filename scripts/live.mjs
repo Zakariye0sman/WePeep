@@ -68,7 +68,7 @@ if (what === "build") {
   }
   // (building adds its own folder to tsconfig.json's list; that is put back, so the project's files stay as committed)
   const tsconfig = readFileSync("tsconfig.json", "utf8");
-  const built = spawnSync(npx, ["next", "build"], { env: { ...env, PROSOPHIC_TYPES_CHECKED: "1" }, stdio: "inherit", shell });
+  const built = spawnSync(npx, ["next", "build"], { env: { ...env, WEPEOP_TYPES_CHECKED: "1" }, stdio: "inherit", shell });
   writeFileSync("tsconfig.json", tsconfig);
   if (built.status === 0) console.log("Built. It goes online when the site is next started: npm run live:restart");
   else rmSync(NEXT_BUILD, { recursive: true, force: true });   // (a build that failed is never put online)

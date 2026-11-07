@@ -39,7 +39,7 @@ export async function withTestDatabase(): Promise<string> {
   process.env.FACTCHECK_PROVIDER = "none";   // no test ever calls an outside AI service
   afterAll(async () => {
     // (the file's own connection first: lib/db.ts keeps it on globalThis outside production)
-    await (globalThis as { prosophicDb?: { $disconnect(): Promise<void> } }).prosophicDb?.$disconnect().catch(() => {});
+    await (globalThis as { wepeopDb?: { $disconnect(): Promise<void> } }).wepeopDb?.$disconnect().catch(() => {});
     await onServer(base, `DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`).catch(() => {});
   });
   return url;

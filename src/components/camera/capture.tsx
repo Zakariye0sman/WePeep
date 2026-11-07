@@ -703,7 +703,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
     if (!clip) return;
     const type = clip.blob.type || (clip.kind === "IMAGE" ? "image/jpeg" : "video/mp4");
     const extension = clip.kind === "IMAGE" ? "jpg" : type.includes("webm") ? "webm" : "mp4";
-    const name = `prosophic-${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "")}.${extension}`;
+    const name = `wepeop-${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "")}.${extension}`;
     await keepOnPhone(new File([clip.blob], name, { type }));
   }
 

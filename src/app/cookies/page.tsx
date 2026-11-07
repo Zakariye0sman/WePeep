@@ -55,8 +55,8 @@ const sections: PolicySection[] = [
           head={["Name", "What it is for", "How long"]}
           rows={[
             [<Name key="n">authjs.session-token</Name>, "Keeps you signed in. It holds a random token that identifies your session and cannot be read by scripts.", `${SESSION_DAYS} days, or until you sign out`],
-            [<Name key="n">prosophic.accounts</Name>, "Only when more than one account is signed in on the same phone: keeps the others signed in, so you can switch between them. It holds their sign-in tokens and cannot be read by scripts.", `${SESSION_DAYS} days at most, or until you sign out of them`],
-            [<Name key="n">prosophic.passkey</Name>, "Only when you sign in with a passkey or add one: ties your phone's answer to the question it was asked. It holds a random number.", "5 minutes"],
+            [<Name key="n">wepeop.accounts</Name>, "Only when more than one account is signed in on the same phone: keeps the others signed in, so you can switch between them. It holds their sign-in tokens and cannot be read by scripts.", `${SESSION_DAYS} days at most, or until you sign out of them`],
+            [<Name key="n">wepeop.passkey</Name>, "Only when you sign in with a passkey or add one: ties your phone's answer to the question it was asked. It holds a random number.", "5 minutes"],
             [<Name key="n">{TOO_YOUNG_COOKIE}</Name>, "Only for someone too young to join: stops the form being tried again. It says nothing about who they are.", "1 day"],
             [<Name key="n">authjs.csrf-token</Name>, "Protects the sign-in and sign-out forms from being submitted by another website. Set when you ask for a sign-in link.", "Until you close the browser"],
             [<Name key="n">authjs.callback-url</Name>, "Remembers which page to bring you back to after you sign in.", "Until you close the browser"],
@@ -105,7 +105,7 @@ const sections: PolicySection[] = [
           <strong>Clips on their way, and reports written with no connection,</strong> are kept on your device too (in the browser&apos;s database, under <Name>{OUTBOX_DB}</Name>), with their files, until they are published or you delete them. A clip is there from the moment you press Post until it has been sent, or, kept as a draft, until you post it or delete it; a new post you write in the editor, as you write it, until you publish it or delete it; and a written report when there is no connection as you publish it. You can see and delete what is there on the <a href="/outbox" className="link">On this device</a> page.
         </p>
         <p>
-          The app installed on a computer notes one more thing, until its window is closed (<Name>prosophic.sized</Name>): that the window has been given a phone&apos;s shape, so that it is not resized again.
+          The app installed on a computer notes one more thing, until its window is closed (<Name>wepeop.sized</Name>): that the window has been given a phone&apos;s shape, so that it is not resized again.
         </p>
         <p>
           And the app, wherever it is installed, notes until it is closed (<Name>{OPENING_KEY}</Name>) that it has shown its name as it opened, so that the name is shown once each time the app is opened and not at every page; with an app lock, when it was last unlocked or left (<Name>{UNLOCKED_KEY}</Name>), so that it locks again after a minute away.

@@ -19,7 +19,7 @@ export async function GET(request: Request, { params }: RouteContext<"/post/[id]
   return new Response(JSON.stringify(file, null, 2), {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Content-Disposition": `attachment; filename="prosophic-evidence-${id}.json"`,
+      "Content-Disposition": `attachment; filename="wepeop-evidence-${id}.json"`,
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
     },

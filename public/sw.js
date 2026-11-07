@@ -12,10 +12,10 @@
 //
 // (A report written with no connection is kept on the device too, but not by this program and not in its cache: by
 // the page itself, in the outbox, src/lib/outbox. That is the reporter's own unsent work, not a copy of anything.)
-const CACHE = "prosophic-offline-v8";   // (a new number when offline.html changes, so devices fetch the new one)
+const CACHE = "wepeop-offline-v9";   // (a new number when offline.html changes, so devices fetch the new one)
 const OFFLINE_PAGE = "/offline.html";
 /** The copies of saved posts (lib/site/index.ts SAVED_CACHE): kept by the pages, only read here. */
-const SAVED = "prosophic-saved";
+const SAVED = "wepeop-saved";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -27,11 +27,12 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  // (older versions' copies of the offline page are thrown away)
+  // (every other copy this program made is thrown away: older versions' offline pages, and those kept before the app's
+  // name changed on 7 November 2026)
   event.waitUntil(
     caches
       .keys()
-      .then((names) => Promise.all(names.filter((name) => name.startsWith("prosophic-") && name !== CACHE && name !== SAVED).map((name) => caches.delete(name))))
+      .then((names) => Promise.all(names.filter((name) => name !== CACHE && name !== SAVED).map((name) => caches.delete(name))))
       .then(() => self.clients.claim()),
   );
 });

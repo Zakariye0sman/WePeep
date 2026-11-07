@@ -5,13 +5,13 @@ import { fetchTopHeadlines, gnewsConfigured } from "@/lib/news/gnews";
 import { NewsService } from "@/lib/news/service";
 import { databaseNewsStore, type NewsStore } from "@/lib/news/store";
 
-const holder = globalThis as unknown as { prosophicNews?: { service: NewsService; store: NewsStore } };
+const holder = globalThis as unknown as { wepeopNews?: { service: NewsService; store: NewsStore } };
 
 export function newsService(): NewsService {
   // One service for the life of the process. (In development, changing the data model reloads the store with a fresh
   // database connection; the service is then made again around it, so a running dev server keeps working.)
-  if (holder.prosophicNews?.store !== databaseNewsStore) {
-    holder.prosophicNews = {
+  if (holder.wepeopNews?.store !== databaseNewsStore) {
+    holder.wepeopNews = {
       store: databaseNewsStore,
       service: new NewsService({
         store: databaseNewsStore,
@@ -31,5 +31,5 @@ export function newsService(): NewsService {
       }),
     };
   }
-  return holder.prosophicNews.service;
+  return holder.wepeopNews.service;
 }

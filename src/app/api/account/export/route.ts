@@ -22,7 +22,7 @@ export async function GET(request: Request) {
   return new Response(JSON.stringify(data, null, 2), {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Content-Disposition": `attachment; filename="prosophic-${viewer.username}-${day}.json"`,
+      "Content-Disposition": `attachment; filename="wepeop-${viewer.username}-${day}.json"`,
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
     },

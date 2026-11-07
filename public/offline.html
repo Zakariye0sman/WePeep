@@ -10,14 +10,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>You're offline - WePeop</title>
-<script>(function(){try{var t=localStorage.getItem("prosophic.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}})();</script>
+<script>(function(){try{var t=localStorage.getItem("wepeop.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}})();</script>
 <style>
   :root { --paper: #ffffff; --surface: #f4f5f4; --ink: #111513; --ink-soft: #5c635f; --brand: #08753a; --on-brand: #ffffff; --rule: #e4e7e5; --rule-strong: #8a918d; --danger: #9b1c1c; }
   :root[data-theme="dark"] { --paper: #0f1110; --surface: #232725; --ink: #f2f4f3; --ink-soft: #a9b0ac; --brand: #08753a; --rule: #2c302e; --rule-strong: #646b67; --danger: #ff8f8f; }
   html { min-height: 100%; }
   body { min-height: 100%; margin: 0; background: var(--paper); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.5; }
   main { max-width: 30rem; margin: 0 auto; padding: 2.5rem 1.25rem 3rem; text-align: center; }
-  img { width: 4rem; height: 4rem; }
+  main > svg { display: block; width: 5.5rem; height: auto; margin: 0 auto; }
   h1 { font-family: Georgia, "Times New Roman", serif; font-size: 1.9rem; margin: 1.25rem 0 0.5rem; }
   h2 { font-family: Georgia, "Times New Roman", serif; font-size: 1.35rem; margin: 0 0 0.4rem; }
   p { color: var(--ink-soft); margin: 0 0 1rem; }
@@ -41,7 +41,7 @@
 <body>
 <main>
   <!-- The logo, inside this file (it can fetch nothing): put here by scripts/make-icons.ts. -->
-  <!-- logo --><img alt="" width="64" height="64" src="data:image/png;base64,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"><!-- /logo -->
+  <!-- logo --><svg width="88" height="48" aria-hidden="true" viewBox="0 0 1000 549.1"><path fill="#08753a" fill-rule="evenodd" d="M306.4 0.2l8.5 -0.2l11 1.4l9.4 2.9l8.8 4.5l5.1 3.6l5.8 5.1l6.8 7.4l6.6 9.5l5.8 10.9l3.7 9.5l2.8 9.5l60.8 240.3l5.7 19l5.2 13.8l4.4 8.7l3.8 6.2l6.6 7.1l6.5 3.7l5.1 1.5l5.1 0.5l9.5 -1.4l10.2 -4.1l3.6 -2.4l4.6 -5.2l1.7 -3.7l1.1 -5.1l-0.6 -15.3l-2.2 -21.1l-9.4 -72.8l-10.6 -75.8l-3 -25.5l-1.3 -21.1l0.5 -21.9l2.9 -17.4l3 -10.2l2.9 -7.3l5.3 -10.2l5.6 -8.8l10.5 -12.3l8 -6.8l11.6 -7.4l8 -3.6l16.1 -4.3l14.5 -1.4l13.1 0.1l14.6 2l10.9 2.9l8.8 3.6l10.9 6.6l7.4 6.1l5.4 5.8l5 6.6l4.8 8l4.6 10.2l2.8 8l3 13.1l1.4 10.2l0.8 13.1l-0.8 24l-2.2 17.5l-2.2 12.4l-17.4 66.3l-56.9 195.2l-11.6 35.7l-9.4 26.2l-5.9 13.1l-9.4 16.8l-11.5 15.3l-11.3 11.3l-8.8 6.3l-7.3 3.8l-7.2 2.9l-13.1 3.6l-15.3 2.1l-20.4 0l-13.2 -1.5l-13.1 -2.9l-10.9 -3.6l-13.8 -7.1l-8.8 -6l-11.9 -11.1l-6.5 -8l-10.1 -15.3l-5 -9.5l-6 -13.8l-7.3 -19.7l-7.4 -26.2l-3.3 -14.1l-4.4 -0.2l-0.9 0.4l-4.1 18.3l-5.7 21.8l-7.2 21.9l-8.9 21.1l-8.6 15.3l-5.1 7.3l-6.1 7.1l-5.8 5.6l-12.4 8.6l-7.3 3.7l-7.3 2.7l-15.3 3.8l-12.4 1.4l-9.4 0.3l-11.7 -0.3l-12.4 -1.4l-16.7 -3.8l-8 -2.8l-9.5 -4.5l-8 -4.8l-6.6 -5l-13.5 -13.5l-12.9 -17.5l-5.9 -10.2l-5.1 -10.2l-10.1 -25.5l-11.6 -34.3l-8.1 -26.9l-78 -289.2l-1.5 -7.3l-1.1 -9.4l-0.3 -8.8l0.5 -8l1.8 -10.2l5 -14.6l3.8 -7.2l3.5 -5.1l4.5 -5.1l5.9 -5.3l6.6 -4.4l6.5 -3.5l9.5 -3.8l13.1 -3.5l10.2 -1.7l8 -0.6l11 0.7l10.9 2.2l6.5 2.2l7.3 3.6l8 5.2l6.8 5.9l5 5.9l4.6 6.5l4.2 8l4.4 11.7l69.6 254.2l8.7 26.2l3.7 8.8l5.1 9.4l4.4 5.9l3.2 2.9l4.2 2.5l7.2 2.1l10.2 -0.2l6.6 -1.2l8.7 -3.6l4.4 -2.9l3.7 -4l2.3 -3.6l2.1 -7.3l0.5 -7.3l-0.5 -9.5l-1.4 -10.9l-3.6 -16.8l-51.4 -195.2l-2.9 -15.3l-0.7 -8.7l-0.1 -8.7l0.8 -8.8l3.1 -13.8l5.7 -13.1l7 -9.5l6.3 -6l10.9 -7.2l12.4 -5.2l17.5 -4.4zM816 148l28.5 -0.1l14.6 1.3l21.8 3.8l13.1 3.5l10.9 3.7l12.4 5.1l11.7 5.9l9.5 5.6l11.6 8.2l9.5 7.9l10.4 10.5l7.2 8.7l8.8 13.9l5.9 12.3l3.5 11l3 16.7l0.3 10.2l-1.1 15.3l-3.6 13.9l-4.3 8.7l-7.1 8.7l-7.7 6.1l-9.5 5l-10.9 3.7l-9.5 2.2l-20.4 2.2l-168.8 0.5l0.2 6.6l1.7 6.5l4.5 9.3l4 5.3l4.7 4.6l5.1 3.4l4.4 2.4l10.9 3.7l10.2 2l10.9 1.1l11.7 0.4l15.3 -0.7l11.6 -1.5l38.7 -8.3l12.3 -2.2l18.2 -1.5l17.5 0.1l6.6 0.8l8 2l11.6 5.1l5.9 3.7l5.6 4.6l10 10.9l4.9 8l5.1 11.6l3.7 16.1l0.9 8.7l-0.1 17.5l-1.3 8l-3.9 12.4l-3.6 7.3l-5.8 8.7l-5.3 6l-8.8 8l-9.4 6.7l-11.7 6.5l-14.6 6.5l-14.5 5.1l-13.1 3.6l-24.1 4.4l-20.4 2.2l-29.1 1l-13.8 -0.4l-15.3 -1.2l-15.3 -2.3l-11 -2.2l-16 -4.3l-13.1 -4.5l-22.6 -10l-13.8 -8l-9.5 -6.5l-9.5 -7.7l-14 -13.8l-11 -13.1l-8.1 -11.7l-5.6 -9.4l-5.1 -10.2l-5 -12.4l-3.8 -11.7l-2.9 -11.6l-2.9 -14.6l-1.4 -11.7l-1.5 -21.1l0.1 -24l1.2 -16l1.7 -13.2l2.8 -14.5l7.3 -24.8l5 -12.4l5.3 -10.9l5.7 -10.2l7.2 -10.9l8.3 -10.7l7.9 -9l16.1 -14.8l13.9 -10.2l20.4 -11.7l11.6 -5.1l9.5 -3.5l15.3 -4.5l17.5 -3.6zM810.8 274l13.3 -0.6l16 1l13.1 3l10.2 4.5l10 7.4l8.2 9l2.5 4.1l2 5.1l0.8 4.4l-0.7 2.2l-3.1 2.5l-5.1 0.7l-119.5 0l-0.5 -1l0.4 -4.4l1.4 -5.1l2.1 -4.4l5.1 -7.2l7.6 -7.7l5.8 -4.3l10.2 -4.9l8 -2.4z"/></svg><!-- /logo -->
   <h1>You're offline</h1>
   <p>WePeop needs a connection to show reports and news. Check your connection and try again.</p>
   <p id="back" role="status" hidden>You're back online. Save your report below first; this page then carries on by itself.</p>
@@ -78,7 +78,7 @@
 <script>
 (function () {
   // The outbox (src/lib/outbox/logic.ts): the same store the site reads once there is a connection.
-  var OUTBOX_DB = "prosophic-outbox", OUTBOX_VERSION = 1, OUTBOX_STORE = "items", OUTBOX_OWNER_KEY = "prosophic.viewer";
+  var OUTBOX_DB = "wepeop-outbox", OUTBOX_VERSION = 1, OUTBOX_STORE = "items", OUTBOX_OWNER_KEY = "wepeop.viewer";
   var MOST_FILES = 10;
   var $ = function (id) { return document.getElementById(id); };
   var form = $("report"), said = $("said");
@@ -213,12 +213,12 @@
 // public/sw.js shows them). Only the account that kept them sees the list.
 (function () {
   try {
-    caches.open("prosophic-saved").then(function (cache) { return cache.match("/offline/saved.json"); }).then(function (answer) {
+    caches.open("wepeop-saved").then(function (cache) { return cache.match("/offline/saved.json"); }).then(function (answer) {
       return answer ? answer.json() : null;
     }).then(function (index) {
       if (!index || !index.posts || !index.posts.length) return;
       var me = null;
-      try { me = localStorage.getItem("prosophic.viewer"); } catch (e) { me = null; }
+      try { me = localStorage.getItem("wepeop.viewer"); } catch (e) { me = null; }
       if (me && index.owner !== me) return;
       var list = document.getElementById("read-saved-list");
       index.posts.forEach(function (post) {

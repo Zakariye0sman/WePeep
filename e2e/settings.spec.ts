@@ -59,7 +59,7 @@ test("a person's own picture, privacy, notifications and data, and signing out e
   await expect(page.getByRole("link", { name: "Download your data" })).toHaveAttribute("href", "/api/account/export");
   const copy = await page.request.get("/api/account/export");
   expect(copy.status()).toBe(200);
-  expect(copy.headers()["content-disposition"]).toContain(`prosophic-${me.username}-`);
+  expect(copy.headers()["content-disposition"]).toContain(`wepeop-${me.username}-`);
   const data = (await copy.json()) as { account: { username: string; email: string; place: string | null }; choices: { notificationsSwitchedOff: string[]; foundBySearch: boolean; whoMayReplyToYourPosts: string } };
   expect(data.account).toMatchObject({ username: me.username, email: me.email, place: "Quarry Vale" });
   expect(data.choices).toMatchObject({ notificationsSwitchedOff: ["LIKE"], foundBySearch: false, whoMayReplyToYourPosts: "FOLLOWING" });

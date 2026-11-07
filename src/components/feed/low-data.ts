@@ -8,7 +8,7 @@ import { useSyncExternalStore } from "react";
 import { savingData } from "@/components/feed/autoplay";
 import { LOW_DATA_KEY } from "@/lib/site";
 
-const CHANGED = "prosophic:low-data";
+const CHANGED = "wepeop:low-data";
 
 export function lowDataChosen(): boolean {
   try {

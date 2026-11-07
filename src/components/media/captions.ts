@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
 
 import { CAPTIONS_KEY } from "@/lib/site";
 
-const CHANGED = "prosophic:captions";
+const CHANGED = "wepeop:captions";
 
 export function captionsOn(): boolean {
   try {

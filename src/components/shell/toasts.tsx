@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 /** Show a line, from anywhere (`toast(...)`). */
-const TOAST = "prosophic:toast";
+const TOAST = "wepeop:toast";
 const SHOWN_MS = 5000;
 /** A line with somewhere to go (`link`) that is worth the time to read: shown for longer. */
 const LONG_MS = 12_000;

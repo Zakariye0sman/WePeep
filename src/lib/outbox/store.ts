@@ -3,11 +3,11 @@
 import { OUTBOX_DB, OUTBOX_STORE, OUTBOX_VERSION, type OutboxItem } from "@/lib/outbox/logic";
 
 /** Told when the outbox changes, in this tab or another: lists redraw. */
-export const OUTBOX_CHANGED = "prosophic:outbox-changed";
+export const OUTBOX_CHANGED = "wepeop:outbox-changed";
 /** Asks whichever page is open to try sending now. */
-export const OUTBOX_KICK = "prosophic:outbox-kick";
+export const OUTBOX_KICK = "wepeop:outbox-kick";
 
-const CHANNEL = "prosophic-outbox";
+const CHANNEL = "wepeop-outbox";
 
 export const outboxSupported = (): boolean => typeof indexedDB !== "undefined";
 

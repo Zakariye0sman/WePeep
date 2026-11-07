@@ -13,9 +13,9 @@ export const ACCOUNTS_MAX = 5;
 const overHttps = (process.env.AUTH_URL ?? "").startsWith("https://");
 /** Auth.js's session cookie (its own default name), and the one that keeps the others. */
 export const SESSION_COOKIE = `${overHttps ? "__Secure-" : ""}authjs.session-token`;
-export const ACCOUNTS_COOKIE = `${overHttps ? "__Secure-" : ""}prosophic.accounts`;
+export const ACCOUNTS_COOKIE = `${overHttps ? "__Secure-" : ""}wepeop.accounts`;
 /** Ties a phone's answer to the question it was asked, for minutes (lib/accounts/passkeys.ts). */
-export const PASSKEY_COOKIE = `${overHttps ? "__Secure-" : ""}prosophic.passkey`;
+export const PASSKEY_COOKIE = `${overHttps ? "__Secure-" : ""}wepeop.passkey`;
 
 /** How either cookie is set: as Auth.js sets its own, to last as long as what it holds. */
 export const cookieOptions = (expires: Date) => ({ httpOnly: true, sameSite: "lax" as const, path: "/", secure: overHttps, expires });

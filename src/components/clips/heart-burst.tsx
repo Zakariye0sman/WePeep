@@ -22,8 +22,8 @@ let made = 0;
 // ---------------------------------------------------------------- liking through a visit
 
 /** How many likes were given in this visit (the browser tab's session), and the event that says it changed. */
-const LIKES_KEY = "prosophic.likes-this-visit";
-const LIKED = "prosophic:liked";
+const LIKES_KEY = "wepeop.likes-this-visit";
+const LIKED = "wepeop:liked";
 /** Every this many likes in a visit, the hearts take on a little more pink, up to the last level. */
 const LIKES_A_LEVEL = 3;
 export const LEVELS = 3;
@@ -157,7 +157,7 @@ export function HeartBursts({ bursts, onGone, colour = false }: { bursts: Burst[
  * Likes a post (never takes a like back: a second double tap leaves it liked). Answers how many like it now; "sign in"
  * for someone who is not signed in (to be taken there: `signInFor`); or null when it could not.
  */
-export const POST_LIKED = "prosophic:post-liked";
+export const POST_LIKED = "wepeop:post-liked";
 
 export async function likeOnce(postId: string): Promise<number | "sign in" | null> {
   try {

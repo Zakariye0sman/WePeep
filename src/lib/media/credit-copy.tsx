@@ -109,7 +109,7 @@ export async function creditedVideo(file: Buffer, credit: Credit): Promise<Buffe
   if (sniffed?.kind !== "VIDEO") throw new CopyError("That video could not be read.");
   if (making) throw new CopyError("Another copy is being made. Please try again in a minute.");
   making = true;
-  const work = await mkdtemp(path.join(tmpdir(), "prosophic-copy-"));
+  const work = await mkdtemp(path.join(tmpdir(), "wepeop-copy-"));
   const source = path.join(work, `in.${sniffed.extension}`);
   const strip = path.join(work, "strip.png");
   const target = path.join(work, "out.mp4");
@@ -145,6 +145,6 @@ export async function copyOfPost(postId: string, viewerId: string): Promise<{ da
   const stored = await getStorage().get(file.storageKey);
   if (!stored) throw new CopyError(GONE);
   return file.kind === "IMAGE"
-    ? { data: await creditedPicture(stored, credit), mimeType: "image/jpeg", name: `prosophic-${sourceId}.jpg` }
-    : { data: await creditedVideo(stored, credit), mimeType: "video/mp4", name: `prosophic-${sourceId}.mp4` };
+    ? { data: await creditedPicture(stored, credit), mimeType: "image/jpeg", name: `wepeop-${sourceId}.jpg` }
+    : { data: await creditedVideo(stored, credit), mimeType: "video/mp4", name: `wepeop-${sourceId}.mp4` };
 }

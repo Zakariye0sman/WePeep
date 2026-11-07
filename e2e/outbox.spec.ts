@@ -13,7 +13,7 @@ const kept = (page: Page) =>
   page.evaluate(
     () =>
       new Promise<number>((resolve, reject) => {
-        const asked = indexedDB.open("prosophic-outbox", 1);
+        const asked = indexedDB.open("wepeop-outbox", 1);
         asked.onupgradeneeded = () => asked.result.createObjectStore("items", { keyPath: "id" });
         asked.onerror = () => reject(asked.error);
         asked.onsuccess = () => {

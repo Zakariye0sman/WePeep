@@ -130,7 +130,7 @@ export function readVideoInfo(described: string): { width: number | null; height
 }
 
 async function processVideo(input: Buffer, sniffed: Sniffed): Promise<Processed> {
-  const work = await mkdtemp(path.join(tmpdir(), "prosophic-media-"));
+  const work = await mkdtemp(path.join(tmpdir(), "wepeop-media-"));
   const source = path.join(work, `in.${sniffed.extension}`);
   // (a QuicktTime file comes out as MP4: the same streams in the container every browser plays)
   const out: Sniffed = sniffed.mimeType === "video/webm" ? sniffed : { kind: "VIDEO", mimeType: "video/mp4", extension: "mp4" };
@@ -156,7 +156,7 @@ async function processVideo(input: Buffer, sniffed: Sniffed): Promise<Processed>
 
 /** Whether a WebM or MP4 file holds sound and no picture (a phone's recorder makes voice messages so). */
 async function soundOnly(input: Buffer, sniffed: Sniffed): Promise<boolean> {
-  const work = await mkdtemp(path.join(tmpdir(), "prosophic-media-"));
+  const work = await mkdtemp(path.join(tmpdir(), "wepeop-media-"));
   const source = path.join(work, `in.${sniffed.extension}`);
   try {
     await writeFile(source, input);
@@ -169,7 +169,7 @@ async function soundOnly(input: Buffer, sniffed: Sniffed): Promise<boolean> {
 
 /** A sound recording: its sound copied into a new file of its own kind (not re-encoded), and nothing else of it. */
 async function processAudio(input: Buffer, sniffed: Sniffed): Promise<Processed> {
-  const work = await mkdtemp(path.join(tmpdir(), "prosophic-media-"));
+  const work = await mkdtemp(path.join(tmpdir(), "wepeop-media-"));
   const source = path.join(work, `in.${sniffed.extension}`);
   const out: Sniffed = sniffed.extension === "webm" ? { kind: "AUDIO", mimeType: "audio/webm", extension: "webm" } : sniffed.extension === "ogg" ? { kind: "AUDIO", mimeType: "audio/ogg", extension: "ogg" } : { kind: "AUDIO", mimeType: "audio/mp4", extension: "m4a" };
   const target = path.join(work, `out.${out.extension}`);

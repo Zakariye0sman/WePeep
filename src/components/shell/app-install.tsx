@@ -5,8 +5,6 @@
 // On an iPhone there is no such offer to make: the person adds it from Safari's Share menu, and the page says how.
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-import { OLD_APP_BANNER_KEY, OLD_INTRO_KEY } from "@/lib/site/app";
-
 type InstallOffer = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
 // The browser's offer to install arrives once, perhaps before the button is on the page: kept here until it is used.
@@ -32,16 +30,6 @@ const subscribe = (listener: () => void) => {
 /** In every page: starts the service worker, and keeps the colour around the app in step with the look. Shows nothing. */
 export function RegisterApp() {
   useEffect(() => {
-    // (the introduction that used to open the app, and the line across the top of the website, are gone: what they
-    // left on a device goes too)
-    try {
-      localStorage.removeItem(OLD_INTRO_KEY);
-      localStorage.removeItem(OLD_APP_BANNER_KEY);
-    } catch {
-      /* storage turned off: there is nothing there to remove */
-    }
-  }, []);
-  useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
     navigator.serviceWorker.register("/sw.js").catch(() => undefined);   // (without it the site works as before)
   }, []);
@@ -62,8 +50,8 @@ export function RegisterApp() {
     // is opened (once: after that it is the person's to resize), so what is seen there is what a phone shows.
     if (document.documentElement.dataset.app !== "1" || window.outerWidth <= 560) return;
     try {
-      if (sessionStorage.getItem("prosophic.sized")) return;
-      sessionStorage.setItem("prosophic.sized", "1");
+      if (sessionStorage.getItem("wepeop.sized")) return;
+      sessionStorage.setItem("wepeop.sized", "1");
       window.resizeTo(430, Math.min(900, window.screen.availHeight));
     } catch {
       /* a browser that will not let a page size its own window: it stays as it is */

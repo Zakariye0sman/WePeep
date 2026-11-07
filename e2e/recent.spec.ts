@@ -13,7 +13,7 @@ import { E2E_DATABASE_URL, expect, openedAsTheApp, signInAsNewPerson, test } fro
 /** Someone else, on their own phone. */
 async function someoneElse(browser: Browser, page: Page, prefix: string) {
   const origin = new URL(page.url()).origin;
-  const context = await browser.newContext({ baseURL: origin, viewport: { width: 390, height: 800 }, storageState: { cookies: [], origins: [{ origin, localStorage: [{ name: "prosophic.cookie-notice", value: "2026-01-01" }] }] } });
+  const context = await browser.newContext({ baseURL: origin, viewport: { width: 390, height: 800 }, storageState: { cookies: [], origins: [{ origin, localStorage: [{ name: "wepeop.cookie-notice", value: "2026-01-01" }] }] } });
   await openedAsTheApp(context);
   const other = await context.newPage();
   return { page: other, ...(await signInAsNewPerson(other, prefix)) };
@@ -189,7 +189,7 @@ test("saving a copy: the reporter always can, others when allowed, with the cred
   const saving = page.waitForEvent("download", { timeout: 120_000 });
   await page.getByRole("button", { name: "Save a copy" }).click();
   const saved = await saving;
-  expect(saved.suggestedFilename()).toBe(`prosophic-${id}.jpg`);
+  expect(saved.suggestedFilename()).toBe(`wepeop-${id}.jpg`);
   const copy = await readFile(await saved.path());
   const seen = await sharp(copy).metadata();
   expect(seen.format).toBe("jpeg");

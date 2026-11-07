@@ -7,5 +7,5 @@ export async function GET(_request: Request, { params }: RouteContext<"/api/even
   const id = (await params).id;
   const ics = await icsFor(id, siteBase());
   if (!ics) return new Response("Not found", { status: 404 });
-  return new Response(ics, { headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": `attachment; filename="prosophic-event.ics"`, "Cache-Control": "no-store" } });
+  return new Response(ics, { headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": `attachment; filename="wepeop-event.ics"`, "Cache-Control": "no-store" } });
 }

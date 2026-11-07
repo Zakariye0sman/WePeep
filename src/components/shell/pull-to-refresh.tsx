@@ -13,7 +13,7 @@ import { useEffect, useState, useTransition } from "react";
 import { buzz } from "@/components/shell/haptics";
 
 /** Read again what is on the screen. */
-export const REFRESH = "prosophic:refresh";
+export const REFRESH = "wepeop:refresh";
 
 /** How far it is pulled before letting go refreshes, and the most it moves (pixels, after the give). */
 const READY = 64;

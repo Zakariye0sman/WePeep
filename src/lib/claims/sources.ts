@@ -30,7 +30,7 @@ export async function sourceForReporter(tx: Tx, userId: string): Promise<string>
   const source = await tx.source.upsert({
     where: { userId },
     update: {},
-    create: { userId, name: user.username ? `@${user.username}` : "A reporter on WePeop", kind: "PROSOPHIC_REPORTER" },
+    create: { userId, name: user.username ? `@${user.username}` : "A reporter on WePeop", kind: "WEPEOP_REPORTER" },
     select: { id: true },
   });
   return source.id;

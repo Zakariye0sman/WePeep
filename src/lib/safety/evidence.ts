@@ -86,7 +86,7 @@ export async function evidenceFile(postId: string, userId: string, origin: strin
       recordedWithTheAppsCamera: file.capturedInApp,
       metresFromThePlace: file.capturedDistance,
       contentCredentialsAsArrived: file.provenance,
-      publishedCopySignedByProsophic: file.signedBySite,
+      publishedCopySignedByWePeop: file.signedBySite,
       metadataRemoved: file.metadataStripped,
       facesBlurred: file.faceBlurApplied,
       edits: file.edits,

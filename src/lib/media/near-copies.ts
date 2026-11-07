@@ -64,7 +64,7 @@ async function squaresOfPicture(file: Buffer): Promise<Uint8Array[]> {
 async function squaresOfVideo(file: Buffer): Promise<Uint8Array[]> {
   const sniffed = sniff(file);
   if (sniffed?.kind !== "VIDEO") return [];
-  const work = await mkdtemp(path.join(tmpdir(), "prosophic-frames-"));
+  const work = await mkdtemp(path.join(tmpdir(), "wepeop-frames-"));
   const source = path.join(work, `in.${sniffed.extension}`);
   const target = path.join(work, "out.raw");
   try {

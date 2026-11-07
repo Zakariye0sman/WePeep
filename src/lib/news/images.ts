@@ -88,13 +88,13 @@ export class NewsPictures {
   }
 }
 
-const holder = globalThis as unknown as { prosophicNewsPictures?: { pictures: NewsPictures; fetcher: PictureFetcher } };
+const holder = globalThis as unknown as { wepeopNewsPictures?: { pictures: NewsPictures; fetcher: PictureFetcher } };
 
 export function newsPictures(): NewsPictures {
   // One for the life of the process. (In development, when the fetching code changes, it is made again around the
   // new code, forgetting what failed under the old.)
-  if (holder.prosophicNewsPictures?.fetcher !== defaultFetch) holder.prosophicNewsPictures = { pictures: new NewsPictures(defaultFetch), fetcher: defaultFetch };
-  return holder.prosophicNewsPictures.pictures;
+  if (holder.wepeopNewsPictures?.fetcher !== defaultFetch) holder.wepeopNewsPictures = { pictures: new NewsPictures(defaultFetch), fetcher: defaultFetch };
+  return holder.wepeopNewsPictures.pictures;
 }
 
 export type { FetchPolicy };

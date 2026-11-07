@@ -3,7 +3,7 @@
 // says nothing until there is an Android app.
 // And its own look: the page is told before it is drawn whether it is the installed app (and whether it has just been
 // opened, for the opening), and the tabs, the top bar's back arrow and its title follow from where the person is. And
-// the name, as the owner lettered it, with the logo as its P.
+// its logo and name: the green "We" of the owner's icon, on their cream, and the name, the logo's "We" and the rest typed.
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -38,11 +38,16 @@ describe("the manifest", () => {
     const [small, large, tab, home] = await Promise.all([at("public", "logo.png"), at("public", "logo-512.png"), at("src", "app", "icon.png"), at("src", "app", "apple-icon.png")].map((file) => sharp(file).metadata()));
     expect([small.width, small.hasAlpha, large.width, large.hasAlpha, tab.hasAlpha]).toEqual([192, true, 512, true, true]);
     expect([home.width, home.height, home.hasAlpha]).toEqual([180, 180, false]);
-    // the corner of the cut-out logo really is see-through, and its stem really is not
+    // the corners of the cut-out logo really are see-through, and its letters really are not: the W's first stroke and
+    // the e's bowl (the owner's "We", wider than tall)
     const { data, info } = await sharp(at("public", "logo-512.png")).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-    const alpha = (x: number, y: number) => data[(y * info.width + x) * 4 + 3];
-    expect(alpha(2, 2)).toBe(0);
-    expect(alpha(Math.round(info.width / 2), info.height - 40)).toBe(255);
+    const alpha = (x: number, y: number) => data[(Math.round(y) * info.width + Math.round(x)) * 4 + 3];
+    expect(info.width).toBeGreaterThan(info.height * 1.6);
+    for (const [x, y] of [[2, 2], [info.width - 3, 2], [2, info.height - 3], [info.width - 3, info.height - 3]]) expect(alpha(x, y), `corner ${x},${y}`).toBe(0);
+    expect([alpha(info.width * 0.1, info.height * 0.3), alpha(info.width * 0.83, info.height * 0.85)]).toEqual([255, 255]);
+    // and the drawing the pages show, in the app's green
+    const drawing = await readFile(at("public", "logo.svg"), "utf8");
+    expect(drawing).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 1000 [\d.]+"><path fill="#08753a" fill-rule="evenodd" d="M/);
   });
 
   it("takes the site's green from the logo: buttons are the logo's own colour, and green text can still be read", async () => {
@@ -88,7 +93,7 @@ describe("the manifest", () => {
     for (const [, label, background] of solid) expect(contrast("#ffffff", background), `over a picture: ${label}`).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("has the logo inside a rounded square as its icon: white in a browser, the app's own paper for the app", async () => {
+  it("has the owner's icon: the green \"We\" on their cream, in a rounded tile where it is shown as it is, square where the phone rounds it", async () => {
     // what a picture is at a few points: clear at its very corner, its colour just inside, the logo's green in the middle
     const read = async (picture: Buffer | string) => {
       const { data: pixels, info } = await sharp(picture).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -101,12 +106,11 @@ describe("the manifest", () => {
       return { size: info.width, corner: at(0, 0), edge: at(info.width / 2, Math.max(1, info.width * 0.04)), greens: greens / (info.width * info.height) };
     };
     type Pixel = { red: number; green: number; blue: number; solid: number };
-    const white = (pixel: Pixel) => pixel.solid === 255 && pixel.red > 245 && pixel.green > 245 && pixel.blue > 245;
-    // the app's paper, which is also the colour of the screen the phone shows while the app opens (so the icon's square
-    // or circle never shows there: only the logo)
     const hex = (pixel: Pixel) => `#${[pixel.red, pixel.green, pixel.blue].map((part) => part.toString(16).padStart(2, "0")).join("")}`;
+    // (the screen the phone shows while the app opens is the app's own white)
     expect(manifest().background_color).toBe(APP_BACKGROUND);
-    const paper = (pixel: Pixel) => pixel.solid === 255 && hex(pixel) === APP_BACKGROUND;
+    // the owner's cream (their icon's background, November 2026: scripts/make-icons.ts CREAM), in every tile
+    const cream = (pixel: Pixel) => pixel.solid === 255 && hex(pixel) === "#faf7ee";
 
     // the browser tab: favicon.ico at the sizes a tab and a bookmark use, and the larger icon.png
     const favicon = await readFile(path.join(process.cwd(), "src", "app", "favicon.ico"));
@@ -116,22 +120,22 @@ describe("the manifest", () => {
       return { size: favicon.readUInt8(entry), bytes: favicon.subarray(favicon.readUInt32LE(entry + 12), favicon.readUInt32LE(entry + 12) + favicon.readUInt32LE(entry + 8)) };
     });
     expect(inside.map((picture) => picture.size)).toEqual([16, 32, 48]);
-    const rounded: [string, Buffer | string, (pixel: Pixel) => boolean][] = [
-      ...inside.map((picture): [string, Buffer, (pixel: Pixel) => boolean] => [`favicon ${picture.size}`, Buffer.from(picture.bytes), white]),
-      ["icon.png", path.join(process.cwd(), "src", "app", "icon.png"), white],
-      ["icon-192", path.join(process.cwd(), "public", "icons", "icon-192.png"), paper],
-      ["icon-512", path.join(process.cwd(), "public", "icons", "icon-512.png"), paper],
+    const rounded: [string, Buffer | string][] = [
+      ...inside.map((picture): [string, Buffer] => [`favicon ${picture.size}`, Buffer.from(picture.bytes)]),
+      ["icon.png", path.join(process.cwd(), "src", "app", "icon.png")],
+      ["icon-192", path.join(process.cwd(), "public", "icons", "icon-192.png")],
+      ["icon-512", path.join(process.cwd(), "public", "icons", "icon-512.png")],
     ];
-    for (const [name, picture, colour] of rounded) {
+    for (const [name, picture] of rounded) {
       const seen = await read(picture);
       expect(seen.corner.solid, `${name}: clear outside its rounded corner`).toBeLessThan(40);
-      expect(colour(seen.edge), `${name}: ${colour === white ? "white" : "light"} inside`).toBe(true);
+      expect(cream(seen.edge), `${name}: cream inside`).toBe(true);
       expect(seen.greens, `${name}: the logo is there`).toBeGreaterThan(0.06);
     }
-    // where the device cuts the shape itself (an iPhone, Android's "maskable"), the app's paper to the edges
+    // where the device cuts the shape itself (an iPhone, Android's "maskable"), the cream to the edges
     for (const file of [path.join("src", "app", "apple-icon.png"), path.join("public", "icons", "maskable-512.png")]) {
       const seen = await read(path.join(process.cwd(), file));
-      expect(paper(seen.corner), `${file}: paper to its corner`).toBe(true);
+      expect(cream(seen.corner), `${file}: cream to its corner`).toBe(true);
       expect(seen.greens, `${file}: the logo is there`).toBeGreaterThan(0.04);
     }
     // for a phone that draws its icons in its own colours (dark when it is dark): the logo's shape alone
@@ -141,7 +145,7 @@ describe("the manifest", () => {
     // and the store apps' icons, light and dark (docs/decisions/app-plan.md)
     const dark = await read(path.join(process.cwd(), "assets", "app-icons", "dark-1024.png"));
     expect(hex(dark.corner)).toBe("#0f1110");
-    expect(paper((await read(path.join(process.cwd(), "assets", "app-icons", "light-1024.png"))).corner)).toBe(true);
+    expect(cream((await read(path.join(process.cwd(), "assets", "app-icons", "light-1024.png"))).corner)).toBe(true);
   });
 
   it("has shortcuts to pages of this site, and takes a shared link into a new post", () => {
@@ -151,27 +155,27 @@ describe("the manifest", () => {
   });
 });
 
-describe("the name, typed with the logo as its last letter", () => {
+describe("the name, the logo's \"We\" and the rest typed", () => {
   const at = (...parts: string[]) => path.join(process.cwd(), ...parts);
 
-  it("is the app's name, WePeop: its letters typed in the app's font and the logo's green, the logo as its p", async () => {
-    // (the owner, 5 November 2026: the app is called WePeop, the name "typed in Figtree for now", the logo as its p)
+  it("is the app's name, WePeop: the logo, then the rest typed in the app's font and the logo's green", async () => {
+    // (the owner, 7 November 2026: the logo is the "We" of the app's icon; the name was "typed in Figtree for now")
     expect(APP_NAME).toBe("WePeop");
-    expect(`${WORDMARK.letters}p`).toBe(APP_NAME);
+    expect(`We${WORDMARK.letters}`).toBe(APP_NAME);
     const logo = await readFile(at("src", "components", "shell", "logo.tsx"), "utf8");
     expect(logo).toContain('<span className={`wordmark ${className}`} role="img" aria-label={APP_NAME}>');
-    expect(logo).toMatch(/<span className="wordmark-letters">\{WORDMARK\.letters\}<\/span>\s*<span className="wordmark-logo" \/>/);
+    expect(logo).toMatch(/<span className="wordmark-logo" \/>\s*<span className="wordmark-letters">\{WORDMARK\.letters\}<\/span>/);
     const css = await readFile(at("src", "app", "globals.css"), "utf8");
     const rule = (selector: string) => new RegExp(`^${selector.replace(".", "\\.")} \\{([^}]*)\\}`, "m").exec(css)?.[1] ?? "";
     expect(rule(".wordmark")).toContain("var(--font-display)");
     expect(rule(".wordmark")).toContain("color: var(--brand)");
-    expect(rule(".wordmark-logo")).toContain("url(/logo-512.png)");
+    expect(rule(".wordmark-logo")).toContain("url(/logo.svg)");
   });
 
-  it("comes out of the logo as the app opens: the letters before it, opening to the left as wide as they are", async () => {
+  it("comes out of the logo as the app opens: the letters after it, opening to the right as wide as they are", async () => {
     const opening = await readFile(at("src", "components", "shell", "app-opening.tsx"), "utf8");
     expect(opening.indexOf("wordmark-letters")).toBeGreaterThan(-1);
-    expect(opening.indexOf("wordmark-letters")).toBeLessThan(opening.indexOf("app-opening-logo"));
+    expect(opening.indexOf("app-opening-logo")).toBeLessThan(opening.indexOf("wordmark-letters"));
     const css = await readFile(at("src", "app", "globals.css"), "utf8");
     expect(css).toContain("@keyframes opening-letters { to { grid-template-columns: 1fr; } }");
     expect(css).toMatch(/\.app-opening-letters \{ display: grid; grid-template-columns: 0fr;/);
@@ -208,10 +212,9 @@ describe("the offline page", () => {
     const page = await readFile(path.join(process.cwd(), "public", "offline.html"), "utf8");
     expect(page).toContain("You're offline");
     expect(page).not.toMatch(/<link\b|<script[^>]*\bsrc=|url\(|@import|https?:\/\//i);
-    // its one picture, the logo, is inside the file itself
-    const pictures = [...page.matchAll(/<img\b[^>]*\bsrc="([^"]{0,30})/g)].map((found) => found[1]);
-    expect(pictures).toHaveLength(1);
-    expect(pictures[0].startsWith("data:image/png;base64,")).toBe(true);
+    // its one picture, the logo, is drawn inside the file itself (scripts/make-icons.ts puts it there)
+    expect([...page.matchAll(/<img\b/g)]).toHaveLength(0);
+    expect(page).toMatch(/<!-- logo --><svg width="88" height="\d+" aria-hidden="true" viewBox="0 0 1000 [\d.]+"><path fill="#08753a" fill-rule="evenodd" d="M[^"]+"\/><\/svg><!-- \/logo -->/);
   });
 
   it("is the only thing the service worker keeps; saved posts' copies, which the pages keep, it only reads", async () => {
@@ -383,7 +386,7 @@ describe("the scripts that run before the page is drawn", () => {
     expect(css).toContain(".app-opening { display: none; }");
     // (the introduction it once had, five screens to go through, stays out: the owner took it out)
     expect(layout).not.toMatch(/AppIntro|app-intro/);
-    expect(APP_BOOT).not.toContain("prosophic.intro");
+    expect(APP_BOOT).not.toMatch(/\.intro\b/);
   });
 
   it("apply the look someone chose, and nothing else", () => {

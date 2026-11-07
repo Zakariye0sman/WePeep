@@ -17,7 +17,7 @@ jobs:
       CI: "true"
       E2E_SEED: "1"
       NEXT_TELEMETRY_DISABLED: "1"
-      PROSOPHIC_TYPES_CHECKED: "1"   # (the Checks workflow does the types)
+      WEPEOP_TYPES_CHECKED: "1"   # (the Checks workflow does the types)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

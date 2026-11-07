@@ -27,58 +27,58 @@ export const SESSION_DAYS = 30;
 export const SIGNIN_LINK_MINUTES = 15;
 
 /** What the cookie notice remembers in the browser once it has been read. */
-export const COOKIE_NOTICE_KEY = "prosophic.cookie-notice";
+export const COOKIE_NOTICE_KEY = "wepeop.cookie-notice";
 /** Set for a day on someone too young to join, so that the form is not tried again with another year (app/welcome/page.tsx). */
-export const TOO_YOUNG_COOKIE = "prosophic.too-young";
+export const TOO_YOUNG_COOKIE = "wepeop.too-young";
 /** What the cream-or-dark button remembers in the browser. */
-export const THEME_KEY = "prosophic.theme";
+export const THEME_KEY = "wepeop.theme";
 /** What the app remembers in the browser when taps felt in the hand are switched off (components/shell/haptics.ts). */
-export const HAPTICS_KEY = "prosophic.haptics";
+export const HAPTICS_KEY = "wepeop.haptics";
 /** What this device remembers of the latest searches made on it (components/search/recent-searches.tsx). */
-export const SEARCHES_KEY = "prosophic.searches";
+export const SEARCHES_KEY = "wepeop.searches";
 /** The size of the words on this device (Settings, "Appearance"), and whether videos play by themselves on it. */
-export const TEXT_SIZE_KEY = "prosophic.text-size";
-export const AUTOPLAY_KEY = "prosophic.autoplay";
+export const TEXT_SIZE_KEY = "wepeop.text-size";
+export const AUTOPLAY_KEY = "wepeop.autoplay";
 /**
  * Calm mode, on this device (the owner's spec, 29 October 2026: "Calm mode: text and photo summaries, no autoplay, and
  * blurred graphic content by default, for people who want news without being overwhelmed"): components/settings/calm.tsx.
  */
-export const CALM_KEY = "prosophic.calm";
+export const CALM_KEY = "wepeop.calm";
 /**
  * Copies of the posts someone saved, to read with no connection (components/posts/offline-saved.tsx): the device's cache
  * of that name, which the service worker reads (public/sw.js) and the offline page lists (public/offline.html, from the
  * index kept at SAVED_INDEX). The latest SAVED_OFFLINE_MAX saved.
  */
-export const SAVED_CACHE = "prosophic-saved";
+export const SAVED_CACHE = "wepeop-saved";
 export const SAVED_INDEX = "/offline/saved.json";
 export const SAVED_OFFLINE_MAX = 40;
 /** The compact feed, headlines only, on this device (components/feed/compact.tsx): "on" when chosen. */
-export const COMPACT_KEY = "prosophic.compact";
+export const COMPACT_KEY = "wepeop.compact";
 /** The size of the words in reading mode on a post (components/posts/reading-mode.tsx). */
-export const READING_SIZE_KEY = "prosophic.reading-size";
+export const READING_SIZE_KEY = "wepeop.reading-size";
 /** The posts this device watched, and the changes to them it found (components/posts/watched.tsx). */
-export const WATCHED_KEYS = ["prosophic.watched", "prosophic.watched.checked", "prosophic.watched.changes", "prosophic.watched.titles"] as const;
+export const WATCHED_KEYS = ["wepeop.watched", "wepeop.watched.checked", "wepeop.watched.changes", "wepeop.watched.titles"] as const;
 /** Using less data on this device (components/feed/low-data.ts), and the day a literacy tip was put away (lib/site/literacy.ts). */
-export const LOW_DATA_KEY = "prosophic.low-data";
-export const TIP_KEY = "prosophic.tip-away";
+export const LOW_DATA_KEY = "wepeop.low-data";
+export const TIP_KEY = "wepeop.tip-away";
 /**
  * The app lock, on this device only (components/safety/app-lock.tsx): its passcode's salted hash, and, for this visit
  * (sessionStorage), when the app was last unlocked or left. Away longer than LOCK_AFTER_MS, it locks again.
  */
-export const LOCK_KEY = "prosophic.lock";
-export const UNLOCKED_KEY = "prosophic.unlocked";
+export const LOCK_KEY = "wepeop.lock";
+export const UNLOCKED_KEY = "wepeop.unlocked";
 /** Wrong passcodes in a row, and when the next try is allowed: kept, so that opening the page again does not start them over. */
-export const LOCK_TRIES_KEY = "prosophic.lock-tries";
+export const LOCK_TRIES_KEY = "wepeop.lock-tries";
 export const LOCK_AFTER_MS = 60_000;
 /** Whether words on videos (captions and labels) are shown on this device: "off" when not (components/media/captions.ts). */
-export const CAPTIONS_KEY = "prosophic.captions";
+export const CAPTIONS_KEY = "wepeop.captions";
 /** Tips while recording, in the camera (components/camera/capture.tsx): "off" when switched off (Settings, Appearance). */
-export const CAMERA_TIPS_KEY = "prosophic.camera-tips";
+export const CAMERA_TIPS_KEY = "wepeop.camera-tips";
 /** What the panic button does on this phone besides (components/safety/panic-button.tsx): "wipe" clears what it keeps. */
-export const PANIC_WIPE_KEY = "prosophic.panic-wipe";
+export const PANIC_WIPE_KEY = "wepeop.panic-wipe";
 /** Wellbeing on this device (components/safety/wellbeing.tsx): the person's choices, and today's time in the app. */
-export const WELLBEING_KEY = "prosophic.wellbeing";
-export const WELLBEING_TODAY_KEY = "prosophic.wellbeing.today";
+export const WELLBEING_KEY = "wepeop.wellbeing";
+export const WELLBEING_TODAY_KEY = "wepeop.wellbeing.today";
 /** The sizes there are, as a share of the usual (everything on the page is measured from it). */
 export const TEXT_SIZES = { small: 0.9, usual: 1, large: 1.125, larger: 1.25 } as const;
 export type TextSize = keyof typeof TEXT_SIZES;

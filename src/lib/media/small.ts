@@ -22,7 +22,7 @@ const TIME_LIMIT_MS = 20_000;
 async function firstPicture(video: Buffer): Promise<Buffer | null> {
   const sniffed = sniff(video);
   if (sniffed?.kind !== "VIDEO") return null;
-  const work = await mkdtemp(path.join(tmpdir(), "prosophic-small-"));
+  const work = await mkdtemp(path.join(tmpdir(), "wepeop-small-"));
   const source = path.join(work, `in.${sniffed.extension}`);
   const target = path.join(work, "out.png");
   try {
@@ -103,9 +103,9 @@ export class SmallPictures {
   }
 }
 
-const holder = globalThis as unknown as { prosophicSmallPictures?: SmallPictures };
+const holder = globalThis as unknown as { wepeopSmallPictures?: SmallPictures };
 
 export function smallPictures(): SmallPictures {
-  holder.prosophicSmallPictures ??= new SmallPictures();
-  return holder.prosophicSmallPictures;
+  holder.wepeopSmallPictures ??= new SmallPictures();
+  return holder.wepeopSmallPictures;
 }

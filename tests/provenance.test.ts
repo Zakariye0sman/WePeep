@@ -234,7 +234,7 @@ describe("an upload", () => {
       expect(credentials.active.signature_info?.issuer).toBe("WePeop Test");
       expect(actionsOf(credentials)).toEqual(expect.arrayContaining(["c2pa.edited.metadata", "c2pa.published"]));
       expect(actionsOf(credentials)).not.toContain("c2pa.edited");
-      const source = credentials.active.assertions!.find((assertion) => assertion.label === "com.prosophic.source")!;
+      const source = credentials.active.assertions!.find((assertion) => assertion.label === "com.wepeop.source")!;
       expect(source.data).toMatchObject({ credentials: "valid", signer: "ExampleCam", source: "capture" });
       expect(credentials.text).not.toMatch(/Named Person|IMG_0412/);
 
@@ -254,7 +254,7 @@ describe("an upload", () => {
       const row = await db.mediaAsset.findUniqueOrThrow({ where: { id: saved.id } });
       expect([row.provenance, row.signedBySite]).toEqual([null, true]);
       const credentials = (await credentialsOf((await getStorage().get(row.storageKey))!, "image/png"))!;
-      expect(credentials.active.assertions!.find((assertion) => assertion.label === "com.prosophic.source")!.data).toEqual({ credentials: "none" });
+      expect(credentials.active.assertions!.find((assertion) => assertion.label === "com.wepeop.source")!.data).toEqual({ credentials: "none" });
       expect(actionsOf(credentials)).toContain("c2pa.edited");   // faces blurred by the reporter
     } finally {
       delete process.env.C2PA_SIGN_CERT;
@@ -308,7 +308,7 @@ describe("an upload", () => {
       const credentials = (await credentialsOf(blurred, "video/mp4"))!;
       expect(credentials.state).toBe("Valid");
       expect(actionsOf(credentials)).toEqual(expect.arrayContaining(["c2pa.transcoded", "c2pa.edited", "c2pa.published"]));
-      expect(credentials.active.assertions!.find((assertion) => assertion.label === "com.prosophic.source")!.data).toMatchObject({ credentials: "valid", signer: "ExampleCam" });
+      expect(credentials.active.assertions!.find((assertion) => assertion.label === "com.wepeop.source")!.data).toMatchObject({ credentials: "valid", signer: "ExampleCam" });
     } finally {
       delete process.env.C2PA_SIGN_CERT;
       delete process.env.C2PA_SIGN_KEY;

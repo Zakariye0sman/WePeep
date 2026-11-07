@@ -25,7 +25,7 @@ export function SiteHeader({ viewer }: { viewer: Viewer | null }) {
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 px-4 py-2 app:gap-x-1">
         <AppBarLead>
           <Link href="/" aria-label="WePeop, home" className="flex shrink-0 items-center app:mr-2">
-            <Logo className="h-9 w-9" />
+            <Logo className="h-7 w-auto" />
           </Link>
         </AppBarLead>
         <AppBarTitle />

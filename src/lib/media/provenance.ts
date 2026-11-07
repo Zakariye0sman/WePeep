@@ -180,7 +180,7 @@ export function publishedManifest(facts: PublishedFacts): Record<string, unknown
       { label: "c2pa.actions", data: { actions } },
       {
         // what the file's own credentials said before they were removed with the rest of its metadata
-        label: "com.prosophic.source",
+        label: "com.wepeop.source",
         data: original
           ? { credentials: original.state, signer: original.signer, generator: original.generator, source: original.source, actions: original.actions, signedAt: original.signedAt }
           : { credentials: "none" },

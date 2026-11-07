@@ -7,7 +7,7 @@
 //
 // Four settings switch it on (docs/features/accounts-and-settings.md, "Sign in with Apple"); until they are all there, the sign-in page does not offer
 // Apple at all:
-//   AUTH_APPLE_ID        the Services ID (for example com.prosophic.signin)
+//   AUTH_APPLE_ID        the Services ID (for example com.wepeop.signin)
 //   AUTH_APPLE_TEAM_ID   the Apple Developer team's ID
 //   AUTH_APPLE_KEY_ID    the key's ID
 //   AUTH_APPLE_KEY       the private key: the .p8 file's path, or its text
