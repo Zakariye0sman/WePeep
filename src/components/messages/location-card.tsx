@@ -1,6 +1,7 @@
 // A place shared in a message (lib/messages/index.ts, "Location"): a small map of it, from this site's own copy of
 // OpenStreetMap's tiles (so a reader's browser asks this site, never anyone else), with a pin, its name in words, and a
 // link to open it in a map. The map's credit is on it, as OpenStreetMap's rules ask of any map drawn from their tiles.
+import { serverT } from "@/lib/site/i18n-server";
 const ZOOM = 16;
 const TILE = 256;
 
@@ -11,7 +12,8 @@ function tileOf(latitude: number, longitude: number): { x: number; y: number } {
   return { x: ((longitude + 180) / 360) * n, y: ((1 - Math.log(Math.tan(radians) + 1 / Math.cos(radians)) / Math.PI) / 2) * n };
 }
 
-export function LocationCard({ latitude, longitude, label }: { latitude: number; longitude: number; label: string | null }) {
+export async function LocationCard({ latitude, longitude, label }: { latitude: number; longitude: number; label: string | null }) {
+  const t = await serverT();
   const { x, y } = tileOf(latitude, longitude);
   // (four tiles around the point, placed so that it is in the middle of what is shown)
   const left = Math.floor(x - 0.5);
@@ -20,7 +22,7 @@ export function LocationCard({ latitude, longitude, label }: { latitude: number;
   const open = `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=17/${latitude}/${longitude}`;
   return (
     <div className="mb-2 overflow-hidden rounded-2xl bg-surface bg-paper text-ink" data-location>
-      <div className="relative h-36 w-64 max-w-full overflow-hidden" role="img" aria-label={`A map of ${label ?? "the place shared"}`}>
+      <div className="relative h-36 w-64 max-w-full overflow-hidden" role="img" aria-label={t("A map of {place}", { place: label ?? t("the place shared") })}>
         <div className="location-tiles absolute" style={{ left: `calc(50% - ${(x - left) * TILE}px)`, top: `calc(50% - ${(y - top) * TILE}px)`, width: TILE * 2, height: TILE * 2 }}>
           {tiles.map((tile) => (
             // eslint-disable-next-line @next/next/no-img-element -- a map tile served by this site, one of four
@@ -35,7 +37,7 @@ export function LocationCard({ latitude, longitude, label }: { latitude: number;
       </div>
       <p className="px-3 py-2 text-sm">
         <span className="font-semibold">{label ?? "A place"}</span> ·{" "}
-        <a href={open} target="_blank" rel="noopener noreferrer" className="link">Open in a map</a>
+        <a href={open} target="_blank" rel="noopener noreferrer" className="link">{t("Open in a map")}</a>
       </p>
     </div>
   );

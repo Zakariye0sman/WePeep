@@ -8,6 +8,7 @@
 // question; 17 October 2026, from the owner's list of what other apps have). What was typed is cleared once it has
 // been sent. It can answer one earlier message in particular (`replyTo`: "Reply" under a message), which is then shown
 // above what is being written, with a way to answer nothing in particular after all.
+import { useT } from "@/components/shell/language";
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 
@@ -46,6 +47,7 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.fl
 type Answered = { id: string; from: string; text: string; cancel: string };
 
 export function MessageForm({ conversationId, to, share, replyTo, group = false, autoFocus = false }: { conversationId?: string; to?: string; share?: { url?: string; title?: string; source?: string; postId?: string }; replyTo?: Answered; group?: boolean; autoFocus?: boolean }) {
+  const t = useT();
   const [state, run, pending] = useActionState<ActionResult, FormData>(sendMessageAction, {});
   const viewer = useViewer();
   const [photo, setPhoto] = useState<Attached | null>(null);
@@ -105,7 +107,7 @@ export function MessageForm({ conversationId, to, share, replyTo, group = false,
   /** Where the phone says it is, asked now (the phone asks the person first), with its name in words. */
   function locate() {
     setProblem(null);
-    if (!navigator.geolocation) return setProblem("This phone cannot tell where it is here.");
+    if (!navigator.geolocation) return setProblem(t("This phone cannot tell where it is here."));
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       async (position) => {
@@ -116,7 +118,7 @@ export function MessageForm({ conversationId, to, share, replyTo, group = false,
       },
       () => {
         setLocating(false);
-        setProblem("Allow your location for WePeop in your phone's settings, then try again.");
+        setProblem(t("Allow your location for WePeop in your phone's settings, then try again."));
       },
       { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
     );
@@ -126,12 +128,12 @@ export function MessageForm({ conversationId, to, share, replyTo, group = false,
   async function record() {
     setProblem(null);
     const kind = SOUND_KINDS.find((one) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(one));
-    if (!kind || !navigator.mediaDevices?.getUserMedia) return setProblem("This phone cannot record a voice message here.");
+    if (!kind || !navigator.mediaDevices?.getUserMedia) return setProblem(t("This phone cannot record a voice message here."));
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      return setProblem("Allow the microphone for WePeop in your phone's settings, then try again.");
+      return setProblem(t("Allow the microphone for WePeop in your phone's settings, then try again."));
     }
     const media = new MediaRecorder(stream, { mimeType: kind });
     const pieces: Blob[] = [];
@@ -207,15 +209,15 @@ export function MessageForm({ conversationId, to, share, replyTo, group = false,
           <span className="min-w-0 flex-1 truncate">
             <span className="font-semibold">Answering {replyTo.from}:</span> {replyTo.text}
           </span>
-          <Link href={replyTo.cancel} className="link shrink-0" scroll={false}>Cancel</Link>
+          <Link href={replyTo.cancel} className="link shrink-0" scroll={false}>{t("Cancel")}</Link>
         </div>
       ) : null}
       {photo ? (
         <div className="flex items-center gap-3 rounded-2xl bg-surface p-2" data-attached={photo.kind}>
           {photo.kind === "AUDIO" ? (
-            <audio src={photo.preview} controls className="min-w-0 flex-1" aria-label="Your voice message" />
+            <audio src={photo.preview} controls className="min-w-0 flex-1" aria-label={t("Your voice message")} />
           ) : photo.kind === "VIDEO" ? (
-            <video src={photo.preview} className="h-16 w-16 rounded bg-black object-cover" muted playsInline aria-label="Your video" />
+            <video src={photo.preview} className="h-16 w-16 rounded bg-black object-cover" muted playsInline aria-label={t("Your video")} />
           ) : photo.kind === "DOCUMENT" ? (
             <svg viewBox="0 0 24 24" className="h-10 w-10 shrink-0 text-ink-soft" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"><path d="M14 3H6v18h12V7z" /><path d="M14 3v4h4M9 13h6M9 17h6" /></svg>
           ) : (
@@ -223,7 +225,7 @@ export function MessageForm({ conversationId, to, share, replyTo, group = false,
             <img src={photo.preview} alt="" className="h-16 w-16 rounded object-cover" />
           )}
           {photo.kind !== "AUDIO" ? <span className="min-w-0 flex-1 truncate text-sm">{photo.name}</span> : null}
-          <button type="button" className="link text-sm" onClick={() => setPhoto(null)}>Remove</button>
+          <button type="button" className="link text-sm" onClick={() => setPhoto(null)}>{t("Remove")}</button>
         </div>
       ) : null}
       {place ? (
@@ -233,35 +235,35 @@ export function MessageForm({ conversationId, to, share, replyTo, group = false,
           {place.label ? <input type="hidden" name="placeLabel" value={place.label} /> : null}
           <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0 text-brand" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z" /><circle cx="12" cy="10" r="2" /></svg>
           <span className="min-w-0 flex-1 truncate">Your location{place.label ? `: ${place.label}` : ""}</span>
-          <button type="button" className="link" onClick={() => setPlace(null)}>Remove</button>
+          <button type="button" className="link" onClick={() => setPlace(null)}>{t("Remove")}</button>
         </div>
       ) : null}
       {poll ? (
         <fieldset className="space-y-2 rounded-2xl bg-surface p-3" data-poll>
-          <legend className="sr-only">A poll: the message is its question</legend>
+          <legend className="sr-only">{t("A poll: the message is its question")}</legend>
           <input type="hidden" name="poll" value="1" />
           {poll.map((answer, at) => (
             <div key={at} className="flex items-center gap-2">
               <label htmlFor={`answer-${at}`} className="sr-only">Answer {at + 1}</label>
-              <input id={`answer-${at}`} name="pollOption" className="field" maxLength={80} placeholder={`Answer ${at + 1}`} value={answer} onChange={(event) => setPoll(poll.map((one, index) => (index === at ? event.target.value : one)))} />
-              {poll.length > 2 ? <button type="button" className="link shrink-0 text-sm" onClick={() => setPoll(poll.filter((_, index) => index !== at))}>Remove</button> : null}
+              <input id={`answer-${at}`} name="pollOption" className="field" maxLength={80} placeholder={t("Answer {number}", { number: at + 1 })} value={answer} onChange={(event) => setPoll(poll.map((one, index) => (index === at ? event.target.value : one)))} />
+              {poll.length > 2 ? <button type="button" className="link shrink-0 text-sm" onClick={() => setPoll(poll.filter((_, index) => index !== at))}>{t("Remove")}</button> : null}
             </div>
           ))}
           <div className="flex gap-4 text-sm">
-            {poll.length < POLL_ANSWERS_MAX ? <button type="button" className="link" onClick={() => setPoll([...poll, ""])}>Add an answer</button> : null}
-            <button type="button" className="link" onClick={() => setPoll(null)}>No poll</button>
+            {poll.length < POLL_ANSWERS_MAX ? <button type="button" className="link" onClick={() => setPoll([...poll, ""])}>{t("Add an answer")}</button> : null}
+            <button type="button" className="link" onClick={() => setPoll(null)}>{t("No poll")}</button>
           </div>
         </fieldset>
       ) : null}
       {recording ? (
-        <div className="flex items-center gap-3 rounded-2xl bg-surface p-2" role="status" aria-label="Recording a voice message">
+        <div className="flex items-center gap-3 rounded-2xl bg-surface p-2" role="status" aria-label={t("Recording a voice message")}>
           <span className="recording-dot h-2.5 w-2.5 rounded-full bg-red-600" aria-hidden="true" />
           <span className="flex-1 font-mono text-sm tabular-nums">{clock(recording.seconds)}</span>
-          <button type="button" className="button button-small button-primary" onClick={() => stopRecording(true)}>Stop</button>
-          <button type="button" className="button button-small button-quiet" onClick={() => stopRecording(false)}>Cancel</button>
+          <button type="button" className="button button-small button-primary" onClick={() => stopRecording(true)}>{t("Stop")}</button>
+          <button type="button" className="button button-small button-quiet" onClick={() => stopRecording(false)}>{t("Cancel")}</button>
         </div>
       ) : null}
-      <label htmlFor="message-body" className="sr-only">{poll ? "The question" : "Message"}</label>
+      <label htmlFor="message-body" className="sr-only">{poll ? t("The question") : t("Message")}</label>
       <textarea
         id="message-body"
         name="body"
@@ -269,7 +271,7 @@ export function MessageForm({ conversationId, to, share, replyTo, group = false,
         maxLength={MESSAGE_MAX}
         required={Boolean(poll) || (!share && !photo && !place)}
         autoFocus={autoFocus}
-        placeholder={poll ? "Ask a question" : share || photo || place ? "Add a note (optional)" : "Write a message"}
+        placeholder={poll ? t("Ask a question") : share || photo || place ? t("Add a note (optional)") : t("Write a message")}
         className="field"
         onInput={typing}
         onKeyDown={(event) => {
@@ -282,22 +284,22 @@ export function MessageForm({ conversationId, to, share, replyTo, group = false,
       {problem ? <p role="alert" className="error">{problem}</p> : null}
       {state.error ? <p role="alert" className="error">{state.error}</p> : null}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" className="button button-primary" disabled={pending || busy}>{pending ? "Sending…" : "Send"}</button>
+        <button type="submit" className="button button-primary" disabled={pending || busy}>{pending ? t("Sending…") : t("Send")}</button>
         <button type="button" className="button" onClick={() => picker.current?.click()} disabled={busy || Boolean(photo) || Boolean(poll)}>
-          {uploading ? "Uploading…" : "Add a photo, video or PDF"}
+          {uploading ? t("Uploading…") : t("Add a photo, video or PDF")}
         </button>
-        <button type="button" className="button" onClick={() => void record()} disabled={busy || Boolean(photo) || Boolean(poll)} aria-label="Record a voice message">
+        <button type="button" className="button" onClick={() => void record()} disabled={busy || Boolean(photo) || Boolean(poll)} aria-label={t("Record a voice message")}>
           <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
-          Voice
+          {t("Voice")}
         </button>
-        <button type="button" className="button" onClick={locate} disabled={busy || Boolean(place) || Boolean(poll)} aria-label="Share your location">
+        <button type="button" className="button" onClick={locate} disabled={busy || Boolean(place) || Boolean(poll)} aria-label={t("Share your location")}>
           <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z" /><circle cx="12" cy="10" r="2" /></svg>
-          {locating ? "Finding…" : "Location"}
+          {locating ? t("Finding…") : t("Location")}
         </button>
         {group ? (
           <button type="button" className="button" onClick={() => setPoll(["", ""])} disabled={busy || Boolean(poll) || Boolean(photo) || Boolean(place)}>
             <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M5 20V10M12 20V4M19 20v-7" /></svg>
-            Poll
+            {t("Poll")}
           </button>
         ) : null}
         <input
