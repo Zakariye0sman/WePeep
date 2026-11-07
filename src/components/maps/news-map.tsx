@@ -30,6 +30,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { FeedVideos } from "@/components/feed/feed-videos";
 import type { Engine, HeatPoint, OfficialMark } from "@/components/maps/engine";
 import { OfficialList } from "@/components/maps/official-list";
+import { MapSearch } from "@/components/maps/map-search";
 import type { OfficialReport } from "@/lib/places/official";
 import { plural, timeAgo } from "@/lib/site/format";
 import { mapboxMaps } from "@/lib/places/map-provider";
@@ -299,6 +300,15 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
         <div ref={box} role="region" aria-label={label} className="h-full w-full" />
 
         {above ? <div className="pointer-events-none absolute inset-x-0 top-0 z-[1000] flex gap-2 overflow-x-auto p-3 [&>*]:pointer-events-auto [&>*]:shrink-0">{above}</div> : null}
+        {/* (a place searched for, the map goes there, as Snap Map's does: components/maps/map-search.tsx) */}
+        <div className={`absolute inset-x-3 z-[1001] ${above ? "top-[3.75rem]" : "top-3"}`}>
+          <MapSearch
+            onPlace={(spot) => {
+              touched.current = true;
+              held.current?.setView(spot, 12);
+            }}
+          />
+        </div>
         {broken ? <p role="status" className="absolute inset-x-3 top-16 z-[1000] rounded-2xl bg-surface bg-paper p-3 text-sm">The map cannot be shown just now.</p> : null}
 
         {/* the time the map shows, and the heat on or off: above the radius, and not while a bubble's news is open (what

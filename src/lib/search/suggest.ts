@@ -7,7 +7,8 @@ import { tagOfAddress } from "@/lib/posts/tags";
 
 export type Suggestions = {
   people: { username: string; displayName: string | null; avatarId: string | null }[];
-  places: { slug: string; name: string }[];
+  /** (with where it is, for the map's own search to go there: components/maps/map-search.tsx) */
+  places: { slug: string; name: string; latitude: number | null; longitude: number | null }[];
   tag: string | null;
 };
 
@@ -29,7 +30,7 @@ export async function suggestionsFor(typed: string, viewerId: string | null): Pr
       take: 5,
       select: { username: true, displayName: true, avatarId: true },
     }),
-    said.startsWith("@") ? Promise.resolve([]) : db.location.findMany({ where: { name: { startsWith: said, mode: "insensitive" } }, orderBy: { name: "asc" }, take: 3, select: { slug: true, name: true } }),
+    said.startsWith("@") ? Promise.resolve([]) : db.location.findMany({ where: { name: { startsWith: said, mode: "insensitive" } }, orderBy: { name: "asc" }, take: 3, select: { slug: true, name: true, latitude: true, longitude: true } }),
   ]);
   return { people: people.map((person) => ({ ...person, username: person.username! })), places, tag: null };
 }

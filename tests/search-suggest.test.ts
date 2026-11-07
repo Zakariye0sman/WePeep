@@ -23,7 +23,7 @@ describe("search suggestions", () => {
     expect((await suggestionsFor("a", null)).people).toEqual([]);
     const found = await suggestionsFor("an", null);
     expect(found.people.map((one) => one.username).sort()).toEqual(["ansel_k", "bo_reports"]);
-    expect(found.places).toEqual([{ slug: "anoka", name: "Anoka" }]);
+    expect(found.places).toEqual([expect.objectContaining({ slug: "anoka", name: "Anoka" })]);
     expect((await suggestionsFor("@ans", null)).places).toEqual([]);   // (a handle: people only)
   });
 

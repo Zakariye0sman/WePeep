@@ -366,4 +366,7 @@ export const ES: Readonly<Record<string, string>> = {
   // a local issue marked fixed
   Fixed: "Resuelto",
   "{who} marked a local issue you saw as fixed": "{who} marcó como resuelto un problema local que viste",
+  // the map's own search
+  "Search the map": "Buscar en el mapa",
+  "Search the map for a place": "Buscar un lugar en el mapa",
 };
