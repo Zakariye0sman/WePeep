@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { addToGroupAction, answerRequestAction, archiveConversationAction, blockAction, chatPollAction, clearConversationAction, deleteMessageAction, disappearingAction, editMessageAction, leaveGroupAction, muteConversationAction, pinConversationAction, reactAction, reportMessageAction } from "@/app/actions";
+import { addToGroupAction, answerRequestAction, archiveConversationAction, markUnreadAction, blockAction, chatPollAction, clearConversationAction, deleteMessageAction, disappearingAction, editMessageAction, leaveGroupAction, muteConversationAction, pinConversationAction, reactAction, reportMessageAction } from "@/app/actions";
 import { ActionForm } from "@/components/shell/action-form";
 import { Avatar } from "@/components/people/avatar";
 import { LinkedText } from "@/components/posts/linked-text";
@@ -107,6 +107,11 @@ export default async function ConversationPage({ params, searchParams }: PagePro
                 <input type="hidden" name="conversationId" value={conversation.id} />
                 <input type="hidden" name="archive" value={conversation.archived ? "no" : "yes"} />
                 <button type="submit" className="button button-small button-quiet w-full justify-start">{conversation.archived ? "Back to the inbox" : "Archive"}</button>
+              </form>
+              {/* (as Instagram and WhatsApp let one: its latest message counts as new again, back in the Inbox) */}
+              <form action={markUnreadAction}>
+                <input type="hidden" name="conversationId" value={conversation.id} />
+                <button type="submit" className="button button-small button-quiet w-full justify-start" data-mark-unread>Mark as unread</button>
               </form>
               <form action={clearConversationAction}>
                 <input type="hidden" name="conversationId" value={conversation.id} />

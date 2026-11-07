@@ -660,6 +660,16 @@ export async function setPinned(userId: string, conversationId: string, pinned: 
 }
 
 /** Archives a conversation (out of the inbox until something new is said in it), or brings it back to the inbox. */
+/**
+ * Marks a conversation unread for someone, as Instagram and WhatsApp let one (the owner, 7 November 2026): its latest
+ * message from someone else counts as new again, in the Inbox and on the app's icon, until the conversation is opened.
+ */
+export async function markUnread(userId: string, conversationId: string): Promise<void> {
+  const latest = await db.message.findFirst({ where: { conversationId, senderId: { not: userId }, removedAt: null }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
+  if (!latest) return;
+  await db.conversationMember.updateMany({ where: { conversationId, userId }, data: { lastReadAt: new Date(latest.createdAt.getTime() - 1) } });
+}
+
 export async function setArchived(userId: string, conversationId: string, archived: boolean): Promise<void> {
   const mine = await db.conversationMember.findUnique({ where: { conversationId_userId: { conversationId, userId } }, select: { acceptedAt: true } });
   if (!mine?.acceptedAt) throw new MessageError("That conversation is not in your inbox.");

@@ -23,7 +23,7 @@ import { attachEvidence } from "@/lib/claims/attach";
 import { db } from "@/lib/db";
 import { FeedbackError, handleFeedback, sendFeedback } from "@/lib/site/feedback";
 import { LimitError, RULES, addressKey, allowed, take } from "@/lib/moderation/limits";
-import { MessageError, acceptRequest, addToGroup, answerChatPoll, clearConversation, declineRequest, deleteMessage, editMessage, forwardMessage, leaveGroup, reactToMessage, sendMessage, setArchived, setBlocked, setDisappearing, setMessagesFrom, setMuted, setPinned, startGroup } from "@/lib/messages";
+import { MessageError, acceptRequest, addToGroup, answerChatPoll, clearConversation, declineRequest, deleteMessage, editMessage, forwardMessage, leaveGroup, reactToMessage, sendMessage, setArchived, setBlocked, setDisappearing, setMessagesFrom, setMuted, setPinned, startGroup, markUnread } from "@/lib/messages";
 import { FlagError, raiseFlag, resolveFlag } from "@/lib/moderation";
 import { MuteError, addMutedWord, removeMutedWord, toggleMute } from "@/lib/moderation/mutes";
 import { setNearbyAlerts } from "@/lib/notifications/nearby";
@@ -767,6 +767,13 @@ export async function archiveConversationAction(form: FormData): Promise<void> {
   }
   if (archive) redirect("/inbox");
   refresh();
+}
+
+/** Marks a conversation unread (lib/messages markUnread), and goes back to the Inbox, where it shows as new. */
+export async function markUnreadAction(form: FormData): Promise<void> {
+  const viewer = await viewerOrSignIn("/inbox");
+  await markUnread(viewer.id, text(form, "conversationId"));
+  redirect("/inbox");
 }
 
 /** The same from a list, by a swipe (components/messages/swipes.tsx): the list stays where it is. */

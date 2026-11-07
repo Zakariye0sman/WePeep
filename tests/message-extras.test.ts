@@ -126,3 +126,16 @@ describe("typing", () => {
     stopQuiet();
   });
 });
+
+describe("marking a conversation unread", () => {
+  it("makes its latest message from the other person new again, until it is read", async () => {
+    const { markUnread, unreadCount } = await import("@/lib/messages");
+    const { one, two, conversationId } = await talking("Are you at the bridge?");
+    await thread(two, conversationId);   // (read: opened)
+    expect(await unreadCount(two)).toBe(0);
+    await markUnread(two, conversationId);
+    expect(await unreadCount(two)).toBe(1);
+    await markUnread(one, conversationId);   // (nothing from the other person yet: nothing changes)
+    expect(await unreadCount(one)).toBe(0);
+  });
+});
