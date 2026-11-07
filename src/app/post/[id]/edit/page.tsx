@@ -2,6 +2,7 @@
 // them (lib/posts/manage.ts, describeFiles). Every earlier wording stays readable on the post, and a claim
 // other people have answered cannot be edited away (lib/posts/manage.ts). An edit that corrects a mistake can say so:
 // the post then says "Corrected", with what, and the people who saw or shared it are told (lib/posts/corrections.ts).
+import { serverT } from "@/lib/site/i18n-server";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -19,6 +20,7 @@ export const dynamic = "force-dynamic";
 export default async function EditPostPage({ params }: PageProps<"/post/[id]/edit">) {
   const { id } = await params;
   const viewer = await requireViewer(`/post/${id}/edit`);
+  const t = await serverT();
   const post = await db.post.findUnique({
     where: { id },
     select: {
@@ -41,10 +43,10 @@ export default async function EditPostPage({ params }: PageProps<"/post/[id]/edi
 
   return (
     <div className="max-w-2xl">
-      <h1 className="headline text-3xl">Edit your {post.parentId ? "reply" : "post"}</h1>
-      <p className="hint mt-1">Everyone can see that it was edited, and read what it said before.</p>
+      <h1 className="headline text-3xl">{post.parentId ? t("Edit your reply") : t("Edit your post")}</h1>
+      <p className="hint mt-1">{t("Everyone can see that it was edited, and read what it said before.")}</p>
 
-      <ActionForm action={editPostAction} submitLabel="Save changes" className="mt-5 space-y-4" resetOnSuccess={false}>
+      <ActionForm action={editPostAction} submitLabel={t("Save changes")} className="mt-5 space-y-4" resetOnSuccess={false}>
         <input type="hidden" name="postId" value={post.id} />
         {post.parentId ? null : (
           <div>
@@ -53,23 +55,23 @@ export default async function EditPostPage({ params }: PageProps<"/post/[id]/edi
           </div>
         )}
         <div>
-          <label htmlFor="body" className="label">Text</label>
+          <label htmlFor="body" className="label">{t("Text")}</label>
           <textarea id="body" name="body" required rows={10} maxLength={LIMITS.body} defaultValue={post.body} className="field font-display text-lg" />
         </div>
         <div className="rounded-2xl bg-surface p-3">
           <label className="flex items-start gap-3">
             <input type="checkbox" name="correction" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" />
             <span>
-              This corrects a mistake
-              <span className="block text-sm text-ink-soft">The {post.parentId ? "reply" : "post"} will say “Corrected”, with your note, and the people who saw or shared it are told.</span>
+              {t("This corrects a mistake")}
+              <span className="block text-sm text-ink-soft">{post.parentId ? t("The reply will say “Corrected”, with your note, and the people who saw or shared it are told.") : t("The post will say “Corrected”, with your note, and the people who saw or shared it are told.")}</span>
             </span>
           </label>
-          <label htmlFor="note" className="label mt-3">What did you correct? (needed for a correction)</label>
-          <input id="note" name="note" maxLength={CORRECTION_NOTE_MAX} className="field" placeholder="It was Mill Street, not Mill Lane." />
+          <label htmlFor="note" className="label mt-3">{t("What did you correct? (needed for a correction)")}</label>
+          <input id="note" name="note" maxLength={CORRECTION_NOTE_MAX} className="field" placeholder={t("It was Mill Street, not Mill Lane.")} />
         </div>
         {post.media.length ? (
           <fieldset className="rounded-2xl bg-surface p-3">
-            <legend className="px-1 font-semibold">For people who cannot see them</legend>
+            <legend className="px-1 font-semibold">{t("For people who cannot see them")}</legend>
             {post.media.map((file, at) => (
               <div key={file.id} className="mt-2 flex items-start gap-3">
                 {/* eslint-disable-next-line @next/next/no-img-element -- the small picture the site makes of an upload */}
@@ -80,15 +82,15 @@ export default async function EditPostPage({ params }: PageProps<"/post/[id]/edi
                 </div>
               </div>
             ))}
-            <p className="hint mt-2">Read aloud by screen readers. Changing it does not mark the post as edited.</p>
+            <p className="hint mt-2">{t("Read aloud by screen readers. Changing it does not mark the post as edited.")}</p>
           </fieldset>
         ) : null}
         {post.claims.length ? (
           <div className="rounded-2xl bg-surface p-3 text-sm">
-            <p className="font-semibold">Your marked claims</p>
+            <p className="font-semibold">{t("Your marked claims")}</p>
             {fixed.length ? (
               <>
-                <p className="mt-1">These must stay word for word, because other people have attached evidence to them or challenged them:</p>
+                <p className="mt-1">{t("These must stay word for word, because other people have attached evidence to them or challenged them:")}</p>
                 <ul className="mt-1 list-disc pl-5">
                   {fixed.map((claim) => <li key={claim.id}>“{claim.text}”</li>)}
                 </ul>
@@ -96,7 +98,7 @@ export default async function EditPostPage({ params }: PageProps<"/post/[id]/edi
             ) : null}
             {free.length ? (
               <p className="mt-2">
-                {fixed.length ? "The others stay" : "They stay"} marked as long as their sentence is still in the text, word for word. A claim whose sentence you change or remove is no longer marked, and the evidence you attached to it goes with it.
+                {fixed.length ? t("The others stay marked as long as their sentence is still in the text, word for word. A claim whose sentence you change or remove is no longer marked, and the evidence you attached to it goes with it.") : t("They stay marked as long as their sentence is still in the text, word for word. A claim whose sentence you change or remove is no longer marked, and the evidence you attached to it goes with it.")}
               </p>
             ) : null}
           </div>
