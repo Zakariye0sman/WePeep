@@ -95,6 +95,17 @@ async function fingerprintOf(blob: Blob): Promise<string | null> {
     return null;
   }
 }
+
+/**
+ * The proof of what was just recorded, taken at that moment (the owner, 7 November 2026: "Proof at capture"): its
+ * fingerprint (SHA-256) as the camera made it, and, where the phone already lets this site know where it is (nothing
+ * is asked here), where the phone was. Both stay with the take on this phone: only the fingerprint, and the distance
+ * from the post's place worked out from that position, are ever sent (components/camera/near.ts).
+ */
+async function proofOf(blob: Blob): Promise<Pick<Clip, "sha256" | "position">> {
+  const [sha256, position] = await Promise.all([fingerprintOf(blob), positionAllowed().then((allowed) => (allowed ? positionNow(60_000) : null))]);
+  return { ...(sha256 ? { sha256 } : {}), position };
+}
 /** A take recorded before the one being looked over, to be joined to it (`seconds`: how long, as the camera timed it). */
 type Take = { blob: Blob; name: string; seconds: number; recordedAt?: number };
 /** How long after recording something the phone is still taken to be where it was recorded, to say how near the place. */
@@ -475,7 +486,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
       setTimeout(() => {
         keeping.current = false;
         setClip({ blob, url: URL.createObjectURL(blob), name: "picture.jpg", kind: "IMAGE", inApp: true, recordedAt: Date.now() });
-        void prove(blob);
+        void proofOf(blob).then((proof) => setClip((current) => (current && current.blob === blob ? { ...current, ...proof } : current)));
       }, 180);
     }, "image/jpeg", 0.92);
   }, []);
@@ -517,7 +528,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
       }
       void light(false);
       setClip({ blob, url: URL.createObjectURL(blob), name: `clip.${type === "video/mp4" ? "mp4" : "webm"}`, kind: "VIDEO", inApp: true, recordedAt: Date.now(), seconds: (performance.now() - began) / 1000 });
-      void prove(blob);
+      void proofOf(blob).then((proof) => setClip((current) => (current && current.blob === blob ? { ...current, ...proof } : current)));
     };
     recorder.current = made;
     // (with the flash on, the camera that looks away records by its own light, from the start to the end)
@@ -735,17 +746,6 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
     return taken.kind === "IMAGE"
       ? { key: newClientId(), blob: taken.blob, name: taken.name, blurred: Boolean(taken.blurred), edits: kinds.length ? kinds : undefined, ...(withEdits && taken.edits ? { editBase: taken.base, editLayers: taken.edits } : {}), ...capture, ...described }
       : { key: newClientId(), blob: taken.blob, name: taken.name, blurred: Boolean(areas?.length), blurAreas: areas?.length ? areas : undefined, ...(taken.video ? { videoEdits: taken.video } : {}), ...(taken.words?.length ? { words: taken.words } : {}), ...capture, ...described };
-  }
-
-  /**
-   * The proof of what was just recorded, taken at that moment (the owner, 7 November 2026: "Proof at capture"): its
-   * fingerprint (SHA-256) as the camera made it, and, where the phone already lets this site know where it is (nothing
-   * is asked here), where the phone was. Both stay with the take on this phone: only the fingerprint, and the distance
-   * from the post's place worked out from that position, are ever sent (components/camera/near.ts).
-   */
-  async function prove(blob: Blob) {
-    const [sha256, position] = await Promise.all([fingerprintOf(blob), positionAllowed().then((allowed) => (allowed ? positionNow(60_000) : null))]);
-    setClip((current) => (current && current.blob === blob ? { ...current, ...(sha256 ? { sha256 } : {}), position } : current));
   }
 
   /**
