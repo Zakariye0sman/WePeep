@@ -151,10 +151,12 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
           <h1 className="text-lg font-semibold">{t("Inbox")}</h1>
           <ActivityStatus on={me?.showActive !== false} />
         </div>
-        <Link href="/search" className={`${ICON} justify-self-end`} aria-label={t("Search")} title={t("Search")}>
+        {/* (the search here is of one's messages, under the notes: the whole of WePeop is searched from Home. Since 7
+            November 2026, the owner: two searches on one screen) */}
+        <Link href="/messages/new" className={`${ICON} justify-self-end`} aria-label={t("New message")} title={t("New message")}>
           <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" {...stroke}>
-            <circle cx="11" cy="11" r="7" />
-            <path d="M20 20l-4-4" />
+            <path d="M12 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V12" />
+            <path d="M17.6 3.6a2 2 0 0 1 2.8 2.8L12 14.8l-3.6.8.8-3.6z" />
           </svg>
         </Link>
       </div>
@@ -182,7 +184,6 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
         <h2 className="font-semibold">{t("Messages")}</h2>
         <span className="flex gap-4 text-sm">
           {putAway ? <Link href="/inbox?view=archived" className="link">{t("Archived")}</Link> : null}
-          <Link href="/messages/new" className="link">{t("New message")}</Link>
         </span>
       </div>
       {conversations.length ? (

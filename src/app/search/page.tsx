@@ -200,12 +200,18 @@ async function Explore({ viewerId }: { viewerId: string | null }) {
           </ul>
         </section>
       ) : null}
-      <PeopleToFollow people={people} returnTo="/search" />
-      {viewerId ? (
-        <section id="people-you-know" aria-labelledby="know-title" className="mt-8 scroll-mt-20">
-          <h2 id="know-title" className="section-title">{t("People you know")}</h2>
-          <div className="mt-3"><FindFriends /></div>
-          <p className="hint mt-2">Whether people who have your email address can find you is in <Link href="/settings#settings-privacy" className="link">Settings, Privacy</Link>.</p>
+      {/* (one section of people, since 7 November 2026, the owner: "People to follow" and "People you know" were two, one
+          under the other. The suggestions, then those found among one's own contacts) */}
+      {people.length || viewerId ? (
+        <section id="people-you-know" aria-labelledby="people-title" className="mt-8 scroll-mt-20" data-acts>
+          <h2 id="people-title" className="section-title">{t("People")}</h2>
+          <PeopleToFollow people={people} returnTo="/search" bare />
+          {viewerId ? (
+            <>
+              <div className="mt-3"><FindFriends /></div>
+              <p className="hint mt-2">Whether people who have your email address can find you is in <Link href="/settings#settings-privacy" className="link">Settings, Privacy</Link>.</p>
+            </>
+          ) : null}
         </section>
       ) : null}
     </>

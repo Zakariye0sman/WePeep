@@ -198,7 +198,7 @@ test("signed in, the Inbox holds messages and notifications, and You (at the low
   await expect(page).toHaveURL(/\/inbox$/);
   await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: "Notifications" })).toBeVisible();
-  await expect(page.getByRole("main").getByRole("link", { name: "Search" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "New message" }).first()).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: "New group chat" })).toBeVisible();
 
   // the camera icon opens the camera, which fills the screen; closing it goes back

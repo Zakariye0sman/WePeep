@@ -21,7 +21,7 @@ import { DevelopingEvents } from "@/components/events/developing-events";
 import { developingEvents } from "@/lib/events";
 import { LiteracyTip } from "@/components/feed/literacy-tip";
 import { tipFor } from "@/lib/site/literacy";
-import { CalmNote, CalmToggle } from "@/components/settings/calm";
+import { CalmNote } from "@/components/settings/calm";
 import { CompactToggle } from "@/components/feed/compact";
 import { SignInOrGetApp } from "@/components/shell/app-only";
 import { NewPosts } from "@/components/feed/new-posts";
@@ -114,7 +114,6 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       {/* (Listen: the reports here read aloud; Calm: no videos playing by themselves, upsetting pictures covered) */}
       <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&>*]:shrink-0 [&>*]:whitespace-nowrap">
           <ListenButton items={result.posts.map((post) => ({ id: post.id, words: [labelWords(post.status, post.stance), `${postKind(post)}${post.location ? ` ${placeWord(post.type)} ${post.location.name}` : ""}`, post.headline, excerpt(post.body, 600)].filter(Boolean).join(". ") }))} />
-          <CalmToggle look="button" />
           <CompactToggle />
           <Link href="/briefing" className="button button-small"><RowIcon name="sun" className="h-4 w-4" />{t("Daily briefing")}</Link>
           {tab === "following" ? <Link href="/tag/goodnews" className="button button-small"><RowIcon name="smile" className="h-4 w-4" />{t("Good news")}</Link> : null}

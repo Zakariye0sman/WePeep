@@ -1,4 +1,4 @@
-// Not posted yet (the owner, 5 November 2026: too many ways to do the same thing; "Scheduled posts" and "On this device"
+// Drafts (the owner, 5 November 2026: too many ways to do the same thing; "Scheduled posts" and "On this device"
 // were two pages): what a person has written that is not on the site yet.
 //   - Scheduled (lib/posts/scheduled.ts), the soonest first: each can be published now, set for another time, or
 //     cancelled; one that could not be published at its time says why. Only they see it.
@@ -12,7 +12,7 @@ import { ScheduledList } from "@/components/posts/scheduled-list";
 import { getViewer } from "@/lib/accounts/session";
 import { scheduledOf } from "@/lib/posts/scheduled";
 
-export const metadata: Metadata = { title: "Not posted yet", description: "Scheduled posts, and reports written with no connection, kept on this device until they are published." };
+export const metadata: Metadata = { title: "Drafts", description: "Scheduled posts, and reports written with no connection, kept on this device until they are published." };
 export const dynamic = "force-dynamic";
 
 export default async function OutboxPage() {
@@ -20,7 +20,8 @@ export default async function OutboxPage() {
   const waiting = viewer ? await scheduledOf(viewer.id) : [];
   return (
     <div className="max-w-2xl">
-      <h1 className="headline text-3xl">Not posted yet</h1>
+      {/* (one name, the one people know: it was "Not posted yet" on You and "Drafts" on a profile until 7 November 2026) */}
+      <h1 className="headline text-3xl">Drafts</h1>
       {viewer ? (
         <section id="scheduled" aria-labelledby="scheduled-title" className="mt-6 scroll-mt-20">
           <h2 id="scheduled-title" className="headline text-xl">Scheduled</h2>

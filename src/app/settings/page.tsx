@@ -530,7 +530,7 @@ export default async function SettingsPage() {
             </label>
           ) : null}
         </ActionForm>
-        <p className="hint mt-1"><Link href="/briefing" className="link">Read today&apos;s</Link>: the last day from your place and what you follow.</p>
+        <p className="hint mt-1">What it holds: the last day from your place and what you follow. It is on Home, too.</p>
       </Part>
 
       <Part id="settings-messages" title="Messages" icon="chat">

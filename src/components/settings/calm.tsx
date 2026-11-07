@@ -3,7 +3,7 @@
 // Calm mode (the owner's spec, 29 October 2026, one of "the ones that would stand out most": "Calm mode: text and photo
 // summaries, no autoplay, and blurred graphic content by default, for people who want news without being
 // overwhelmed"). Kept on this device (CALM_KEY), put on the page before it is drawn (lib/site/index.ts, TEXT_BOOT:
-// data-calm on <html>), and switched in Settings or from Home. While it is on:
+// data-calm on <html>), and switched in Settings (Wellbeing; Home says when it is on). While it is on:
 // - no video plays by itself, on Home's cards or in the clips (components/feed/autoplay.ts);
 // - pictures and videos of injury, violence or death stay covered, whatever Settings say (components/posts/sensitive-cover.tsx);
 // - counts of likes and views are not shown, nor the "New posts" button (globals.css, html[data-calm]);
@@ -11,7 +11,6 @@
 import { useSyncExternalStore } from "react";
 
 import { CALM_KEY } from "@/lib/site";
-import { useT } from "@/components/shell/language";
 
 const listeners = new Set<() => void>();
 function subscribe(changed: () => void) {
@@ -47,18 +46,9 @@ const LEAF = (
   </svg>
 );
 
-/** The switch: a row in Settings ("look" "row"), or a small button by Home's tabs ("button"). */
-export function CalmToggle({ look = "row" }: { look?: "row" | "button" }) {
-  const t = useT();
+/** The switch, in Settings (Wellbeing): the one way to turn it on (since 7 November 2026, the owner: there were two). */
+export function CalmToggle() {
   const on = useCalm();
-  if (look === "button") {
-    return (
-      <button type="button" className="button button-small shrink-0" aria-pressed={on} onClick={() => setCalm(!on)} title={on ? "Calm mode is on: turn it off" : "Calm mode: no videos playing by themselves, upsetting pictures covered, no counts"}>
-        {LEAF}
-        {t("Calm")}
-      </button>
-    );
-  }
   return (
     <label className="mt-3 flex items-center justify-between gap-3">
       <span>
