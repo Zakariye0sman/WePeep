@@ -72,6 +72,22 @@ export async function savedAmong(userId: string | null | undefined, postIds: str
 }
 
 /** What the person saved (in one folder, if one is named), the latest saved first, a page at a time, and the folder each is in. */
+/**
+ * The posts someone liked, the latest liked first (the owner, 7 November 2026, as Instagram's "Your activity" and TikTok's
+ * Liked tab): theirs alone to see, on Saved (app/saved/page.tsx, ?view=liked). Not those taken down since.
+ */
+export async function likedPosts(userId: string, page = 0): Promise<{ posts: PostCard[]; hasMore: boolean }> {
+  const likes = await db.vote.findMany({
+    where: { kind: "LIKE", userId, post: { removedAt: null } },
+    orderBy: { createdAt: "desc" },
+    skip: Math.max(0, page) * PAGE_SIZE,
+    take: PAGE_SIZE + 1,
+    select: { post: { select: cardSelect } },
+  });
+  const posts = likes.flatMap((like) => (like.post ? [like.post] : []));
+  return { posts: hideWhoAndWhere(posts.slice(0, PAGE_SIZE), userId), hasMore: posts.length > PAGE_SIZE };
+}
+
 export async function savedPosts(userId: string, page = 0, folder?: string | null): Promise<{ posts: PostCard[]; folderOf: Record<string, string | null>; hasMore: boolean }> {
   const saves = await db.save.findMany({
     where: { userId, post: { removedAt: null }, ...(folder ? { folder } : {}) },

@@ -358,4 +358,9 @@ export const ES: Readonly<Record<string, string>> = {
   "Followed by": "Seguido por",
   "and {count} others": "y {count} más",
   "Similar accounts": "Cuentas similares",
+  // Saved and Liked
+  "Saved or liked": "Guardado o con me gusta",
+  Saved: "Guardado",
+  Liked: "Me gusta",
+  "No liked posts yet. Only you see this list.": "Aún no te ha gustado ninguna publicación. Solo tú ves esta lista.",
 };

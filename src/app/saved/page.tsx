@@ -6,10 +6,11 @@ import Link from "next/link";
 
 import { removeFolderAction } from "@/app/actions";
 import { FeedVideos } from "@/components/feed/feed-videos";
-import { PostCard } from "@/components/posts/post-card";
+import { PostCard, PostList } from "@/components/posts/post-card";
 import { SaveFolderPicker } from "@/components/posts/save-folder-picker";
 import { WatchHistory } from "@/components/posts/watched";
-import { foldersOf, savedPosts } from "@/lib/posts/saves";
+import { foldersOf, likedPosts, savedPosts } from "@/lib/posts/saves";
+import { serverT } from "@/lib/site/i18n-server";
 import { requireViewer } from "@/lib/accounts/session";
 import { EmptyState } from "@/components/shell/empty-state";
 
@@ -22,6 +23,34 @@ export default async function SavedPage({ searchParams }: PageProps<"/saved">) {
   const viewer = await requireViewer("/saved");
   const query = await searchParams;
   const page = Math.max(0, Number(one(query.page)) || 0);
+  const t = await serverT();
+  // (Saved, or what they liked: two tabs of one screen, as Instagram keeps both in one place)
+  const liked = one(query.view) === "liked";
+  const tabs = (
+    <nav aria-label={t("Saved or liked")} className="-mx-4 flex border-b border-rule px-4" data-saved-tabs>
+      <Link href="/saved" className="tab" aria-current={liked ? undefined : "page"}>{t("Saved")}</Link>
+      <Link href="/saved?view=liked" className="tab" aria-current={liked ? "page" : undefined}>{t("Liked")}</Link>
+    </nav>
+  );
+  if (liked) {
+    const { posts: likedOnes, hasMore: moreLiked } = await likedPosts(viewer.id, page);
+    const at = (to: number) => `/saved?view=liked${to ? `&page=${to}` : ""}`;
+    return (
+      <div className="max-w-3xl">
+        <h1 className="headline text-3xl app:sr-only">{t("Liked")}</h1>
+        {tabs}
+        <div className="mt-2">
+          <PostList posts={likedOnes} now={new Date()} empty={t("No liked posts yet. Only you see this list.")} emptyIcon="heart" />
+        </div>
+        {page > 0 || moreLiked ? (
+          <nav aria-label="Pages" className="mt-6 flex justify-between">
+            {page > 0 ? <Link href={at(page - 1)} className="button">{t("Newer")}</Link> : <span />}
+            {moreLiked ? <Link href={at(page + 1)} className="button">{t("Older")}</Link> : <span />}
+          </nav>
+        ) : null}
+      </div>
+    );
+  }
   const folders = await foldersOf(viewer.id);
   const chosen = folders.find((folder) => folder.name === one(query.folder))?.name ?? null;
   const { posts, folderOf, hasMore } = await savedPosts(viewer.id, page, chosen);
@@ -32,6 +61,7 @@ export default async function SavedPage({ searchParams }: PageProps<"/saved">) {
   return (
     <div className="max-w-3xl">
       <h1 className="headline text-3xl app:sr-only">Saved posts</h1>
+      {tabs}
       {/* (components/posts/offline-saved.tsx: the latest of them, kept on the phone) */}
       <p className="hint hidden app:block" data-offline-hint>You can read these on this phone with no connection.</p>
       {folders.length ? (
