@@ -252,6 +252,14 @@ html:not([data-app]) [data-acts] { display: none !important; }
 /* What a teen's account does not have (lib/accounts/teens.ts; the server refuses it all the same). */
 html[data-teen="1"] [data-not-for-teens] { display: none !important; }
 
+/* Home's feed, come to by a swipe (components/feed/feed-swipe.tsx): it comes in from the side it was swiped from. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-feed-from] .feed-enter { animation: feed-enter 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  :root[data-feed-from="right"] .feed-enter { --feed-from: 2.5rem; }
+  :root[data-feed-from="left"] .feed-enter { --feed-from: -2.5rem; }
+}
+@keyframes feed-enter { from { opacity: 0; transform: translateX(var(--feed-from, 0)); } }
+
 /* Clear mode in the clips (components/clips/clear-mode.ts): the clip alone; its words, buttons and bar put away. */
 html[data-clips-clear] [data-clip-chrome] { opacity: 0 !important; pointer-events: none !important; }
 

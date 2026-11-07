@@ -26,6 +26,7 @@ import { CompactToggle } from "@/components/feed/compact";
 import { SignInOrGetApp } from "@/components/shell/app-only";
 import { NewPosts } from "@/components/feed/new-posts";
 import { MorePosts } from "@/components/feed/more-posts";
+import { FeedSwipe } from "@/components/feed/feed-swipe";
 import { storiesAmong } from "@/components/feed/stories-among";
 import { moreOfHome } from "@/app/feed-actions";
 import { StoryCard } from "@/components/news/story-card";
@@ -126,7 +127,9 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 
       {/* (a new post comes into Breaking and Following at the top: a button says so, on the first page of them) */}
       {page === 0 && !result.empty && (tab === "breaking" || tab === "following") ? <NewPosts key={now.toISOString()} tab={tab} since={now.toISOString()} /> : null}
-      <div className="mt-4">
+      {/* (the other feed a swipe away, as on TikTok and X: components/feed/feed-swipe.tsx; the new one comes in from its side) */}
+      <FeedSwipe tabs={HOME_TABS} current={tab}>
+      <div key={tab} className="feed-enter mt-4">
         {result.empty === "sign-in" ? (
           <div className="card p-6">
             <p className="hidden app:block">{t("Sign in to follow people and places.")}</p>
@@ -160,6 +163,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           </ol>
         ) : null}
       </div>
+      </FeedSwipe>
 
       {/* (the pages after it come in as the reader scrolls, as in the feeds people know: components/feed/more-posts.tsx.
           A page opened by its own address keeps its way back and on.) */}
