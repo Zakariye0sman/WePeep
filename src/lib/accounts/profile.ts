@@ -130,6 +130,38 @@ export async function pinnedPosts(userId: string): Promise<string[]> {
 
 // ---------------------------------------------------------------- who follows them, and whom they follow
 
+/**
+ * Accounts like this one, as Instagram suggests them once someone follows it (the owner, 7 November 2026): those that its
+ * followers follow most, which the reader does not follow yet; never someone hidden from searches for people, nor a
+ * paused account.
+ */
+export async function similarAccounts(userId: string, viewerId: string, limit = 6) {
+  const followed = (await db.follow.findMany({ where: { followerId: viewerId, userId: { not: null } }, select: { userId: true } })).flatMap((one) => (one.userId ? [one.userId] : []));
+  const rows = await db.follow.groupBy({
+    by: ["userId"],
+    where: { userId: { notIn: [userId, viewerId, ...followed] }, follower: { following: { some: { userId } } }, user: { searchable: true, pausedAt: null, username: { not: null } } },
+    _count: { _all: true },
+    orderBy: { _count: { userId: "desc" } },
+    take: limit,
+  });
+  const ids = rows.flatMap((row) => (row.userId ? [row.userId] : []));
+  const people = await db.user.findMany({ where: { id: { in: ids } }, select: { id: true, username: true, displayName: true, avatarId: true } });
+  return ids.flatMap((id) => people.filter((one) => one.id === id)).flatMap((one) => (one.username ? [{ ...one, username: one.username }] : []));
+}
+
+/**
+ * The people someone follows who follow this person too, as Instagram says it under a profile ("Followed by Ana, Ben and
+ * 3 others"): only those who keep their lists of whom they follow public (Settings, Privacy), the latest first.
+ */
+export async function followedByYourOwn(userId: string, viewerId: string): Promise<{ names: { username: string; name: string }[]; count: number }> {
+  const where = { userId, follower: { showFollows: true, pausedAt: null, followers: { some: { followerId: viewerId } } } };
+  const [rows, count] = await Promise.all([
+    db.follow.findMany({ where, orderBy: { createdAt: "desc" }, take: 2, select: { follower: { select: { username: true, displayName: true } } } }),
+    db.follow.count({ where }),
+  ]);
+  return { names: rows.flatMap(({ follower }) => (follower.username ? [{ username: follower.username, name: follower.displayName || `@${follower.username}` }] : [])), count };
+}
+
 export type Listed = { id: string; username: string; displayName: string | null; avatarId: string | null };
 export const LIST_PAGE = 50;
 

@@ -11,7 +11,7 @@ const { deletePost } = await import("@/lib/posts/manage");
 const { feed } = await import("@/lib/posts/queries");
 const { savedAmong, savedPosts, toggleSave } = await import("@/lib/posts/saves");
 const { MuteError, addMutedWord, hasMutedWord, quietFor, removeMutedWord, tidyWord, toggleMute } = await import("@/lib/moderation/mutes");
-const { LINKS_MAX, PIN_MAX, ProfileError, followCounts, followersOf, followingOf, linksFrom, pinPost, pinnedPosts, websiteFrom } = await import("@/lib/accounts/profile");
+const { LINKS_MAX, PIN_MAX, ProfileError, followCounts, followedByYourOwn, followersOf, followingOf, linksFrom, pinPost, pinnedPosts, similarAccounts, websiteFrom } = await import("@/lib/accounts/profile");
 const { toggleFollow, toggleRepost } = await import("@/lib/posts/votes");
 const { notify } = await import("@/lib/notifications");
 const { commentsOn } = await import("@/lib/posts/comments");
@@ -112,6 +112,20 @@ describe("a profile", () => {
     expect(() => websiteFrom("javascript:alert(1)")).toThrow(ProfileError);
     expect(() => websiteFrom("not a link")).toThrow(ProfileError);
     expect(() => websiteFrom(`https://example.com/${"x".repeat(200)}`)).toThrow(ProfileError);
+  });
+
+  it("suggests accounts its followers follow most, and says which of the reader's own follow it, if their lists are public", async () => {
+    const [target, reader, fanA, fanB, liked, alsoLiked, hidden] = await Promise.all([person("target"), person("reader"), person("fana"), person("fanb"), person("liked"), person("alsoliked"), person("hidden")]);
+    await db.user.update({ where: { id: hidden }, data: { searchable: false } });
+    const follow = (from: string, to: string) => db.follow.create({ data: { followerId: from, userId: to } });
+    await Promise.all([follow(fanA, target), follow(fanB, target), follow(reader, target), follow(fanA, liked), follow(fanB, liked), follow(fanB, alsoLiked), follow(fanA, hidden), follow(fanB, hidden)]);
+    expect((await similarAccounts(target, reader)).map((one) => one.id)).toEqual([liked, alsoLiked]);   // (never someone hidden from searches)
+    await follow(reader, liked);
+    expect((await similarAccounts(target, reader)).map((one) => one.id)).toEqual([alsoLiked]);   // (nor one the reader follows already)
+    await Promise.all([follow(reader, fanA), follow(reader, fanB)]);
+    await db.user.update({ where: { id: fanB }, data: { showFollows: false } });
+    const by = await followedByYourOwn(target, reader);
+    expect([by.count, by.names.length]).toEqual([1, 1]);   // (fanB keeps their lists to themselves: not said)
   });
 
   it("keeps up to four more links after the website, each once, as a link is kept", () => {

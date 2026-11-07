@@ -354,4 +354,8 @@ export const ES: Readonly<Record<string, string>> = {
   From: "De",
   "Happened {when}": "Ocurrió {when}",
   accurate: "precisión",
+  // on a profile: who follows it, and accounts like it
+  "Followed by": "Seguido por",
+  "and {count} others": "y {count} más",
+  "Similar accounts": "Cuentas similares",
 };

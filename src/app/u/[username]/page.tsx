@@ -36,7 +36,7 @@ import type { ClaimStatus } from "@/lib/claims/status";
 import { db } from "@/lib/db";
 import { excerpt, plural, timeAgo, viewsWord } from "@/lib/site/format";
 import { CLIP_GRID, PAGE_SIZE, cardOf, profileClips, profilePosts, profileReposts, trackRecord, type PostCard } from "@/lib/posts/queries";
-import { followCounts, pinnedPosts } from "@/lib/accounts/profile";
+import { followCounts, followedByYourOwn, pinnedPosts, similarAccounts } from "@/lib/accounts/profile";
 import { savedAmong } from "@/lib/posts/saves";
 import { getViewer } from "@/lib/accounts/session";
 import { shareMeta, siteBase } from "@/lib/site/share";
@@ -129,6 +129,8 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
     // (whether they follow the reader: said to the reader alone, as the apps people know say it; they were told of it)
     viewer && !own ? db.follow.findFirst({ where: { followerId: person.id, userId: viewer.id }, select: { id: true } }) : null,
   ]);
+  // (people the reader follows who follow them too, only those whose lists are public; and, followed, accounts like this one)
+  const [followedBy, similar] = viewer && !own ? await Promise.all([followedByYourOwn(person.id, viewer.id), follow ? similarAccounts(person.id, viewer.id) : Promise.resolve([])]) : [null, []];
   // what the tab shows
   let cards: PostCard[] = [];
   let pinned: PostCard[] = [];
@@ -234,6 +236,19 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
         </details>
       ) : null}
       {/* (what can be known about who is behind it, each saying who vouches for it: lib/accounts/about.ts) */}
+      {/* ("Followed by Ana, Ben and 3 others", as Instagram says it: people the reader follows, whose lists are public) */}
+      {followedBy && followedBy.count ? (
+        <p className="mt-2 text-sm text-ink-soft" data-followed-by>
+          {t("Followed by")}{" "}
+          {followedBy.names.map((one, at) => (
+            <span key={one.username}>
+              {at ? ", " : null}
+              <Link href={`/u/${one.username}`} className="font-semibold text-ink hover:underline">{one.name}</Link>
+            </span>
+          ))}
+          {followedBy.count > followedBy.names.length ? <> {t("and {count} others", { count: followedBy.count - followedBy.names.length })}</> : null}
+        </p>
+      ) : null}
       {/* (and their record, lib/accounts/record.ts: one place for both since 7 November 2026, the owner: "About this account"
           and "Trust" said the same, "Joined" and "Member since" twice) */}
       <details className="mt-2 text-sm" data-about data-trust>
@@ -339,6 +354,27 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             ) : null}
           </div>
         )}
+
+      {/* (accounts like this one, for someone who follows it, as Instagram suggests them after a follow: lib/accounts/profile.ts) */}
+      {similar.length ? (
+        <details className="mt-3" data-similar>
+          <summary className="link w-fit cursor-pointer text-sm">{t("Similar accounts")}</summary>
+          <ul className="-mx-4 mt-2 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+            {similar.map((one) => (
+              <li key={one.id} className="w-32 shrink-0 rounded-2xl bg-surface p-3 text-center">
+                <Link href={`/u/${one.username}`} className="block">
+                  <span className="flex justify-center"><Avatar person={one} size={56} /></span>
+                  <span className="mt-2 block truncate text-sm font-semibold">{one.displayName || `@${one.username}`}</span>
+                  <span className="block truncate text-xs text-ink-soft">@{one.username}</span>
+                </Link>
+                <div className="mt-2 [&_button]:w-full">
+                  <FollowButton kind="user" id={one.id} following={false} returnTo={here} what={`@${one.username}`} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
 
       {/* (a news outlet's tip line: who sent a tip is not kept, lib/accounts/tips.ts) */}
       {takesTips(person) && !own ? (
