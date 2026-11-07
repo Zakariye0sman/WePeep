@@ -900,6 +900,9 @@ model MediaAsset {
   /// ([{ at, until, text, top }], seconds into the video as published: lib/media/video-words.ts). Shown over it as it
   /// plays, and the captions as a track a screen reader and the phone's caption setting use.
   words             Json?
+  /// Captions made for its speech by the AI after it was posted (lib/media/auto-captions.ts), in the same shape: shown
+  /// as its caption track when its reporter wrote none, said to be automatic.
+  autoWords         Json?
   /// A trimmed video: how long the recording was, in seconds, so that its post can say how much of it is shown.
   trimmedFrom       Float?
   /// When what it looks like was fingerprinted (lib/media/near-copies.ts). Null: not yet, or it is not on a post.

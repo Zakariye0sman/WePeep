@@ -15,6 +15,7 @@ import { FOLLOWED_JOB, ringBells } from "@/lib/notifications/followed";
 import { deliverMessage, deliverNotification } from "@/lib/notifications/push";
 import { PUSH_MESSAGE_JOB, PUSH_NOTIFICATION_JOB } from "@/lib/notifications/push-jobs";
 import { LANGUAGE_JOB, tellLanguage } from "@/lib/posts/translation";
+import { CAPTIONS_JOB, makeCaptions } from "@/lib/media/auto-captions";
 import { publishScheduled, SCHEDULED_JOB } from "@/lib/posts/scheduled";
 
 export function jobHandlers(options: { factCheck?: FactCheckOptions } = {}): JobHandlers {
@@ -47,6 +48,10 @@ export function jobHandlers(options: { factCheck?: FactCheckOptions } = {}): Job
     [SCHEDULED_JOB]: async (payload) => {
       if (typeof payload.scheduledId !== "string") throw new Error("publishing a scheduled post needs the post");
       await publishScheduled(payload.scheduledId);
+    },
+    [CAPTIONS_JOB]: async (payload) => {
+      if (typeof payload.postId !== "string") throw new Error("making captions needs a post");
+      await makeCaptions(payload.postId);
     },
     [LANGUAGE_JOB]: async (payload) => {
       if (typeof payload.postId !== "string") throw new Error("telling a language needs a post");

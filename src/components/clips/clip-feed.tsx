@@ -181,7 +181,7 @@ function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: 
                   </button>
                 </li>
               )}
-              {clip.media.words ? (
+              {clip.media.words || clip.media.autoWords ? (
                 <li>
                   <button type="button" className={row} onClick={() => setCaptions(!captions)} aria-pressed={captions}>
                     <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M10 10.5a2 2 0 1 0 0 3M17 10.5a2 2 0 1 0 0 3" /></svg>
@@ -436,7 +436,7 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked =
             aria-label={clip.caption}
           >
             {/* (captions and labels its reporter put on it, shown unless switched off: components/media/captions.ts) */}
-            {clip.media.words ? <track key={String(captions)} kind="captions" src={`/media/${clip.media.id}/words`} srcLang="en" label="Words by the reporter" default={captions} /> : null}
+            {clip.media.words || clip.media.autoWords ? <track key={String(captions)} kind="captions" src={`/media/${clip.media.id}/words`} srcLang="en" label={clip.media.words ? "Words by the reporter" : "Automatic captions"} default={captions} /> : null}
           </video>
         )}
       </div>

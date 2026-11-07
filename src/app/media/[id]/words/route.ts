@@ -10,7 +10,9 @@ export async function GET(_request: Request, context: RouteContext<"/media/[id]/
   const { id } = await context.params;
   const asset = await mediaFor(id);
   if (!asset || asset.kind !== "VIDEO") return notFound();
-  const words = readWords((await db.mediaAsset.findUnique({ where: { id }, select: { words: true } }))?.words ?? null);
+  // (the reporter's own words, or, with none, the captions the AI made for its speech: lib/media/auto-captions.ts)
+  const row = await db.mediaAsset.findUnique({ where: { id }, select: { words: true, autoWords: true } });
+  const words = readWords(row?.words ?? null) ?? readWords(row?.autoWords ?? null);
   if (!words) return notFound();
   return new Response(webVtt(words), {
     headers: {

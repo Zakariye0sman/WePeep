@@ -39,7 +39,7 @@ export type ClipCard = {
   /** The genre its reporter gave it (lib/clips/genres.ts), or null. */
   genre: string | null;
   /** Its picture or its video. */
-  media: { id: string; kind: "IMAGE" | "VIDEO"; mimeType: string; width: number | null; height: number | null; durationSeconds: number | null; altText: string | null; facesBlurred: boolean; edited: boolean; words: boolean };
+  media: { id: string; kind: "IMAGE" | "VIDEO"; mimeType: string; width: number | null; height: number | null; durationSeconds: number | null; altText: string | null; facesBlurred: boolean; edited: boolean; words: boolean; autoWords: boolean };
   /** It shows injury, violence or death: covered until the reader chooses to see it. */
   sensitive: boolean;
   /** Made or changed with AI (as its author or a moderator said, or its file's credentials: lib/posts/credibility.ts). */
@@ -176,7 +176,7 @@ const CLIP_SELECT = {
   quoteOf: { select: { id: true, clip: true, removedAt: true, anonymous: true, author: { select: { id: true, username: true, displayName: true } } } },
   author: { select: { username: true, displayName: true, avatarId: true, verifiedAs: true, allowCopies: true } },
   location: { select: { slug: true, name: true } },
-  media: { where: { kind: { in: CLIP_KINDS }, status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, mimeType: true, width: true, height: true, durationSeconds: true, altText: true, faceBlurApplied: true, edits: true, words: true, provenance: true, capturedInApp: true, capturedDistance: true } },
+  media: { where: { kind: { in: CLIP_KINDS }, status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, mimeType: true, width: true, height: true, durationSeconds: true, altText: true, faceBlurApplied: true, edits: true, words: true, autoWords: true, provenance: true, capturedInApp: true, capturedDistance: true } },
   _count: { select: { votes: { where: { kind: "LIKE" } }, thread: { where: { removedAt: null } }, claims: true } },
 } satisfies Prisma.PostSelect;
 
@@ -227,6 +227,7 @@ async function cardsOf(shown: ClipRow[], viewerId: string | null | undefined): P
         facesBlurred: row.media[0].faceBlurApplied,
         edited: Boolean(row.media[0].edits),
         words: Boolean(row.media[0].words),
+        autoWords: Array.isArray(row.media[0].autoWords) && row.media[0].autoWords.length > 0,
       },
       likes: row._count.votes,
       comments: row._count.thread,

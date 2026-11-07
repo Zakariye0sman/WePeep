@@ -23,7 +23,7 @@ import { useLowData } from "@/components/feed/low-data";
 import { PhotoViewer, type Picture } from "@/components/media/photo-viewer";
 import { useTaps, type Spot } from "@/components/media/taps";
 
-export type CardMedia = { id: string; kind: string; altText: string | null; width: number | null; height: number | null; edits?: string | null; words?: unknown };
+export type CardMedia = { id: string; kind: string; altText: string | null; width: number | null; height: number | null; edits?: string | null; words?: unknown; autoWords?: unknown };
 
 /** The shape all of a card's pictures are shown in: the first one's own, kept between tall (4:5) and wide (1.91:1). */
 function shapeOf(first: CardMedia): number {
@@ -79,7 +79,7 @@ function PostVideo({ item, captions, more }: { item: CardMedia; captions: boolea
         aria-label={`${item.altText ?? "Video"}${item.edits ? " (edited)" : ""}`}
       >
         {/* (captions and labels its reporter put on it, shown unless switched off: components/media/captions.ts) */}
-        {item.words ? <track key={String(captions)} kind="captions" src={`/media/${item.id}/words`} srcLang="en" label="Words by the reporter" default={captions} /> : null}
+        {item.words || (Array.isArray(item.autoWords) && item.autoWords.length) ? <track key={String(captions)} kind="captions" src={`/media/${item.id}/words`} srcLang="en" label={item.words ? "Words by the reporter" : "Automatic captions"} default={captions} /> : null}
       </video>
       {/* (under the count of pictures, when there is one) */}
       <VideoExtras video={video} speed={speed} onSpeed={() => setSpeed(nextSpeed)} at={more ? "right-2 top-9" : "right-2 top-2"} />

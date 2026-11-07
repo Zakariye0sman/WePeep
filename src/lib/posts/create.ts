@@ -21,6 +21,7 @@ import { RULES, allowed, limitFor } from "@/lib/moderation/limits";
 import { closesAfter } from "@/lib/posts/poll-rules";
 import { enqueue } from "@/lib/jobs/queue";
 import { queueLanguage } from "@/lib/posts/translation";
+import { queueCaptions } from "@/lib/media/auto-captions";
 import { notify, notifyMentions } from "@/lib/notifications";
 import { REPLY_TYPE, postInput, type EvidenceInput } from "@/lib/posts/input";
 import { whyNotReply } from "@/lib/posts/replies";
@@ -322,6 +323,8 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
   // (lib/posts/translation.ts), so that readers in another language are offered a translation.
   if (input.precise && !author?.teen) await queueSpotName(created.id);
   await queueLanguage(created.id);
+  // (captions for what its videos say, made by the AI in the background: lib/media/auto-captions.ts)
+  await queueCaptions(created.id);
   // The people who asked to be told of reports from this place are, in the background (lib/notifications/nearby.ts): queued only
   // when someone there has asked.
   // (anyone who asked: their place may be this one, or within the radius they chose, or one they watch, with its alerts

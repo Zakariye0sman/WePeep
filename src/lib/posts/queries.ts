@@ -68,7 +68,7 @@ export const cardSelect = {
   // (and, for each file, whether the app's camera recorded it and how near the place, and who posted it first if it
   // was someone else: lib/posts/capture.ts, lib/media/originals.ts)
   media: {
-    select: { id: true, kind: true, altText: true, width: true, height: true, edits: true, words: true, provenance: true, capturedInApp: true, capturedDistance: true, original: { select: { post: { select: originalSelect } } } },
+    select: { id: true, kind: true, altText: true, width: true, height: true, edits: true, words: true, autoWords: true, provenance: true, capturedInApp: true, capturedDistance: true, original: { select: { post: { select: originalSelect } } } },
     where: { status: "READY" },
     orderBy: { createdAt: "asc" },
     take: 10,
@@ -323,7 +323,7 @@ const postInclude = {
   media: {
     where: { status: "READY" },
     orderBy: { createdAt: "asc" },
-    select: { id: true, kind: true, mimeType: true, altText: true, width: true, height: true, durationSeconds: true, trimmedFrom: true, capturedAt: true, faceBlurApplied: true, edits: true, words: true, provenance: true, signedBySite: true, capturedInApp: true, capturedDistance: true, original: { select: { post: { select: originalSelect } } } },
+    select: { id: true, kind: true, mimeType: true, altText: true, width: true, height: true, durationSeconds: true, trimmedFrom: true, capturedAt: true, faceBlurApplied: true, edits: true, words: true, autoWords: true, provenance: true, signedBySite: true, capturedInApp: true, capturedDistance: true, original: { select: { post: { select: originalSelect } } } },
   },
   links: { select: { id: true, url: true, title: true, source: { select: { name: true } } } },
   claims: { orderBy: { position: "asc" }, include: claimInclude },
