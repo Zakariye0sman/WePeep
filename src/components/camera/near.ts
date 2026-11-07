@@ -16,14 +16,14 @@ export async function positionAllowed(): Promise<boolean> {
   }
 }
 
-/** Where this phone is now (asking for permission if it has not been given), or null. */
-export function positionNow(): Promise<Position | null> {
+/** Where this phone is now (asking for permission if it has not been given), or null. `maximumAge`: how old a fix may be. */
+export function positionNow(maximumAge = 5 * 60_000): Promise<Position | null> {
   return new Promise((resolve) => {
     if (typeof navigator === "undefined" || !navigator.geolocation) return resolve(null);
     navigator.geolocation.getCurrentPosition(
       (found) => resolve({ latitude: found.coords.latitude, longitude: found.coords.longitude }),
       () => resolve(null),
-      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 5 * 60_000 },
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge },
     );
   });
 }

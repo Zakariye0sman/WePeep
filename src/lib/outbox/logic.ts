@@ -52,7 +52,7 @@ export type OutboxFile = {
   takeSeconds?: number[];
   /** Recorded with the app's camera (not chosen from the phone), and how far from the post's place, in metres, as the
    *  phone worked it out (null: not asked, or not known). The position itself is never kept (lib/posts/capture.ts). */
-  capture?: { inApp: boolean; distance: number | null; at?: string };
+  capture?: { inApp: boolean; distance: number | null; at?: string; sha256?: string };
   /** A try at sending it has begun. Before another, the site is asked whether the first arrived (send.ts). */
   tried?: boolean;
   /** Once the site has the file: its id there, and whether it is ready to be published. */

@@ -86,7 +86,24 @@ export function CoAuthors({ people }: { people?: { user: { username: string | nu
  * read: "Analysis from Mill Street · happened 2 hours ago · 4 min read". With nothing to say what it is (an appeal's own
  * mark says it, an opinion's label), the place begins it: "From Mill Street".
  */
-export function Kicker({ post, t, lang, happened = null }: { post: Parameters<typeof kindWord>[0] & { body: string; location: { slug: string; name: string } | null }; t: Words; lang: Lang; happened?: string | null }) {
+/** When it was filmed (or taken) and when it was sent, said when they are more than this far apart. */
+const MADE_SENT_GAP_MS = 15 * 60_000;
+
+/**
+ * "Filmed 2:14 pm · Sent 6:40 pm" (the owner, 7 November 2026): when its first picture or video was recorded with the
+ * app's camera, and when it was posted, if they are more than a quarter of an hour apart (written with no connection, and
+ * sent later): the day too when it is not the same. Never on an anonymous post, whose times could point to its reporter.
+ */
+export function madeAndSent(post: { anonymous?: boolean; createdAt: Date; media?: readonly { kind: string; capturedAt?: Date | null; capturedInApp?: boolean | null }[] }, t: Words, lang: Lang): string | null {
+  if (post.anonymous) return null;
+  const made = post.media?.find((file) => file.capturedInApp && file.capturedAt);
+  if (!made?.capturedAt || post.createdAt.getTime() - made.capturedAt.getTime() <= MADE_SENT_GAP_MS) return null;
+  const sameDay = made.capturedAt.toDateString() === post.createdAt.toDateString();
+  const clock = new Intl.DateTimeFormat(lang, sameDay ? { hour: "numeric", minute: "2-digit" } : { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  return t(made.kind === "VIDEO" ? "Filmed {made} · Sent {sent}" : "Taken {made} · Sent {sent}", { made: clock.format(made.capturedAt), sent: clock.format(post.createdAt) });
+}
+
+export function Kicker({ post, t, lang, happened = null, madeSent = null }: { post: Parameters<typeof kindWord>[0] & { body: string; location: { slug: string; name: string } | null }; t: Words; lang: Lang; happened?: string | null; madeSent?: string | null }) {
   const kind = kindWord(post);
   const where = post.location ? (
     <>
@@ -96,7 +113,8 @@ export function Kicker({ post, t, lang, happened = null }: { post: Parameters<ty
   ) : null;
   const first = kind || where ? <>{kind ? t(kind) : null}{kind && where ? " " : null}{where}</> : null;
   const read = readingTime(post.body, lang);
-  const parts = [first, happened ? t(first ? "happened {when}" : "Happened {when}", { when: happened }) : null, read].filter(Boolean);
+  // (when it was recorded and when it was sent, where they are far apart: said in place of when the reporter says it happened)
+  const parts = [first, madeSent ?? (happened ? t(first ? "happened {when}" : "Happened {when}", { when: happened }) : null), read].filter(Boolean);
   if (!parts.length) return null;
   return (
     <p className="kicker">
@@ -175,7 +193,7 @@ export async function PostCard({ post, now, saved = false, liked = false, pinned
             <AppealMark appeal={post.appeal} closedAt={post.appealClosedAt} />
             {post.fixedAt ? <span className="badge label-verified" data-fixed>{t("Fixed")}</span> : null}
             {isDeveloping({ ...post, latestPartAt: latestPart(post.author.id, post.thread) }, now) ? <DevelopingMark /> : null}
-            <Kicker post={post} t={t} lang={lang} happened={post.eventAt ? timeAgo(post.eventAt, now, lang) : null} />
+            <Kicker post={post} t={t} lang={lang} happened={post.eventAt ? timeAgo(post.eventAt, now, lang) : null} madeSent={madeAndSent(post, t, lang)} />
           </div>
           <div className="mt-1.5 min-w-0">
             <h2 className={`text-[0.9375rem] leading-snug ${post.headline ? "headline text-[1.0625rem] !font-bold" : ""}`}>

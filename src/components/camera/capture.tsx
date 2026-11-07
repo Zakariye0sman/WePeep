@@ -66,7 +66,8 @@ import { mine, newClientId, type OutboxFile } from "@/lib/outbox/logic";
 import { askToKeep, getItem, kickOutbox, putItem } from "@/lib/outbox/store";
 import { LIMITS } from "@/lib/posts/input";
 import { CAMERA_TIPS_KEY } from "@/lib/site";
-import { metresFrom, placePoint, positionAllowed } from "@/components/camera/near";
+import { metresFrom, placePoint, positionAllowed, positionNow } from "@/components/camera/near";
+import { DISTANCE_MAX, metresBetween, type Position } from "@/lib/posts/capture";
 
 /** What a phone's recorder can write, best first: MP4 plays everywhere; WebM is what some browsers offer instead. */
 const KINDS = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
@@ -83,8 +84,17 @@ const CHOOSABLE = "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/web
  *  whether its sound goes (the site makes that copy; the whole recording stays here until then). */
 /** `chosenAt`: when the phone says a file chosen from it ("Upload") was made: it may be long before it is posted. */
 /** What was taken. `inApp`: recorded with this camera (not chosen from the phone), at `recordedAt` (only just now: a
- *  draft opened again does not say when). */
-type Clip = { blob: Blob; url: string; name: string; kind: "IMAGE" | "VIDEO"; blurred?: boolean; base?: Blob; edits?: Edits; video?: VideoEdits; words?: VideoWord[]; chosenAt?: number; inApp?: boolean; recordedAt?: number; seconds?: number };
+ *  draft opened again does not say when). `sha256` and `position`: its proof, taken as it was recorded (prove()). */
+type Clip = { blob: Blob; url: string; name: string; kind: "IMAGE" | "VIDEO"; blurred?: boolean; base?: Blob; edits?: Edits; video?: VideoEdits; words?: VideoWord[]; chosenAt?: number; inApp?: boolean; recordedAt?: number; seconds?: number; sha256?: string; position?: Position | null };
+
+/** A file's fingerprint (SHA-256, as hex), or null where the browser cannot make one. */
+async function fingerprintOf(blob: Blob): Promise<string | null> {
+  try {
+    return [...new Uint8Array(await crypto.subtle.digest("SHA-256", await blob.arrayBuffer()))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  } catch {
+    return null;
+  }
+}
 /** A take recorded before the one being looked over, to be joined to it (`seconds`: how long, as the camera timed it). */
 type Take = { blob: Blob; name: string; seconds: number; recordedAt?: number };
 /** How long after recording something the phone is still taken to be where it was recorded, to say how near the place. */
@@ -465,6 +475,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
       setTimeout(() => {
         keeping.current = false;
         setClip({ blob, url: URL.createObjectURL(blob), name: "picture.jpg", kind: "IMAGE", inApp: true, recordedAt: Date.now() });
+        void prove(blob);
       }, 180);
     }, "image/jpeg", 0.92);
   }, []);
@@ -506,6 +517,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
       }
       void light(false);
       setClip({ blob, url: URL.createObjectURL(blob), name: `clip.${type === "video/mp4" ? "mp4" : "webm"}`, kind: "VIDEO", inApp: true, recordedAt: Date.now(), seconds: (performance.now() - began) / 1000 });
+      void prove(blob);
     };
     recorder.current = made;
     // (with the flash on, the camera that looks away records by its own light, from the start to the end)
@@ -718,16 +730,38 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
     }
     const kinds = taken.edits ? editKinds(taken.edits) : [];
     // (and when it was recorded, by this phone's clock: the angles of an event are put on one clock by it)
-    const capture = taken.inApp ? { capture: { inApp: true, distance, ...(taken.recordedAt ? { at: new Date(taken.recordedAt).toISOString() } : {}) } } : {};
+    const capture = taken.inApp ? { capture: { inApp: true, distance, ...(taken.recordedAt ? { at: new Date(taken.recordedAt).toISOString() } : {}), ...(taken.sha256 ? { sha256: taken.sha256 } : {}) } } : {};
     const described = altText.trim() ? { altText: altText.trim() } : {};
     return taken.kind === "IMAGE"
       ? { key: newClientId(), blob: taken.blob, name: taken.name, blurred: Boolean(taken.blurred), edits: kinds.length ? kinds : undefined, ...(withEdits && taken.edits ? { editBase: taken.base, editLayers: taken.edits } : {}), ...capture, ...described }
       : { key: newClientId(), blob: taken.blob, name: taken.name, blurred: Boolean(areas?.length), blurAreas: areas?.length ? areas : undefined, ...(taken.video ? { videoEdits: taken.video } : {}), ...(taken.words?.length ? { words: taken.words } : {}), ...capture, ...described };
   }
 
-  /** How far from the place it was recorded, when the post may say so: only just recorded here, with a place given. */
+  /**
+   * The proof of what was just recorded, taken at that moment (the owner, 7 November 2026: "Proof at capture"): its
+   * fingerprint (SHA-256) as the camera made it, and, where the phone already lets this site know where it is (nothing
+   * is asked here), where the phone was. Both stay with the take on this phone: only the fingerprint, and the distance
+   * from the post's place worked out from that position, are ever sent (components/camera/near.ts).
+   */
+  async function prove(blob: Blob) {
+    const [sha256, position] = await Promise.all([fingerprintOf(blob), positionAllowed().then((allowed) => (allowed ? positionNow(60_000) : null))]);
+    setClip((current) => (current && current.blob === blob ? { ...current, ...(sha256 ? { sha256 } : {}), position } : current));
+  }
+
+  /**
+   * How far from the place it was recorded, when the post may say so (with a place given, and the reporter agreeing):
+   * from where the phone was as it was recorded, however much later it is posted; or, with no position then, from where
+   * the phone is now, if it was only just recorded.
+   */
   async function distanceOf(taken: Clip): Promise<number | null> {
-    if (!sayNear || !taken.inApp || !taken.recordedAt || Date.now() - taken.recordedAt > STILL_THERE_MS || !place.trim()) return null;
+    if (!sayNear || !taken.inApp || !place.trim()) return null;
+    if (taken.position) {
+      const point = await placePoint(place);
+      if (!point) return null;
+      const metres = Math.round(metresBetween(taken.position, point));
+      return metres <= DISTANCE_MAX ? metres : null;
+    }
+    if (!taken.recordedAt || Date.now() - taken.recordedAt > STILL_THERE_MS) return null;
     return metresFrom(await placePoint(place));
   }
 

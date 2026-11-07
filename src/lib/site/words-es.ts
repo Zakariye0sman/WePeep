@@ -375,4 +375,7 @@ export const ES: Readonly<Record<string, string>> = {
   "No internet connection": "Sin conexión a internet",
   "Back online": "Conexión recuperada",
   "Your connection is slow, so WePeop is using less data: smaller pictures, and videos wait for a tap.": "Tu conexión es lenta, así que WePeop usa menos datos: imágenes más pequeñas, y los videos esperan a que los toques.",
+  // proof at capture (the owner, 7 November 2026)
+  "Filmed {made} · Sent {sent}": "Grabado {made} · Enviado {sent}",
+  "Taken {made} · Sent {sent}": "Tomada {made} · Enviada {sent}",
 };

@@ -323,7 +323,9 @@ function Media({ post }: { post: FullPost }) {
           )}
           <figcaption className="mt-1 text-sm text-ink-soft">
             {file.altText ? `${file.altText} ` : ""}
-            {file.capturedAt ? `Taken ${dayOnly(file.capturedAt)}, according to the file. ` : ""}
+            {file.capturedAt ? (file.capturedInApp ? `Recorded with WePeop's camera ${fullDate(file.capturedAt)}. ` : `Taken ${dayOnly(file.capturedAt)}, according to the file. `) : ""}
+            {/* (proof at capture: the fingerprint the camera took as it recorded it, against the file the site received) */}
+            {file.captureSha256 ? (file.captureSha256 === file.sourceSha256 ? "Unchanged since it was recorded: the file the site received is the one the camera made (their SHA-256 fingerprints match). " : "Changed on the phone after it was recorded: its fingerprint is not the one the camera took. ") : ""}
             {file.faceBlurApplied ? "Faces were blurred by the reporter. " : ""}
             {file.edits ? `${file.kind === "VIDEO" ? videoEditsSentence(file.edits.split(","), file) : `${editsSentence(file.edits.split(","))} by the reporter.`} ` : ""}
           </figcaption>

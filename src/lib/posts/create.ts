@@ -246,7 +246,7 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
       const plausible = ended && ended.getTime() <= Date.now() + 60_000 && Date.now() - ended.getTime() < 2 * 86_400_000;
       const file = plausible ? await tx.mediaAsset.findUnique({ where: { id: mediaId }, select: { durationSeconds: true } }) : null;
       const capturedAt = plausible ? new Date(ended.getTime() - (file?.durationSeconds ?? 0) * 1000) : undefined;
-      await tx.mediaAsset.updateMany({ where: { id: mediaId, uploaderId: authorId }, data: { capturedInApp: true, capturedDistance: made.distance ?? null, ...(capturedAt ? { capturedAt } : {}) } });
+      await tx.mediaAsset.updateMany({ where: { id: mediaId, uploaderId: authorId }, data: { capturedInApp: true, capturedDistance: made.distance ?? null, ...(capturedAt ? { capturedAt } : {}), ...(made.sha256 ? { captureSha256: made.sha256 } : {}) } });
     }
     for (const link of input.links) {
       await tx.postLink.create({ data: { postId: post.id, url: link.url, title: link.title ?? null, sourceId: await sourceForUrl(tx, link.url, "NEWS_ARTICLE") } });

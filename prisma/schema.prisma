@@ -876,6 +876,9 @@ model MediaAsset {
   /// How far from its post's place it was recorded, in metres, worked out on the phone from where it was when it was
   /// recorded and where the post says it is (the position itself is never sent): "On scene", "Recorded 450 m away".
   capturedDistance  Int?
+  /// Its fingerprint (SHA-256) as the app's camera made it, taken on the phone at that moment and sent with it (the owner,
+  /// 7 November 2026: "Proof at capture"): when it is `sourceSha256`, the file received is the one the camera made.
+  captureSha256     String?
   /// The same file, posted earlier by someone else: this is a copy of it, and its post credits the original
   /// (lib/media/originals.ts).
   originalAssetId   String?
