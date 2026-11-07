@@ -117,8 +117,9 @@ test("a report written on the offline page waits on the device, and is finished 
   await expect(page.getByRole("navigation", { name: "App" })).toBeVisible();
   const notice = page.locator("[data-outbox-notice]");
   await expect(notice).toContainText("1 report written offline is waiting for you to finish.");
-  await notice.getByRole("link", { name: "See what is on this device" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "On this device" })).toBeVisible();
+  await notice.getByRole("link", { name: "See the outbox" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Drafts" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Outbox" })).toBeVisible();
   const draft = page.locator('[data-outbox-item="draft"]');
   await expect(draft).toContainText("Market fire");
 

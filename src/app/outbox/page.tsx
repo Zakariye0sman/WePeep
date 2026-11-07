@@ -37,7 +37,7 @@ export default async function OutboxPage() {
         </p>
       )}
       <section id="on-this-device" aria-labelledby="device-title" className="mt-8 scroll-mt-20">
-        <h2 id="device-title" className="headline text-xl">On this device</h2>
+        <h2 id="device-title" className="headline text-xl">Outbox</h2>
         <OutboxList viewerId={viewer?.id ?? null} />
         <p className="hint mt-6">
           Until it is published, a report is only on this device: deleting it here, or clearing this site&apos;s data in the browser, removes it for good. Location and device details are removed from its files when they reach the site, as with every upload.

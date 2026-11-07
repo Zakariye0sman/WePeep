@@ -56,6 +56,10 @@ export const SAVED_OFFLINE_MAX = 40;
 export const COMPACT_KEY = "wepeop.compact";
 /** That like and follower counts are hidden on this device (components/settings/hide-counts.tsx). */
 export const HIDE_COUNTS_KEY = "wepeop.hide-counts";
+/** Likes, "I saw this too" and follows tapped with no connection, to send (lib/outbox/taps.ts). */
+export const TAPS_KEY = "wepeop.taps";
+/** Messages written with no connection, to send (lib/messages/pending.ts). */
+export const PENDING_MESSAGES_KEY = "wepeop.pending-messages";
 /** Where each of the app's tabs was scrolled to, for the one visit (sessionStorage; components/shell/app-shell.tsx). */
 export const TAB_PLACES_KEY = "wepeop.tab-places";
 /** The size of the words in reading mode on a post (components/posts/reading-mode.tsx). */

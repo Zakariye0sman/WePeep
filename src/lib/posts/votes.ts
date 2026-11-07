@@ -25,7 +25,8 @@ export async function likedAmong(userId: string | null | undefined, postIds: str
  * Likes or unlikes a post. Returns whether it is now liked. No score is touched. `want`: true only ever likes (a double
  * tap on a picture or a video), false only ever takes a like back; without it, the like is switched (the Like button).
  */
-export async function toggleLike(userId: string, postId: string, want?: boolean): Promise<boolean> {
+/** `at`: when it was tapped, for a like tapped with no connection and sent later (app/api/taps/route.ts). */
+export async function toggleLike(userId: string, postId: string, want?: boolean, at?: Date): Promise<boolean> {
   take("like", userId);
   const post = await db.post.findUnique({ where: { id: postId }, select: { removedAt: true, authorId: true } });
   if (!post || post.removedAt) return false;
@@ -36,7 +37,7 @@ export async function toggleLike(userId: string, postId: string, want?: boolean)
     return false;
   }
   if (want === false) return false;
-  await db.vote.create({ data: { userId, kind: "LIKE", postId } });
+  await db.vote.create({ data: { userId, kind: "LIKE", postId, ...(at ? { createdAt: at } : {}) } });
   const told = await db.notification.findFirst({ where: { userId: post.authorId, kind: "LIKE", actorId: userId, postId }, select: { id: true } });
   if (!told) await notify({ userId: post.authorId, kind: "LIKE", actorId: userId, postId });
   return true;
@@ -80,20 +81,25 @@ export async function toggleHelpful(userId: string, target: { evidenceId: string
 
 export type FollowTarget = { userId: string } | { locationId: string } | { tag: string };
 
-/** Follows or unfollows a person, a place or a hashtag (as it is kept: lib/posts/tags.ts). Returns whether it is now followed. */
-export async function toggleFollow(followerId: string, target: FollowTarget): Promise<boolean> {
+/**
+ * Follows or unfollows a person, a place or a hashtag (as it is kept: lib/posts/tags.ts). Returns whether it is now
+ * followed. `want`: only follow (true) or only unfollow (false), as a follow tapped with no connection says; `at`: when.
+ */
+export async function toggleFollow(followerId: string, target: FollowTarget, want?: boolean, at?: Date): Promise<boolean> {
   if ("userId" in target && target.userId === followerId) return false;
   // (an account made today may follow a third as many in an hour: accounts made to follow are how follower counts are faked)
   const follower = await db.user.findUnique({ where: { id: followerId }, select: { createdAt: true } });
   take("follow", followerId, { createdAt: follower?.createdAt });
   const existing = await db.follow.findFirst({ where: { followerId, ...target }, select: { id: true } });
   if (existing) {
+    if (want === true) return true;
     await db.follow.delete({ where: { id: existing.id } });
     return false;
   }
+  if (want === false) return false;
   const exists = "userId" in target ? await db.user.count({ where: { id: target.userId } }) : "locationId" in target ? await db.location.count({ where: { id: target.locationId } }) : Number(tagOfAddress(target.tag) === target.tag);
   if (!exists) return false;
-  await db.follow.create({ data: { followerId, ...target } });
+  await db.follow.create({ data: { followerId, ...target, ...(at ? { createdAt: at } : {}) } });
   if ("userId" in target) {
     const told = await db.notification.findFirst({ where: { userId: target.userId, kind: "FOLLOW", actorId: followerId }, select: { id: true } });
     if (!told) await notify({ userId: target.userId, kind: "FOLLOW", actorId: followerId });

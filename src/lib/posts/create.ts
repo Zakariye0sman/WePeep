@@ -193,8 +193,12 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
       }
     }
 
+    // (a comment written with no connection keeps the time it was written: believed within two days, never ahead of now)
+    const written = input.parentId && input.writtenAt ? new Date(input.writtenAt) : null;
+    const writtenAt = written && written.getTime() <= Date.now() && Date.now() - written.getTime() < 2 * 86_400_000 ? written : undefined;
     const post = await tx.post.create({
       data: {
+        ...(writtenAt ? { createdAt: writtenAt } : {}),
         type: input.type,
         authorId,
         clientId,

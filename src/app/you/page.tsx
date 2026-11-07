@@ -15,6 +15,7 @@ import { signOut } from "@/auth";
 import { Avatar, InlineAvatar } from "@/components/people/avatar";
 import { AddAccount, SignOutPhone, SwitchAccount } from "@/components/accounts/phone-accounts";
 import { PanicButton } from "@/components/safety/panic-button";
+import { UnsentGuard } from "@/components/shell/unsent-guard";
 import { panicDoes } from "@/lib/safety/panic";
 import { checkInAction, startCheckInAction } from "@/app/actions";
 import { CheckInTime } from "@/components/safety/check-in-time";
@@ -221,15 +222,18 @@ export default async function YouPage() {
         </Group>
       ) : null}
       {viewer ? (
-        <form
-          className="mt-6"
-          action={async () => {
-            "use server";
-            await signOut({ redirectTo: "/" });
-          }}
-        >
-          <button type="submit" className="button w-full">{others.length ? t("Sign out of @{name}", { name: viewer.username ?? "" }) : t("Sign out")}</button>
-        </form>
+        // (anything not sent from this phone yet: asked first, components/shell/unsent-guard.tsx)
+        <UnsentGuard>
+          <form
+            className="mt-6"
+            action={async () => {
+              "use server";
+              await signOut({ redirectTo: "/" });
+            }}
+          >
+            <button type="submit" className="button w-full">{others.length ? t("Sign out of @{name}", { name: viewer.username ?? "" }) : t("Sign out")}</button>
+          </form>
+        </UnsentGuard>
       ) : null}
       {others.length ? <SignOutPhone className="button button-quiet mt-3 w-full">{t("Sign out of every account on this phone")}</SignOutPhone> : null}
       <p className="mt-6 text-center text-sm text-ink-soft">{t("Reach is earned by evidence.")}</p>

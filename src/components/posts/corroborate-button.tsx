@@ -6,9 +6,12 @@
 // is sent (components/camera/near.ts). Said again, it is taken back.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { metresFrom } from "@/components/camera/near";
+import { useViewer } from "@/components/shell/signed-in";
+import { StatusIcon } from "@/components/shell/status-icon";
+import { onTapsChange, queueTap, retryTap, tapOn } from "@/lib/outbox/taps";
 import type { Position } from "@/lib/posts/capture";
 import { plural } from "@/lib/site/format";
 
@@ -29,8 +32,30 @@ export function CorroborateButton({ postId, said, witnesses, onScene, point, sig
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const viewer = useViewer();
+  // (said with no connection: kept on this phone with when it was tapped, a clock until it is sent, then a tick for a
+  // moment; a red "!" and "Tap to retry" if the site would not take it: lib/outbox/taps.ts)
+  const waiting = useSyncExternalStore(onTapsChange, () => tapOn("saw", postId)?.state ?? "", () => "");
+  const before = useRef(waiting);
+  const [justSent, setJustSent] = useState(false);
+  useEffect(() => {
+    const was = before.current;
+    before.current = waiting;
+    if (was !== "waiting" || waiting !== "") return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a tick for a moment once what waited has gone
+    setJustSent(true);
+    const done = setTimeout(() => setJustSent(false), 2000);
+    return () => clearTimeout(done);
+  }, [waiting]);
 
   async function send(near: boolean) {
+    if (navigator.onLine === false && viewer) {
+      const distance = near ? await metresFrom(point) : null;
+      queueTap({ owner: viewer.id, kind: "saw", target: postId, want: !now.said, distance });
+      setNow({ said: !now.said, witnesses: Math.max(0, now.witnesses + (now.said ? -1 : 1)), onScene: now.onScene });
+      setAsking(false);
+      return;
+    }
     setBusy(true);
     setProblem(null);
     try {
@@ -84,6 +109,17 @@ export function CorroborateButton({ postId, said, witnesses, onScene, point, sig
         </button>
       )}
       {problem ? <p role="status" className="mt-2 text-sm">{problem}</p> : null}
+      {waiting === "waiting" ? (
+        <p className="mt-1 flex items-center gap-1 text-xs text-ink-soft" data-tap-state="waiting"><StatusIcon status="waiting" className="h-3.5 w-3.5" />Waiting to send</p>
+      ) : waiting === "failed" ? (
+        <p className="mt-1 flex items-center gap-1 text-xs text-[color:var(--danger)]" data-tap-state="failed">
+          <StatusIcon status="failed" className="h-3.5 w-3.5" />
+          {tapOn("saw", postId)?.problem ?? "Not sent."}
+          <button type="button" className="font-semibold underline" onClick={() => { const tap = tapOn("saw", postId); if (tap) retryTap(tap.id); }}>Tap to retry</button>
+        </p>
+      ) : justSent ? (
+        <p className="mt-1 flex items-center gap-1 text-xs text-[color:var(--brand)]" data-tap-state="sent"><StatusIcon status="sent" className="h-3.5 w-3.5" />Sent</p>
+      ) : null}
     </div>
   );
 }

@@ -158,7 +158,7 @@ const sections: PolicySection[] = [
           <li>It is sent when WePeop is next open with a connection and you are signed in. Once it is published it is removed from the device; a line saying it was published stays for a few days.</li>
           <li>Until then its files are on your device as you chose them. A photo whose faces you blurred is kept blurred; other files still carry their hidden details (location, device), which are removed when they reach us, as with every upload. Anyone who can open your browser on that device could open them.</li>
           <li>A clip you take in the app is kept on your device in the same way, from the moment you press Post until it has been sent. With a connection that takes moments. One you keep as a draft stays on your device until you post it or delete it (with the picture as it was before your edits, if you edited it, so that you can change them).</li>
-          <li>You can see and delete what is kept on the <Link href="/outbox" className="link">Drafts</Link> page, under On this device. Clearing this site&apos;s data in your browser removes it too, for good.</li>
+          <li>You can see and delete what is kept on the <Link href="/outbox" className="link">Drafts</Link> page, under Outbox. Clearing this site&apos;s data in your browser removes it too, for good.</li>
         </Points>
         <h3 className="pt-2 font-semibold">Kept on your phone only</h3>
         <Points>

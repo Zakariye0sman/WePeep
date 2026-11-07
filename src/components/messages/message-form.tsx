@@ -12,6 +12,8 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 
 import { sendMessageAction, spotNameAction, type ActionResult } from "@/app/actions";
+import { useViewer } from "@/components/shell/signed-in";
+import { keepMessage } from "@/lib/messages/pending";
 import { uploadFile } from "@/components/composer/upload";
 import { useTypingSignal } from "@/components/messages/typing";
 import { MESSAGE_MAX } from "@/lib/messages/limits";
@@ -45,6 +47,7 @@ type Answered = { id: string; from: string; text: string; cancel: string };
 
 export function MessageForm({ conversationId, to, share, replyTo, group = false, autoFocus = false }: { conversationId?: string; to?: string; share?: { url?: string; title?: string; source?: string; postId?: string }; replyTo?: Answered; group?: boolean; autoFocus?: boolean }) {
   const [state, run, pending] = useActionState<ActionResult, FormData>(sendMessageAction, {});
+  const viewer = useViewer();
   const [photo, setPhoto] = useState<Attached | null>(null);
   const [place, setPlace] = useState<Place | null>(null);
   const [locating, setLocating] = useState(false);
@@ -177,6 +180,15 @@ export function MessageForm({ conversationId, to, share, replyTo, group = false,
     <form
       ref={form}
       action={(data) => {
+        // (no connection: words alone are kept on this phone and sent, in order, when there is one, shown meanwhile at
+        // the foot of the conversation with a clock: lib/messages/pending.ts. A photo, a voice message, a place or a
+        // poll needs the connection there and then.)
+        const words = String(data.get("body") ?? "").trim();
+        if (navigator.onLine === false && conversationId && viewer && words && !data.get("mediaId") && !data.get("latitude") && !data.get("poll") && !data.get("sharePostId") && !data.get("shareUrl")) {
+          keepMessage({ owner: viewer.id, conversationId, body: words, replyToId: String(data.get("replyToId") ?? "") || undefined });
+          form.current?.reset();
+          return;
+        }
         sent.current = true;
         run(data);
       }}

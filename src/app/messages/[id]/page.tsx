@@ -16,6 +16,7 @@ import { LocationCard } from "@/components/messages/location-card";
 import { MessageForm } from "@/components/messages/message-form";
 import { SharedCard } from "@/components/messages/shared-card";
 import { TypingLine } from "@/components/messages/typing";
+import { PendingMessages } from "@/components/messages/pending-messages";
 import { fullDate, plural, timeAgo } from "@/lib/site/format";
 import { DISAPPEAR_HOURS, DISAPPEAR_LABEL, GROUP_MAX, REACTIONS, thread, type ShownMessage } from "@/lib/messages";
 import { REMOVAL_LABEL, REMOVAL_REASONS } from "@/lib/moderation";
@@ -286,6 +287,8 @@ export default async function ConversationPage({ params, searchParams }: PagePro
           </li>
         ))}
       </ol>
+      {/* (what was written here with no connection, waiting to send, with a clock: components/messages/pending-messages.tsx) */}
+      <PendingMessages conversationId={conversation.id} />
       {messages.length === 0 ? <p className="mt-4 text-ink-soft">No messages here.</p> : null}
       <StayAtNewest count={messages.length} />
 

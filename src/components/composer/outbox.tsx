@@ -9,7 +9,10 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import { countsFor, editHref, mine, noticeFor, OUTBOX_OWNER_KEY, titleOf, type OutboxItem } from "@/lib/outbox/logic";
-import { runOutbox } from "@/lib/outbox/send";
+import { runOutbox, SENDING_CHANGED, sendingNow } from "@/lib/outbox/send";
+import { sendTaps } from "@/lib/outbox/taps";
+import { sendPendingMessages } from "@/lib/messages/pending";
+import { StatusIcon, type Status } from "@/components/shell/status-icon";
 import { allItems, getItem, kickOutbox, onOutboxChange, OUTBOX_KICK, putItem, removeItem } from "@/lib/outbox/store";
 
 /** What is on the device, kept up to date. Null until it has been read. */
@@ -95,6 +98,7 @@ const EVERY_MS = 20_000;
 
 export function OutboxRunner({ viewerId }: { viewerId: string | null }) {
   const items = useOutbox();
+  const router = useRouter();
 
   // The "You're offline" page cannot ask the site who is signed in: it reads it from here, so that what is written
   // there is kept under that person's name. Signing out removes it.
@@ -111,7 +115,12 @@ export function OutboxRunner({ viewerId }: { viewerId: string | null }) {
     if (!viewerId) return;
     // (in the app only: the website is for looking around, and sends nothing)
     const run = () => {
-      if (document.documentElement.dataset.app === "1") void runOutbox(viewerId);
+      if (document.documentElement.dataset.app !== "1") return;
+      void runOutbox(viewerId);
+      // (and what was tapped or written with no connection: likes, "I saw this too", follows; messages, after which the
+      // conversation is drawn again)
+      void sendTaps(viewerId);
+      void sendPendingMessages(viewerId).then((sent) => sent && router.refresh());
     };
     const whenSeen = () => document.visibilityState === "visible" && run();
     run();
@@ -125,7 +134,7 @@ export function OutboxRunner({ viewerId }: { viewerId: string | null }) {
       document.removeEventListener("visibilitychange", whenSeen);
       clearInterval(timer);
     };
-  }, [viewerId]);
+  }, [viewerId, router]);
 
   const online = useOnline();
   const notice = items ? noticeFor(countsFor(items, viewerId), viewerId !== null, online) : null;
@@ -133,7 +142,7 @@ export function OutboxRunner({ viewerId }: { viewerId: string | null }) {
   return (
     <p role="status" data-outbox-notice className="hidden border-b border-rule-strong bg-raised px-4 py-2 text-center text-sm app:block">
       {notice}{" "}
-      <Link href="/outbox" className="link font-semibold">See what is on this device</Link>
+      <Link href="/outbox" className="link font-semibold">See the outbox</Link>
     </p>
   );
 }
@@ -141,8 +150,17 @@ export function OutboxRunner({ viewerId }: { viewerId: string | null }) {
 const WHEN = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const files = (count: number) => (count === 0 ? "no files" : count === 1 ? "1 file" : `${count} files`);
 
+const subscribeSending = (changed: () => void) => {
+  window.addEventListener(SENDING_CHANGED, changed);
+  return () => window.removeEventListener(SENDING_CHANGED, changed);
+};
+/** Its state as the apps people know say it (the owner, 7 November 2026): Waiting, Sending, Sent, Failed · Tap to retry. */
+const SAID: Record<Status, string> = { waiting: "Waiting", sending: "Sending", sent: "Sent", failed: "Failed", downloading: "", downloaded: "" };
+
 function Row({ item, signedIn }: { item: OutboxItem; signedIn: boolean }) {
   const [asking, setAsking] = useState(false);
+  const sending = useSyncExternalStore(subscribeSending, () => sendingNow() === item.id, () => false);
+  const shown: Status = item.state === "sent" ? "sent" : item.state === "needs-you" ? "failed" : sending ? "sending" : "waiting";
   const [problem, setProblem] = useState<string | null>(null);
 
   const tryNow = useCallback(async () => {
@@ -167,6 +185,18 @@ function Row({ item, signedIn }: { item: OutboxItem; signedIn: boolean }) {
   return (
     <li className="rounded-2xl bg-surface p-4" data-outbox-item={item.state === "sent" ? "sent" : item.kind === "draft" ? "draft" : item.state}>
       <h2 className="font-display text-xl">{titleOf(item)}</h2>
+      {item.kind === "post" ? (
+        <p className={`mt-1 flex items-center gap-1.5 text-sm font-semibold ${shown === "failed" ? "text-[color:var(--danger)]" : shown === "sent" ? "text-[color:var(--brand)]" : "text-ink-soft"}`} data-outbox-state={shown}>
+          <StatusIcon status={shown} />
+          {SAID[shown]}
+          {shown === "failed" && signedIn ? (
+            <>
+              {" · "}
+              <button type="button" className="underline" onClick={() => void tryNow()}>Tap to retry</button>
+            </>
+          ) : null}
+        </p>
+      ) : null}
       <p className="mt-1 text-sm text-ink-soft">
         {item.state === "sent" ? `Published ${WHEN.format(item.sentAt ?? item.createdAt)}` : `Written ${WHEN.format(item.createdAt)}, ${files(item.files.length)}`}
       </p>

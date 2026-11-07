@@ -5,6 +5,8 @@
 import { useEffect, useState } from "react";
 
 import { POST_LIKED, signInFor } from "@/components/clips/heart-burst";
+import { useViewer } from "@/components/shell/signed-in";
+import { queueTap } from "@/lib/outbox/taps";
 
 const heart = "M12 20.5s-7.5-4.6-9.2-9.1C1.7 8.3 3.6 5 7 5c2 0 3.7 1.1 5 2.9C13.3 6.1 15 5 17 5c3.4 0 5.3 3.3 4.2 6.4-1.7 4.5-9.2 9.1-9.2 9.1z";
 
@@ -19,6 +21,7 @@ function Heart({ filled = false }: { filled?: boolean }) {
 export function LikeButton({ postId, likes: was, liked: wasLiked }: { postId: string; likes: number; liked: boolean }) {
   const [liked, setLiked] = useState(wasLiked);
   const [likes, setLikes] = useState(was);
+  const viewer = useViewer();
 
   // (two taps on its picture like it as well)
   useEffect(() => {
@@ -36,7 +39,12 @@ export function LikeButton({ postId, likes: was, liked: wasLiked }: { postId: st
     const before = { liked, likes };
     setLiked(!liked);
     setLikes(likes + (liked ? -1 : 1));
-    const answer = await fetch(`/api/posts/${encodeURIComponent(postId)}/like`, { method: "POST" }).catch(() => null);
+    const answer = navigator.onLine === false ? null : await fetch(`/api/posts/${encodeURIComponent(postId)}/like`, { method: "POST" }).catch(() => null);
+    // (no connection: the like is kept on this phone, with when it was tapped, and sent when there is one)
+    if (answer === null && viewer) {
+      queueTap({ owner: viewer.id, kind: "like", target: postId, want: !before.liked });
+      return;
+    }
     if (answer?.status === 401) {
       window.location.assign(signInFor());
       return;

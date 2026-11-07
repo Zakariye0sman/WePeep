@@ -14,17 +14,23 @@ export { DISTANCE_MAX, ON_SCENE_METRES };
  * Says, or takes back, "I saw this too" on someone else's report. `distance`: metres from the report's place, as their
  * phone worked it out, or null. Returns whether they now say so.
  */
-export async function toggleCorroborate(userId: string, postId: string, distance: number | null = null): Promise<boolean> {
+/**
+ * `want`: only say it (true) or only take it back (false), as one tapped with no connection says; `at`: when it was
+ * tapped (app/api/taps/route.ts).
+ */
+export async function toggleCorroborate(userId: string, postId: string, distance: number | null = null, want?: boolean, at?: Date): Promise<boolean> {
   take("corroborate", userId);
   const post = await db.post.findUnique({ where: { id: postId }, select: { removedAt: true, parentId: true, authorId: true, stance: true } });
   if (!post || post.removedAt || post.parentId || post.authorId === userId || post.stance === "OPINION") return false;
   const existing = await db.vote.findFirst({ where: { userId, kind: "CORROBORATE", postId }, select: { id: true } });
   if (existing) {
+    if (want === true) return true;
     await db.vote.delete({ where: { id: existing.id } });
     return false;
   }
+  if (want === false) return false;
   const metres = typeof distance === "number" && Number.isFinite(distance) && distance >= 0 && distance <= DISTANCE_MAX ? Math.round(distance) : null;
-  await db.vote.create({ data: { userId, kind: "CORROBORATE", postId, distance: metres } });
+  await db.vote.create({ data: { userId, kind: "CORROBORATE", postId, distance: metres, ...(at ? { createdAt: at } : {}) } });
   // (the author is told once, however often it is taken back and said again)
   const told = await db.notification.findFirst({ where: { userId: post.authorId, kind: "CORROBORATED", actorId: userId, postId }, select: { id: true } });
   if (!told) await notify({ userId: post.authorId, kind: "CORROBORATED", actorId: userId, postId, detail: metres !== null && metres <= ON_SCENE_METRES ? "on scene" : null });

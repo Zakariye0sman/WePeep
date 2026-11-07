@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 
 import { ContactLink, Points, Policy, type PolicySection } from "@/components/shell/policy";
 import { OUTBOX_DB, OUTBOX_OWNER_KEY } from "@/lib/outbox/logic";
-import { AUTOPLAY_KEY, CALM_KEY, COMPACT_KEY, HIDE_COUNTS_KEY, TAB_PLACES_KEY, SAVED_CACHE, CAMERA_TIPS_KEY, CAPTIONS_KEY, LOW_DATA_KEY, TIP_KEY, COOKIE_NOTICE_KEY, HAPTICS_KEY, LOCK_KEY, PANIC_WIPE_KEY, READING_SIZE_KEY, SEARCHES_KEY, SESSION_DAYS, TEXT_SIZE_KEY, THEME_KEY, TOO_YOUNG_COOKIE, UNLOCKED_KEY, WATCHED_KEYS, WELLBEING_KEY, WELLBEING_TODAY_KEY } from "@/lib/site";
+import { AUTOPLAY_KEY, CALM_KEY, COMPACT_KEY, HIDE_COUNTS_KEY, PENDING_MESSAGES_KEY, TAB_PLACES_KEY, TAPS_KEY, SAVED_CACHE, CAMERA_TIPS_KEY, CAPTIONS_KEY, LOW_DATA_KEY, TIP_KEY, COOKIE_NOTICE_KEY, HAPTICS_KEY, LOCK_KEY, PANIC_WIPE_KEY, READING_SIZE_KEY, SEARCHES_KEY, SESSION_DAYS, TEXT_SIZE_KEY, THEME_KEY, TOO_YOUNG_COOKIE, UNLOCKED_KEY, WATCHED_KEYS, WELLBEING_KEY, WELLBEING_TODAY_KEY } from "@/lib/site";
 import { mapboxMaps } from "@/lib/places/map-provider";
 import { OPENING_KEY } from "@/lib/site/app";
 
@@ -88,6 +88,8 @@ const sections: PolicySection[] = [
             [<Name key="n">{CALM_KEY}</Name>, "That you turned Calm mode on (Settings, Wellbeing)."],
             [<Name key="n">{COMPACT_KEY}</Name>, "That you chose the compact feed, headlines only (Settings, Content and feed)."],
             [<Name key="n">{HIDE_COUNTS_KEY}</Name>, "That you chose to hide like and follower counts (Settings, Wellbeing)."],
+            [<Name key="n">{TAPS_KEY}</Name>, "Likes, \"I saw this too\" and follows you tapped with no connection, and when, until they are sent."],
+            [<Name key="n">{PENDING_MESSAGES_KEY}</Name>, "Messages you wrote with no connection, until they are sent."],
             [<Name key="n">{LOW_DATA_KEY}</Name>, "That you chose to use less data (Settings, Wellbeing)."],
             [<Name key="n">{TIP_KEY}</Name>, "The day you put away a tip on Home, so it is not shown again that day."],
             [<Name key="n">{CAPTIONS_KEY}</Name>, "That you switched off the captions and labels reporters put on their videos (Settings, Appearance, or a clip's menu)."],

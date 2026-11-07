@@ -27,6 +27,10 @@ import { ReportForm } from "@/components/posts/report-form";
 import { COMMENT_MAX, COMMENTS_SHOWN, nameOf, threadsOf, type Comment, type CommentContext, type CommentList } from "@/lib/posts/comments-rules";
 import { timeAgo } from "@/lib/site/format";
 import { newClientId } from "@/lib/outbox/logic";
+import { kickOutbox, putItem } from "@/lib/outbox/store";
+import { useOutbox } from "@/components/composer/outbox";
+import { useViewer } from "@/components/shell/signed-in";
+import { StatusIcon } from "@/components/shell/status-icon";
 import { REPLY_TYPE } from "@/lib/posts/input";
 
 const SIGN_IN = "/signin?callbackUrl=%2Fclips";
@@ -210,6 +214,10 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
   const [answering, setAnswering] = useState<Comment | null>(null);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const viewer = useViewer();
+  // (comments written here with no connection, waiting in the outbox: shown under the others with a clock until sent)
+  const outbox = useOutbox();
+  const waitingHere = (outbox ?? []).filter((item) => item.kind === "post" && item.state !== "sent" && (item.post?.parentId === postId || Boolean(list?.comments.some((comment) => comment.id === item.post?.parentId))));
 
   const show = useCallback(
     (got: CommentList | null) => {
@@ -246,6 +254,21 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
     setProblem(null);
     const going = draft.current?.body === body ? draft.current : { id: newClientId(), body };
     draft.current = going;
+    // (no connection: the comment waits in the outbox under the same identifier, with when it was written, and goes when
+    // there is one, published once: lib/outbox)
+    if (navigator.onLine === false && viewer) {
+      try {
+        await putItem({ id: going.id, owner: viewer.id, kind: "post", createdAt: Date.now(), post: { type: REPLY_TYPE, body, parentId: answering?.id ?? postId, mediaIds: [], links: [], claims: [], writtenAt: new Date().toISOString() }, draft: null, files: [], state: "waiting", problem: null, attempts: 0, nextTryAt: 0, postUrl: null, title: null, sentAt: null });
+        draft.current = null;
+        setWords("");
+        setAnswering(null);
+        kickOutbox();
+      } catch {
+        setProblem("There is no connection, and the comment could not be kept on this phone.");
+      }
+      setSending(false);
+      return;
+    }
     try {
       const answer = await fetch("/api/posts", {
         method: "POST",
@@ -345,6 +368,21 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
       </div>
 
       {signedIn ? (
+        {waitingHere.length ? (
+          <ul className="border-t border-rule px-3 py-2 text-sm" aria-label="Your comments waiting to send" data-waiting-comments>
+            {waitingHere.map((item) => (
+              <li key={item.id} className="flex items-start gap-2 py-1">
+                <StatusIcon status={item.state === "needs-you" ? "failed" : "waiting"} className="mt-0.5 h-4 w-4" />
+                <span className="min-w-0 flex-1">
+                  {String(item.post?.body ?? "")}
+                  <span className={`block text-xs ${item.state === "needs-you" ? "text-[color:var(--danger)]" : "text-ink-soft"}`}>
+                    {item.state === "needs-you" ? <>{item.problem ?? "Not sent."} <Link href="/outbox" className="font-semibold underline">Tap to retry</Link></> : "Waiting to send"}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <form className="border-t border-rule p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" onSubmit={(event) => void send(event)} data-acts>
           {answering ? (
             <p className="mb-2 flex items-center justify-between gap-3 text-sm text-ink-soft">

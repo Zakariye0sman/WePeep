@@ -74,6 +74,8 @@ export const postInput = z
     type: z.enum([...POST_TYPES, REPLY_TYPE]),
     headline: optionalText(LIMITS.headline),
     body: z.string().trim().min(1, "Write something first.").max(LIMITS.body),
+    /** A comment written with no connection and sent later: when it was written (lib/posts/create.ts). */
+    writtenAt: z.iso.datetime().optional(),
     /** When it happened, as the reporter says. */
     eventAt: z.coerce.date().optional(),
     /** A town, city or neighbourhood: the level a report is tagged to by default. */

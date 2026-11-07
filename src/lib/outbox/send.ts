@@ -132,6 +132,15 @@ let running = false;
  * Sends what this person has waiting, oldest first. Safe to call at any time and from every open tab: only one runs
  * at once, and a post that is sent twice all the same is published once.
  */
+/** The post being sent just now (its row says "Sending"), told as it changes. */
+let sendingId: string | null = null;
+export const SENDING_CHANGED = "wepeop:outbox-sending";
+export const sendingNow = (): string | null => sendingId;
+function markSending(id: string | null) {
+  sendingId = id;
+  window.dispatchEvent(new Event(SENDING_CHANGED));
+}
+
 export async function runOutbox(viewerId: string): Promise<void> {
   if (running || !outboxSupported() || navigator.onLine === false) return;
   running = true;
@@ -142,7 +151,9 @@ export async function runOutbox(viewerId: string): Promise<void> {
       for (const due of dueNow(items, viewerId, Date.now())) {
         const item = await getItem(due.id);   // (as it is now: it may have been deleted or opened in the editor meanwhile)
         if (!item || item.kind !== "post" || item.state !== "waiting" || !item.post) continue;
-        if ((await sendItem(item)) === "stop") break;
+        markSending(item.id);
+        const outcome = await sendItem(item).finally(() => markSending(null));
+        if (outcome === "stop") break;
       }
     };
     if (navigator.locks?.request) {
