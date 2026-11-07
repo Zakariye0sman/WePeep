@@ -368,6 +368,7 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
       </div>
 
       {signedIn ? (
+        <>
         {waitingHere.length ? (
           <ul className="border-t border-rule px-3 py-2 text-sm" aria-label="Your comments waiting to send" data-waiting-comments>
             {waitingHere.map((item) => (
@@ -412,6 +413,7 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
           </div>
           {problem ? <p role="alert" className="error mt-2">{problem}</p> : null}
         </form>
+        </>
       ) : (
         <p className="border-t border-rule p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-sm" data-acts>
           <Link href={SIGN_IN} className="link">Sign in</Link> to comment.
