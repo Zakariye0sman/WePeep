@@ -57,6 +57,7 @@ import type { ClipCard, ClipPage } from "@/lib/clips";
 import { timeAgo, viewsWord } from "@/lib/site/format";
 import { GENRES, sectionAfter, type Section } from "@/lib/clips/genres";
 import { nextSpeed, speedWord } from "@/components/media/speed";
+import { setClear, useClear } from "@/components/clips/clear-mode";
 
 const shadow = { textShadow: "0 1px 3px rgba(0,0,0,0.8)" } as const;
 /** The clips counted as watched on this page: each once, however often it comes back onto the screen. */
@@ -196,6 +197,13 @@ function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: 
                   </button>
                 </li>
               ) : null}
+              {/* (as TikTok's clear display: the clip alone, until "Leave clear mode") */}
+              <li>
+                <button type="button" className={row} onClick={() => { dialog.current?.close(); setClear(true); }} data-clear-mode>
+                  <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" /></svg>
+                  Clear mode
+                </button>
+              </li>
               <li>
                 <Link href={`/post/${clip.id}`} className={row} onClick={() => dialog.current?.close()}>
                   <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5" /></svg>
@@ -454,7 +462,7 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked =
       ) : null}
 
       {/* its words, along the foot: who, what it shows, where and when */}
-      <div className={`pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-4 pb-5 pt-20 ${fade}`}>
+      <div className={`pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-4 pb-5 pt-20 ${fade}`} data-clip-chrome>
         <div className="pointer-events-auto mr-12" style={shadow}>
           {clip.answering ? <Answering answering={clip.answering} /> : null}
           <p className="flex flex-wrap items-center gap-x-1.5 text-[0.9375rem] font-semibold">
@@ -497,7 +505,7 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked =
       </div>
 
       {/* down its left side: who made it, "I saw this too", sources, comments, share, save, a small like, "…" */}
-      <div className={`absolute bottom-48 left-2 flex flex-col items-center gap-2.5 ${fade}`}>
+      <div className={`absolute bottom-48 left-2 flex flex-col items-center gap-2.5 ${fade}`} data-clip-chrome>
         {clip.author.username ? (
           <Link href={`/u/${clip.author.username}`} aria-label={`${name}'s profile`} title={name} className="mb-1 rounded-full border-2 border-white shadow">
             <Avatar person={clip.author} size={44} />
@@ -546,7 +554,7 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked =
 
       {/* (a picture has no sound) */}
       {clip.media.kind === "VIDEO" ? (
-        <button type="button" className={`absolute bottom-48 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-black/45 backdrop-blur ${fade}`} onClick={onSound} aria-pressed={!muted} aria-label={muted ? "Turn the sound on" : "Turn the sound off"} title={muted ? "Sound on" : "Sound off"}>
+        <button type="button" className={`absolute bottom-48 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-black/45 backdrop-blur ${fade}`} data-clip-chrome onClick={onSound} aria-pressed={!muted} aria-label={muted ? "Turn the sound on" : "Turn the sound off"} title={muted ? "Sound on" : "Sound off"}>
           <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" {...stroke}>
             <path d="M4 10v4h4l5 4V6L8 10z" />
             {muted ? <path d="M17 9l5 6M22 9l-5 6" /> : <path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11" />}
@@ -834,6 +842,8 @@ const NAME_WIDTH = 112;
 
 export function ClipFeed({ sections, at: first, initial, signedIn, place = null }: { sections: Section[]; at: number; initial: ClipPage; signedIn: boolean; place?: string | null }) {
   const [at, setAt] = useState(first);
+  const clear = useClear();
+  useEffect(() => () => setClear(false), []);
   const section = sections[at];
   const [paused, setPaused] = useState(false);
   // (in Calm mode nothing plays by itself: each clip waits for a tap, components/settings/calm.tsx)
@@ -972,8 +982,14 @@ export function ClipFeed({ sections, at: first, initial, signedIn, place = null 
   const beside = wide && opened?.what === "comments";
   return (
     <div data-black-screen className="fixed inset-x-0 top-0 bottom-0 z-[45] bg-black text-white app:bottom-[calc(4rem+env(safe-area-inset-bottom))]">
+      {clear ? (
+        <button type="button" onClick={() => setClear(false)} className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-40 flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-sm font-semibold backdrop-blur" data-leave-clear>
+          <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          Leave clear mode
+        </button>
+      ) : null}
       {/* the screen's own bar: Home, the feeds' names, search (the app's own bar is put away: globals.css) */}
-      <div data-own-bar className="absolute inset-x-0 top-0 z-30 flex items-center gap-1 bg-gradient-to-b from-black/60 to-transparent px-1.5 pb-6 pt-[max(0.375rem,env(safe-area-inset-top))]">
+      <div data-own-bar data-clip-chrome className="absolute inset-x-0 top-0 z-30 flex items-center gap-1 bg-gradient-to-b from-black/60 to-transparent px-1.5 pb-6 pt-[max(0.375rem,env(safe-area-inset-top))]">
         <Link href="/" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-white/10" aria-label="Home" title="Home">
           <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" {...stroke}><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>
         </Link>
