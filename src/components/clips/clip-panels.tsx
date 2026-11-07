@@ -13,6 +13,7 @@
 // The comments are the clip's replies (lib/posts/comments.ts): the same discussion that is on its own page, in the order
 // it was written. Here they can be read, written, answered and liked, one's own as well as other people's. Anyone may
 // read them; writing and liking are the app's (the website is for looking around: components/shell/app-only.tsx).
+import { useT } from "@/components/shell/language";
 import { EMOJI } from "@/lib/site/emoji";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -63,6 +64,7 @@ function useOpened() {
 const QUICK = EMOJI;
 
 function OneComment({ comment, to, postId, signedIn, onAnswer, pinned = false, onPin }: { comment: Comment; to: string | null; postId: string; signedIn: boolean; onAnswer: (comment: Comment) => void; pinned?: boolean; onPin?: () => void }) {
+  const t = useT();
   const router = useRouter();
   const [liked, setLiked] = useState(comment.liked);
   const [likes, setLikes] = useState(comment.likes);
@@ -102,7 +104,7 @@ function OneComment({ comment, to, postId, signedIn, onAnswer, pinned = false, o
       {pinned ? (
         <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-ink-soft">
           <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7" /></svg>
-          Pinned by the reporter
+          {t("Pinned by the reporter")}
         </p>
       ) : null}
       <p className="text-sm text-ink-soft">
@@ -115,7 +117,7 @@ function OneComment({ comment, to, postId, signedIn, onAnswer, pinned = false, o
       {/* (held for the reporter's approval: lib/safety/comments.ts; approved or declined on the post's own page) */}
       {comment.waiting ? (
         <p className="mt-1 text-xs font-semibold" data-waiting>
-          Waiting for approval: only its writer and the reporter see it. <Link href={`/post/${postId}#post-${comment.id}`} className="link font-normal">Open</Link>
+          {t("Waiting for approval: only its writer and the reporter see it.")} <Link href={`/post/${postId}#post-${comment.id}`} className="link font-normal">{t("Open")}</Link>
         </p>
       ) : null}
       {comment.gone ? (
@@ -126,11 +128,11 @@ function OneComment({ comment, to, postId, signedIn, onAnswer, pinned = false, o
           <TranslatePost postId={comment.id} language={comment.language ?? null} short />
           {comment.challenges ? (
             <p className="mt-1 text-sm">
-              <Link href={`/post/${postId}#post-${comment.id}`} className="link">Challenges a claim: see the evidence</Link>
+              <Link href={`/post/${postId}#post-${comment.id}`} className="link">{t("Challenges a claim: see the evidence")}</Link>
             </p>
           ) : null}
           <p className="mt-1 flex items-center gap-4 text-sm text-ink-soft">
-            <button type="button" className="flex min-h-9 items-center gap-1.5 font-semibold aria-pressed:text-brand-ink" onClick={() => void like()} aria-pressed={liked} aria-label={liked ? "Take back your like" : "Like this comment"} data-acts>
+            <button type="button" className="flex min-h-9 items-center gap-1.5 font-semibold aria-pressed:text-brand-ink" onClick={() => void like()} aria-pressed={liked} aria-label={liked ? t("Take back your like") : t("Like this comment")} data-acts>
               <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill={liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
                 <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
               </svg>
@@ -138,8 +140,8 @@ function OneComment({ comment, to, postId, signedIn, onAnswer, pinned = false, o
             </button>
             {/* (on the website, where nobody likes anything: how many did) */}
             {likes ? <span className="app:hidden">{likes === 1 ? "1 like" : `${likes} likes`}</span> : null}
-            <button type="button" className="min-h-9 font-semibold" onClick={() => onAnswer(comment)} data-acts>Reply</button>
-            {onPin ? <button type="button" className="min-h-9 font-semibold" onClick={onPin} data-acts>{pinned ? "Unpin" : "Pin"}</button> : null}
+            <button type="button" className="min-h-9 font-semibold" onClick={() => onAnswer(comment)} data-acts>{t("Reply")}</button>
+            {onPin ? <button type="button" className="min-h-9 font-semibold" onClick={onPin} data-acts>{pinned ? t("Unpin") : t("Pin")}</button> : null}
           </p>
         </>
       )}
@@ -149,8 +151,9 @@ function OneComment({ comment, to, postId, signedIn, onAnswer, pinned = false, o
 
 /** What is known about the post, above its comments. */
 function ContextBox({ context, postId }: { context: CommentContext; postId: string }) {
+  const t = useT();
   return (
-    <section aria-label="Context" className="mb-5 rounded-2xl bg-surface p-3" data-comments-context>
+    <section aria-label={t("Context")} className="mb-5 rounded-2xl bg-surface p-3" data-comments-context>
       <p className="flex flex-wrap items-center gap-2">
         <StatusLabel status={context.status} stance={context.stance} />
         <span className="text-sm">{context.meaning}</span>
@@ -162,7 +165,7 @@ function ContextBox({ context, postId }: { context: CommentContext; postId: stri
         </p>
       ) : null}
       <p className="mt-2 text-sm">
-        <Link href={`/post/${postId}#context`} className="link">{context.claims ? `Its ${context.claims === 1 ? "claim" : `${context.claims} claims`}, sources and witnesses` : "Sources and witnesses"}</Link>
+        <Link href={`/post/${postId}#context`} className="link">{context.claims ? (context.claims === 1 ? t("Its claim, sources and witnesses") : t("Its {count} claims, sources and witnesses", { count: context.claims })) : t("Sources and witnesses")}</Link>
       </p>
     </section>
   );
@@ -202,6 +205,7 @@ type PanelProps = { postId: string; signedIn: boolean; onClose: () => void; onCo
  * read. (Shown two ways, below: over the clip on a phone, beside it on a wide screen.)
  */
 function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
+  const t = useT();
   const router = useRouter();
   const root = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -264,7 +268,7 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
         setAnswering(null);
         kickOutbox();
       } catch {
-        setProblem("There is no connection, and the comment could not be kept on this phone.");
+        setProblem(t("There is no connection, and the comment could not be kept on this phone."));
       }
       setSending(false);
       return;
@@ -286,7 +290,7 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
       const posted = said.id;
       requestAnimationFrame(() => root.current?.querySelector(`[data-comment="${posted}"]`)?.scrollIntoView({ block: "nearest" }));
     } catch (error) {
-      setProblem(error instanceof Error && error.message ? error.message : "That could not be posted. Check your connection and try again.");
+      setProblem(error instanceof Error && error.message ? error.message : t("That could not be posted. Check your connection and try again."));
     } finally {
       setSending(false);
     }
@@ -305,7 +309,7 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
       if (!answer.ok) throw new Error(((await answer.json().catch(() => null)) as { error?: string } | null)?.error ?? "");
       setList((now) => (now ? { ...now, pinnedId: commentId } : now));
     } catch (error) {
-      setProblem(error instanceof Error && error.message ? error.message : "That could not be pinned. Please try again.");
+      setProblem(error instanceof Error && error.message ? error.message : t("That could not be pinned. Please try again."));
     }
   }
 
@@ -326,7 +330,7 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
     <div ref={root} className="flex h-full flex-col">
       <div className="flex items-center justify-between gap-3 border-b border-rule px-4 py-2">
         <h2 id="comments-title" className="headline text-xl">Comments{list?.total ? ` (${list.total})` : ""}</h2>
-        <button type="button" className="button button-small button-quiet" onClick={onClose}>Close</button>
+        <button type="button" className="button button-small button-quiet" onClick={onClose}>{t("Close")}</button>
       </div>
 
       <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4">
@@ -334,13 +338,13 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
         {list === null ? (
           failed ? (
             <p role="alert" className="error">
-              The comments could not be read. <button type="button" className="link" onClick={() => void commentsOf(postId).then(show)}>Try again</button>
+              {t("The comments could not be read.")} <button type="button" className="link" onClick={() => void commentsOf(postId).then(show)}>{t("Try again")}</button>
             </p>
           ) : (
-            <p className="text-ink-soft">Reading…</p>
+            <p className="text-ink-soft">{t("Reading…")}</p>
           )
         ) : threads.length === 0 ? (
-          <p className="text-ink-soft">No comments yet.</p>
+          <p className="text-ink-soft">{t("No comments yet.")}</p>
         ) : (
           <ol className="space-y-5">
             {threads.map((thread) => {
@@ -362,7 +366,7 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
         )}
         {list?.more ? (
           <p className="hint mt-5">
-            These are the first {COMMENTS_SHOWN}. <Link href={`/post/${postId}`} className="link">Read the whole discussion</Link>
+            {t("These are the first {count}.", { count: COMMENTS_SHOWN })} <Link href={`/post/${postId}`} className="link">{t("Read the whole discussion")}</Link>
           </p>
         ) : null}
       </div>
@@ -370,14 +374,14 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
       {signedIn ? (
         <>
         {waitingHere.length ? (
-          <ul className="border-t border-rule px-3 py-2 text-sm" aria-label="Your comments waiting to send" data-waiting-comments>
+          <ul className="border-t border-rule px-3 py-2 text-sm" aria-label={t("Your comments waiting to send")} data-waiting-comments>
             {waitingHere.map((item) => (
               <li key={item.id} className="flex items-start gap-2 py-1">
                 <StatusIcon status={item.state === "needs-you" ? "failed" : "waiting"} className="mt-0.5 h-4 w-4" />
                 <span className="min-w-0 flex-1">
                   {String(item.post?.body ?? "")}
                   <span className={`block text-xs ${item.state === "needs-you" ? "text-[color:var(--danger)]" : "text-ink-soft"}`}>
-                    {item.state === "needs-you" ? <>{item.problem ?? "Not sent."} <Link href="/outbox" className="font-semibold underline">Tap to retry</Link></> : "Waiting to send"}
+                    {item.state === "needs-you" ? <>{item.problem ?? t("Not sent.")} <Link href="/outbox" className="font-semibold underline">{t("Tap to retry")}</Link></> : t("Waiting to send")}
                   </span>
                 </span>
               </li>
@@ -387,36 +391,36 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
         <form className="border-t border-rule p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" onSubmit={(event) => void send(event)} data-acts>
           {answering ? (
             <p className="mb-2 flex items-center justify-between gap-3 text-sm text-ink-soft">
-              <span>Replying to {nameOf(answering.author)}</span>
-              <button type="button" className="link" onClick={() => setAnswering(null)}>Cancel</button>
+              <span>{t("Replying to {name}", { name: nameOf(answering.author) })}</span>
+              <button type="button" className="link" onClick={() => setAnswering(null)}>{t("Cancel")}</button>
             </p>
           ) : null}
-          <div className="mb-2 flex items-center gap-1" role="group" aria-label="Quick emoji">
+          <div className="mb-2 flex items-center gap-1" role="group" aria-label={t("Quick emoji")}>
             {QUICK.map((emoji) => (
-              <button key={emoji} type="button" className="flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-surface" onClick={() => addEmoji(emoji)} aria-label={`Add ${emoji}`}>
+              <button key={emoji} type="button" className="flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-surface" onClick={() => addEmoji(emoji)} aria-label={t("Add {emoji}", { emoji })}>
                 {emoji}
               </button>
             ))}
             {/* (an answer with pictures or a video: a reply in the editor, to the comment being answered or the post) */}
-            <Link href={`/new?replyTo=${encodeURIComponent(answering?.id ?? postId)}`} className="ml-auto flex h-9 items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-ink-soft hover:bg-surface hover:text-ink" title="Answer with footage">
+            <Link href={`/new?replyTo=${encodeURIComponent(answering?.id ?? postId)}`} className="ml-auto flex h-9 items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-ink-soft hover:bg-surface hover:text-ink" title={t("Answer with footage")}>
               <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8.5h2.8l1.7-2.5h7l1.7 2.5H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1z" /><circle cx="12" cy="13.5" r="3.3" /></svg>
-              Footage
+              {t("Footage")}
             </Link>
           </div>
           {/* (the spec: "The people in this video are real. Please comment with care.") */}
-          {list?.context?.sensitive ? <p className="mb-2 text-sm text-ink-soft" data-care>The people in this are real. Please comment with care.</p> : null}
+          {list?.context?.sensitive ? <p className="mb-2 text-sm text-ink-soft" data-care>{t("The people in this are real. Please comment with care.")}</p> : null}
           <div className="relative flex items-end gap-2">
-            <label htmlFor="comment-box" className="sr-only">Your comment</label>
-            <textarea id="comment-box" ref={box} className="field min-w-0 flex-1" rows={2} maxLength={COMMENT_MAX} placeholder="Add a comment" value={words} {...mention.field} />
+            <label htmlFor="comment-box" className="sr-only">{t("Your comment")}</label>
+            <textarea id="comment-box" ref={box} className="field min-w-0 flex-1" rows={2} maxLength={COMMENT_MAX} placeholder={t("Add a comment")} value={words} {...mention.field} />
             {mention.list}
-            <button type="submit" className="button button-primary" disabled={sending || !words.trim()}>{sending ? "Posting…" : "Post"}</button>
+            <button type="submit" className="button button-primary" disabled={sending || !words.trim()}>{sending ? t("Posting…") : t("Post")}</button>
           </div>
           {problem ? <p role="alert" className="error mt-2">{problem}</p> : null}
         </form>
         </>
       ) : (
         <p className="border-t border-rule p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-sm" data-acts>
-          <Link href={SIGN_IN} className="link">Sign in</Link> to comment.
+          <Link href={SIGN_IN} className="link">{t("Sign in")}</Link> {t("to comment.")}
         </p>
       )}
     </div>
@@ -449,6 +453,7 @@ function useKeyboard(): number {
  * down to two-thirds, and from there down and away. A tap above it (on the shrunk video) closes it too.
  */
 export function CommentsSheet({ postId, signedIn, onClose, onCount }: PanelProps) {
+  const t = useT();
   const dialog = useOpened();
   const [full, setFull] = useState(false);
   const [drag, setDrag] = useState<{ from: number; by: number } | null>(null);
@@ -488,7 +493,7 @@ export function CommentsSheet({ postId, signedIn, onClose, onCount }: PanelProps
         onPointerCancel={() => setDrag(null)}
         role="button"
         tabIndex={0}
-        aria-label={full ? "Make the comments smaller" : "Show the comments full height"}
+        aria-label={full ? t("Make the comments smaller") : t("Show the comments full height")}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
@@ -520,6 +525,7 @@ export function ClipCommentsBeside({ postId, signedIn, onClose, onCount, height 
 
 /** Reporting a clip: the same form, the same four rules, as on its own page. */
 export function ClipReport({ postId, onClose }: { postId: string; onClose: () => void }) {
+  const t = useT();
   const dialog = useOpened();
   return (
     <dialog
@@ -532,8 +538,8 @@ export function ClipReport({ postId, onClose }: { postId: string; onClose: () =>
       {/* (the padding is inside: a tap on the dialog itself is a tap beside it, which closes it) */}
       <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <div className="flex items-start justify-between gap-3">
-          <h2 id="report-title" className="headline text-xl">Report this clip</h2>
-          <button type="button" className="button button-small button-quiet" onClick={() => dialog.current?.close()}>Close</button>
+          <h2 id="report-title" className="headline text-xl">{t("Report this clip")}</h2>
+          <button type="button" className="button button-small button-quiet" onClick={() => dialog.current?.close()}>{t("Close")}</button>
         </div>
         <div className="mt-3">
           <ReportForm postId={postId} returnTo="/clips" />

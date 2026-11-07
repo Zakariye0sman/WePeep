@@ -24,6 +24,7 @@
 //
 // Anyone may watch and read the comments. Liking, commenting, reposting and reporting are the app's (the website is
 // for looking around: components/shell/app-only.tsx). Its claims and their evidence are on its own page, one tap away.
+import { useLang, useT } from "@/components/shell/language";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
@@ -107,19 +108,21 @@ type ClipProps = {
 
 /** What a clip made as an answer answers (it quotes it), unless that is gone or by someone the watcher muted or blocked. */
 function Answering({ answering }: { answering: NonNullable<ClipCard["answering"]> }) {
+  const t = useT();
   const viewer = useViewer();
   const kept = answering.authorId !== null && Boolean(viewer?.quiet.includes(answering.authorId));
-  const said = answering.gone ? `Answering a post since ${answering.gone}` : kept || !answering.id ? "Answering a post by someone you muted or blocked" : null;
+  const said = answering.gone ? t("Answering a post since {when}", { when: t(answering.gone) }) : kept || !answering.id ? t("Answering a post by someone you muted or blocked") : null;
   return (
     <p className="mb-1 flex items-center gap-1.5 text-sm font-semibold">
       <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" aria-hidden="true" {...stroke}><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2" /></svg>
-      {said ?? <Link href={`/post/${answering.id}`} className="underline underline-offset-4">Answering {answering.by}{answering.clip ? "’s clip" : ""}</Link>}
+      {said ?? <Link href={`/post/${answering.id}`} className="underline underline-offset-4">{answering.clip ? t("Answering {who}’s clip", { who: answering.by }) : t("Answering {who}", { who: answering.by })}</Link>}
     </p>
   );
 }
 
 /** The "…" beside a clip: what is not on its side, in a window from the foot of the screen. */
 function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: { clip: ClipCard; reposted: boolean; speed: number; signedIn: boolean; onRepost: () => void; onSpeed: () => void; onReport: () => void }) {
+  const t = useT();
   const captions = useCaptions();
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
@@ -134,7 +137,7 @@ function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: 
   const [asking, setAsking] = useState(false);
   return (
     <>
-      <button type="button" className={RAIL} style={shadow} onClick={() => dialog.current?.showModal()} aria-label="More" aria-haspopup="dialog" title="More">
+      <button type="button" className={RAIL} style={shadow} onClick={() => dialog.current?.showModal()} aria-label={t("More")} aria-haspopup="dialog" title={t("More")}>
         <span className={RAIL_ICON}>
           <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
         </span>
@@ -145,9 +148,9 @@ function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: 
           {asking && warning ? (
             <div className="grid gap-2 p-2" data-share-warning>
               <p className="font-semibold">{warning}</p>
-              <button type="button" className="button w-full" onClick={then(onRepost)} autoFocus>Repost anyway</button>
-              <Link href={`/post/${clip.id}#context`} className="button button-quiet w-full" onClick={() => dialog.current?.close()}>See what is known</Link>
-              <button type="button" className="button button-quiet w-full" onClick={() => setAsking(false)}>Back</button>
+              <button type="button" className="button w-full" onClick={then(onRepost)} autoFocus>{t("Repost anyway")}</button>
+              <Link href={`/post/${clip.id}#context`} className="button button-quiet w-full" onClick={() => dialog.current?.close()}>{t("See what is known")}</Link>
+              <button type="button" className="button button-quiet w-full" onClick={() => setAsking(false)}>{t("Back")}</button>
             </div>
           ) : (
             <ul>
@@ -155,29 +158,29 @@ function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: 
                 <li data-acts>
                   <button type="button" className={row} onClick={!reposted && warning ? () => setAsking(true) : then(onRepost)} aria-pressed={reposted}>
                     <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><path d="M4 12V9a2 2 0 0 1 2-2h12M15 4l3 3-3 3M20 12v3a2 2 0 0 1-2 2H6M9 20l-3-3 3-3" /></svg>
-                    {reposted ? "Take back your repost" : "Repost"}
+                    {reposted ? t("Take back your repost") : t("Repost")}
                   </button>
                 </li>
               )}
               <li data-acts>
                 <Link href={`/capture?answer=${clip.id}`} className={row} onClick={() => dialog.current?.close()}>
                   <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2" /></svg>
-                  Respond with footage
+                  {t("Respond with footage")}
                 </Link>
               </li>
               {clip.mayCopy && signedIn ? (
                 <li data-acts>
                   <button type="button" className={row} onClick={then(() => void saveCopy(clip.id))}>
                     <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg>
-                    Save a copy
+                    {t("Save a copy")}
                   </button>
                 </li>
               ) : null}
               {clip.mine || !signedIn ? null : (
                 <li data-acts>
-                  <button type="button" className={row} onClick={then(() => void notInterestedAction(clip.id).then(() => toast({ text: "You will not see this clip again" })))}>
+                  <button type="button" className={row} onClick={then(() => void notInterestedAction(clip.id).then(() => toast({ text: t("You will not see this clip again") })))}>
                     <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><circle cx="12" cy="12" r="9" /><path d="M6 6l12 12" /></svg>
-                    Not interested
+                    {t("Not interested")}
                   </button>
                 </li>
               )}
@@ -185,15 +188,15 @@ function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: 
                 <li>
                   <button type="button" className={row} onClick={() => setCaptions(!captions)} aria-pressed={captions}>
                     <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M10 10.5a2 2 0 1 0 0 3M17 10.5a2 2 0 1 0 0 3" /></svg>
-                    Captions <span className="ml-auto font-semibold">{captions ? "On" : "Off"}</span>
+                    {t("Captions")} <span className="ml-auto font-semibold">{captions ? t("On") : t("Off")}</span>
                   </button>
                 </li>
               ) : null}
               {clip.media.kind === "VIDEO" ? (
                 <li>
-                  <button type="button" className={row} onClick={onSpeed} aria-label={`Speed: ${speedWord(speed)}. Change it`}>
+                  <button type="button" className={row} onClick={onSpeed} aria-label={t("Speed: {speed}. Change it", { speed: speedWord(speed) })}>
                     <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><path d="M12 4a9 9 0 1 0 9 9M12 13l5-5" /></svg>
-                    Speed <span className="ml-auto font-mono font-semibold">{speedWord(speed)}</span>
+                    {t("Speed")} <span className="ml-auto font-mono font-semibold">{speedWord(speed)}</span>
                   </button>
                 </li>
               ) : null}
@@ -201,7 +204,7 @@ function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: 
               <li>
                 <button type="button" className={row} onClick={() => { dialog.current?.close(); setClear(true); }} data-clear-mode>
                   <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" /></svg>
-                  Clear mode
+                  {t("Clear mode")}
                 </button>
               </li>
               {/* (its page, with its claims and their evidence, is its label's and Sources' down the side: a third way to it
@@ -209,19 +212,19 @@ function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: 
               <li>
                 <Link href="/feedback" className={row} onClick={() => dialog.current?.close()}>
                   <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-soft" aria-hidden="true" {...stroke}><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12zM9 10h6M9 13.5h4" /></svg>
-                  Give feedback
+                  {t("Give feedback")}
                 </Link>
               </li>
               {clip.mine ? null : (
                 <li data-acts>
                   <button type="button" className={`${row} text-danger`} onClick={then(() => (signedIn ? onReport() : router.push(SIGN_IN)))}>
                     <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" {...stroke}><path d="M6 21V4M6 4h11l-2 4 2 4H6" /></svg>
-                    Report this clip
+                    {t("Report this clip")}
                   </button>
                 </li>
               )}
               <li className="mt-1 border-t border-rule pt-1">
-                <button type="button" className={`${row} justify-center font-semibold`} onClick={() => dialog.current?.close()}>Cancel</button>
+                <button type="button" className={`${row} justify-center font-semibold`} onClick={() => dialog.current?.close()}>{t("Cancel")}</button>
               </li>
             </ul>
           )}
@@ -232,6 +235,8 @@ function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: 
 }
 
 function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked = false, onPause, onSound, onSpeed, onComments, onReport, signedIn }: ClipProps) {
+  const t = useT();
+  const lang = useLang();
   const router = useRouter();
   const video = useRef<HTMLVideoElement>(null);
   // (words its reporter put on it: shown unless switched off, components/media/captions.ts)
@@ -371,7 +376,7 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked =
       if (!answer.ok) throw new Error(String(answer.status));
       const now = (await answer.json()) as { said: boolean; witnesses: number };
       setSaw({ said: now.said, witnesses: now.witnesses });
-      if (now.said) toast({ text: "Thank you: that counts towards how well supported it is" });
+      if (now.said) toast({ text: t("Thank you: that counts towards how well supported it is") });
     } catch {
       setSaw(was);
     }
@@ -387,13 +392,13 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked =
       const now = await switchRepost();
       if (was && !now.reposted) {
         toast({
-          text: "Repost taken back",
+          text: t("Repost taken back"),
           undo: async () => {
             const back = await switchRepost();
             if (!back.reposted) throw new Error("not reposted again");
           },
         });
-      } else if (now.reposted) toast({ text: "Reposted: it is on your profile now" });
+      } else if (now.reposted) toast({ text: t("Reposted: it is on your profile now") });
     } catch {
       setReposted(was);
     }
@@ -407,7 +412,7 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked =
     return now;
   }
 
-  const name = clip.author.displayName || (clip.author.username ? `@${clip.author.username}` : "Someone");
+  const name = clip.author.displayName || (clip.author.username ? `@${clip.author.username}` : t("Someone"));
   const happened = clip.happenedAt ? new Date(clip.happenedAt) : null;
   const genre = clip.genre === feed ? null : genreLabel(clip.genre);
   const fade = `transition-opacity duration-200 ${held || docked ? "pointer-events-none opacity-0" : ""}`;
@@ -432,21 +437,21 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked =
             aria-label={clip.caption}
           >
             {/* (captions and labels its reporter put on it, shown unless switched off: components/media/captions.ts) */}
-            {clip.media.words || clip.media.autoWords ? <track key={String(captions)} kind="captions" src={`/media/${clip.media.id}/words`} srcLang="en" label={clip.media.words ? "Words by the reporter" : "Automatic captions"} default={captions} /> : null}
+            {clip.media.words || clip.media.autoWords ? <track key={String(captions)} kind="captions" src={`/media/${clip.media.id}/words`} srcLang="en" label={clip.media.words ? t("Words by the reporter") : t("Automatic captions")} default={captions} /> : null}
           </video>
         )}
       </div>
       {kind === "IMAGE" ? (
         <button type="button" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-16 focus:z-20 focus:rounded focus:bg-black/70 focus:px-3 focus:py-2" onClick={() => setViewing(true)}>
-          Open the picture
+          {t("Open the picture")}
         </button>
       ) : null}
       <HeartBursts bursts={bursts} onGone={gone} colour />
       {covered ? (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-black/70 p-6 text-center backdrop-blur-2xl" data-covered>
-          <p className="font-semibold">This may be upsetting</p>
-          <p className="text-sm text-white/85">It shows injury, violence or death.</p>
-          <button type="button" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-black" onClick={() => setUncovered(true)}>Show</button>
+          <p className="font-semibold">{t("This may be upsetting")}</p>
+          <p className="text-sm text-white/85">{t("It shows injury, violence or death.")}</p>
+          <button type="button" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-black" onClick={() => setUncovered(true)}>{t("Show")}</button>
         </div>
       ) : null}
       {paused && active && clip.media.kind === "VIDEO" && !covered ? (
@@ -487,14 +492,14 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked =
             ) : null}
             {/* (worked out when the page is drawn, on the server and again on the device a moment later: the two may
                 differ by a second, and the server's is kept) */}
-            <span>{happened ? `Happened ${timeAgo(happened)}` : timeAgo(new Date(clip.createdAt))}</span>
+            <span>{happened ? t("Happened {when}", { when: timeAgo(happened, new Date(), lang) }) : timeAgo(new Date(clip.createdAt), new Date(), lang)}</span>
             {views ? <span data-counts>{viewsWord(views)}</span> : null}
           </p>
           {genre || clip.media.facesBlurred || clip.media.edited ? (
             <p className="mt-2 flex flex-wrap gap-1.5 text-xs font-semibold">
               {genre ? <span className="rounded-full bg-white/20 px-2 py-0.5">{genre}</span> : null}
-              {clip.media.facesBlurred ? <span className="rounded-full bg-white/20 px-2 py-0.5">Faces blurred</span> : null}
-              {clip.media.edited ? <span className="rounded-full bg-white/20 px-2 py-0.5">Edited</span> : null}
+              {clip.media.facesBlurred ? <span className="rounded-full bg-white/20 px-2 py-0.5">{t("Faces blurred")}</span> : null}
+              {clip.media.edited ? <span className="rounded-full bg-white/20 px-2 py-0.5">{t("Edited")}</span> : null}
             </p>
           ) : null}
         </div>
@@ -511,7 +516,7 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked =
         )}
         {/* (not on one's own report, nor on an opinion: nobody witnesses a view) */}
         {clip.mine || clip.stance === "OPINION" ? null : (
-          <button type="button" className={RAIL} style={shadow} onClick={() => void corroborate()} aria-pressed={saw.said} aria-label={saw.said ? "You saw this: take it back" : "I saw this too"} title="I saw this too" data-acts>
+          <button type="button" className={RAIL} style={shadow} onClick={() => void corroborate()} aria-pressed={saw.said} aria-label={saw.said ? t("You saw this: take it back") : t("I saw this too")} title={t("I saw this too")} data-acts>
             <span className={`${RAIL_ICON} ${saw.said ? "bg-white/25" : ""}`}>
               <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden="true" {...stroke}>
                 <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
@@ -522,16 +527,16 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked =
             {saw.witnesses || null}
           </button>
         )}
-        <Link href={`/post/${clip.id}#context`} className={RAIL} style={shadow} aria-label="Sources and context" title="Sources">
+        <Link href={`/post/${clip.id}#context`} className={RAIL} style={shadow} aria-label={t("Sources and context")} title={t("Sources")}>
           <span className={RAIL_ICON}>
             <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden="true" {...stroke}>
               <path d="M6 3h9l4 4v14H6zM14 3v5h5" />
               <path d="M9 14l2 2 4-4" />
             </svg>
           </span>
-          Sources
+          {t("Sources")}
         </Link>
-        <button type="button" className={RAIL} style={shadow} onClick={onComments} aria-label="Comments" aria-expanded={commentsOpen}>
+        <button type="button" className={RAIL} style={shadow} onClick={onComments} aria-label={t("Comments")} aria-expanded={commentsOpen}>
           <span className={RAIL_ICON}>
             <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden="true" {...stroke}><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" /></svg>
           </span>
@@ -540,7 +545,7 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked =
         <ShareButton look="clip" path={`/post/${clip.id}`} title={clip.caption.slice(0, 100)} message={`/messages/new?post=${clip.id}`} status={clip.status} stance={clip.stance} />
         <SaveButton look="clip" postId={clip.id} saved={clip.saved} />
         {/* (a like is kept, small: popularity never decides what is true) */}
-        <button type="button" className={`${RAIL} text-[0.6875rem]`} style={shadow} onClick={() => void like()} aria-pressed={liked} aria-label={liked ? "Take back your like" : "Like"} data-acts>
+        <button type="button" className={`${RAIL} text-[0.6875rem]`} style={shadow} onClick={() => void like()} aria-pressed={liked} aria-label={liked ? t("Take back your like") : t("Like")} data-acts>
           <span className="flex h-9 w-9 items-center justify-center rounded-full"><span className="inline-flex scale-75"><LikeHeart liked={liked} fresh={fresh} /></span></span>
           {/* (only what there is: no "0" under every new clip) */}
           {likes ? <span data-counts>{likes}</span> : null}
@@ -550,7 +555,7 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked =
 
       {/* (a picture has no sound) */}
       {clip.media.kind === "VIDEO" ? (
-        <button type="button" className={`absolute bottom-48 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-black/45 backdrop-blur ${fade}`} data-clip-chrome onClick={onSound} aria-pressed={!muted} aria-label={muted ? "Turn the sound on" : "Turn the sound off"} title={muted ? "Sound on" : "Sound off"}>
+        <button type="button" className={`absolute bottom-48 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-black/45 backdrop-blur ${fade}`} data-clip-chrome onClick={onSound} aria-pressed={!muted} aria-label={muted ? t("Turn the sound on") : t("Turn the sound off")} title={muted ? t("Sound on") : t("Sound off")}>
           <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" {...stroke}>
             <path d="M4 10v4h4l5 4V6L8 10z" />
             {muted ? <path d="M17 9l5 6M22 9l-5 6" /> : <path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11" />}
@@ -561,7 +566,7 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked =
         <div
           role="slider"
           tabIndex={0}
-          aria-label="Where in the video"
+          aria-label={t("Where in the video")}
           aria-valuemin={0}
           aria-valuemax={Math.round(clock.total)}
           aria-valuenow={Math.round(clock.now)}
@@ -606,14 +611,15 @@ type Opened = { what: "comments" | "report"; id: string } | null;
 
 /** What an empty feed says, and what the watcher can do about it. */
 function Empty({ page, section, signedIn }: { page: ClipPage; section: Section; signedIn: boolean }) {
+  const t = useT();
   const said =
     page.empty === "sign in"
-      ? { text: `Sign in to see ${section.id === "local" ? "the clips from your place" : "clips from the people and places you follow"}.`, href: SIGN_IN, act: "Sign in" }
+      ? { text: section.id === "local" ? t("Sign in to see the clips from your place.") : t("Sign in to see clips from the people and places you follow."), href: SIGN_IN, act: t("Sign in") }
       : page.empty === "no place"
-        ? { text: "Choose your place, and the clips from it are here.", href: "/settings#settings-profile", act: "Choose your place" }
+        ? { text: t("Choose your place, and the clips from it are here."), href: "/settings#settings-profile", act: t("Choose your place") }
         : page.empty === "nothing followed"
-          ? { text: "Follow people and places, and their clips are here.", href: "/search", act: "Find people to follow" }
-          : { text: section.id === "foryou" ? "No clips yet." : `No ${section.label} clips yet.`, href: "/capture", act: "Record one" };
+          ? { text: t("Follow people and places, and their clips are here."), href: "/search", act: t("Find people to follow") }
+          : { text: section.id === "foryou" ? t("No clips yet.") : t("No {genre} clips yet.", { genre: t(section.label) }), href: "/capture", act: t("Record one") };
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 px-8 text-center" data-clips-empty>
       <p className="text-lg">{said.text}</p>
@@ -644,6 +650,7 @@ function SectionFeed({ section, initial, signedIn, place, muted, speed, paused, 
   onKept: (kept: { page: ClipPage; at: number; shown: ClipCard | null }) => void;
   wide: boolean;
 }) {
+  const t = useT();
   const scroller = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState<ClipPage | null>(initial?.page ?? null);
   const [at, setAt] = useState(initial?.at ?? 0);
@@ -817,7 +824,7 @@ function SectionFeed({ section, initial, signedIn, place, muted, speed, paused, 
       ))}
       {teen && after ? (
         <div className="flex h-full snap-start items-center justify-center bg-black">
-          <button type="button" className="button" onClick={() => void more()}>Show more</button>
+          <button type="button" className="button" onClick={() => void more()}>{t("Show more")}</button>
         </div>
       ) : null}
     </div>
@@ -826,9 +833,10 @@ function SectionFeed({ section, initial, signedIn, place, muted, speed, paused, 
 
 /** A feed beside the one being watched, while a finger takes the screen across to it: its name. */
 function Beside({ section }: { section: Section }) {
+  const t = useT();
   return (
     <div className="flex h-full items-center justify-center bg-black">
-      <p className="text-2xl font-semibold text-white/80">{section.label}</p>
+      <p className="text-2xl font-semibold text-white/80">{t(section.label)}</p>
     </div>
   );
 }
@@ -837,6 +845,7 @@ function Beside({ section }: { section: Section }) {
 const NAME_WIDTH = 112;
 
 export function ClipFeed({ sections, at: first, initial, signedIn, place = null }: { sections: Section[]; at: number; initial: ClipPage; signedIn: boolean; place?: string | null }) {
+  const t = useT();
   const [at, setAt] = useState(first);
   const clear = useClear();
   useEffect(() => () => setClear(false), []);
@@ -981,12 +990,12 @@ export function ClipFeed({ sections, at: first, initial, signedIn, place = null 
       {clear ? (
         <button type="button" onClick={() => setClear(false)} className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-40 flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-sm font-semibold backdrop-blur" data-leave-clear>
           <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
-          Leave clear mode
+          {t("Leave clear mode")}
         </button>
       ) : null}
       {/* the screen's own bar: Home, the feeds' names, search (the app's own bar is put away: globals.css) */}
       <div data-own-bar data-clip-chrome className="absolute inset-x-0 top-0 z-30 flex items-center gap-1 bg-gradient-to-b from-black/60 to-transparent px-1.5 pb-6 pt-[max(0.375rem,env(safe-area-inset-top))]">
-        <Link href="/" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-white/10" aria-label="Home" title="Home">
+        <Link href="/" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-white/10" aria-label={t("Home")} title={t("Home")}>
           <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" {...stroke}><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>
         </Link>
         <nav aria-label="Feeds" className="relative min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_25%,black_75%,transparent)]">
@@ -1007,7 +1016,7 @@ export function ClipFeed({ sections, at: first, initial, signedIn, place = null 
             ))}
           </div>
         </nav>
-        <Link href="/search" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-white/10" aria-label="Search" title="Search">
+        <Link href="/search" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-white/10" aria-label={t("Search")} title={t("Search")}>
           <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" {...stroke}><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
         </Link>
       </div>
