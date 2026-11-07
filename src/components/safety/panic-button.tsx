@@ -86,7 +86,7 @@ export function PanicWipeChoice() {
         }}
         className="h-5 w-5 shrink-0 accent-[var(--brand)]"
       />
-      <span>{t("Clear this phone too: drafts waiting to be sent, searches, the posts it watched (kept on this phone only)")}</span>
+      <span>{t("Also clear WePeop's data on this phone: drafts waiting to be sent, searches, the posts it watched. Nothing outside WePeop is touched.")}</span>
     </label>
   );
 }

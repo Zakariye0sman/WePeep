@@ -284,8 +284,8 @@ describe("the website is for looking around", () => {
       [["components", "people", "mute-button.tsx"], "<form action={muteAction} onSubmit={offerUndo} data-acts>"],
       [["components", "claims", "claim-panel.tsx"], '<form action={helpfulAction} className="mt-2" data-acts>'],
       // (a post's row: what acts is put away one by one; Share stays, on the website too)
-      [["components", "posts", "like-button.tsx"], 'title="Likes are shown but never change where a post appears" data-acts>'],
-      [["app", "post", "[id]", "page.tsx"], 'href={`/new?replyTo=${post.id}`} className="action" aria-label="Reply" title="Reply" data-acts>'],
+      [["components", "posts", "like-button.tsx"], 'title={t("Likes are shown but never change where a post appears")} data-acts>'],
+      [["app", "post", "[id]", "page.tsx"], 'href={`/new?replyTo=${post.id}`} className="action" aria-label={t("Reply")} title={t("Reply")} data-acts>'],
       [["app", "post", "[id]", "page.tsx"], '<details className="w-full" data-acts>'],
       [["app", "post", "[id]", "page.tsx"], '<div id="report" className="w-full max-w-md scroll-mt-24 rounded-2xl bg-surface p-3" data-acts>'],
       [["app", "post", "[id]", "page.tsx"], '<form action={aiMadeAction} data-acts>'],

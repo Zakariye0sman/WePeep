@@ -636,7 +636,7 @@ export const ES: Readonly<Record<string, string>> = {
   "locks the app if you set a lock": "bloquea la app si le pusiste un bloqueo",
   "{some} and {last}": "{some} y {last}",
   "Hold it for a moment: it {list}.": "Mantenlo pulsado un momento: {list}.",
-  "Clear this phone too: drafts waiting to be sent, searches, the posts it watched (kept on this phone only)": "Borrar también este teléfono: borradores pendientes de enviar, búsquedas, las publicaciones que vio (se guarda solo en este teléfono)",
+  "Also clear WePeop's data on this phone: drafts waiting to be sent, searches, the posts it watched. Nothing outside WePeop is touched.": "Borrar también los datos de WePeop en este teléfono: borradores pendientes de enviar, búsquedas, las publicaciones que vio. No se toca nada fuera de WePeop.",
   "Doing it…": "Haciéndolo…",
   "Keep holding…": "Sigue pulsando…",
   "Panic button: hold it": "Botón de pánico: mantenlo pulsado",
