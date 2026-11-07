@@ -21,10 +21,10 @@ test("a new person names their place while joining, and Discover shows it first"
   await expect(page.getByText("Your place:")).toBeVisible();
   await page.getByRole("main").getByRole("link", { name: "Quarry Vale" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Quarry Vale" })).toBeVisible();
-  // in the app Home has its three tabs (Discover has a tab of its own along the bottom, so it is not said twice), and
+  // in the app Home has its two tabs (Discover has a tab of its own along the bottom, so it is not said twice), and
   // an old link to the Local tab arrives at Discover
   await page.goto("/");
-  await expect(page.getByRole("navigation", { name: "Feeds" }).getByRole("link")).toHaveText(["Breaking", "Most corroborated", "Following"]);
+  await expect(page.getByRole("navigation", { name: "Feeds" }).getByRole("link")).toHaveText(["Following", "Breaking"]);
   await expect(page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Discover" })).toBeVisible();
   await page.goto("/?tab=local");
   await expect(page).toHaveURL(/\/discover$/);

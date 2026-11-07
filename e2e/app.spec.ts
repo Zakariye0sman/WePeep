@@ -16,8 +16,8 @@ test("the site can be installed as an app, and says so plainly when there is no 
   // the website leads to the app, and says so once: "Get the app" in the bar, on a phone's screen too
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Get the app" })).toHaveCount(1);
-  // Home says each thing once: Local and Clips are in the menu, not tabs here as well, and nothing explains the tabs
-  await expect(page.getByRole("navigation", { name: "Feeds" }).getByRole("link").filter({ visible: true })).toHaveText(["Breaking", "Most corroborated"]);
+  // Home says each thing once: Local and Clips are in the menu, not tabs here as well, Following is the app's alone, and nothing explains the tabs
+  await expect(page.getByRole("navigation", { name: "Feeds" }).getByRole("link").filter({ visible: true })).toHaveText(["Breaking"]);
   await expect(page.getByText("How ranking works")).toHaveCount(0);
   await page.getByRole("banner").getByRole("link", { name: "Get the app" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Get the WePeop app" })).toBeVisible();
