@@ -16,6 +16,8 @@
 // With no connection (lib/outbox): a file that cannot be sent is kept on the device, and so is the post when it is
 // published; both are sent as soon as there is a connection. A report written on the "You're offline" page, or one
 // the site would not take, is opened here again by /new?draft=<its id>.
+import { useT } from "@/components/shell/language";
+import { translate, type Words } from "@/lib/site/i18n";
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useTransition } from "react";
 
@@ -45,14 +47,17 @@ import { spotNameAction } from "@/app/actions";
 
 type Attached = Uploaded & { name: string; blurred: boolean; video?: VideoEdits | null; altText?: string | null };
 
+/** English, for whatever asks for these words without the page's. */
+const english: Words = (phrase, values) => translate("en", phrase, values);
+
 /** What was asked of a file, in words ("faces blurred, trimmed"), and the same while the site is doing it. */
-const asked = (file: { blurred: boolean; video?: VideoEdits | null }) => [file.blurred ? "faces blurred" : "", file.video?.trim ? "trimmed" : "", file.video?.mute ? "without sound" : ""].filter(Boolean).join(", ");
-function doing(file: { blurred: boolean; video?: VideoEdits | null }): string {
-  const words = [file.blurred ? "blurring faces" : "", file.video?.trim ? "trimming" : "", file.video?.mute ? "taking off the sound" : ""].filter(Boolean);
-  return words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}` : (words[0] ?? "making it ready");
+const asked = (file: { blurred: boolean; video?: VideoEdits | null }, t: Words = english) => [file.blurred ? t("faces blurred") : "", file.video?.trim ? t("trimmed") : "", file.video?.mute ? t("without sound") : ""].filter(Boolean).join(", ");
+function doing(file: { blurred: boolean; video?: VideoEdits | null }, t: Words = english): string {
+  const words = [file.blurred ? t("blurring faces") : "", file.video?.trim ? t("trimming") : "", file.video?.mute ? t("taking off the sound") : ""].filter(Boolean);
+  return words.length > 1 ? t("{some} and {last}", { some: words.slice(0, -1).join(", "), last: words[words.length - 1] }) : (words[0] ?? t("making it ready"));
 }
 /** A trim, in words: "Keeps 0:12 – 0:52, without sound". */
-const trimWords = (edits: VideoEdits) => (edits.trim ? `Keeps ${clock(edits.trim.start)} – ${clock(edits.trim.end)}${edits.mute ? ", without sound" : ""}` : "Without sound");
+const trimWords = (edits: VideoEdits, t: Words = english) => (edits.trim ? `${t("Keeps {from} – {to}", { from: clock(edits.trim.start), to: clock(edits.trim.end) })}${edits.mute ? t(", without sound") : ""}` : t("Without sound"));
 
 /** A post as it is sent, and as it is kept on the device when it cannot be. */
 type StoredEvidence = { type: EvidenceType; url?: string; mediaId?: string; linkedPostId?: string; title?: string; note?: string };
@@ -183,6 +188,7 @@ function kindOf(post: { type?: string; stance?: Stance; appeal?: PostAppeal }): 
 }
 
 export function Composer({ initialType, replyTo, challenge, places, homePlace, about: aboutStory, viewerId, quote: quoting = null, incident = null, safety = { anonymous: false, placeDelay: 0 }, communities = [], community = null, teams = [], official = false }: ComposerProps) {
+  const t = useT();
   const router = useRouter();
   const isReply = Boolean(replyTo);
   /** What it is (KINDS): its type, its stance and any appeal follow from it, below. */
@@ -423,10 +429,10 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
 
   function askForPosition() {
     setExactProblem(null);
-    if (!("geolocation" in navigator)) return setExactProblem("This device cannot give a position.");
+    if (!("geolocation" in navigator)) return setExactProblem(t("This device cannot give a position."));
     navigator.geolocation.getCurrentPosition(
       (position) => setExact({ latitude: position.coords.latitude, longitude: position.coords.longitude }),
-      () => setExactProblem("The position was not shared. Nothing was stored."),
+      () => setExactProblem(t("The position was not shared. Nothing was stored.")),
       { enableHighAccuracy: true, timeout: 15_000 },
     );
   }
@@ -477,7 +483,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
     const asked = isReply ? rethinkFor(body) : null;
     if (asked && rethought.current !== body) {
       rethought.current = body;
-      setResult({ error: `${asked} Publish again to post it as it is.` });
+      setResult({ error: `${asked} ${t("Publish again to post it as it is.")}` });
       return;
     }
     // (then a few seconds in which it can still be taken back, before anything reaches the site: Gmail's and X's Undo)
@@ -502,8 +508,8 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
           if (outcome.field && !SHOWN_FIELDS.has(outcome.field)) setMoreOpen(true);
           return;
         }
-        if (outcome.kind === "signed-out") return setResult({ error: keeps ? "Your sign-in has ended. Sign in again, then publish: what you wrote is kept on this device, in Drafts." : "Your sign-in has ended. Copy what you wrote, then sign in again and publish it." });
-        if (outcome.kind === "failed") return setResult({ error: "That could not be published. Please try again." });
+        if (outcome.kind === "signed-out") return setResult({ error: keeps ? t("Your sign-in has ended. Sign in again, then publish: what you wrote is kept on this device, in Drafts.") : t("Your sign-in has ended. Copy what you wrote, then sign in again and publish it.") });
+        if (outcome.kind === "failed") return setResult({ error: t("That could not be published. Please try again.") });
       }
       // No connection (or files kept for want of one): the post is kept on this device, and sent when there is one.
       finished.current = true;
@@ -514,7 +520,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
         kickOutbox();
       } catch {
         finished.current = false;
-        setResult({ error: "There is no connection, and the report could not be saved on this device (it may have no room left). Keep this page open and publish when you are back online." });
+        setResult({ error: t("There is no connection, and the report could not be saved on this device (it may have no room left). Keep this page open and publish when you are back online.") });
       }
     });
   }
@@ -533,7 +539,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
         response = await fetch("/api/posts/scheduled", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ clientId: id, post: payload, publishAt: Number.isNaN(at.getTime()) ? scheduling : at.toISOString() }) });
       } catch {
         finished.current = false;
-        return setResult({ error: "There is no connection, and a post can be scheduled only online. Publish it instead: it is sent when there is one." });
+        return setResult({ error: t("There is no connection, and a post can be scheduled only online. Publish it instead: it is sent when there is one.") });
       }
       const data = (await response.json().catch(() => null)) as { url?: string; error?: string; field?: string } | null;
       if (response.ok && data?.url) {
@@ -542,8 +548,8 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
         return;
       }
       finished.current = false;
-      if (response.status === 401) return setResult({ error: "Your sign-in has ended. Sign in again, then schedule it: what you wrote is kept on this device, in Drafts." });
-      setResult({ error: data?.error ?? "That could not be scheduled. Please try again.", field: data?.field });
+      if (response.status === 401) return setResult({ error: t("Your sign-in has ended. Sign in again, then schedule it: what you wrote is kept on this device, in Drafts.") });
+      setResult({ error: data?.error ?? t("That could not be scheduled. Please try again."), field: data?.field });
       if (data?.field && !["claims", "challenge", "publishAt", "event"].includes(data.field)) setStep("write");
       if (data?.field && !SHOWN_FIELDS.has(data.field)) setMoreOpen(true);
     });
@@ -603,16 +609,16 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   // (what "More options" holds, said on it while it is shut: the kind of post, and whatever is not as it starts)
   const happenedAt = eventAt ? new Date(eventAt) : null;
   const optionsSaid = [
-    KIND_WORDS[kind],
-    happenedAt && !Number.isNaN(happenedAt.getTime()) ? `Happened ${happenedAt.toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}` : null,
-    parts.length ? `A thread of ${parts.length + 1}` : null,
-    event ? "A gathering" : null,
-    poll ? "A poll" : null,
-    exact ? "Exact position shared" : null,
-    team ? `As @${teams.find((one) => one.id === team)?.name ?? ""}` : null,
-    !team && inCommunity ? `In ${communities.find((one) => one.id === inCommunity)?.name ?? "a community"}` : null,
-    anonymous && !team ? "Anonymous source" : null,
-    placeDelay && place.trim() ? `Where shown ${PLACE_DELAY_WORDS[placeDelay].toLowerCase()}` : null,
+    t(KIND_WORDS[kind]),
+    happenedAt && !Number.isNaN(happenedAt.getTime()) ? t("Happened {when}", { when: happenedAt.toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) }) : null,
+    parts.length ? t("A thread of {count}", { count: parts.length + 1 }) : null,
+    event ? t("A gathering") : null,
+    poll ? t("A poll") : null,
+    exact ? t("Exact position shared") : null,
+    team ? t("As @{name}", { name: teams.find((one) => one.id === team)?.name ?? "" }) : null,
+    !team && inCommunity ? t("In {community}", { community: communities.find((one) => one.id === inCommunity)?.name ?? t("a community") }) : null,
+    anonymous && !team ? t("Anonymous source") : null,
+    placeDelay && place.trim() ? t("Where shown {when}", { when: t(PLACE_DELAY_WORDS[placeDelay]).toLowerCase() }) : null,
   ].filter(Boolean).join(" · ");
   const canContinue = text.length > 0 && !uploading && !reviewing && !blurring && (!challenge || explanation.trim().length > 0);
 
@@ -622,73 +628,73 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
     <div className="max-w-2xl">
       {left ? (
         <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-surface p-3 text-sm" role="status" data-draft-offer>
-          <span className="min-w-0 flex-1">You were writing “{titleOf(left)}”.</span>
+          <span className="min-w-0 flex-1">{t("You were writing “{title}”.", { title: titleOf(left) })}</span>
           {/* (a page of its own: the editor reads a draft as it opens) */}
-          <a href={editHref(left)} className="link font-semibold">Continue it</a>
+          <a href={editHref(left)} className="link font-semibold">{t("Continue it")}</a>
         </p>
       ) : null}
       {draftId ? (
         <p className="mb-3 rounded-2xl bg-surface p-3 text-sm" role="status">
-          This report was saved on this device. Check it over, then publish it: once it is published it is no longer kept here.
+          {t("This report was saved on this device. Check it over, then publish it: once it is published it is no longer kept here.")}
         </p>
       ) : null}
       {replyTo ? (
         <p className="rounded-2xl bg-surface p-3 text-sm">
-          {replyTo.thread ? "Continuing" : "Replying to"}: <strong>{replyTo.summary}</strong>
+          {replyTo.thread ? t("Continuing") : t("Replying to")}: <strong>{replyTo.summary}</strong>
         </p>
       ) : null}
       {challenge ? (
         <p className="mt-3 rounded-2xl bg-surface p-3 text-sm">
-          You are challenging this claim: <q className="font-display text-base">{challenge.text}</q>
+          {t("You are challenging this claim:")} <q className="font-display text-base">{challenge.text}</q>
         </p>
       ) : null}
 
       {about ? (
         <p className="mt-3 rounded-2xl bg-surface p-3 text-sm">
-          About the news story: <strong>{about.title}</strong>. It will be linked from your post.{" "}
-          <button type="button" className="link" onClick={() => setAbout(null)}>Remove</button>
+          {t("About the news story:")} <strong>{about.title}</strong>{t(". It will be linked from your post.")}{" "}
+          <button type="button" className="link" onClick={() => setAbout(null)}>{t("Remove")}</button>
         </p>
       ) : null}
 
-      <ol className="sr-only" aria-label="Steps" data-composer>
-        <li className={step === "write" ? "text-ink" : "text-ink-soft"} aria-current={step === "write" ? "step" : undefined}>1. Write</li>
+      <ol className="sr-only" aria-label={t("Steps")} data-composer>
+        <li className={step === "write" ? "text-ink" : "text-ink-soft"} aria-current={step === "write" ? "step" : undefined}>{t("1. Write")}</li>
         <li aria-hidden="true" className="text-ink-soft">→</li>
-        <li className={step === "claims" ? "text-ink" : "text-ink-soft"} aria-current={step === "claims" ? "step" : undefined}>2. Mark claims and add evidence</li>
+        <li className={step === "claims" ? "text-ink" : "text-ink-soft"} aria-current={step === "claims" ? "step" : undefined}>{t("2. Mark claims and add evidence")}</li>
       </ol>
 
       {step === "write" ? (
         <div className="mt-2 space-y-4">
           {!isReply ? (
             <div>
-              <label htmlFor="headline" className="sr-only">Headline{type === "REPORT" || type === "LOCAL_ISSUE" ? "" : " (optional)"}</label>
-              <input id="headline" className="field-plain text-xl font-bold" placeholder={type === "REPORT" || type === "LOCAL_ISSUE" ? "Headline" : "Headline (optional)"} maxLength={LIMITS.headline} value={headline} onChange={(event) => setHeadline(event.target.value)} aria-invalid={result.field === "headline" || undefined} />
+              <label htmlFor="headline" className="sr-only">{type === "REPORT" || type === "LOCAL_ISSUE" ? t("Headline") : t("Headline (optional)")}</label>
+              <input id="headline" className="field-plain text-xl font-bold" placeholder={type === "REPORT" || type === "LOCAL_ISSUE" ? t("Headline") : t("Headline (optional)")} maxLength={LIMITS.headline} value={headline} onChange={(event) => setHeadline(event.target.value)} aria-invalid={result.field === "headline" || undefined} />
             </div>
           ) : null}
 
           <div>
-            <label htmlFor="body" className="sr-only">{isReply ? (replyTo?.thread ? "What comes next" : "Your reply") : type === "FOOTAGE" ? "What does it show?" : "What happened?"}</label>
+            <label htmlFor="body" className="sr-only">{isReply ? (replyTo?.thread ? t("What comes next") : t("Your reply")) : type === "FOOTAGE" ? t("What does it show?") : t("What happened?")}</label>
             <div className="relative">
-              <textarea id="body" className="field-plain text-[1.0625rem] leading-snug" rows={6} placeholder={isReply ? (replyTo?.thread ? "What comes next?" : "Write your reply") : `${type === "FOOTAGE" ? "What does it show?" : "What happened?"} Write in full sentences.`} maxLength={LIMITS.body} value={body} {...mention.field} aria-invalid={result.field === "body" || undefined} />
+              <textarea id="body" className="field-plain text-[1.0625rem] leading-snug" rows={6} placeholder={isReply ? (replyTo?.thread ? t("What comes next?") : t("Write your reply")) : type === "FOOTAGE" ? t("What does it show? Write in full sentences.") : t("What happened? Write in full sentences.")} maxLength={LIMITS.body} value={body} {...mention.field} aria-invalid={result.field === "body" || undefined} />
               {mention.list}
             </div>
           </div>
 
           {challenge ? (
             <div>
-              <label htmlFor="explanation" className="label">What does your evidence show, and why does that contradict the claim?</label>
+              <label htmlFor="explanation" className="label">{t("What does your evidence show, and why does that contradict the claim?")}</label>
               <textarea id="explanation" className="field" rows={3} maxLength={LIMITS.note} value={explanation} onChange={(event) => setExplanation(event.target.value)} />
             </div>
           ) : null}
 
           <fieldset>
-            <legend className="label">Photos, video, documents{type === "FOOTAGE" && !isReply ? "" : " (optional)"}</legend>
+            <legend className="label">{type === "FOOTAGE" && !isReply ? t("Photos, video, documents") : t("Photos, video, documents (optional)")}</legend>
             {media.length || held.length ? (
               <ul className="mb-2 space-y-1 text-sm">
                 {media.map((file) => (
                   <FileRow
                     key={file.id}
                     name={file.name}
-                    status={file.status === "PROCESSING" ? ` (${doing(file)}: this takes a minute or two, and you can keep writing)` : asked(file) ? ` (${asked(file)})` : ""}
+                    status={file.status === "PROCESSING" ? t(" ({doing}: this takes a minute or two, and you can keep writing)", { doing: doing(file, t) }) : asked(file, t) ? ` (${asked(file, t)})` : ""}
                     description={file.altText}
                     describable={file.kind === "IMAGE" || file.kind === "VIDEO"}
                     onDescribe={async (text) => {
@@ -704,7 +710,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                     key={file.key}
                     held
                     name={file.name}
-                    status={` (kept on this device${asked({ blurred: file.blurred, video: file.videoEdits }) ? `, ${asked({ blurred: file.blurred, video: file.videoEdits })}` : ""}: it is sent with the report)`}
+                    status={t(" (kept on this device{asked}: it is sent with the report)", { asked: asked({ blurred: file.blurred, video: file.videoEdits }, t) ? `, ${asked({ blurred: file.blurred, video: file.videoEdits }, t)}` : "" })}
                     description={file.altText}
                     describable={/^(image|video)\//.test(file.blob.type)}
                     onDescribe={async (text) => {
@@ -720,11 +726,11 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
               <div className="space-y-2">
                 {fromDraft ? (
                   <p className="text-sm font-semibold">
-                    From the report you wrote offline: {reviewing.file.name}
-                    {incoming.length > 1 ? ` (${incoming.length - 1} more after this)` : ""}
+                    {t("From the report you wrote offline: {name}", { name: reviewing.file.name })}
+                    {incoming.length > 1 ? t(" ({count} more after this)", { count: incoming.length - 1 }) : ""}
                   </p>
                 ) : picked.length > (fromPicked ? 1 : 0) ? (
-                  <p className="text-sm font-semibold" data-picked>{reviewing.file.name} ({picked.length - (fromPicked ? 1 : 0)} more after this)</p>
+                  <p className="text-sm font-semibold" data-picked>{reviewing.file.name}{t(" ({count} more after this)", { count: picked.length - (fromPicked ? 1 : 0) })}</p>
                 ) : null}
                 {reviewing.kind === "photo" ? (
                   <FaceBlur
@@ -739,10 +745,10 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                 ) : reviewing.kind === "video" ? (
                   <>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-2" data-trim>
-                      {videoEdits ? <span className="text-sm font-semibold">{trimWords(videoEdits)}</span> : null}
+                      {videoEdits ? <span className="text-sm font-semibold">{trimWords(videoEdits, t)}</span> : null}
                       <button type="button" className="button button-small" onClick={() => setTrimming(true)}>
                         <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12" /></svg>
-                        {videoEdits ? "Change" : "Trim or take off the sound"}
+                        {videoEdits ? t("Change") : t("Trim or take off the sound")}
                       </button>
                     </div>
                     {trimming ? <VideoTrimmer video={reviewing.file} start={videoEdits} onDone={(edits) => { setVideoEdits(edits); setTrimming(false); }} onCancel={() => setTrimming(false)} /> : null}
@@ -770,14 +776,14 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                       void send(file, file.name, false, undefined, video);
                     }}
                   >
-                    {reviewing.kind === "other" ? "Add this file" : "Upload without blurring"}
+                    {reviewing.kind === "other" ? t("Add this file") : t("Upload without blurring")}
                   </button>
-                  {reviewing.kind === "other" ? <button type="button" className="button button-small" onClick={doneReviewing}>Leave it out</button> : null}
+                  {reviewing.kind === "other" ? <button type="button" className="button button-small" onClick={doneReviewing}>{t("Leave it out")}</button> : null}
                 </div>
               </div>
             ) : (
               <button type="button" className="button" onClick={() => picker.current?.click()} disabled={uploading || media.length + held.length >= LIMITS.media}>
-                {uploading ? "Uploading…" : "Add a photo, video or PDF"}
+                {uploading ? t("Uploading…") : t("Add a photo, video or PDF")}
               </button>
             )}
             <input
@@ -796,7 +802,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                 // (several at once, as Instagram and X take them, up to what a post holds)
                 const room = LIMITS.media - media.length - held.length - (reviewing ? 1 : 0) - picked.length;
                 const taken = chosen.slice(0, Math.max(0, room));
-                if (taken.length < chosen.length) setUploadProblem(`A post holds ${LIMITS.media} files: ${taken.length ? `the first ${taken.length} were added` : "it has them already"}.`);
+                if (taken.length < chosen.length) setUploadProblem(taken.length ? t("A post holds {max} files: the first {count} were added.", { max: LIMITS.media, count: taken.length }) : t("A post holds {max} files: it has them already.", { max: LIMITS.media }));
                 // a photo or a video is offered the face-blur step first, one after another; a document is uploaded at once
                 const documents = taken.filter((file) => blurKind(file) === "other");
                 const shown = taken.filter((file) => blurKind(file) !== "other");
@@ -816,30 +822,30 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
             {media.length || held.length ? (
               <label className="mt-3 flex items-start gap-3">
                 <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={sensitive} onChange={(event) => setSensitive(event.target.checked)} />
-                <span>It shows injury, violence or death <span className="block text-sm text-ink-soft">Covered until each person chooses to see it.</span></span>
+                <span>{t("It shows injury, violence or death")} <span className="block text-sm text-ink-soft">{t("Covered until each person chooses to see it.")}</span></span>
               </label>
             ) : null}
             {media.length || held.length ? (
               <label className="mt-3 flex items-start gap-3">
                 <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={aiMade} onChange={(event) => setAiMade(event.target.checked)} />
-                <span>Made or changed with AI <span className="block text-sm text-ink-soft">The post says so wherever it is shown.</span></span>
+                <span>{t("Made or changed with AI")} <span className="block text-sm text-ink-soft">{t("The post says so wherever it is shown.")}</span></span>
               </label>
             ) : null}
-            <p className="hint mt-2">Location, time and device details are removed from every file before it is published. You can blur faces in a photo or a video, and trim a video, before it is published.</p>
+            <p className="hint mt-2">{t("Location, time and device details are removed from every file before it is published. You can blur faces in a photo or a video, and trim a video, before it is published.")}</p>
           </fieldset>
 
           {/* (from an event's page: the report joins it) */}
           {incident && !isReply ? (
             <p className="rounded-2xl bg-surface p-3 text-sm" data-incident={incident.id}>
-              A report of the event <strong>{incident.title}</strong>: it is added to its page.
+              {t("A report of the event")} <strong>{incident.title}</strong>{t(": it is added to its page.")}
             </p>
           ) : null}
 
           {quote && !isReply ? (
             <div className="rounded-2xl bg-surface p-3 text-sm" data-quoting={quote.id}>
-              <p className="font-semibold">Quoting {quote.by}</p>
+              <p className="font-semibold">{t("Quoting {who}", { who: quote.by })}</p>
               <p className="mt-1 text-ink-soft">{quote.summary}</p>
-              <button type="button" className="link mt-1" onClick={() => setQuote(null)}>Take the quote out</button>
+              <button type="button" className="link mt-1" onClick={() => setQuote(null)}>{t("Take the quote out")}</button>
             </div>
           ) : null}
 
@@ -848,7 +854,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
               screen shows only media, words and Post, as TikTok and Instagram do") */}
           {!isReply ? (
             <div>
-              <label htmlFor="place" className="label">Where? (town, city or neighbourhood{type === "LOCAL_ISSUE" ? "" : ", optional"})</label>
+              <label htmlFor="place" className="label">{type === "LOCAL_ISSUE" ? t("Where? (town, city or neighbourhood)") : t("Where? (town, city or neighbourhood, optional)")}</label>
               <input id="place" className="field" list="known-places" maxLength={80} value={place} onChange={(event) => setPlace(event.target.value)} autoComplete="address-level2" aria-invalid={result.field === "place" || undefined} />
               <datalist id="known-places">
                 {places.map((name) => (
@@ -862,7 +868,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
             <details className="group border-t border-rule" open={moreOpen} onToggle={(toggled) => setMoreOpen(toggled.currentTarget.open)} data-more-options>
               <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-2 [&::-webkit-details-marker]:hidden">
                 <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">More options</span>
+                  <span className="block font-semibold">{t("More options")}</span>
                   <span className="block truncate text-sm text-ink-soft" data-options-said>{optionsSaid}</span>
                 </span>
                 <Chevron className="shrink-0 transition-transform group-open:rotate-90" />
@@ -871,19 +877,19 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                 {/* (what it is, asked once: its kind, whether it is the writer's own view, and any appeal; said on the post, beside its
                     label, so readers know a report from commentary and a personal view) */}
                 <fieldset data-kind>
-                  <legend className="label">What is it?</legend>
+                  <legend className="label">{t("What is it?")}</legend>
                   <div className="flex flex-wrap gap-2">
                     {KINDS.filter((one) => one !== "missing" || official).map((one) => (
                       <button key={one} type="button" className="button button-small" aria-pressed={kind === one} onClick={() => setKind(one)}>
-                        {KIND_WORDS[one]}
+                        {t(KIND_WORDS[one])}
                       </button>
                     ))}
                   </div>
-                  <p className="hint mt-1.5">{KIND_HELP[kind]}</p>
+                  <p className="hint mt-1.5">{t(KIND_HELP[kind])}</p>
                 </fieldset>
 
                 <div>
-                  <label htmlFor="eventAt" className="label">When did it happen? (optional)</label>
+                  <label htmlFor="eventAt" className="label">{t("When did it happen? (optional)")}</label>
                   <input id="eventAt" type="datetime-local" className="field" value={eventAt} onChange={(event) => setEventAt(event.target.value)} aria-invalid={result.field === "eventAt" || undefined} />
                 </div>
 
@@ -892,89 +898,89 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                   {parts.map((part, index) => (
                     <div key={index} className="rounded-2xl border border-rule p-2">
                       <div className="flex items-center justify-between">
-                        <label htmlFor={`part-${index}`} className="text-sm font-semibold text-ink-soft">Part {index + 2}</label>
-                        <button type="button" className="link text-sm" onClick={() => setParts((current) => current.filter((_, at) => at !== index))}>Take it out</button>
+                        <label htmlFor={`part-${index}`} className="text-sm font-semibold text-ink-soft">{t("Part {number}", { number: index + 2 })}</label>
+                        <button type="button" className="link text-sm" onClick={() => setParts((current) => current.filter((_, at) => at !== index))}>{t("Take it out")}</button>
                       </div>
                       <textarea id={`part-${index}`} className="field-plain" rows={3} maxLength={LIMITS.body} value={part} onChange={(event) => setParts((current) => current.map((one, at) => (at === index ? event.target.value : one)))} />
                     </div>
                   ))}
                   {parts.length < THREAD_PARTS_MAX ? (
                     <button type="button" className="button button-small" onClick={() => setParts((current) => [...current, ""])}>
-                      {parts.length ? "Add another part" : "Add a part: make it a thread"}
+                      {parts.length ? t("Add another part") : t("Add a part: make it a thread")}
                     </button>
                   ) : null}
                 </div>
 
                 {event ? (
                   <fieldset className="rounded-2xl bg-surface p-3" aria-invalid={result.field === "event" || undefined}>
-                    <legend className="label px-1">Gathering</legend>
+                    <legend className="label px-1">{t("Gathering")}</legend>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <label className="block text-sm">
-                        Starts
+                        {t("Starts")}
                         <input type="datetime-local" className="field mt-1" value={event.startsAt} onChange={(change) => setEvent({ ...event, startsAt: change.target.value })} />
                       </label>
                       <label className="block text-sm">
-                        Ends (optional)
+                        {t("Ends (optional)")}
                         <input type="datetime-local" className="field mt-1" value={event.endsAt} onChange={(change) => setEvent({ ...event, endsAt: change.target.value })} />
                       </label>
                     </div>
                     <label className="mt-3 block text-sm">
-                      Where
-                      <input className="field mt-1" maxLength={EVENT_PLACE_MAX} value={event.place} placeholder="The town hall, Mill Road" onChange={(change) => setEvent({ ...event, place: change.target.value })} />
+                      {t("Where")}
+                      <input className="field mt-1" maxLength={EVENT_PLACE_MAX} value={event.place} placeholder={t("The town hall, Mill Road")} onChange={(change) => setEvent({ ...event, place: change.target.value })} />
                     </label>
-                    <button type="button" className="button button-small button-quiet mt-3" onClick={() => setEvent(null)}>Take the gathering out</button>
+                    <button type="button" className="button button-small button-quiet mt-3" onClick={() => setEvent(null)}>{t("Take the gathering out")}</button>
                   </fieldset>
                 ) : (
-                  <button type="button" className="button button-small me-2" onClick={() => setEvent({ startsAt: "", endsAt: "", place: "" })}>Add a gathering</button>
+                  <button type="button" className="button button-small me-2" onClick={() => setEvent({ startsAt: "", endsAt: "", place: "" })}>{t("Add a gathering")}</button>
                 )}
 
                 {poll ? (
                   <fieldset className="rounded-2xl bg-surface p-3" aria-invalid={result.field === "poll" || undefined}>
-                    <legend className="label px-1">Poll</legend>
+                    <legend className="label px-1">{t("Poll")}</legend>
                     <div className="space-y-2">
                       {poll.options.map((option, at) => (
                         <div key={at} className="flex gap-2">
                           <input
                             className="field"
-                            aria-label={`Answer ${at + 1}`}
-                            placeholder={`Answer ${at + 1}`}
+                            aria-label={t("Answer {number}", { number: at + 1 })}
+                            placeholder={t("Answer {number}", { number: at + 1 })}
                             maxLength={POLL_OPTION_MAX}
                             value={option}
                             onChange={(event) => setPoll({ ...poll, options: poll.options.map((one, index) => (index === at ? event.target.value : one)) })}
                           />
                           {poll.options.length > POLL_OPTIONS_MIN ? (
-                            <button type="button" className="button button-small button-quiet shrink-0" aria-label={`Take out answer ${at + 1}`} onClick={() => setPoll({ ...poll, options: poll.options.filter((_, index) => index !== at) })}>✕</button>
+                            <button type="button" className="button button-small button-quiet shrink-0" aria-label={t("Take out answer {number}", { number: at + 1 })} onClick={() => setPoll({ ...poll, options: poll.options.filter((_, index) => index !== at) })}>✕</button>
                           ) : null}
                         </div>
                       ))}
                     </div>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
-                      {poll.options.length < POLL_OPTIONS_MAX ? <button type="button" className="button button-small" onClick={() => setPoll({ ...poll, options: [...poll.options, ""] })}>Add an answer</button> : null}
+                      {poll.options.length < POLL_OPTIONS_MAX ? <button type="button" className="button button-small" onClick={() => setPoll({ ...poll, options: [...poll.options, ""] })}>{t("Add an answer")}</button> : null}
                       <label className="flex items-center gap-2 text-sm">
-                        Open for
+                        {t("Open for")}
                         <select className="field w-auto py-1" value={poll.days} onChange={(event) => setPoll({ ...poll, days: Number(event.target.value) as PollDays })}>
                           {POLL_DAYS.map((days) => (
-                            <option key={days} value={days}>{DAYS_LABEL[days]}</option>
+                            <option key={days} value={days}>{t(DAYS_LABEL[days])}</option>
                           ))}
                         </select>
                       </label>
-                      <button type="button" className="button button-small button-quiet" onClick={() => setPoll(null)}>Take the poll out</button>
+                      <button type="button" className="button button-small button-quiet" onClick={() => setPoll(null)}>{t("Take the poll out")}</button>
                     </div>
                   </fieldset>
                 ) : (
-                  <button type="button" className="button button-small" onClick={() => setPoll({ options: ["", ""], days: 1 })}>Add a poll</button>
+                  <button type="button" className="button button-small" onClick={() => setPoll({ options: ["", ""], days: 1 })}>{t("Add a poll")}</button>
                 )}
 
                 <div className="rounded-2xl bg-surface p-3">
-                  <p className="font-semibold">Exact position: {exact ? "shared for this post" : "not shared"}</p>
-                  <p className="hint">By default a post says only the town or neighbourhood. Share an exact position only if it is safe for you to do so.</p>
+                  <p className="font-semibold">{exact ? t("Exact position: shared for this post") : t("Exact position: not shared")}</p>
+                  <p className="hint">{t("By default a post says only the town or neighbourhood. Share an exact position only if it is safe for you to do so.")}</p>
                   {exact ? (
                     <p className="mt-2 text-sm">
-                      {exactWords === "" ? "Finding the street…" : exactWords ? `Near ${exactWords}` : "Shared: it will be on the map."}{" "}
-                      <button type="button" className="link" onClick={() => setExact(null)}>Do not share it</button>
+                      {exactWords === "" ? t("Finding the street…") : exactWords ? t("Near {place}", { place: exactWords }) : t("Shared: it will be on the map.")}{" "}
+                      <button type="button" className="link" onClick={() => setExact(null)}>{t("Do not share it")}</button>
                     </p>
                   ) : (
-                    <button type="button" className="button button-small mt-2" onClick={askForPosition}>Share my exact position for this post</button>
+                    <button type="button" className="button button-small mt-2" onClick={askForPosition}>{t("Share my exact position for this post")}</button>
                   )}
                   {exactProblem ? <p role="alert" className="error mt-2">{exactProblem}</p> : null}
                 </div>
@@ -983,39 +989,39 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                 {teams.length && !isReply ? (
                   <div data-post-as>
                     <label className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold">Post as</span>
+                      <span className="font-semibold">{t("Post as")}</span>
                       <select value={team} onChange={(event) => { setTeam(event.target.value); setInCommunity(""); }} className="field w-auto py-1">
-                        <option value="">Yourself</option>
-                        {teams.map((one) => <option key={one.id} value={one.id}>@{one.name}{one.role === "REPORTER" ? ", for its editors" : ""}</option>)}
+                        <option value="">{t("Yourself")}</option>
+                        {teams.map((one) => <option key={one.id} value={one.id}>@{one.name}{one.role === "REPORTER" ? t(", for its editors") : ""}</option>)}
                       </select>
                     </label>
-                    {forEditors ? <p className="hint mt-1">It goes to the outlet&apos;s editors, who decide whether to publish it.</p> : null}
+                    {forEditors ? <p className="hint mt-1">{t("It goes to the outlet's editors, who decide whether to publish it.")}</p> : null}
                   </div>
                 ) : null}
 
                 {communities.length && !team ? (
                   <label className="flex flex-wrap items-center justify-between gap-2" data-post-in>
-                    <span className="font-semibold">Post in</span>
+                    <span className="font-semibold">{t("Post in")}</span>
                     <select value={inCommunity} onChange={(event) => setInCommunity(event.target.value)} className="field w-auto py-1">
-                      <option value="">Your profile and feeds only</option>
-                      {communities.map((one) => <option key={one.id} value={one.id}>{one.name} too</option>)}
+                      <option value="">{t("Your profile and feeds only")}</option>
+                      {communities.map((one) => <option key={one.id} value={one.id}>{t("{name} too", { name: one.name })}</option>)}
                     </select>
                   </label>
                 ) : null}
 
                 {/* (protecting the reporter and their sources: lib/posts/anonymous.ts; their defaults are in Settings, Safety) */}
                 <div className="rounded-2xl bg-surface p-3" data-source-protection>
-                  {team ? <p className="text-sm">A post for an outlet is in its name, and is never anonymous. To protect yourself or a source, post from your own account.</p> : (
+                  {team ? <p className="text-sm">{t("A post for an outlet is in its name, and is never anonymous. To protect yourself or a source, post from your own account.")}</p> : (
                   <label className="flex items-start gap-3">
                     <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={anonymous} onChange={(event) => setAnonymous(event.target.checked)} />
-                    <span>Post as &ldquo;Anonymous source&rdquo; <span className="block text-sm text-ink-soft">Your name, picture and profile are not shown with it, nor in what it sends anyone. WePeop&apos;s moderators can still see who posted it, and the law can require WePeop to say.</span></span>
+                    <span>{t("Post as “Anonymous source”")} <span className="block text-sm text-ink-soft">{t("Your name, picture and profile are not shown with it, nor in what it sends anyone. WePeop's moderators can still see who posted it, and the law can require WePeop to say.")}</span></span>
                   </label>
                   )}
                   {place.trim() ? (
                     <label className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                      <span>Show where it was made</span>
+                      <span>{t("Show where it was made")}</span>
                       <select value={placeDelay} onChange={(event) => setPlaceDelay(Number(event.target.value) as PlaceDelay)} className="field w-auto py-1">
-                        {PLACE_DELAYS.map((minutes) => <option key={minutes} value={minutes}>{PLACE_DELAY_WORDS[minutes]}</option>)}
+                        {PLACE_DELAYS.map((minutes) => <option key={minutes} value={minutes}>{t(PLACE_DELAY_WORDS[minutes])}</option>)}
                       </select>
                     </label>
                   ) : null}
@@ -1027,15 +1033,15 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
           {result.error ? <p role="alert" className="error">{result.error}</p> : null}
           <div className="sticky bottom-0 -mx-4 bg-paper/80 px-4 py-2 backdrop-blur-xl" style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}>
             <button type="button" className="button button-primary w-full sm:w-auto" disabled={!canContinue} onClick={() => setStep("claims")}>
-              Next: mark claims
+              {t("Next: mark claims")}
             </button>
           </div>
         </div>
       ) : (
         <div className="mt-4 space-y-5">
           <div>
-            <h2 className="label">Tap each sentence that is a claim of fact</h2>
-            <p className="hint">A claim is something that could be shown to be true or false. Opinions and questions are not claims: leave them unmarked.</p>
+            <h2 className="label">{t("Tap each sentence that is a claim of fact")}</h2>
+            <p className="hint">{t("A claim is something that could be shown to be true or false. Opinions and questions are not claims: leave them unmarked.")}</p>
             <ul className="mt-3 space-y-2">
               {sentences.map((sentence, index) => {
                 const on = sentence.text in marked;
@@ -1047,13 +1053,13 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                       onClick={() => toggle(sentence.text)}
                       className={`w-full rounded-lg border p-3 text-left font-display text-lg ${on ? "border-brand bg-raised" : "border-rule bg-surface"}`}
                     >
-                      <span className="kicker mb-1 block">{on ? "Claim" : "Not a claim"}</span>
+                      <span className="kicker mb-1 block">{on ? t("Claim") : t("Not a claim")}</span>
                       {sentence.text}
                     </button>
                     {on ? (
                       <div className="ml-3 mt-2 border-l-2 border-brand pl-3">
                         {marked[sentence.text].length === 0 ? (
-                          <p className="mb-2 text-sm text-ink-soft">No evidence yet: this claim will show as Unsupported until some is attached, by you or by anyone else.</p>
+                          <p className="mb-2 text-sm text-ink-soft">{t("No evidence yet: this claim will show as Unsupported until some is attached, by you or by anyone else.")}</p>
                         ) : null}
                         {about && !marked[sentence.text].some((row) => row.url.trim() === about.url) ? (
                           <button
@@ -1061,7 +1067,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                             className="button button-small mb-2"
                             onClick={() => setMarked((current) => ({ ...current, [sentence.text]: [...current[sentence.text], newRow({ url: about.url, title: about.title, type: "NEWS_ARTICLE" })] }))}
                           >
-                            + Attach the news story as evidence
+                            {t("+ Attach the news story as evidence")}
                           </button>
                         ) : null}
                         <EvidenceRows idPrefix={`claim-${index}`} rows={marked[sentence.text]} onChange={(rows) => setMarked((current) => ({ ...current, [sentence.text]: rows }))} />
@@ -1075,41 +1081,41 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
 
           {challenge ? (
             <fieldset>
-              <legend className="label">Your evidence against the claim you are challenging</legend>
-              <p className="hint mb-2">A challenge needs at least one piece of counter-evidence.</p>
-              <EvidenceRows idPrefix="counter" rows={counter} onChange={setCounter} noteLabel="What does this piece show? (optional)" />
+              <legend className="label">{t("Your evidence against the claim you are challenging")}</legend>
+              <p className="hint mb-2">{t("A challenge needs at least one piece of counter-evidence.")}</p>
+              <EvidenceRows idPrefix="counter" rows={counter} onChange={setCounter} noteLabel={t("What does this piece show? (optional)")} />
             </fieldset>
           ) : null}
 
           <p className="text-sm" role="status">
-            {claimCount === 0 ? "No claims marked. The post will be published, but it will not be carried into the wide feeds." : `${claimCount} ${claimCount === 1 ? "claim" : "claims"} marked.`}
+            {claimCount === 0 ? t("No claims marked. The post will be published, but it will not be carried into the wide feeds.") : claimCount === 1 ? t("1 claim marked.") : t("{count} claims marked.", { count: claimCount })}
           </p>
           {result.error ? <p role="alert" className="error">{result.error}</p> : null}
           {scheduling !== null ? (
             <label className="block" data-schedule>
-              <span className="label">Publish at</span>
+              <span className="label">{t("Publish at")}</span>
               <input type="datetime-local" className="field" value={scheduling} onChange={(event) => setScheduling(event.target.value)} aria-invalid={result.field === "publishAt" || undefined} />
             </label>
           ) : null}
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="button" onClick={() => setStep("write")} disabled={publishing}>Back to the text</button>
+            <button type="button" className="button" onClick={() => setStep("write")} disabled={publishing}>{t("Back to the text")}</button>
             {scheduling === null ? (
               <>
                 {holding !== null ? (
                   <button type="button" className="button button-primary" onClick={() => setHolding(null)} aria-live="polite" data-undo>
-                    Undo · sending in {holding}
+                    {t("Undo · sending in {seconds}", { seconds: holding })}
                   </button>
                 ) : (
                   <button type="button" className="button button-primary" onClick={publish} disabled={publishing}>
-                    {publishing ? "Publishing…" : isReply ? (replyTo?.thread ? "Add to thread" : "Publish reply") : forEditors ? "Send to the editors" : "Publish"}
+                    {publishing ? t("Publishing…") : isReply ? (replyTo?.thread ? t("Add to thread") : t("Publish reply")) : forEditors ? t("Send to the editors") : t("Publish")}
                   </button>
                 )}
-                {canSchedule && !team ? <button type="button" className="button" onClick={() => setScheduling(asLocalInput(new Date(Date.now() + 3_600_000).toISOString()))} disabled={publishing}>Schedule</button> : null}
+                {canSchedule && !team ? <button type="button" className="button" onClick={() => setScheduling(asLocalInput(new Date(Date.now() + 3_600_000).toISOString()))} disabled={publishing}>{t("Schedule")}</button> : null}
               </>
             ) : (
               <>
-                <button type="button" className="button button-primary" onClick={schedule} disabled={publishing || !scheduling}>{publishing ? "Scheduling…" : "Schedule"}</button>
-                <button type="button" className="button button-quiet" onClick={() => setScheduling(null)} disabled={publishing}>Publish now instead</button>
+                <button type="button" className="button button-primary" onClick={schedule} disabled={publishing || !scheduling}>{publishing ? t("Scheduling…") : t("Schedule")}</button>
+                <button type="button" className="button button-quiet" onClick={() => setScheduling(null)} disabled={publishing}>{t("Publish now instead")}</button>
               </>
             )}
           </div>
