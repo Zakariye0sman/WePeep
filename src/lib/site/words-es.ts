@@ -1504,4 +1504,9 @@ export const ES: Readonly<Record<string, string>> = {
   "A moderator decides each complaint and says what was done. A post is taken down only under the": "Un moderador decide cada queja y dice qué se hizo. Una publicación solo se retira según las",
   "four rules": "cuatro normas",
   "; showing where someone lives or how to reach them is one of them.": "; mostrar dónde vive alguien o cómo contactarle es una de ellas.",
+  // The map, Mapbox only
+  "The map needs a connection. The list of news still works.": "El mapa necesita conexión. La lista de noticias sigue funcionando.",
+  "The map cannot be shown just now.": "Ahora mismo no se puede mostrar el mapa.",
+  // A place sent in a message
+  "A place": "Un lugar",
 };

@@ -1,5 +1,7 @@
 # The map (Discover)
 
+> **Since 8 November 2026 the map is Mapbox's only** (the owner: "only use mapbox nothing else and if offline you cant access the map"). The Leaflet engine, the site's copy of OpenStreetMap's tiles and its credit were taken out; with no Mapbox token, or no connection, there is no map (the page says the map needs a connection; the list of news still works). A place sent in a message is Mapbox's static picture. Place names are still looked up with OpenStreetMap's search service, because Mapbox's terms do not allow keeping its search results without its paid permanent geocoding. The browser tests on GitHub need the token as the repository secret MAPBOX_TOKEN. The sections below about OpenStreetMap's tiles and credit describe what was there before.
+
 The Discover map: bubbles, the radius, the heatmap, the time, markers, and the three maps that can draw it.
 
 `/discover` (Discover: it was called Local until 14 October 2026, when the owner renamed it; an old `/local` link still arrives, `next.config.ts`) is a map of the news, read like the maps in the apps people know (the owner asked for it on 8 October 2026: "think similar to snapchat where you can zoom in or out via a radius slider and there should be news bubbles and you can touch those bubbles you can see the news"). It used to be a small map of circles, a paragraph, and a list of places.

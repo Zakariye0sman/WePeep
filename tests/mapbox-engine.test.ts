@@ -51,7 +51,7 @@ class StandIn {
 vi.mock("mapbox-gl", () => ({ default: { Map: StandIn, Marker: class {}, accessToken: "" } }));
 
 const { openMapboxMap } = await import("@/components/maps/mapbox-engine");
-const { HEAT_GONE_AT, HEAT_REACH } = await import("@/components/maps/leaflet-heat");
+const { HEAT_GONE_AT, HEAT_REACH } = await import("@/components/maps/heat");
 
 const events = () => ({ moved: vi.fn(), pressed: vi.fn(), failed: vi.fn() });
 const box = {} as HTMLElement;

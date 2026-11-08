@@ -3,7 +3,7 @@
 // the style the owner makes in Mapbox Studio (NEXT_PUBLIC_MAPBOX_STYLE), or Mapbox's own streets until there is one.
 // It draws the Discover page's map (openMapboxMap) and a place's small one (components/maps/places-map.tsx).
 //
-// - The heatmap is Mapbox's own layer, in the colours and reach of the one drawn on the free map (maps/leaflet-heat.ts):
+// - The heatmap is Mapbox's own layer, in the colours and reach set in maps/heat.ts:
 //   the posts as points, each weighed by how recent it is (components/maps/news-map.tsx), a few in one spot amber and many
 //   red, fading away by street level, where the markers take over. It follows the posts as they change (the time chosen
 //   on the map) and the map as it moves.
@@ -19,7 +19,7 @@ import "mapbox-gl/dist/mapbox-gl.css";
 
 import { BUBBLE, OFFICIAL_MARK, bubbleHtml, officialHtml } from "@/components/maps/bubble";
 import { nudgeFor, type HeatPoint, type HtmlMarker, type OpenEngine } from "@/components/maps/engine";
-import { HEAT_COLOURS, HEAT_FULL_UNTIL, HEAT_GONE_AT, HEAT_OPACITY, HEAT_REACH, ONE_POST } from "@/components/maps/leaflet-heat";
+import { HEAT_COLOURS, HEAT_FULL_UNTIL, HEAT_GONE_AT, HEAT_OPACITY, HEAT_REACH, ONE_POST } from "@/components/maps/heat";
 import { MAPBOX_STYLE, MAPBOX_TOKEN } from "@/lib/places/map-provider";
 import { bubbleName, type Position } from "@/lib/places/news-map";
 

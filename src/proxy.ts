@@ -6,7 +6,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 const developing = process.env.NODE_ENV === "development";
-/** The map provider in use, if any (lib/places/map-provider.ts): the free map's tiles come through this site. */
+/** Mapbox, the only map (lib/places/map-provider.ts): its pictures and data come from Mapbox's own addresses. */
 const mapbox = process.env.NEXT_PUBLIC_MAPBOX_TOKEN?.trim() ? ["https://*.mapbox.com"] : [];
 
 function policy(nonce: string): string {
@@ -51,7 +51,7 @@ export const config = {
       // (not what is not a page: the data, the app's own files, uploads, map tiles, a picture of a story, and the files at
       // the top of the site; nor a post's card for other websites, which has a policy of its own, app/embed/[id]/route.ts.
       // A page's address with a dot further along it still comes here)
-      source: "/((?!api/|_next/static|_next/image|media/|map/tiles/|news/image/|fonts/|icons/|embed/|\\.well-known/|sw\\.js|offline\\.html|[^/]+\\.(?:png|ico|txt|webmanifest|xml)).*)",
+      source: "/((?!api/|_next/static|_next/image|media/|news/image/|fonts/|icons/|embed/|\\.well-known/|sw\\.js|offline\\.html|[^/]+\\.(?:png|ico|txt|webmanifest|xml)).*)",
       // (a page fetched ahead of time, in case it is opened, runs nothing yet)
       missing: [
         { type: "header", key: "next-router-prefetch" },

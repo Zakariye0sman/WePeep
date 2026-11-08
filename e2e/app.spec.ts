@@ -265,7 +265,6 @@ test("what is posted in the app is on the website: they are the same site, with 
   // name has been looked up, which the site does by itself a few seconds after the place's first report. The test
   // says what that lookup found, so that it does not depend on it: first nothing (and that it has been asked, so
   // that it is not asked again), then a position.
-  await visitor.route("**/map/tiles/**", (route) => route.abort());   // (no test asks OpenStreetMap for its pictures)
   // (the test server's own database: scripts/e2e-server.mjs)
   const database = new pg.Client({ connectionString: E2E_DATABASE_URL });
   await database.connect();
@@ -283,38 +282,12 @@ test("what is posted in the app is on the website: they are the same site, with 
   const placed = await database.query(`UPDATE "Location" SET latitude = 44.95, longitude = -93.09 WHERE name = 'Mill Street'`);
   await database.end();
   expect(placed.rowCount).toBe(1);
-  // (the page itself notes when the credit in the map's corner opens and when it folds: see below)
-  await visitor.addInitScript(() => {
-    const seen = { opened: 0, folded: 0 };
-    (window as unknown as { creditSeen: typeof seen }).creditSeen = seen;
-    new MutationObserver(() => {
-      const box = document.querySelector<HTMLElement>(".map-credit");
-      if (!box) return;
-      if (box.dataset.open === "true" && !seen.opened) seen.opened = performance.now();
-      if (box.dataset.open === "false" && seen.opened && !seen.folded) seen.folded = performance.now();
-    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-open"] });
-  });
   await visitor.reload();
   await expect(bubble).toBeVisible();
-  // The map's corner says whose data it is drawn from, with their licence: the condition on which OpenStreetMap's
-  // data may be used. It is there as the map opens, with nothing pressed, for at least the five seconds their rules
-  // ask; only then does it fold by itself, and the "i" beside it brings it back.
-  const credit = visitor.locator(".map-credit");
-  const creditSeen = () => visitor.evaluate(() => (window as unknown as { creditSeen: { opened: number; folded: number } }).creditSeen);
-  await expect.poll(async () => (await creditSeen()).folded, { timeout: 60_000 }).toBeGreaterThan(0);
-  const { opened, folded } = await creditSeen();
-  expect(folded - opened).toBeGreaterThanOrEqual(5000);
-  await expect(credit.getByRole("link", { name: "OpenStreetMap" })).toBeHidden();
-  await credit.getByRole("button", { name: "Whose map data this is" }).click();
-  await expect(credit).toHaveText(/© OpenStreetMap contributors/);
-  await expect(credit.getByRole("link", { name: "OpenStreetMap" })).toBeVisible();
-  await expect(credit.getByRole("link", { name: "OpenStreetMap" })).toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
   await expect(bubble.locator("img")).toHaveJSProperty("complete", true);   // (the small picture of its photo)
   await expect(visitor.getByText("Not on the map yet:")).toBeHidden();
-  // touching the bubble shows the news from there: the place, the report and its photo (and, the map being used,
-  // the credit folds again)
+  // touching the bubble shows the news from there: the place, the report and its photo
   await bubble.click();
-  await expect(credit.getByRole("link", { name: "OpenStreetMap" })).toBeHidden();
   const here = visitor.getByRole("region", { name: "News here" });
   await expect(here.getByRole("heading", { level: 2 }).getByRole("link", { name: "Mill Street" })).toBeVisible();
   await expect(here.getByRole("link", { name: "Bus shelter down on Mill Street" })).toBeVisible();

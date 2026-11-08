@@ -22,8 +22,9 @@
 // through time to watch an event unfold"): a slider across the time shown, the map holding only what had been posted by
 // the moment it is at, and Play to run it through by itself (about fifteen seconds; still for anyone whose device asks
 // for less motion, who drags it instead). An event's page opens its map in it (`replay`).
-import "leaflet/dist/leaflet.css";
 
+import { useT } from "@/components/shell/language";
+import { useOnline } from "@/components/composer/outbox";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
@@ -71,6 +72,8 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
   const [open, setOpen] = useState<{ news: MapNews[]; now: number; at: Position } | null>(null);
   /** The map could not be shown (Mapbox refused the token, say). */
   const [broken, setBroken] = useState(false);
+  const online = useOnline();
+  const t = useT();
   /** The time the map shows (MAP_TIMES), and whether the heat is on. */
   const [within, setWithin] = useState<MapTime>("all");
   const [heatOn, setHeatOn] = useState(true);
@@ -148,9 +151,9 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
       setStep(stepFor(radiusShown(zoom, middle, across)));
       setView({ zoom });
     };
-    const opening = mapboxMaps
-      ? import("@/components/maps/mapbox-engine").then((module) => module.openMapboxMap)
-      : import("@/components/maps/leaflet-engine").then((module) => module.openLeafletMap);
+    // (Mapbox only, since 8 November 2026, the owner: with no token, or no connection, there is no map)
+    if (!mapboxMaps || !online) return;
+    const opening = import("@/components/maps/mapbox-engine").then((module) => module.openMapboxMap);
     void opening
       // (not made at all if the page has already moved on: React, while the site is being worked on, sets things up
       // twice, and two maps in one box is an error)
@@ -191,7 +194,7 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
       gone = true;
       undo();
     };
-  }, [latitude, longitude, radius]);
+  }, [latitude, longitude, radius, online]);
 
   // The bubbles, for the zoom the map is at (and the time it shows).
   useEffect(() => {
@@ -309,7 +312,7 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
             }}
           />
         </div>
-        {broken ? <p role="status" className="absolute inset-x-3 top-16 z-[1000] rounded-2xl bg-surface bg-paper p-3 text-sm">The map cannot be shown just now.</p> : null}
+        {!online ? <p role="status" className="absolute inset-x-3 top-16 z-[1000] rounded-2xl bg-surface bg-paper p-3 text-sm" data-map-offline>{t("The map needs a connection. The list of news still works.")}</p> : broken || !mapboxMaps ? <p role="status" className="absolute inset-x-3 top-16 z-[1000] rounded-2xl bg-surface bg-paper p-3 text-sm">{t("The map cannot be shown just now.")}</p> : null}
 
         {/* the time the map shows, and the heat on or off: above the radius, and not while a bubble's news is open (what
             is open is that bubble's, and on a phone the map is small then) */}

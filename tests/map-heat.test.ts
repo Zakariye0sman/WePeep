@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { bubbleHtml } from "@/components/maps/bubble";
-import { HEAT_COLOURS, HEAT_REACH, heatOpacityAt, ONE_POST } from "@/components/maps/leaflet-heat";
+import { HEAT_COLOURS, HEAT_REACH, heatOpacityAt, ONE_POST } from "@/components/maps/heat";
 import { BUBBLE } from "@/components/maps/bubble";
 import { heatWeight, MAP_TIMES, newsWithin, type MapNews } from "@/lib/places/news-map";
 

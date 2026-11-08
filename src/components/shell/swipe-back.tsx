@@ -17,7 +17,7 @@ import { isAppRoot } from "@/lib/site/app";
 const EDGE = 24;
 const GO = 72;
 // (nor from a picture or a video, which a swipe moves between)
-const NOT_FROM = "[data-no-pull], [data-capture], [data-no-swipe], [data-media], video, dialog, input, textarea, select, [contenteditable], .leaflet-container";
+const NOT_FROM = "[data-no-pull], [data-capture], [data-no-swipe], [data-media], video, dialog, input, textarea, select, [contenteditable], .mapboxgl-map";
 
 function onAnIPhone(): boolean {
   return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);

@@ -7,7 +7,6 @@ import { withTestDatabase } from "./helpers/test-db";
 await withTestDatabase();
 const { db } = await import("@/lib/db");
 const { geocodeDue, readNominatim, resetGeocodePacing } = await import("@/lib/places/geocode");
-const { MapTiles, tileNumbers } = await import("@/lib/places/tiles");
 
 describe("what the search service sends", () => {
   it("is read as a place's centre, region and country", () => {
@@ -63,32 +62,5 @@ describe("putting places on the map", () => {
     await db.location.update({ where: { id: holloway.id }, data: { geocodedAt: new Date(clock - 31 * 86_400_000) } });
     expect(await geocodeDue(async () => ({ latitude: 52.2, longitude: 0.1, region: null, country: null }), () => clock)).toBe(true);
     expect((await db.location.findUniqueOrThrow({ where: { id: holloway.id } })).latitude).toBe(52.2);
-  });
-});
-
-describe("map tiles", () => {
-  it("are asked for only at real tile addresses", () => {
-    expect(tileNumbers("3", "2", "5")).toEqual({ z: 3, x: 2, y: 5 });
-    for (const [z, x, y] of [["19", "0", "0"], ["3", "8", "0"], ["3", "0", "8"], ["-1", "0", "0"], ["3", "1.5", "0"], ["3", "..", "0"], ["3", "0", "0;rm"]]) expect(tileNumbers(z, x, y)).toBeNull();
-  });
-
-  it("are fetched once and kept, a few at a time", async () => {
-    const asked: string[] = [];
-    const tiles = new MapTiles(async (url) => {
-      asked.push(url);
-      return Buffer.from(`tile at ${url}`);
-    });
-    const [first, again] = await Promise.all([tiles.get("4", "8", "5"), tiles.get("4", "8", "5")]);
-    expect(first?.toString()).toBe("tile at https://tile.openstreetmap.org/4/8/5.png");
-    expect(again).toBe(first);
-    expect(await tiles.get("4", "8", "5")).toBe(first);
-    expect(asked).toEqual(["https://tile.openstreetmap.org/4/8/5.png"]);
-    expect(await tiles.get("40", "8", "5")).toBeNull();
-    expect(asked).toHaveLength(1);
-
-    const failing = new MapTiles(async () => {
-      throw new Error("no connection");
-    });
-    expect(await failing.get("1", "0", "0")).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 // What the Discover page's map needs from whatever draws the map: Mapbox, with the owner's Mapbox Studio style
-// (maps/mapbox-engine.ts), or Leaflet over OpenStreetMap (maps/leaflet-engine.ts). The page itself (components/maps/news-map.tsx) is the same for both: the bubbles,
+// (maps/mapbox-engine.ts), the only map since 8 November 2026 (the owner). The page itself (components/maps/news-map.tsx) draws the bubbles,
 // the radius slider, the news that opens. (lib/places/map-provider.ts says which one the site uses.)
 import type { Bubble, Position } from "@/lib/places/news-map";
 import type { OfficialKind } from "@/lib/places/official";
