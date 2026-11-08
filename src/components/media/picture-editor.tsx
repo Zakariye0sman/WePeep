@@ -500,7 +500,7 @@ export function PictureEditor({ picture, start, onDone, onCancel }: { picture: B
       <FilterDefinitions />
       <div className="flex items-center justify-between gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <button type="button" className={iconButton(false)} aria-label="Cancel" title="Cancel" onClick={onCancel}>
-          <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
         <div className="flex items-center gap-1.5" role="toolbar" aria-label="Tools">
           <button type="button" className={iconButton(tool === "words")} aria-pressed={tool === "words"} aria-label="Words" title="Words" onClick={() => pick("words")} disabled={edits.words.length >= TEXTS_MAX && tool !== "words"}>
@@ -644,7 +644,7 @@ export function PictureEditor({ picture, start, onDone, onCancel }: { picture: B
         {tool === "crop" && cropping ? (
           <div className="flex flex-wrap items-center justify-center gap-2" data-crop-controls>
             <button type="button" className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-sm font-semibold" onClick={() => setCropping({ turn: ((cropping.turn + 1) % 4) as Turn, crop: turnCrop(cropping.crop) })}>
-              <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 4v6h-6" /><path d="M20.5 15a9 9 0 1 1-2.1-9.4L21 10" /></svg>
+              <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 4v6h-6" /><path d="M20.5 15a9 9 0 1 1-2.1-9.4L21 10" /></svg>
               Turn
             </button>
             {SHAPES.map((shape) => (

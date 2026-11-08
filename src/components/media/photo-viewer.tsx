@@ -152,7 +152,7 @@ export function PhotoViewer({ pictures, start, onClose }: { pictures: Picture[];
       </div>
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))]">
         <button type="button" className={`${round} pointer-events-auto`} onClick={close} aria-label="Close the picture" title="Close" autoFocus>
-          <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+          <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
@@ -162,10 +162,10 @@ export function PhotoViewer({ pictures, start, onClose }: { pictures: Picture[];
       {pictures.length > 1 ? (
         <>
           <button type="button" className={`${round} absolute left-3 top-1/2 -translate-y-1/2`} onClick={() => go(at - 1)} disabled={at === 0} aria-label="The picture before">
-            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
+            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
           </button>
           <button type="button" className={`${round} absolute right-3 top-1/2 -translate-y-1/2`} onClick={() => go(at + 1)} disabled={at === pictures.length - 1} aria-label="The picture after">
-            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
+            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
           </button>
         </>
       ) : null}

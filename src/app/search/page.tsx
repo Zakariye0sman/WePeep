@@ -79,7 +79,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
         <p className="mt-3" data-search-from>
           <Link href={results.query ? `/search?${new URLSearchParams({ q: results.query })}` : "/search"} className="button button-small" aria-label={t("Search all of WePeop, not only @{name}'s posts", { name: fromName })}>
             {t("From @{name}", { name: fromName })}
-            <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </Link>
         </p>
       ) : null}

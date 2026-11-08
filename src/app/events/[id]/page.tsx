@@ -3,6 +3,7 @@
 // "What we know / What we don't" card; its map, opened in replay; the angles of it filmed, together; official responses;
 // every report of it, newest first; who picked it up; background; questions to the people who were there; on a serious
 // event, "Mark yourself safe"; otherwise "Anyone nearby?". Verifiers and moderators keep it in order at the foot.
+import { serverT } from "@/lib/site/i18n-server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -90,6 +91,7 @@ function NoteForm({ incidentId, kind, label }: { incidentId: string; kind: "KNOW
 }
 
 export default async function EventPageView({ params }: PageProps<"/events/[id]">) {
+  const t = await serverT();
   const { id } = await params;
   const viewer = await getViewer();
   const page = await eventPage(id, viewer?.id ?? null);
@@ -190,7 +192,7 @@ export default async function EventPageView({ params }: PageProps<"/events/[id]"
 
       <section aria-labelledby="timeline-title" className="mt-8">
         <h2 id="timeline-title" className="headline text-2xl">Every report, newest first</h2>
-        <div className="mt-3"><PostList posts={page.reports} now={now} saved={saved} empty="No reports yet." /></div>
+        <div className="mt-3"><PostList posts={page.reports} now={now} saved={saved} empty={t("No reports of this event yet. Add yours if you were there.")} /></div>
       </section>
 
       {page.pickedUpBy.length ? (

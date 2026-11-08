@@ -53,7 +53,7 @@ export default async function WelcomeDonePage({ searchParams }: PageProps<"/welc
         </div>
         <div className="flex flex-wrap justify-between gap-2 p-4">
           <dt className="text-ink-soft">Following</dt>
-          <dd>{follows === 0 ? "Nothing yet" : `${follows} ${follows === 1 ? "thing" : "things"}`}</dd>
+          <dd>{follows === 0 ? "None yet" : `${follows} ${follows === 1 ? "thing" : "things"}`}</dd>
         </div>
       </dl>
       <p className="hint mt-2">

@@ -159,7 +159,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             saved={saved}
             between={between}
             feed={tab}
-            empty={t(tab === "breaking" ? "No one has posted yet." : "Nothing here yet.")}
+            empty={t(tab === "breaking" ? "No reports in the last day. Report what you see with the camera." : "Nothing new from the people and places you follow. Find more to follow on Discover or in Search.")}
             emptyIcon={tab === "breaking" ? "camera" : "friends"}
             emptyAction={tab === "breaking" ? { href: "/new", label: t("Be the first to report"), acts: true } : { href: "/search", label: t("Find more to follow"), acts: true }}
           />

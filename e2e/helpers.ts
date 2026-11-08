@@ -71,7 +71,12 @@ export async function signInAsNewPerson(page: Page, prefix = "reporter", options
   await page.getByRole("textbox", { name: "Username" }).fill(username);
   await page.getByLabel("Month").selectOption("6");
   await page.getByLabel("Year").fill(String(options.born ?? 1990));
-  await page.getByRole("checkbox", { name: /I agree to the Terms of Service/ }).check();
+  // (the screen slides in as it opens, and a tick made while it moves can be lost: tick until it holds)
+  await expect(async () => {
+    const agree = page.getByRole("checkbox", { name: /I agree to the Terms of Service/ });
+    await agree.check();
+    await expect(agree).toBeChecked({ timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
   await page.getByRole("button", { name: "Continue" }).click();
   if (options.born) return { email, username };   // (a teen, or someone too young: what comes next is what the test is for)
   await expect(page.getByRole("heading", { name: "Where are you?" })).toBeVisible();

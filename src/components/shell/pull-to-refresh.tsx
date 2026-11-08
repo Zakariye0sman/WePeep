@@ -100,7 +100,7 @@ export function PullToRefresh() {
         className="flex h-10 w-10 items-center justify-center rounded-full border border-rule bg-raised text-brand-ink shadow-md"
         style={{ transform: `translateY(${busy ? 16 : pull - 32}px)`, opacity: busy ? 1 : Math.min(1, pull / READY) }}
       >
-        <svg viewBox="0 0 24 24" className={`h-5 w-5 ${busy ? "animate-spin" : ""}`} style={busy ? undefined : { transform: `rotate(${pull * 4}deg)` }} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+        <svg viewBox="0 0 24 24" className={`h-5 w-5 ${busy ? "animate-spin" : ""}`} style={busy ? undefined : { transform: `rotate(${pull * 4}deg)` }} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M20 12a8 8 0 1 1-2.3-5.7" />
           <path d="M20 4v4h-4" />
         </svg>

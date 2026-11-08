@@ -3,6 +3,7 @@
 // A poll in a post (lib/posts/polls.ts): its answers to choose from, for someone in the app who can still answer; otherwise
 // how many chose each, as bars, with their own answer marked. How long it has left, or "Final results". Who chose what
 // is never shown. Answering is the app's: the website shows the results.
+import { TickMark } from "@/components/shell/marks";
 import { useT } from "@/components/shell/language";
 import { useEffect, useState } from "react";
 
@@ -93,7 +94,7 @@ export function PollBlock({ poll, authorId }: { poll: CardPoll; authorId: string
                 <span className={chosen ? "font-semibold" : ""}>
                   {option.text}
                   {chosen ? <span className="sr-only">{t(" (your answer)")}</span> : null}
-                  {chosen ? <span aria-hidden="true"> ✓</span> : null}
+                  {chosen ? <span aria-hidden="true"> <TickMark /></span> : null}
                 </span>
                 <span className="tabular-nums text-ink-soft">{share}%</span>
               </span>

@@ -39,7 +39,7 @@ export function ActivityStatus({ on }: { on: boolean }) {
       >
         <span className={`h-2.5 w-2.5 rounded-full ${on ? GREEN : "bg-ink-soft/50"}`} aria-hidden="true" />
         {on ? t("Active") : t("Hidden")}
-        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
       </button>
       <dialog
         ref={dialog}

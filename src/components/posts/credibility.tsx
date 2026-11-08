@@ -6,6 +6,7 @@
 // part, so that the clips, drawn in the browser, have it as the cards do.
 "use client";
 
+import { TickMark } from "@/components/shell/marks";
 import Link from "next/link";
 
 import { useT } from "@/components/shell/language";
@@ -47,7 +48,7 @@ export function SourceLabels({ verifiedAs, officialAs = null, ai, context = fals
       {officialAs ? <span className={`${chip} ${strong}`} title="An official account: the public body itself, confirmed by WePeop." data-official>{t("Official: {name}", { name: officialAs })}</span> : null}
       {sayReporter ? (
         <span className={`${chip} ${reporter.verified ? strong : plain}`} title={reporter.why}>
-          {reporter.verified ? "✓ " : ""}
+          {reporter.verified ? <><TickMark />{" "}</> : ""}
           {t(reporter.words)}
         </span>
       ) : null}

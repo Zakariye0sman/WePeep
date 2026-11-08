@@ -224,7 +224,7 @@ export function AppBarSearch() {
   if (usePathname() !== "/") return null;
   return (
     <Link href="/search" aria-label="Search" title="Search" data-online-only="Search needs a connection." className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink hover:bg-surface app:flex">
-      <svg viewBox="0 0 24 24" className="h-[1.625rem] w-[1.625rem]" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+      <svg viewBox="0 0 24 24" className="h-[1.625rem] w-[1.625rem]" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="11" cy="11" r="7.25" />
         <path d="m20.5 20.5-4.3-4.3" />
       </svg>

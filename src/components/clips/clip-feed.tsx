@@ -989,7 +989,7 @@ export function ClipFeed({ sections, at: first, initial, signedIn, place = null 
     <div data-black-screen className="fixed inset-x-0 top-0 bottom-0 z-[45] bg-black text-white app:bottom-[calc(4rem+env(safe-area-inset-bottom))]">
       {clear ? (
         <button type="button" onClick={() => setClear(false)} className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-40 flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-sm font-semibold backdrop-blur" data-leave-clear>
-          <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
           {t("Leave clear mode")}
         </button>
       ) : null}

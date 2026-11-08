@@ -68,7 +68,7 @@ export function VideoExtras({ video, speed, onSpeed, at = "right-2 top-2" }: { v
       </button>
       {pip ? (
         <button type="button" className={chip} onClick={() => void float()} aria-label="Play in a corner while you scroll" title="Picture in picture" data-pip>
-          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><rect x="12" y="12" width="7" height="5" rx="1" fill="currentColor" /></svg>
+          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><rect x="12" y="12" width="7" height="5" rx="1" fill="currentColor" /></svg>
         </button>
       ) : null}
     </span>

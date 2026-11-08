@@ -158,7 +158,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
       {/* (the notes of the people they follow were here until 7 November 2026, when the owner took them out: the last
           line of status left after stories, and who is here now is shown already) */}
       <ul className="mt-2 divide-y divide-rule border-y border-rule" aria-label="Activity">
-        <Row href="/inbox?view=notifications" title={t("Notifications")} detail={latest[0]?.text ?? t("Nothing yet")} count={notices}>
+        <Row href="/inbox?view=notifications" title={t("Notifications")} detail={latest[0]?.text ?? t("No notifications yet")} count={notices}>
           <svg viewBox="0 0 24 24" className="h-6 w-6" {...stroke}>
             <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
             <path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" />

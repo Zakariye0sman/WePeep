@@ -141,7 +141,7 @@ export function SoundReport({ viewerId, homePlace, places, safety }: { viewerId:
     <div className="fixed inset-0 z-[60] flex flex-col bg-black text-white" data-sound={recording ? "recording" : taken ? "taken" : "ready"}>
       <div className="flex items-center justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))]">
         <Link href="/capture" aria-label="Back to the camera" title="Back to the camera" className="flex h-11 w-11 items-center justify-center rounded-full bg-black/45">
-          <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+          <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </Link>

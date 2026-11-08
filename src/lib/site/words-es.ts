@@ -1509,4 +1509,11 @@ export const ES: Readonly<Record<string, string>> = {
   "The map cannot be shown just now.": "Ahora mismo no se puede mostrar el mapa.",
   // A place sent in a message
   "A place": "Un lugar",
+  // Empty states that say what to do
+  "No reports in the last day. Report what you see with the camera.": "No hay reportes del último día. Reporta lo que veas con la cámara.",
+  "Nothing new from the people and places you follow. Find more to follow on Discover or in Search.": "Nada nuevo de las personas y los lugares que sigues. Encuentra más que seguir en Descubrir o en Buscar.",
+  "No reports of this event yet. Add yours if you were there.": "Aún no hay reportes de este evento. Añade el tuyo si estuviste allí.",
+  "No notifications yet": "Aún no hay notificaciones",
+  "No notifications yet. You are told here when someone follows you or answers your posts.": "Aún no hay notificaciones. Aquí se te avisa cuando alguien te sigue o responde a tus publicaciones.",
+  "No comments yet. Add the first below.": "Aún no hay comentarios. Añade el primero abajo.",
 };

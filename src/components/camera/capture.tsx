@@ -1143,7 +1143,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
           title="Close"
           className={`${round} pointer-events-auto justify-self-start`}
         >
-          <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+          <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </Link>
@@ -1206,7 +1206,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
           <p className="pointer-events-auto flex items-center gap-2 rounded-full bg-black/55 py-1 pl-4 pr-1 text-sm backdrop-blur" role="status" data-tip>
             <span key={tip} className="pop-in">{RECORDING_TIPS[tip]}</span>
             <button type="button" aria-label="Hide the tips" title="Hide the tips" className="flex h-8 w-8 items-center justify-center rounded-full" onClick={() => setTips(false)}>
-              <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+              <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>
             </button>
@@ -1232,13 +1232,13 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
           // (while a finger holds the button, the lock takes the zoom's place above it: two fingers on the picture still zoom)
           <div role="group" aria-label="Zoom" className={`pointer-events-auto flex items-center rounded-full bg-black/45 backdrop-blur ${recording && !locked ? "invisible" : ""}`}>
             <button type="button" aria-label="Zoom out" className={small} disabled={camera !== "ready" || zoomHeld || stepZoom(zoom, -1, range) === zoom} onClick={() => zoomTo(stepZoom(zoom, -1, range))}>
-              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <path d="M6 12h12" />
               </svg>
             </button>
             <span className="min-w-12 text-center text-sm font-semibold tabular-nums" aria-live="polite">{zoomLabel(zoom, range)}</span>
             <button type="button" aria-label="Zoom in" className={small} disabled={camera !== "ready" || zoomHeld || stepZoom(zoom, 1, range) === zoom} onClick={() => zoomTo(stepZoom(zoom, 1, range))}>
-              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <path d="M6 12h12M12 6v12" />
               </svg>
             </button>

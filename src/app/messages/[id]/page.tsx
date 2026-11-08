@@ -3,6 +3,7 @@
 // and accept it, decline it, or block whoever sent it. A message can be reacted to, and one's own changed for a quarter
 // of an hour; messages can be set to disappear; who is typing is shown; a message can be passed on ("Forward"); it can
 // carry a document, a place, or, in a group, a poll (lib/messages/index.ts).
+import { TickMark } from "@/components/shell/marks";
 import { currentLang, serverT } from "@/lib/site/i18n-server";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -43,7 +44,7 @@ async function ChatPoll({ message }: { message: ShownMessage & { poll: NonNullab
           <button type="submit" className="relative block w-full overflow-hidden rounded-2xl bg-surface bg-paper px-3 py-2 text-left text-sm text-ink" aria-pressed={option.mine}>
             <span className="absolute inset-y-0 left-0 bg-brand/15" style={{ width: `${poll.total ? Math.round((option.count / poll.total) * 100) : 0}%` }} aria-hidden="true" />
             <span className="relative flex justify-between gap-3">
-              <span className={option.mine ? "font-semibold" : ""}>{option.mine ? "✓ " : ""}{option.text}</span>
+              <span className={option.mine ? "font-semibold" : ""}>{option.mine ? <><TickMark />{" "}</> : ""}{option.text}</span>
               <span className="tabular-nums">{option.count}</span>
             </span>
             {option.who.length ? <span className="relative mt-0.5 block text-xs text-ink-soft">{option.who.join(", ")}</span> : null}
@@ -201,7 +202,7 @@ export default async function ConversationPage({ params, searchParams }: PagePro
               {message.voice ? <audio src={`/media/${message.voice.id}`} controls preload="metadata" className="mb-2 w-64 max-w-full" aria-label={t("A voice message")} /> : null}
               {message.document ? (
                 <a href={`/media/${message.document.id}`} target="_blank" rel="noopener noreferrer" className="mb-2 flex items-center gap-2 underline" data-document>
-                  <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"><path d="M14 3H6v18h12V7z" /><path d="M14 3v4h4M9 13h6M9 17h6" /></svg>
+                  <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M14 3H6v18h12V7z" /><path d="M14 3v4h4M9 13h6M9 17h6" /></svg>
                   <span>{t("A document")}</span> <span className="text-xs">PDF</span>
                 </a>
               ) : null}

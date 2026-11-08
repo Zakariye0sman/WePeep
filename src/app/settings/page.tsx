@@ -509,7 +509,7 @@ export default async function SettingsPage() {
                   <Link href={`/search?${new URLSearchParams({ q: one.words })}`} className="hover:underline">{one.words}{one.location ? t(" in {place}", { place: one.location.name }) : ""}</Link>
                   <input type="hidden" name="searchId" value={one.id} />
                   <button type="submit" className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-surface" aria-label={t("Stop telling me about {words}", { words: one.words })} title={t("Stop")}>
-                    <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                    <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
                   </button>
                 </form>
               </li>
@@ -596,7 +596,7 @@ export default async function SettingsPage() {
                   <span>{one.word}</span>
                   <input type="hidden" name="wordId" value={one.id} />
                   <button type="submit" className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-surface" aria-label={t("Unmute {word}", { word: one.word })} title={t("Unmute")}>
-                    <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                    <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
                   </button>
                 </form>
               </li>

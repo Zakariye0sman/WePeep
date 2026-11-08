@@ -219,7 +219,7 @@ export function MessageForm({ conversationId, to, share, replyTo, group = false,
           ) : photo.kind === "VIDEO" ? (
             <video src={photo.preview} className="h-16 w-16 rounded bg-black object-cover" muted playsInline aria-label={t("Your video")} />
           ) : photo.kind === "DOCUMENT" ? (
-            <svg viewBox="0 0 24 24" className="h-10 w-10 shrink-0 text-ink-soft" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"><path d="M14 3H6v18h12V7z" /><path d="M14 3v4h4M9 13h6M9 17h6" /></svg>
+            <svg viewBox="0 0 24 24" className="h-10 w-10 shrink-0 text-ink-soft" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M14 3H6v18h12V7z" /><path d="M14 3v4h4M9 13h6M9 17h6" /></svg>
           ) : (
             // eslint-disable-next-line @next/next/no-img-element -- a preview of the photo on this device
             <img src={photo.preview} alt="" className="h-16 w-16 rounded object-cover" />

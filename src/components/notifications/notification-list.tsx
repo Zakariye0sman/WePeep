@@ -98,7 +98,7 @@ export async function NotificationList({ viewerId, me, show }: { viewerId: strin
           </section>
         ))
       ) : (
-        <EmptyState icon="bell">{t(show === "mentions" ? "No one has mentioned you or replied to you yet." : "Nothing yet.")}</EmptyState>
+        <EmptyState icon="bell">{t(show === "mentions" ? "No one has mentioned you or replied to you yet." : "No notifications yet. You are told here when someone follows you or answers your posts.")}</EmptyState>
       )}
     </>
   );

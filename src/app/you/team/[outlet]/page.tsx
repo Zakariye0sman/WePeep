@@ -94,7 +94,7 @@ export default async function TeamPage({ params }: PageProps<"/you/team/[outlet]
               ))}
             </ul>
           ) : (
-            <p className="mt-3 text-ink-soft">No tips yet.</p>
+            <p className="mt-3 text-ink-soft">No tips yet. Tips sent from your outlet&apos;s profile arrive here.</p>
           )}
         </section>
       ) : null}

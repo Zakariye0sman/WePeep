@@ -13,7 +13,7 @@ const heart = "M12 20.5s-7.5-4.6-9.2-9.1C1.7 8.3 3.6 5 7 5c2 0 3.7 1.1 5 2.9C13.
 
 function Heart({ filled = false }: { filled?: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" className="h-[1.375rem] w-[1.375rem]" aria-hidden="true" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+    <svg viewBox="0 0 24 24" className="h-[1.375rem] w-[1.375rem]" aria-hidden="true" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d={heart} />
     </svg>
   );

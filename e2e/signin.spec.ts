@@ -78,11 +78,21 @@ test("a username that is taken, reserved or malformed is refused with a reason",
   await page.getByRole("button", { name: "Email me a sign-in link" }).click();
   await page.locator("#dev-signin-link").click();
   await expect(page.getByRole("heading", { name: "Choose a username" })).toBeVisible();
-  await page.getByRole("checkbox", { name: /I agree to the Terms of Service/ }).check();
+  // (the screen slides in as it opens, and a tick made while it moves can be lost: tick until it holds)
+  await expect(async () => {
+    const agree = page.getByRole("checkbox", { name: /I agree to the Terms of Service/ });
+    await agree.check();
+    await expect(agree).toBeChecked({ timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
   await page.getByRole("textbox", { name: "Username" }).fill(first.username);
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText("taken");
-  await page.getByRole("checkbox", { name: /I agree to the Terms of Service/ }).check();   // (the page came back fresh, with the reason)
+  // (the screen slides in as it opens, and a tick made while it moves can be lost: tick until it holds)   // (the page came back fresh, with the reason)
+  await expect(async () => {
+    const agree = page.getByRole("checkbox", { name: /I agree to the Terms of Service/ });
+    await agree.check();
+    await expect(agree).toBeChecked({ timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
   await page.getByRole("textbox", { name: "Username" }).fill("admin");
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText("not available");

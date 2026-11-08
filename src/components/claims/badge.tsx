@@ -21,9 +21,9 @@ const SHAPE: Record<FactCheckRating, React.ReactNode> = {
     </>
   ),
   // two arrows pulling apart: evidence both ways
-  DISPUTED: <path d="M2 5.5h9M8.5 2.5l3 3-3 3M14 10.5H5M7.5 7.5l-3 3 3 3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />,
+  DISPUTED: <path d="M2 5.5h9M8.5 2.5l3 3-3 3M14 10.5H5M7.5 7.5l-3 3 3 3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />,
   // a cross: the evidence says otherwise
-  CONTRADICTED: <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />,
+  CONTRADICTED: <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />,
   // a question mark: not enough to say
   INSUFFICIENT_EVIDENCE: (
     <>

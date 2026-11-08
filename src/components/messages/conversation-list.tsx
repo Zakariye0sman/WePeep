@@ -30,7 +30,7 @@ export async function ConversationList({ conversations, now, label, requests = f
                   {conversation.isGroup ? <span className="mr-1 rounded bg-surface px-1 text-xs font-normal text-ink-soft">{t("Group")}</span> : null}
                   {conversation.name}
                   {conversation.pinned ? (
-                    <svg viewBox="0 0 24 24" className="ml-1.5 inline h-3.5 w-3.5 align-[-1px] text-ink-soft" role="img" aria-label={t("Pinned")} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 17v5M5 17h14l-1.5-4.5V6a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v6.5z" /></svg>
+                    <svg viewBox="0 0 24 24" className="ml-1.5 inline h-3.5 w-3.5 align-[-1px] text-ink-soft" role="img" aria-label={t("Pinned")} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 17v5M5 17h14l-1.5-4.5V6a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v6.5z" /></svg>
                   ) : null}
                   {conversation.muted ? <span className="ml-2 text-xs font-normal text-ink-soft">{t("Muted")}</span> : null}
                 </span>

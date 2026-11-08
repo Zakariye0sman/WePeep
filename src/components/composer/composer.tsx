@@ -16,6 +16,7 @@
 // With no connection (lib/outbox): a file that cannot be sent is kept on the device, and so is the post when it is
 // published; both are sent as soon as there is a connection. A report written on the "You're offline" page, or one
 // the site would not take, is opened here again by /new?draft=<its id>.
+import { CrossMark } from "@/components/shell/marks";
 import { useT } from "@/components/shell/language";
 import { translate, type Words } from "@/lib/site/i18n";
 import { useRouter } from "next/navigation";
@@ -949,7 +950,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                             onChange={(event) => setPoll({ ...poll, options: poll.options.map((one, index) => (index === at ? event.target.value : one)) })}
                           />
                           {poll.options.length > POLL_OPTIONS_MIN ? (
-                            <button type="button" className="button button-small button-quiet shrink-0" aria-label={t("Take out answer {number}", { number: at + 1 })} onClick={() => setPoll({ ...poll, options: poll.options.filter((_, index) => index !== at) })}>✕</button>
+                            <button type="button" className="button button-small button-quiet shrink-0" aria-label={t("Take out answer {number}", { number: at + 1 })} onClick={() => setPoll({ ...poll, options: poll.options.filter((_, index) => index !== at) })}><CrossMark /></button>
                           ) : null}
                         </div>
                       ))}

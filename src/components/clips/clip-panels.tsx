@@ -344,7 +344,7 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
             <p className="text-ink-soft">{t("Reading…")}</p>
           )
         ) : threads.length === 0 ? (
-          <p className="text-ink-soft">{t("No comments yet.")}</p>
+          <p className="text-ink-soft">{t("No comments yet. Add the first below.")}</p>
         ) : (
           <ol className="space-y-5">
             {threads.map((thread) => {
