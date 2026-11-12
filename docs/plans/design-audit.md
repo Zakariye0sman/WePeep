@@ -42,3 +42,12 @@ radius; the plan keeps `rounded-full` only for those.
 | 9 | Demo posts | Marked "Example" on their cards | 30 minutes |
 
 After each screen: a short list of what changed, as the owner asked.
+
+## Status (12 November 2026)
+
+Approved 8 November 2026. Done: steps 1–3 (d1561c7: the two radii and two shadows are the theme's tokens, so every
+`rounded-*` and `shadow-*` class gives one of them), steps 4–6, 8 and 9 (7546293), and the strokes the first pass
+missed: the tabs, the rows, the status marks and the embedded labels are 2 now. The emoji on the genre pills (setting
+up, Settings, the camera, "You're all set") are gone: the pills are words. Left: step 7, the map's markers, with the
+map work (`docs/plans/map.md`; the map's bubble still has a 2.2 stroke); finding 11, centred text on the Inbox, a
+profile and You (low).

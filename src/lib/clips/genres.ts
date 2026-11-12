@@ -7,19 +7,19 @@
 // A clip's genre is chosen by the person who posts it (Post.topicId, a Topic named `genre-<id>`), except Local, which
 // is not chosen but found: the clips from the place the watcher calls theirs.
 
-export type Genre = { id: string; label: string; emoji: string };
+export type Genre = { id: string; label: string };
 
 export const GENRES: readonly Genre[] = [
-  { id: "local", label: "Local", emoji: "📍" },
-  { id: "world", label: "World", emoji: "🌍" },
-  { id: "politics", label: "Politics", emoji: "🏛️" },
-  { id: "business", label: "Business", emoji: "💼" },
-  { id: "science", label: "Science", emoji: "🔬" },
-  { id: "sports", label: "Sports", emoji: "⚽" },
-  { id: "technology", label: "Technology", emoji: "💻" },
-  { id: "health", label: "Health", emoji: "🩺" },
-  { id: "weather", label: "Weather", emoji: "🌦️" },
-  { id: "entertainment", label: "Entertainment", emoji: "🎬" },
+  { id: "local", label: "Local" },
+  { id: "world", label: "World" },
+  { id: "politics", label: "Politics" },
+  { id: "business", label: "Business" },
+  { id: "science", label: "Science" },
+  { id: "sports", label: "Sports" },
+  { id: "technology", label: "Technology" },
+  { id: "health", label: "Health" },
+  { id: "weather", label: "Weather" },
+  { id: "entertainment", label: "Entertainment" },
 ];
 
 /** The genre a clip is found in rather than given: its place. */

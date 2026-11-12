@@ -36,11 +36,11 @@ export function StatusIcon({ status, className = "h-4 w-4", label }: { status: S
           </g>
         </>
       ) : status === "sent" ? (
-        <path d="M5 12.5l4.5 4.5L19 7.5" {...line} strokeWidth={2.4} />
+        <path d="M5 12.5l4.5 4.5L19 7.5" {...line} />
       ) : status === "failed" ? (
         <>
           <circle cx="12" cy="12" r="10" fill="currentColor" />
-          <path d="M12 6.8v6.4" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" />
+          <path d="M12 6.8v6.4" stroke="#fff" strokeWidth={2} strokeLinecap="round" />
           <circle cx="12" cy="16.9" r="1.4" fill="#fff" />
         </>
       ) : status === "downloading" ? (
@@ -48,7 +48,7 @@ export function StatusIcon({ status, className = "h-4 w-4", label }: { status: S
       ) : (
         <>
           <circle cx="12" cy="12" r="10" fill="currentColor" />
-          <path d="M7.5 12.3l3 3 6-6.3" stroke="#fff" strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M7.5 12.3l3 3 6-6.3" stroke="#fff" strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
         </>
       )}
     </svg>

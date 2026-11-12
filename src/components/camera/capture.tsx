@@ -1012,7 +1012,6 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
                 <div className="mt-1 flex flex-wrap gap-2">
                   {POSTABLE_GENRES.map((one) => (
                     <button key={one.id} type="button" aria-pressed={genre === one.id} onClick={() => setGenre((now) => (now === one.id ? null : one.id))} className={`flex items-center gap-2 rounded-full border px-3 py-2 text-sm font-medium ${genre === one.id ? "border-brand bg-brand text-on-brand" : "border-rule bg-raised"}`}>
-                      <span aria-hidden="true">{one.emoji}</span>
                       {one.label}
                     </button>
                   ))}

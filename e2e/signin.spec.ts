@@ -40,7 +40,7 @@ test("a new person goes through every step of setting up, and is not asked again
   await page.getByRole("combobox", { name: "Your place (optional)" }).fill("Harbour Row");
   await page.getByRole("button", { name: "Continue" }).click();
 
-  // the genres of short video, each with its emoji, tapped like pills: the last step
+  // the genres of short video, tapped like pills: the last step
   await expect(page.getByText("Step 3 of 3")).toBeVisible();
   await expect(page.getByRole("checkbox")).toHaveCount(10);
   await page.locator("label").filter({ hasText: "Science" }).click();
@@ -50,7 +50,7 @@ test("a new person goes through every step of setting up, and is not asked again
 
   await expect(page.getByRole("heading", { name: /You're all set/ })).toBeVisible();
   await expect(page.getByRole("link", { name: "Harbour Row" })).toBeVisible();
-  await expect(page.getByText("🔬 Science ⚽ Sports")).toBeVisible();
+  await expect(page.getByText("Science, Sports", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Go to Home" }).click();
   await expect(page.getByRole("link", { name: "Finish setting up" })).toHaveCount(0);
 

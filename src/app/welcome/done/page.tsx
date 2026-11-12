@@ -25,7 +25,7 @@ export default async function WelcomeDonePage({ searchParams }: PageProps<"/welc
     genresOf(userId),
   ]);
   const follows = me?._count.following ?? 0;
-  const topicWords = GENRES.filter((genre) => topics.includes(genre.id)).map((genre) => `${genre.emoji} ${genre.label}`).join("  ");
+  const topicWords = GENRES.filter((genre) => topics.includes(genre.id)).map((genre) => genre.label).join(", ");
 
   return (
     <section className="rise-in max-w-xl" aria-labelledby="done-title">

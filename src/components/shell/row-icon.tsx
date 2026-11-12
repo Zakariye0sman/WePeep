@@ -42,7 +42,7 @@ export type RowIconName = keyof typeof PATHS;
 
 export function RowIcon({ name, className = "h-6 w-6" }: { name: RowIconName; className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className={`${className} shrink-0`} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
+    <svg viewBox="0 0 24 24" className={`${className} shrink-0`} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
       {PATHS[name]}
     </svg>
   );

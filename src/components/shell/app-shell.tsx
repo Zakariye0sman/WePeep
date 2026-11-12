@@ -46,10 +46,10 @@ const ICONS: Record<string, (here: boolean) => React.ReactNode> = {
   ),
 };
 
-/** A tab's icon: thin, rounded lines, filled in for the tab one is on, so that it shows by its shape as well as its colour. */
+/** A tab's icon: rounded lines of the one stroke (2), filled in for the tab one is on, so that it shows by its shape as well as its colour. */
 function TabIcon({ href, here }: { href: string; here: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" className="h-[1.625rem] w-[1.625rem]" aria-hidden="true" fill={here ? "currentColor" : "none"} stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
+    <svg viewBox="0 0 24 24" className="h-[1.625rem] w-[1.625rem]" aria-hidden="true" fill={here ? "currentColor" : "none"} stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
       {ICONS[href](here)}
     </svg>
   );
