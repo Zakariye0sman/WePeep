@@ -35,6 +35,10 @@ export const test = base.extend<{ asApp: boolean }>({
   asApp: [true, { option: true }],
   context: async ({ context, asApp }, run) => {
     if (asApp) await openedAsTheApp(context);
+    // (each test as a connection of its own, as Cloudflare would say it: every test reaches the server from this
+    // machine, and the whole suite signs up far more people than one connection may in an hour,
+    // lib/moderation/limits.ts signInFrom. Tests of the limit itself set their own.)
+    await context.setExtraHTTPHeaders({ "cf-connecting-ip": `198.51.100.${Math.floor(Math.random() * 250) + 1}-${Date.now().toString(36)}` });
     await run(context);
   },
 });

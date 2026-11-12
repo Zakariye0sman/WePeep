@@ -22,7 +22,7 @@ export default defineConfig({
     viewport: { width: 390, height: 800 },   // a phone first: people report from the street
     // The tests start as someone who has already read the notice about cookies (so it is not in the way of what they
     // press); the test of the notice itself starts without this.
-    storageState: { cookies: [], origins: [{ origin: `http://localhost:${PORT}`, localStorage: [{ name: "prosophic.cookie-notice", value: "2026-01-01" }] }] },
+    storageState: { cookies: [], origins: [{ origin: `http://localhost:${PORT}`, localStorage: [{ name: "wepeop.cookie-notice", value: "2026-01-01" }] }] },
   },
   webServer: {
     command: "node scripts/e2e-server.mjs",
