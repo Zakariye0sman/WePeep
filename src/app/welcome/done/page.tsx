@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { settingUp } from "@/app/welcome/guard";
 import { Avatar } from "@/components/people/avatar";
-import { Logo } from "@/components/shell/logo";
+import { Peeper } from "@/components/peeper/peeper";
 import { db } from "@/lib/db";
 import { genresOf } from "@/lib/accounts/interests";
 import { MESSAGES_FROM_LABEL } from "@/lib/messages";
@@ -29,8 +29,9 @@ export default async function WelcomeDonePage({ searchParams }: PageProps<"/welc
 
   return (
     <section className="rise-in max-w-xl" aria-labelledby="done-title">
+      {/* (Peeper, happy: the owner, 12 November 2026, "celebrations ... (happy)") */}
       <Link href="/" aria-label="WePeep, home" className="mb-6 inline-block">
-        <span className="sway block"><Logo className="sprout h-14 w-auto" /></span>
+        <Peeper mood="happy" size={120} peek playful />
       </Link>
       <h1 id="done-title" className="headline text-3xl">You&apos;re all set, {displayName || `@${username}`}.</h1>
 

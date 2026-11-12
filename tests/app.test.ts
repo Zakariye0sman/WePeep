@@ -109,8 +109,8 @@ describe("the manifest", () => {
     const hex = (pixel: Pixel) => `#${[pixel.red, pixel.green, pixel.blue].map((part) => part.toString(16).padStart(2, "0")).join("")}`;
     // (the screen the phone shows while the app opens is the app's own white)
     expect(manifest().background_color).toBe(APP_BACKGROUND);
-    // the owner's cream (their icon's background, November 2026: scripts/make-icons.ts CREAM), in every tile
-    const cream = (pixel: Pixel) => pixel.solid === 255 && hex(pixel) === "#faf7ee";
+    // the owner's cream (behind Peeper, the app's icon since 12 November 2026: scripts/make-icons.ts CREAM), in every tile
+    const cream = (pixel: Pixel) => pixel.solid === 255 && hex(pixel) === "#faf8ee";
 
     // the browser tab: favicon.ico at the sizes a tab and a bookmark use, and the larger icon.png
     const favicon = await readFile(path.join(process.cwd(), "src", "app", "favicon.ico"));
@@ -130,13 +130,13 @@ describe("the manifest", () => {
       const seen = await read(picture);
       expect(seen.corner.solid, `${name}: clear outside its rounded corner`).toBeLessThan(40);
       expect(cream(seen.edge), `${name}: cream inside`).toBe(true);
-      expect(seen.greens, `${name}: the logo is there`).toBeGreaterThan(0.06);
+      expect(seen.greens, `${name}: Peeper is there`).toBeGreaterThan(0.06);
     }
     // where the device cuts the shape itself (an iPhone, Android's "maskable"), the cream to the edges
     for (const file of [path.join("src", "app", "apple-icon.png"), path.join("public", "icons", "maskable-512.png")]) {
       const seen = await read(path.join(process.cwd(), file));
       expect(cream(seen.corner), `${file}: cream to its corner`).toBe(true);
-      expect(seen.greens, `${file}: the logo is there`).toBeGreaterThan(0.04);
+      expect(seen.greens, `${file}: Peeper is there`).toBeGreaterThan(0.04);
     }
     // for a phone that draws its icons in its own colours (dark when it is dark): the logo's shape alone
     const shape = await read(path.join(process.cwd(), "public", "icons", "monochrome-512.png"));
@@ -167,12 +167,16 @@ describe("the name, WePeep in the owner's lettering", () => {
     expect(logo).toContain('src="/logo.png"');
   });
 
-  it("comes out of the logo's \"We\" as the app opens, and is fetched only then", async () => {
+  it("fades in under Peeper as the app opens, Peeper peeking up and blinking once, and is fetched only then", async () => {
+    // (the owner, 12 November 2026: "Peeper's eyes pop up over the bar, blink once, and the WePeep name fades in")
     const opening = await readFile(at("src", "components", "shell", "app-opening.tsx"), "utf8");
     expect(opening).toContain('className="app-opening-name"');
+    expect(opening).toContain("<Peeper");
     const css = await readFile(at("src", "app", "globals.css"), "utf8");
     expect(css).toMatch(/:root\[data-opening\] \.app-opening-name \{[^}]*background: url\(\/wordmark\.png\)/);
-    expect(css).toMatch(/@keyframes opening-name \{ from \{ clip-path: inset\(0 61% 0 0\);/);
+    expect(css).toContain(":root[data-opening] .app-opening-peeper .peeper-eyes { animation: peeper-peek");
+    expect(css).toContain(":root[data-opening] .app-opening-peeper .peeper-lid { animation: opening-blink");
+    expect(css).toContain("@keyframes opening-name { from { opacity: 0;");
   });
 
   it("stands at the very foot of the website, after everything else there", async () => {
@@ -206,9 +210,9 @@ describe("the offline page", () => {
     const page = await readFile(path.join(process.cwd(), "public", "offline.html"), "utf8");
     expect(page).toContain("You're offline");
     expect(page).not.toMatch(/<link\b|<script[^>]*\bsrc=|url\(|@import|https?:\/\//i);
-    // its one picture, the logo, is drawn inside the file itself (scripts/make-icons.ts puts it there)
+    // its one picture, Peeper, sleepy, is drawn inside the file itself (scripts/make-icons.ts puts it there)
     expect([...page.matchAll(/<img\b/g)]).toHaveLength(0);
-    expect(page).toMatch(/<!-- logo --><svg width="88" height="\d+" viewBox="0 0 2119 1261" aria-hidden="true"><image href="data:image\/png;base64,[A-Za-z0-9+/=]+" width="2119" height="1261"\/><\/svg><!-- \/logo -->/);
+    expect(page).toMatch(/<!-- logo --><svg class="peeper" width="132" height="52" viewBox="0 0 218 86" aria-hidden="true">.*<\/svg><!-- \/logo -->/);
   });
 
   it("is the only thing the service worker keeps; saved posts' copies, which the pages keep, it only reads", async () => {

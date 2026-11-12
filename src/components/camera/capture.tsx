@@ -44,6 +44,7 @@
 // fingers, or the two buttons, zoom: with the camera's own zoom where the phone gives the page one, and otherwise by
 // enlarging the picture (lib/media/camera.ts has the numbers).
 import Link from "next/link";
+import { AskingPeeper } from "@/components/peeper/asking-peeper";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type SyntheticEvent } from "react";
 
@@ -1219,7 +1220,8 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
       {shutter.count ? <span key={shutter.count} className={`pointer-events-none absolute inset-0 ${shutter.lit ? "camera-flash bg-white" : "camera-blink bg-black"}`} aria-hidden="true" /> : null}
 
       {camera === "refused" || camera === "none" ? (
-        <div className="absolute inset-x-6 top-1/3 rounded-xl bg-black/70 p-6 text-center" role="status">
+        <div className="absolute inset-x-6 top-1/3 rounded-xl bg-black/70 p-6 text-center [--peeper:#5cd69b]" role="status">
+          <AskingPeeper asks="camera" className="mb-3 [&_span]:text-ink" />
           <p className="font-semibold">{camera === "refused" ? "WePeep was not allowed to use the camera." : "No camera could be used on this device."}</p>
           {camera === "refused" ? <p className="mt-2 text-sm text-white/80">Allow the camera and the microphone for WePeep in your phone&apos;s settings, then open this screen again.</p> : null}
         </div>

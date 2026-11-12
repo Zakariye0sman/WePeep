@@ -24,6 +24,7 @@ export async function refreshPostStatus(postId: string): Promise<{ before: PostS
   const post = await db.post.findUnique({
     where: { id: postId },
     select: {
+      authorId: true,
       status: true,
       contextNote: true,
       claims: { select: { status: true } },
@@ -37,6 +38,11 @@ export async function refreshPostStatus(postId: string): Promise<{ before: PostS
   if (worsened(post.status, after)) {
     const { tellWhoShared } = await import("@/lib/posts/corrections");
     await tellWhoShared(postId, after === "FALSE" ? "rated false" : "disputed");
+  }
+  // (a number of confirmed reports, celebrated: lib/posts/milestones.ts)
+  if (after === "VERIFIED") {
+    const { afterVerified } = await import("@/lib/posts/milestones");
+    await afterVerified(post.authorId);
   }
   return { before: post.status, after };
 }

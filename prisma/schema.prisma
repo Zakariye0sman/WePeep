@@ -1677,6 +1677,8 @@ enum NotificationKind {
   COMMENT_HELPFUL
   /// Their first report is up: a welcome, and tips.
   FIRST_REPORT
+  /// A celebration (lib/posts/milestones.ts): `detail` says which ("first-confirmation", "confirmed-10", "year-1").
+  MILESTONE
   /// A news outlet asked them onto its team; someone said yes; a reporter sent a report to the desk; an editor decided.
   TEAM_INVITE
   TEAM_JOINED

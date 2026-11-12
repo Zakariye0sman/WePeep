@@ -423,7 +423,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
       <div className="mt-4">
         {tab === "hidden" ? (
           hidden.length === 0 ? (
-            <EmptyState icon="eye">{t("Nothing hidden. A post you hide (from its page, or with the panic button) waits here until you show it again. Only you see this list.")}</EmptyState>
+            <EmptyState icon="eye" peeper="gentle">{t("Nothing hidden. A post you hide (from its page, or with the panic button) waits here until you show it again. Only you see this list.")}</EmptyState>
           ) : (
             <ul className="space-y-3" data-hidden-list>
               {hidden.map((post) => (
@@ -442,7 +442,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
           )
         ) : tab === "clips" ? (
           clips.length === 0 ? (
-            <EmptyState icon="camera" action={own ? { href: "/capture", label: t("Record a clip"), acts: true } : null}>{t("No clips yet.")}</EmptyState>
+            <EmptyState icon="camera" peeper="curious" action={own ? { href: "/capture", label: t("Record a clip"), acts: true } : null}>{t("No clips yet.")}</EmptyState>
           ) : (
             <ul className="grid grid-cols-3 gap-1 app:-mx-4">
               {clips.map((clip) => (
@@ -469,6 +469,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             pinnedIds={new Set(pinned.map((card) => card.id))}
             empty={t(tab === "reposts" ? "Nothing reposted yet." : "Nothing posted yet.")}
             emptyIcon={tab === "reposts" ? "repost" : "document"}
+            emptyPeeper="curious"
             emptyAction={own && tab === "posts" ? { href: "/new", label: t("Report something"), acts: true } : null}
           />
         )}

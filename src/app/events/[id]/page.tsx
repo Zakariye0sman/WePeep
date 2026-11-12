@@ -112,7 +112,8 @@ export default async function EventPageView({ params }: PageProps<"/events/[id]"
   const caught = page.caughtUp && (page.caughtUp.posts.length || page.caughtUp.notes || page.caughtUp.verdicts) ? page.caughtUp : null;
 
   return (
-    <div className="max-w-3xl">
+    // (an event can be a tragedy or an emergency: no Peeper on it, lib/peeper.ts)
+    <div className="max-w-3xl" data-serious>
       <p className="kicker flex flex-wrap items-center gap-2">
         Event
         {incident.serious ? <span data-heavy className="rounded-full bg-[color:var(--breaking)] px-2 py-1 text-xs font-bold normal-case tracking-normal text-white">Serious: people may be in danger</span> : null}

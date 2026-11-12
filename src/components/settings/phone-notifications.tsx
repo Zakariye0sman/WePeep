@@ -5,6 +5,7 @@
 // an address from its push service, which is kept for this sign-in. Turned off, the address is let go of here and on
 // the site. On an iPhone it works only for the app on the home screen: a page in Safari is told so.
 import { useT } from "@/components/shell/language";
+import { AskingPeeper } from "@/components/peeper/asking-peeper";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 type Can = "checking" | "yes" | "home screen" | "no";
@@ -95,7 +96,9 @@ export function PhoneNotifications({ publicKey }: { publicKey: string | null }) 
   if (!publicKey) return null;
   return (
     <div className="mt-6 border-t border-rule pt-4" data-acts>
+      <AskingPeeper asks="bell" className="mb-2" />
       <h3 className="font-semibold">{t("Notifications on this phone")}</h3>
+      <p className="mt-1 text-sm text-ink-soft">{t("So that you hear about replies to your reports, and what happens near your place, when WePeep is closed.")}</p>
       {can === "checking" ? null : can === "no" ? (
         <p className="mt-1 text-ink-soft">{t("This browser cannot show notifications from WePeep.")}</p>
       ) : state === "blocked" ? (

@@ -5,6 +5,7 @@
 import Link from "next/link";
 
 import { Avatar } from "@/components/people/avatar";
+import { Peeper } from "@/components/peeper/peeper";
 import { EmptyState } from "@/components/shell/empty-state";
 import { WatchedList } from "@/components/posts/watched";
 import { fullDate, timeAgo } from "@/lib/site/format";
@@ -36,6 +37,8 @@ function partsOf(notes: ShownNotification[], now: Date): { key: string; name: st
 
 /** The faces of who did it (two, overlapping, for several); for what nobody did (a sign-in, a decision), a bell. */
 function Faces({ note }: { note: ShownNotification }) {
+  // (a celebration: Peeper, happy, lib/posts/milestones.ts)
+  if (note.kind === "MILESTONE" || note.kind === "FIRST_REPORT") return <span className="grid h-10 w-10 shrink-0 place-items-center" aria-hidden="true"><Peeper mood="happy" size={40} /></span>;
   if (note.actors.length === 0) {
     return (
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface text-ink-soft" aria-hidden="true">
@@ -98,7 +101,7 @@ export async function NotificationList({ viewerId, me, show }: { viewerId: strin
           </section>
         ))
       ) : (
-        <EmptyState icon="bell">{t(show === "mentions" ? "No one has mentioned you or replied to you yet." : "No notifications yet. You are told here when someone follows you or answers your posts.")}</EmptyState>
+        <EmptyState icon="bell" peeper="curious">{t(show === "mentions" ? "No one has mentioned you or replied to you yet." : "No notifications yet. You are told here when someone follows you or answers your posts.")}</EmptyState>
       )}
     </>
   );

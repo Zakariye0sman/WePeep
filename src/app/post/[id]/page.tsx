@@ -898,7 +898,8 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
   };
 
   return (
-    <div className="max-w-3xl">
+    // (a post's label and how well supported it is are on this page: no Peeper on it, lib/peeper.ts)
+    <div className="max-w-3xl" data-serious>
       <BreakdownOpener />
       {/* (opened: counted for its author's Insights, lib/posts/insights.ts) */}
       {post.removedAt ? null : <CountView postId={post.id} title={post.headline || excerpt(post.body, 90)} />}

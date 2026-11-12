@@ -803,7 +803,7 @@ function SectionFeed({ section, initial, signedIn, place, muted, speed, paused, 
   if (page.clips.length === 0) return <Empty page={page} section={section} signedIn={signedIn} />;
   const beside = wide && opened?.what === "comments";
   return (
-    <div ref={scroller} data-clips className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain md:mx-auto md:max-w-md" style={{ touchAction: "pan-y" }}>
+    <div ref={scroller} data-clips data-serious className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain md:mx-auto md:max-w-md" style={{ touchAction: "pan-y" }}>
       {page.clips.map((clip, index) => (
         <div key={clip.id} data-index={index} className="h-full">
           <Clip

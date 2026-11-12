@@ -95,7 +95,7 @@ export default async function ListPage({ params, searchParams }: PageProps<"/lis
       <section aria-labelledby="posts-title" className="mt-8">
         <h2 id="posts-title" className="section-title">Their posts</h2>
         <div className="mt-3">
-          <PostList posts={posts} now={now} saved={saved} empty={list.members.length ? "Nothing posted by them yet." : "Add people to see their posts here."} />
+          <PostList posts={posts} now={now} saved={saved} emptyPeeper="curious" empty={list.members.length ? "Nothing posted by them yet." : "Add people to see their posts here."} />
         </div>
         {page > 0 || more ? (
           <nav aria-label="Pages" className="mt-6 flex justify-between">

@@ -33,6 +33,7 @@ import { AvatarPicker } from "@/components/settings/avatar-picker";
 import { CoverPicker } from "@/components/settings/cover-picker";
 import { AutoplayToggle, DeviceSettings, LessDataToggle } from "@/components/settings/device-settings";
 import { CalmToggle } from "@/components/settings/calm";
+import { Peeper } from "@/components/peeper/peeper";
 import { CompactSetting } from "@/components/feed/compact";
 import { HideCountsToggle } from "@/components/settings/hide-counts";
 import { HapticsToggle } from "@/components/settings/haptics-toggle";
@@ -607,13 +608,16 @@ export default async function SettingsPage() {
 
       <Part id="settings-wellbeing" title="Wellbeing" icon="leaf">
         {/* (everything that helps someone take in less, or less often, in one place: the owner, 5 November 2026) */}
-        <CalmToggle />
+        <div className="flex items-start gap-3">
+          <Peeper mood="gentle" size={48} className="mt-1" />
+          <div className="min-w-0 flex-1"><CalmToggle /></div>
+        </div>
         <LessDataToggle />
         {/* (whether videos play by themselves: here since 7 November 2026, the owner, beside the two that stop them too) */}
         <AutoplayToggle />
         {/* (no numbers of likes, views or followers: kept on this device, as Instagram offers it) */}
         <HideCountsToggle />
-        <h3 className="mt-6 font-semibold">{t("Quiet hours")}</h3>
+        <h3 className="mt-6 flex items-center gap-3 font-semibold"><Peeper mood="sleepy" size={48} />{t("Quiet hours")}</h3>
         <ActionForm action={quietHoursAction} submitLabel={t("Save quiet hours")} submitClassName="button button-small" className="mt-2 space-y-2" resetOnSuccess={false}>
           <Tick name="quietHours" on={quietOn}>{t("Nothing on my phone between")}</Tick>
           <div className="flex flex-wrap items-center gap-2 text-sm">

@@ -40,7 +40,7 @@ export default async function SavedPage({ searchParams }: PageProps<"/saved">) {
         <h1 className="headline text-3xl app:sr-only">{t("Liked")}</h1>
         {tabs}
         <div className="mt-2">
-          <PostList posts={likedOnes} now={new Date()} empty={t("No liked posts yet. Only you see this list.")} emptyIcon="heart" />
+          <PostList posts={likedOnes} now={new Date()} empty={t("No liked posts yet. Only you see this list.")} emptyIcon="heart" emptyPeeper="curious" />
         </div>
         {page > 0 || moreLiked ? (
           <nav aria-label="Pages" className="mt-6 flex justify-between">
@@ -76,7 +76,7 @@ export default async function SavedPage({ searchParams }: PageProps<"/saved">) {
       ) : null}
       <div className="mt-4 app:mt-2">
         {posts.length === 0 ? (
-          <EmptyState icon="bookmark" action={{ href: "/", label: "Look around" }}>Nothing saved yet.</EmptyState>
+          <EmptyState icon="bookmark" peeper="curious" action={{ href: "/", label: "Look around" }}>Nothing saved yet.</EmptyState>
         ) : (
           <FeedVideos watch={posts.map((post) => post.id).join(" ")}>
             <ol className="space-y-3">

@@ -546,7 +546,8 @@ export function NewsMap({ label, start, above, event = null, watched = [], signe
   const sheetHeight = { peek: "h-[5.5rem]", half: "h-1/2", full: "h-[82%]" }[sheet];
 
   return (
-    <div ref={frame} data-no-pull className="relative z-0 h-[70dvh] overflow-hidden rounded-2xl border border-rule app:-mx-4 app:-mt-6 app:rounded-none app:border-x-0 app:border-t-0" style={height ? { height } : undefined}>
+    // (what is happening, with warnings and breaking news on it: no Peeper here, lib/peeper.ts)
+    <div ref={frame} data-no-pull data-serious className="relative z-0 h-[70dvh] overflow-hidden rounded-2xl border border-rule app:-mx-4 app:-mt-6 app:rounded-none app:border-x-0 app:border-t-0" style={height ? { height } : undefined}>
       <div className={`absolute inset-x-0 top-0 ${mapBottom} md:bottom-0 md:right-96`} data-map-area>
         <div ref={box} role="region" aria-label={label} className="h-full w-full" />
 

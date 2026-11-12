@@ -60,7 +60,7 @@ export function WatchHistory() {
     setRows(Object.entries(keptWatched(read<Record<string, number>>(WATCHED_KEY, {}), Date.now())).map(([id, at]) => ({ id, at, title: titles[id] ?? "A post" })));
   }, []);
   if (rows === null) return null;
-  if (rows.length === 0) return <EmptyState icon="eye">{t("Nothing yet. Posts you open and clips you watch are listed here, on this phone only.")}</EmptyState>;
+  if (rows.length === 0) return <EmptyState icon="eye" peeper="curious">{t("Nothing yet. Posts you open and clips you watch are listed here, on this phone only.")}</EmptyState>;
   return (
     <>
       <ul className="card mt-3 divide-y divide-rule" data-watch-history>

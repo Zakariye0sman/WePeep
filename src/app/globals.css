@@ -58,6 +58,8 @@
   --brand: #08753a;
   --brand-strong: #076231;
   --brand-ink: #076b35;
+  /* Peeper, the character (components/peeper/peeper.tsx): the logo's green on white or cream */
+  --peeper: #08753a;
   --on-brand: #ffffff;
   --focus: #08753a;
   --danger: #9b1c1c;
@@ -100,6 +102,8 @@
   --brand: #08753a;
   --brand-strong: #098240;
   --brand-ink: #5cd69b;
+  /* (Peeper on dark: a lighter green) */
+  --peeper: #5cd69b;
   --on-brand: #ffffff;
   --focus: #5cd69b;
   --danger: #ff9d94;
@@ -414,11 +418,10 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
 .trim-handle:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(--brand); }
 
 /* ---- The app's opening (components/shell/app-opening.tsx) ----
-   As the installed app is opened: the "We", there from the first moment, in the middle of the screen, about as large as
-   the phone's own opening screen showed it; then the rest of the name comes out of it to its right ("We", then "Peep")
-   as the name moves to the middle; a moment to read it;
-   then all of it fading away over the app (about two seconds). Only on a page APP_BOOT has marked (data-opening): once each time the app is opened, never in a browser
-   tab, and never for someone whose device asks for less motion. */
+   As the installed app is opened: Peeper, the app's icon, as the phone's own opening screen showed it, peeks up from
+   behind its bar and blinks once; the name fades in under it; a moment to read it; then all of it fades away over the
+   app (a little over two seconds). Only on a page APP_BOOT has marked (data-opening): once each time the app is opened,
+   never in a browser tab, and never for someone whose device asks for less motion. */
 .app-opening { display: none; }
 :root[data-opening] .app-opening {
   position: fixed;
@@ -427,19 +430,23 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
   display: grid;
   place-items: center;
   background: var(--paper);
-  animation: opening-away 0.45s ease-in 1.65s both;
+  animation: opening-away 0.45s ease-in 1.85s both;
 }
-/* the name, "WePeep" in the owner's lettering (public/wordmark.png), its "We" (two fifths of it) shown first, large and
-   in the middle; then the rest comes out to its right as the whole name moves to the middle and settles */
+:root[data-opening] .app-opening-inside { display: flex; flex-direction: column; align-items: center; gap: 24px; }
+.app-opening-peeper { width: min(48vw, 13rem); height: auto; }
+:root[data-opening] .app-opening-peeper .peeper-eyes { animation: peeper-peek 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both; }
+:root[data-opening] .app-opening-peeper .peeper-lid { animation: opening-blink 0.3s ease-in-out 0.8s both; }
+@keyframes opening-blink { 0%, 100% { transform: translateY(0); } 40%, 60% { transform: translateY(40px); } }
+/* the name, "WePeep" in the owner's lettering (public/wordmark.png), fading in under Peeper */
 :root[data-opening] .app-opening-name {
   display: block;
-  height: min(18vw, 5.5rem);
+  height: min(12vw, 3.5rem);
   aspect-ratio: 2875 / 873;
-  max-width: 88vw;
+  max-width: 80vw;
   background: url(/wordmark.png) center / contain no-repeat;
-  animation: opening-name 0.8s cubic-bezier(0.65, 0, 0.35, 1) 0.45s both;
+  animation: opening-name 0.45s ease-out 0.95s both;
 }
-@keyframes opening-name { from { clip-path: inset(0 61% 0 0); transform: translateX(30.5%) scale(1.4); } }
+@keyframes opening-name { from { opacity: 0; transform: translateY(8px); } }
 @keyframes opening-away { to { opacity: 0; visibility: hidden; } }
 
 /* ---- The name (components/shell/logo.tsx Wordmark) ----
@@ -581,6 +588,22 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
 .official-mark-closure { background: #b45309; }
 .official-mark-shelter { background: var(--brand); }
 .official-mark-earthquake { background: #57534e; }
+
+/* ---- Peeper (components/peeper/peeper.tsx; docs/features/peeper.md) ----
+   The logo's green on white or cream, a lighter green on dark (--peeper). It blinks every few seconds (each in its own
+   time), peeks up from behind the bar as it appears, and looks from side to side while something loads; with reduce
+   motion it is still. */
+.peeper { flex: none; overflow: hidden; color: var(--peeper); }
+.peeper-shine { fill: #ffffff; }
+@media (prefers-reduced-motion: no-preference) {
+  .peeper-blink .peeper-lid { animation: peeper-blink var(--peeper-blink-every, 5s) var(--peeper-blink-delay, 0s) infinite; }
+  .peeper-peek .peeper-eyes { animation: peeper-peek 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .peeper-look .peeper-pupil { animation: peeper-look 2.4s ease-in-out infinite; }
+  .peeper-eyes { transition: transform 0.12s ease-out; }
+}
+@keyframes peeper-blink { 0%, 93%, 100% { transform: translateY(0); } 95.5%, 96.5% { transform: translateY(40px); } }
+@keyframes peeper-peek { from { transform: translateY(46px); } }
+@keyframes peeper-look { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-24px); } 60% { transform: translateX(0); } }
 
 /* ---- Screens that slide (app/template.tsx) ----
    As a phone app's do: a screen opened comes in from the right over the one left, which moves a little to the left and

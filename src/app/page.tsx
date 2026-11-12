@@ -98,7 +98,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const href = (to: HomeTab, toPage = 0) => `/?tab=${to}${toPage ? `&page=${toPage}` : ""}`;
 
   return (
-    <div className="mx-auto max-w-3xl" data-compactable>
+    // (Breaking is breaking news: no Peeper on it, lib/peeper.ts)
+    <div className="mx-auto max-w-3xl" data-compactable data-serious={tab === "breaking" ? "" : undefined}>
       <h1 className="sr-only">WePeep</h1>
       {query.account === "deleted" ? (
         <p role="status" className="card mb-4 p-4">{t("Your account and what you posted have been deleted. You are signed out.")}</p>
@@ -149,7 +150,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           </div>
         ) : result.empty === "nothing-followed" ? (
           <>
-            <EmptyState icon="friends" action={{ href: "/search", label: t("Find people to follow"), acts: true }}>{t("You are not following anyone yet. Follow a reporter from their profile, or a place from its page.")}</EmptyState>
+            <EmptyState icon="friends" peeper="curious" action={{ href: "/search", label: t("Find people to follow"), acts: true }}>{t("You are not following anyone yet. Follow a reporter from their profile, or a place from its page.")}</EmptyState>
             {viewer ? <PeopleToFollow people={await peopleToFollow(viewer.id)} returnTo={href(tab)} /> : null}
           </>
         ) : (
@@ -159,7 +160,9 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             saved={saved}
             between={between}
             feed={tab}
-            empty={t(tab === "breaking" ? "No reports in the last day. Report what you see with the camera." : "Nothing new from the people and places you follow. Find more to follow on Discover or in Search.")}
+            empty={t(tab === "breaking" ? "No reports in the last day. Report what you see with the camera." : "You're up to date: nothing new from the people and places you follow. Find more to follow on Discover or in Search.")}
+            /* (Peeper on Following, all caught up; never on Breaking, which is breaking news: lib/peeper.ts) */
+            emptyPeeper={tab === "breaking" ? undefined : "happy"}
             emptyIcon={tab === "breaking" ? "camera" : "friends"}
             emptyAction={tab === "breaking" ? { href: "/new", label: t("Be the first to report"), acts: true } : { href: "/search", label: t("Find more to follow"), acts: true }}
           />
@@ -177,7 +180,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       {/* (the pages after it come in as the reader scrolls, as in the feeds people know: components/feed/more-posts.tsx.
           A page opened by its own address keeps its way back and on.) */}
       {page === 0 && result.hasMore ? (
-        <MorePosts key={now.toISOString()} loadAction={moreOfHome.bind(null, tab)} href={href(tab)} />
+        <MorePosts key={now.toISOString()} loadAction={moreOfHome.bind(null, tab)} href={href(tab)} serious={tab === "breaking"} />
       ) : page > 0 ? (
         <nav aria-label="Pages" className="mt-6 flex justify-between">
           <Link href={href(tab, page - 1)} className="button">{t("Newer")}</Link>

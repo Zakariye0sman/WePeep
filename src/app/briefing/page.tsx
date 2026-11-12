@@ -25,7 +25,7 @@ export default async function BriefingPage() {
       <h1 className="headline text-3xl">Daily briefing</h1>
       <p className="mt-2 text-ink-soft">{own ? "The last day from your place and what you follow: verified reports first." : "The last day's verified reports. Follow people and places, or set your place, to make this yours."}</p>
       <div className="mt-4"><DevelopingEvents events={events} now={now} /></div>
-      <div className="mt-4"><PostList posts={posts} now={now} saved={saved} empty="Nothing to report from the last day." /></div>
+      <div className="mt-4"><PostList posts={posts} now={now} saved={saved} empty="Nothing to report from the last day." emptyPeeper="happy" /></div>
       <p className="mt-6 text-center text-sm text-ink-soft">That is all for today. <Link href="/settings#settings-notifications" className="link">Have it told to you each day</Link></p>
     </div>
   );

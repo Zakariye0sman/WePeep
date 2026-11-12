@@ -173,7 +173,7 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/di
         ))}
       </nav>
       <div className="mt-4">
-        <PostList posts={posts.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)} now={now} saved={await savedAmong(viewer?.id, posts.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((post) => post.id))} empty="Nothing of this kind has been reported from here yet." />
+        <PostList emptyPeeper="curious" posts={posts.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)} now={now} saved={await savedAmong(viewer?.id, posts.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((post) => post.id))} empty="Nothing of this kind has been reported from here yet." />
       </div>
       {/* (the pages after the first come in as the reader scrolls: components/feed/more-posts.tsx) */}
       {page === 0 && posts.length > PAGE_SIZE ? (

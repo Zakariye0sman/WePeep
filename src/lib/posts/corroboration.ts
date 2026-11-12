@@ -34,6 +34,9 @@ export async function toggleCorroborate(userId: string, postId: string, distance
   // (the author is told once, however often it is taken back and said again)
   const told = await db.notification.findFirst({ where: { userId: post.authorId, kind: "CORROBORATED", actorId: userId, postId }, select: { id: true } });
   if (!told) await notify({ userId: post.authorId, kind: "CORROBORATED", actorId: userId, postId, detail: metres !== null && metres <= ON_SCENE_METRES ? "on scene" : null });
+  // (the first time anyone has said so, for any of their posts: a celebration, lib/posts/milestones.ts)
+  const { afterConfirmation } = await import("@/lib/posts/milestones");
+  await afterConfirmation(post.authorId, postId);
   return true;
 }
 

@@ -1,53 +1,66 @@
-// Makes every picture of the logo from the owner's own artwork (12 November 2026, the name WePeep):
-//   - assets/app-icon-master.jpg, the app's icon: the green "We" with its white and black outline, on cream, 3072 square;
-//   - assets/logo.png, the same "We" alone, its cream taken away (the logo on the pages, on white and dark alike);
+// Makes every picture of the logo and the icon from the owner's own artwork (12 November 2026, the name WePeep):
+//   - assets/peeper.svg, Peeper, WePeep's character, which is the app's icon (the owner, 12 November 2026: "Peeper our
+//     app icon as well as our character"): green eyes peeking over a rounded green bar, drawn on cream at each size;
+//   - assets/logo.png, the green "We" with its white and black outline, its cream taken away (the logo on the pages, on
+//     white and dark alike; assets/app-icon-master.jpg is the icon it was until Peeper);
 //   - assets/wordmark.png, the whole name "WePeep" in the same lettering, its cream taken away.
-// (Made from the owner's PDFs: their pictures taken out, and the cream around the drawing made see-through by a fill
-// from the edges, so nothing inside the outline is touched.) Run again if the artwork changes:
+// (The "We" and the name were made from the owner's PDFs: their pictures taken out, and the cream around the drawing
+// made see-through by a fill from the edges.) Run again if the artwork changes:
 //   node scripts/make-icons.ts
 //
 // Two forms of it (the owner's decision, 4 October 2026):
 //   - the ICON, wherever a device shows the app or the site as a tile (a browser tab, a bookmark, a phone's home
-//     screen, the app's own icon): the "We" on cream, drawn from the artwork at each size. A phone rounds the corners
-//     of a square one itself; a tile shown as it is has its corners rounded here;
+//     screen, the app's own icon): Peeper on cream. A phone rounds the corners of a square one itself; a tile shown as
+//     it is has its corners rounded here;
 //   - the LOGO on the pages themselves: the "We", or the whole name, with nothing behind it.
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import sharp from "sharp";
 
-/** The cream of the owner's icon (its background, as read from the artwork). */
-const CREAM = "#faf7ee";
+/** The cream behind Peeper (CLAUDE.md: "Cream #FAF8EE only in logo areas"; the owner's drawing of Peeper is on it). */
+const CREAM = "#faf8ee";
+/** Peeper's green (the logo's), and the lighter green it is on dark (globals.css --peeper). */
+const GREEN = "#08753a";
+const LIGHTER_GREEN = "#5cd69b";
 /** The dark of the app (globals.css --paper in dark): the store apps' dark icon. */
 const DARK = "#0f1110";
 /** How round a tile's corners are, as a share of its width. */
 const ROUNDING = 0.22;
-/** How wide the "We" is in the owner's square, as a share of its side (the artwork: 2119 of 3072). */
-const IN_SQUARE = 2119 / 3072;
+/** How wide Peeper is on the icon, as a share of its side. */
+const IN_SQUARE = 0.76;
 
 const root = process.cwd();
 const art = (name: string) => readFile(path.join(root, "assets", name));
 const logo = await art("logo.png");
 const wordmark = await art("wordmark.png");
+const peeper = (await art("peeper.svg")).toString("utf8");
+/** Peeper's drawing is this many units across (its viewBox). */
+const PEEPER_ACROSS = 218;
+
+/** Peeper, `width` across, in its green (or another), on nothing: drawn four times as large, then made smaller. */
+const peeperAt = (width: number, colour = GREEN) =>
+  sharp(Buffer.from(peeper.replaceAll(GREEN, colour)), { density: Math.max(1, (4 * 72 * width) / PEEPER_ACROSS) }).resize({ width, kernel: "lanczos3" }).png().toBuffer();
 
 /** A picture of `source`, `width` across (its height follows), sharp at that size. */
 const sized = (source: Buffer, width: number) => sharp(source).resize({ width, kernel: "lanczos3" }).png().toBuffer();
 
-/** The "We" in one colour (white, for a phone that colours every icon itself): its shape, filled. */
+/** Peeper in one colour (white, for a phone that colours every icon itself): its shape, filled. */
 async function silhouette(width: number, colour: string): Promise<Buffer> {
-  const shape = await sharp(logo).resize({ width, kernel: "lanczos3" }).ensureAlpha().extractChannel("alpha").toBuffer();
+  const shape = await sharp(await peeperAt(width)).ensureAlpha().extractChannel("alpha").toBuffer();
   const { height } = await sharp(shape).metadata();
   return sharp({ create: { width, height: height!, channels: 3, background: colour } }).joinChannel(shape).png().toBuffer();
 }
 
 /**
- * A square picture `size` across with the "We" in its middle: `fill`, its width as a share of the square's. `plate`:
- * "none", the "We" alone; "rounded", on a rounded tile of `colour` (clear outside its corners); "square", on `colour`
- * to the edges, with no see-through at all (a phone's home screen shows none). `ink`: the "We" in one colour instead.
+ * A square picture `size` across with Peeper in its middle: `fill`, its width as a share of the square's. `plate`:
+ * "none", Peeper alone; "rounded", on a rounded tile of `colour` (clear outside its corners); "square", on `colour` to
+ * the edges, with no see-through at all (a phone's home screen shows none). `ink`: Peeper in one colour instead;
+ * `green`: Peeper's own green, or the lighter one it is on dark.
  */
-async function icon(size: number, { fill = IN_SQUARE, plate, colour = CREAM, ink }: { fill?: number; plate: "none" | "rounded" | "square"; colour?: string; ink?: string }): Promise<Buffer> {
+async function icon(size: number, { fill = IN_SQUARE, plate, colour = CREAM, ink, green = GREEN }: { fill?: number; plate: "none" | "rounded" | "square"; colour?: string; ink?: string; green?: string }): Promise<Buffer> {
   const width = Math.round(size * fill);
-  const picture = ink ? await silhouette(width, ink) : await sized(logo, width);
+  const picture = ink ? await silhouette(width, ink) : await peeperAt(width, green);
   const { height } = await sharp(picture).metadata();
   const left = Math.round((size - width) / 2);
   const top = Math.round((size - height!) / 2);
@@ -91,14 +104,14 @@ await write(["public", "logo.png"], await sized(logo, 192));
 await write(["public", "logo-512.png"], await sized(logo, 512));
 await write(["public", "wordmark.png"], await sized(wordmark, 1200));
 
-// the browser tab and bookmarks: the tile, rounded, the "We" a little larger
+// the browser tab and bookmarks: the tile, rounded, Peeper a little larger
 await write(["src", "app", "icon.png"], await icon(96, { fill: 0.82, plate: "rounded" }));
 const TAB_SIZES = [{ size: 16, fill: 0.92 }, { size: 32, fill: 0.88 }, { size: 48, fill: 0.84 }];
 await write(["src", "app", "favicon.ico"], ico(await Promise.all(TAB_SIZES.map(async ({ size, fill }) => ({ size, png: await icon(size, { fill, plate: "rounded" }) })))));
 // an iPhone's home screen: the owner's square (it rounds the corners itself)
 await write(["src", "app", "apple-icon.png"], await icon(180, { plate: "square" }));
 // the app's icons (the manifest's): the tile, rounded, for where it is shown as it is; "maskable", for Android to cut
-// its own shape out of, the cream to the edges and the "We" inside the middle four fifths; and the shape alone, in
+// its own shape out of, the cream to the edges and Peeper inside the middle four fifths; and the shape alone, in
 // white, for a phone that colours every icon itself
 await write(["public", "icons", "icon-192.png"], await icon(192, { plate: "rounded" }));
 await write(["public", "icons", "icon-512.png"], await icon(512, { plate: "rounded" }));
@@ -107,18 +120,23 @@ await write(["public", "icons", "monochrome-512.png"], await icon(512, { fill: 0
 // the store apps' icons, light and dark (docs/decisions/app-plan.md), and Android's foreground, whose middle two thirds
 // are all that every phone shows
 await write(["assets", "app-icons", "light-1024.png"], await icon(1024, { plate: "square" }));
-await write(["assets", "app-icons", "dark-1024.png"], await icon(1024, { plate: "square", colour: DARK }));
+await write(["assets", "app-icons", "dark-1024.png"], await icon(1024, { plate: "square", colour: DARK, green: LIGHTER_GREEN }));
 await write(["assets", "app-icons", "android-foreground-432.png"], await icon(432, { fill: 0.54, plate: "none" }));
 
-// the offline page carries its own copy, inside itself, because it can fetch nothing
+// the offline page carries its own picture, inside itself, because it can fetch nothing: Peeper, sleepy (the owner,
+// 12 November 2026: "Offline: sleepy, half-closed eyes"), drawn as components/peeper/peeper.tsx draws it, in the page's
+// own --peeper green
 const offline = path.join(root, "public", "offline.html");
 const page = await readFile(offline, "utf8");
-const small = (await sized(logo, 176)).toString("base64");
-const inline = `<svg width="88" height="${Math.round((88 * 1261) / 2119)}" viewBox="0 0 2119 1261" aria-hidden="true"><image href="data:image/png;base64,${small}" width="2119" height="1261"/></svg>`;
+// (no clipping, which would need url(): the lowered pupil sits inside its ring, and the lid is the top of the eye's
+// opening down to a straight edge, an arc and a line)
+const eye = (x: number) =>
+  `<circle cx="${x + 4}" cy="38" r="14"/><circle cx="${x + 6}" cy="32.4" r="3.2" fill="#ffffff"/><path d="M ${x - 24.19} 28 A 27 27 0 0 1 ${x + 24.19} 28 Z"/>`;
+const inline = `<svg class="peeper" width="132" height="52" viewBox="0 0 218 86" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="13"><circle cx="69" cy="40" r="33"/><circle cx="147" cy="40" r="33"/></g><g fill="currentColor">${eye(69)}${eye(147)}<rect y="42" width="218" height="44" rx="22"/></g></svg>`;
 const withLogo = page.replace(/<!-- logo -->[\s\S]*?<!-- \/logo -->/, `<!-- logo -->${inline}<!-- /logo -->`);
 if (withLogo === page && !page.includes(inline)) throw new Error("offline.html has no <!-- logo --> ... <!-- /logo --> to put the logo in");
 await writeFile(offline, withLogo);
 
 // (the traced drawing of the earlier "We" is not the logo any more)
 await rm(path.join(root, "public", "logo.svg"), { force: true });
-console.log("logo, name and icons written");
+console.log("logo, name and icons (Peeper) written");

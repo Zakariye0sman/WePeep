@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 218 86">
+  <!-- Peeper, WePeep's character and app icon (the owner, 12 November 2026), curious: two green eyes, their pupils up and
+       to the side with a shine, peeking over a rounded green bar. The same drawing as components/peeper/peeper.tsx;
+       scripts/make-icons.ts makes every icon from this file. The cream behind it is the icon's own, not the drawing's. -->
+  <defs>
+    <clipPath id="left"><circle cx="69" cy="40" r="27.5"/></clipPath>
+    <clipPath id="right"><circle cx="147" cy="40" r="27.5"/></clipPath>
+  </defs>
+  <g fill="none" stroke="#08753a" stroke-width="13">
+    <circle cx="69" cy="40" r="33"/>
+    <circle cx="147" cy="40" r="33"/>
+  </g>
+  <g clip-path="url(#left)">
+    <circle cx="82" cy="31" r="16" fill="#08753a"/>
+    <circle cx="84" cy="24.6" r="3.2" fill="#ffffff"/>
+  </g>
+  <g clip-path="url(#right)">
+    <circle cx="160" cy="31" r="16" fill="#08753a"/>
+    <circle cx="162" cy="24.6" r="3.2" fill="#ffffff"/>
+  </g>
+  <rect x="0" y="42" width="218" height="44" rx="22" fill="#08753a"/>
+</svg>

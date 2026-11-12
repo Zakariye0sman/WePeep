@@ -17,6 +17,7 @@
 // published; both are sent as soon as there is a connection. A report written on the "You're offline" page, or one
 // the site would not take, is opened here again by /new?draft=<its id>.
 import { CrossMark } from "@/components/shell/marks";
+import { AskingPeeper } from "@/components/peeper/asking-peeper";
 import { useT } from "@/components/shell/language";
 import { translate, type Words } from "@/lib/site/i18n";
 import { useRouter } from "next/navigation";
@@ -981,6 +982,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                     </>
                   ) : (
                     <>
+                      <AskingPeeper asks="place" className="mb-2" />
                       <p className="font-semibold">{exact ? t("Exact position: shared for this post") : t("Exact position: not shared")}</p>
                       <p className="hint">{t("By default a post says only the town or neighbourhood. Share an exact position only if it is safe for you to do so.")}</p>
                       <p className="hint">{t("Near a shelter, a clinic or a social facility, or from a spot you post from often, others see it only to about 500 metres.")}</p>

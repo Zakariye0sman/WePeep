@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/shell/empty-state";
 import type { Listed } from "@/lib/accounts/profile";
 
 export function PeopleList({ people, empty }: { people: Listed[]; empty: string }) {
-  if (people.length === 0) return <EmptyState icon="people">{empty}</EmptyState>;
+  if (people.length === 0) return <EmptyState icon="people" peeper="curious">{empty}</EmptyState>;
   return (
     <ul className="card divide-y divide-rule overflow-hidden">
       {people.map((person) => (

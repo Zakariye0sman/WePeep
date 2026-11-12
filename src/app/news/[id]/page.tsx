@@ -45,7 +45,8 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
   const { reliability } = story;
 
   return (
-    <article className="mx-auto max-w-2xl">
+    // (the news, with its reliability: no Peeper on it, lib/peeper.ts)
+    <article className="mx-auto max-w-2xl" data-serious>
       <p className="kicker">Newsroom report</p>
       <h1 className="headline mt-2 text-3xl">{story.title}</h1>
       <div className="mt-2"><Meta source={source} leanLabel={story.leanLabel} publishedAt={story.publishedAt} now={now} /></div>

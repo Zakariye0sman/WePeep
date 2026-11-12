@@ -59,7 +59,7 @@ export default async function CommunityPage({ params, searchParams }: PageProps<
       </div>
 
       <div className="mt-6">
-        <PostList posts={posts} now={now} saved={saved} empty="Nothing has been posted here yet." />
+        <PostList posts={posts} now={now} saved={saved} empty="Nothing has been posted here yet." emptyPeeper="curious" />
       </div>
       {/* (the pages after the first come in as the reader scrolls: components/feed/more-posts.tsx) */}
       {page === 0 && more ? (

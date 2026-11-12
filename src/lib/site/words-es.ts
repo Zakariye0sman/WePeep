@@ -1518,6 +1518,7 @@ export const ES: Readonly<Record<string, string>> = {
   // Empty states that say what to do
   "No reports in the last day. Report what you see with the camera.": "No hay reportes del último día. Reporta lo que veas con la cámara.",
   "Nothing new from the people and places you follow. Find more to follow on Discover or in Search.": "Nada nuevo de las personas y los lugares que sigues. Encuentra más que seguir en Descubrir o en Buscar.",
+  "You're up to date: nothing new from the people and places you follow. Find more to follow on Discover or in Search.": "Estás al día: nada nuevo de las personas y los lugares que sigues. Encuentra más que seguir en Descubrir o en Buscar.",
   "No reports of this event yet. Add yours if you were there.": "Aún no hay reportes de este evento. Añade el tuyo si estuviste allí.",
   "No notifications yet": "Aún no hay notificaciones",
   "No notifications yet. You are told here when someone follows you or answers your posts.": "Aún no hay notificaciones. Aquí se te avisa cuando alguien te sigue o responde a tus publicaciones.",
@@ -1587,4 +1588,17 @@ export const ES: Readonly<Record<string, string>> = {
   "Official warnings, closed roads and open shelters": "Avisos oficiales, carreteras cortadas y refugios abiertos",
   "1 now": "1 ahora",
   "{count} now": "{count} ahora",
+  // Peeper, WePeep's character (components/peeper/peeper.tsx; 12 November 2026)
+  "Report: say what you saw, where you saw it.": "Reporta: di lo que viste, donde lo viste.",
+  "Confirm: back up what people near you report, with what you saw.": "Confirma: respalda lo que reportan las personas cerca de ti, con lo que viste.",
+  "Know: see what is true near you, by its evidence.": "Entérate: mira lo que es cierto cerca de ti, por sus pruebas.",
+  "Step {step} of {steps}": "Paso {step} de {steps}",
+  "Your first report is live. Thank you for reporting: here is how to report safely and well": "Tu primer reporte ya está publicado. Gracias por reportar: aquí tienes cómo reportar con seguridad y bien",
+  "Someone nearby confirmed what you saw": "Alguien cerca confirmó lo que viste",
+  "{count} of your reports are confirmed": "{count} de tus reportes están confirmados",
+  "One year reporting your neighbourhood": "Un año reportando tu barrio",
+  "{count} years reporting your neighbourhood": "{count} años reportando tu barrio",
+  "A milestone": "Un logro",
+  "Milestones: your first confirmation, confirmed reports, years of reporting": "Logros: tu primera confirmación, reportes confirmados, años reportando",
+  "So that you hear about replies to your reports, and what happens near your place, when WePeep is closed.": "Para que te enteres de las respuestas a tus reportes, y de lo que pasa cerca de tu lugar, cuando WePeep está cerrado.",
 };

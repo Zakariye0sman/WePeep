@@ -192,7 +192,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
           </div>
         </>
       ) : (
-        <EmptyState icon="chat" action={{ href: "/messages/new", label: t("New message"), acts: true }}>{t("No conversations yet.")}</EmptyState>
+        <EmptyState icon="chat" peeper="curious" action={{ href: "/messages/new", label: t("New message"), acts: true }}>{t("No conversations yet.")}</EmptyState>
       )}
     </div>
   );

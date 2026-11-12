@@ -41,6 +41,7 @@ export const NOTIFICATION_CHOICES = [
   { key: "ASKED_NEARBY", label: "Questions from people near your place", kinds: ["ASKED_NEARBY"] },
   { key: "ISSUE_FIXED", label: "Local issues you saw or saved, marked fixed", kinds: ["ISSUE_FIXED"] },
   { key: "TEAM", label: "Your team at a news outlet, and tips sent to it", kinds: ["TEAM_INVITE", "TEAM_JOINED", "TEAM_SUBMITTED", "TEAM_DECIDED", "TIP_RECEIVED"] },
+  { key: "MILESTONES", label: "Milestones: your first confirmation, confirmed reports, years of reporting", kinds: ["MILESTONE"] },
 ] as const satisfies readonly { key: string; label: string; kinds: readonly NotificationKind[] }[];
 
 export type NotificationChoice = (typeof NOTIFICATION_CHOICES)[number]["key"];
@@ -299,7 +300,16 @@ export function notificationSentence(kind: NotificationKind, who: string, detail
     case "COMMENT_HELPFUL":
       return t("{who} found your comment helpful", { who });
     case "FIRST_REPORT":
-      return t("Your first report is up. Thank you for reporting: here is how to report safely and well");
+      return t("Your first report is live. Thank you for reporting: here is how to report safely and well");
+    case "MILESTONE": {
+      // (lib/posts/milestones.ts)
+      const confirmed = /^confirmed-(\d+)$/.exec(detail ?? "");
+      const years = /^year-(\d+)$/.exec(detail ?? "");
+      if (detail === "first-confirmation") return t("Someone nearby confirmed what you saw");
+      if (confirmed) return t("{count} of your reports are confirmed", { count: Number(confirmed[1]) });
+      if (years) return Number(years[1]) === 1 ? t("One year reporting your neighbourhood") : t("{count} years reporting your neighbourhood", { count: Number(years[1]) });
+      return t("A milestone");
+    }
     case "ASKED_NEARBY":
       return t("Someone near you asks: {question}", { question: detail ?? t("what's happening?") });
     case "CHECK_IN_MISSED":
@@ -318,6 +328,7 @@ export function notificationHref(row: { kind: NotificationKind; claimId: string 
   if (row.kind === "BRIEFING") return "/briefing";
   if (row.kind === "IMPACT_RECAP") return "/you/dashboard";
   if (row.kind === "FIRST_REPORT") return "/help#how-to-report";
+  if (row.kind === "MILESTONE" && !row.post) return "/you";
   if (row.kind === "TEAM_INVITE" || row.kind === "TEAM_JOINED" || row.kind === "TEAM_SUBMITTED" || (row.kind === "TEAM_DECIDED" && !thread)) return "/you/team";
   if (row.kind === "CHECK_IN_MISSED" && row.actor?.username) return `/u/${row.actor.username}`;
   if (row.kind === "TIP_RECEIVED" && row.detail) return `/you/team/${encodeURIComponent(row.detail)}#tips`;

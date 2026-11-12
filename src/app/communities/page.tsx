@@ -48,7 +48,7 @@ export default async function CommunitiesPage() {
             ))}
           </ul>
         ) : (
-          <EmptyState icon="people">No communities yet. Start the first.</EmptyState>
+          <EmptyState icon="people" peeper="curious">No communities yet. Start the first.</EmptyState>
         )}
       </section>
 

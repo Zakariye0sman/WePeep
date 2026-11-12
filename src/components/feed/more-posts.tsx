@@ -5,8 +5,13 @@
 // reached (app/feed-actions.tsx) and comes in under the others. "More", the link it stands in for, is there for a browser
 // without JavaScript, and comes back if a page could not be had: tapped, it opens that page on its own, as it always did.
 // Keyed by when the page was drawn, so that reading the feed again (pulled down, "New posts") starts it afresh.
+//
+// While the next page comes, Peeper looks from side to side (the owner, 12 November 2026: "Loading: a small Peeper ...
+// in place of a plain spinner"), except at the end of a serious feed (`serious`: Breaking), which keeps a plain one.
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
+
+import { Peeper } from "@/components/peeper/peeper";
 
 /** A page of a feed: its posts (made on the server), and whether there is a page after it. */
 export type MorePage = { list: React.ReactNode; more: boolean };
@@ -17,7 +22,7 @@ function shownPosts(): string[] {
 }
 
 /** `href`: the feed's address, to which "&page=" is added for the link. `from`: the first page it brings. */
-export function MorePosts({ loadAction, href, from = 1 }: { loadAction: (page: number, shown: string[]) => Promise<MorePage>; href: string; from?: number }) {
+export function MorePosts({ loadAction, href, from = 1, serious = false }: { loadAction: (page: number, shown: string[]) => Promise<MorePage>; href: string; from?: number; serious?: boolean }) {
   const [pages, setPages] = useState<React.ReactNode[]>([]);
   const [next, setNext] = useState<number | null>(from);
   const [failed, setFailed] = useState(false);
@@ -56,7 +61,11 @@ export function MorePosts({ loadAction, href, from = 1 }: { loadAction: (page: n
       {next === null ? null : (
         <div ref={end} className="mt-6 flex min-h-11 items-center justify-center">
           {loading ? (
-            <span className="h-6 w-6 animate-spin rounded-full border-2 border-rule border-t-ink" role="status" aria-label="Loading more" />
+            serious ? (
+              <span className="h-6 w-6 animate-spin rounded-full border-2 border-rule border-t-ink" role="status" aria-label="Loading more" />
+            ) : (
+              <span role="status" aria-label="Loading more"><Peeper size={56} look blink={false} /></span>
+            )
           ) : (
             <Link href={`${href}${href.includes("?") ? "&" : "?"}page=${next}`} className="button">More</Link>
           )}

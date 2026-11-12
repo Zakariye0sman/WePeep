@@ -39,6 +39,7 @@ import { EventBlock } from "@/components/posts/event-block";
 import { translate, type Lang, type Words } from "@/lib/site/i18n";
 import { currentLang } from "@/lib/site/i18n-server";
 import { EmptyState, type EmptyAction } from "@/components/shell/empty-state";
+import type { PeeperMood } from "@/components/peeper/peeper";
 import type { RowIconName } from "@/components/shell/row-icon";
 import type { WhyFeed } from "@/lib/posts/why";
 
@@ -256,9 +257,9 @@ export async function PostCard({ post, now, saved = false, liked = false, pinned
  * `saved`: which of the posts the reader saved (lib/posts/saves.ts). `pinnedIds`: the posts their author pinned, said so. The
  * cards seen are counted for their authors' Insights (components/feed/seen-in-feed.tsx).
  */
-export async function PostList({ posts: read, now, empty, emptyIcon, emptyAction = null, saved, pinnedIds, between, feed }: { posts: Card[]; now: Date; empty: React.ReactNode; emptyIcon?: RowIconName; emptyAction?: EmptyAction | null; saved?: ReadonlySet<string>; pinnedIds?: ReadonlySet<string>; between?: ReadonlyMap<number, { key: string; card: React.ReactNode }>; feed?: WhyFeed }) {
+export async function PostList({ posts: read, now, empty, emptyIcon, emptyAction = null, emptyPeeper, saved, pinnedIds, between, feed }: { posts: Card[]; now: Date; empty: React.ReactNode; emptyIcon?: RowIconName; emptyAction?: EmptyAction | null; emptyPeeper?: PeeperMood; saved?: ReadonlySet<string>; pinnedIds?: ReadonlySet<string>; between?: ReadonlyMap<number, { key: string; card: React.ReactNode }>; feed?: WhyFeed }) {
   // (nothing said for an empty list: nothing shown, as where the list is a part of a page that says so itself)
-  if (read.length === 0) return empty === null || empty === undefined ? null : <EmptyState icon={emptyIcon} action={emptyAction}>{empty}</EmptyState>;
+  if (read.length === 0) return empty === null || empty === undefined ? null : <EmptyState icon={emptyIcon} action={emptyAction} peeper={emptyPeeper}>{empty}</EmptyState>;
   const viewer = await getViewer();
   // (whatever list this is, and whatever its query did: the last line before a name reaches a page, lib/posts/anonymous.ts)
   const posts = hideWhoAndWhere(read, viewer?.id, now);

@@ -11,6 +11,7 @@
 // - After a lot of hard news (minutes with a covered upsetting picture on the screen, or a serious event's page): a
 //   check-in, once a day, offering Calm mode (components/settings/calm.tsx).
 import { useT } from "@/components/shell/language";
+import { Peeper } from "@/components/peeper/peeper";
 import { useEffect, useState } from "react";
 
 import { calmOn, setCalm } from "@/components/settings/calm";
@@ -64,7 +65,7 @@ function keep(counts: Today): void {
 export function dueNote(choices: WellbeingChoices, counts: Pick<Today, "seconds" | "heavy" | "run" | "said">, calm: boolean): { key: string; words: string } | null {
   const minutes = Math.floor(counts.seconds / 60);
   if (choices.limit && minutes >= choices.limit && !counts.said.includes("limit")) return { key: "limit", words: `You have spent ${minutes} minutes on WePeep today: the limit you set.` };
-  if (choices.checkIn && !calm && counts.heavy >= HEAVY_MINUTES * 60 && !counts.said.includes("heavy")) return { key: "heavy", words: "That was a lot of hard news. It is all right to step away for a while, or to switch on Calm mode: summaries, no autoplay, upsetting pictures covered." };
+  if (choices.checkIn && !calm && counts.heavy >= HEAVY_MINUTES * 60 && !counts.said.includes("heavy")) return { key: "heavy", words: "You've been following hard news for a while. Take a break? Or switch on Calm mode: summaries, no autoplay, upsetting pictures covered." };
   // (once for each whole interval of the run: a new run forgets them, see tick)
   const runMinutes = Math.floor(counts.run / 60);
   const key = choices.breakEvery ? `break-${Math.floor(runMinutes / choices.breakEvery)}` : "";
@@ -105,7 +106,9 @@ export function Wellbeing() {
     setNote(null);
   };
   return (
-    <div role="status" data-wellbeing className="fixed inset-x-3 bottom-24 z-50 mx-auto max-w-md rounded-xl border border-rule-strong bg-raised p-4 shadow-lg app:bottom-28">
+    <div role="status" data-wellbeing className="fixed inset-x-3 bottom-24 z-50 mx-auto flex max-w-md flex-col gap-3 rounded-xl border border-rule-strong bg-raised p-4 shadow-lg app:bottom-28">
+      {/* (Peeper: gentle for a break, sleepy for the day's limit; the owner, 12 November 2026) */}
+      <Peeper mood={note.key === "limit" ? "sleepy" : "gentle"} size={72} peek />
       <p>{note.words}</p>
       <div className="mt-3 flex flex-wrap justify-end gap-2">
         {note.key === "heavy" ? <button type="button" className="button button-small button-primary" onClick={() => close(true)}>Switch on Calm mode</button> : null}
