@@ -126,7 +126,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           <ul className="mt-1">
             {results.people.map((person) => (
               <li key={person.id}>
-                <Link href={`/u/${person.username}`} className="-mx-4 flex items-center gap-3 px-4 py-2.5 hover:bg-surface">
+                <Link href={`/u/${person.username}`} className="-mx-4 flex items-center gap-3 px-4 py-3 hover:bg-surface">
                   <Avatar person={person} size={44} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">

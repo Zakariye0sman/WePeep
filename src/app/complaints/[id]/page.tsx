@@ -24,7 +24,7 @@ export default async function ComplaintStatusPage({ params }: PageProps<"/compla
     <div className="mx-auto max-w-xl" data-complaint={complaint.status.toLowerCase()}>
       <h1 className="headline text-3xl">Your complaint</h1>
       <p className="mt-2 text-ink-soft">Keep this page&apos;s address: it is how you see what becomes of it. Nobody else is given it.</p>
-      <div className="card mt-5 space-y-3 p-4">
+      <div className="card mt-6 space-y-3 p-4">
         <p>
           <span className="kicker block">About</span>
           {complaint.post.removedAt ? <>{complaint.post.headline || excerpt(complaint.post.body, 120)} (no longer up)</> : <Link href={`/post/${complaint.post.id}`} className="link">{complaint.post.headline || excerpt(complaint.post.body, 120)}</Link>}

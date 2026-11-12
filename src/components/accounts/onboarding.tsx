@@ -30,11 +30,11 @@ export function StepHeader({ step }: { step: OnboardingStep }) {
  */
 export function SkipLinks({ step, next, skipStep = true }: { step: OnboardingStep; next: string; skipStep?: boolean }) {
   return (
-    <div className="mt-5 flex flex-col items-center gap-3 text-sm">
+    <div className="mt-6 flex flex-col items-center gap-3 text-sm">
       {skipStep ? <Link href={afterStep(step, next)} className="link">Skip this step</Link> : null}
       <form action={skipRestAction}>
         <input type="hidden" name="next" value={next} />
-        <button type="submit" className="link text-ink-soft">Skip the rest of setup</button>
+        <button type="submit" className="button button-small button-quiet text-ink-soft">Skip the rest of setup</button>
       </form>
     </div>
   );

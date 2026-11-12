@@ -36,7 +36,7 @@ export function PendingMessages({ conversationId }: { conversationId: string }) 
       {list.map((message) => (
         <li key={message.id} className="flex flex-col items-end">
           <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl bg-[color:var(--brand)] px-3 py-2 text-white opacity-80">{message.body}</p>
-          <p className="mt-0.5 flex items-center gap-1 text-xs text-ink-soft">
+          <p className="mt-1 flex items-center gap-1 text-xs text-ink-soft">
             <StatusIcon status={message.state === "failed" ? "failed" : message.state === "sending" ? "sending" : "waiting"} className="h-3.5 w-3.5" />
             {message.state === "failed" ? (
               <>

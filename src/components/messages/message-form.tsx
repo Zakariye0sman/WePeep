@@ -225,7 +225,7 @@ export function MessageForm({ conversationId, to, share, replyTo, group = false,
             <img src={photo.preview} alt="" className="h-16 w-16 rounded object-cover" />
           )}
           {photo.kind !== "AUDIO" ? <span className="min-w-0 flex-1 truncate text-sm">{photo.name}</span> : null}
-          <button type="button" className="link text-sm" onClick={() => setPhoto(null)}>{t("Remove")}</button>
+          <button type="button" className="button button-small button-quiet" onClick={() => setPhoto(null)}>{t("Remove")}</button>
         </div>
       ) : null}
       {place ? (
@@ -235,7 +235,7 @@ export function MessageForm({ conversationId, to, share, replyTo, group = false,
           {place.label ? <input type="hidden" name="placeLabel" value={place.label} /> : null}
           <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0 text-brand" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z" /><circle cx="12" cy="10" r="2" /></svg>
           <span className="min-w-0 flex-1 truncate">Your location{place.label ? `: ${place.label}` : ""}</span>
-          <button type="button" className="link" onClick={() => setPlace(null)}>{t("Remove")}</button>
+          <button type="button" className="button button-small button-quiet" onClick={() => setPlace(null)}>{t("Remove")}</button>
         </div>
       ) : null}
       {poll ? (
@@ -246,12 +246,12 @@ export function MessageForm({ conversationId, to, share, replyTo, group = false,
             <div key={at} className="flex items-center gap-2">
               <label htmlFor={`answer-${at}`} className="sr-only">Answer {at + 1}</label>
               <input id={`answer-${at}`} name="pollOption" className="field" maxLength={80} placeholder={t("Answer {number}", { number: at + 1 })} value={answer} onChange={(event) => setPoll(poll.map((one, index) => (index === at ? event.target.value : one)))} />
-              {poll.length > 2 ? <button type="button" className="link shrink-0 text-sm" onClick={() => setPoll(poll.filter((_, index) => index !== at))}>{t("Remove")}</button> : null}
+              {poll.length > 2 ? <button type="button" className="button button-small button-quiet shrink-0" onClick={() => setPoll(poll.filter((_, index) => index !== at))}>{t("Remove")}</button> : null}
             </div>
           ))}
           <div className="flex gap-4 text-sm">
-            {poll.length < POLL_ANSWERS_MAX ? <button type="button" className="link" onClick={() => setPoll([...poll, ""])}>{t("Add an answer")}</button> : null}
-            <button type="button" className="link" onClick={() => setPoll(null)}>{t("No poll")}</button>
+            {poll.length < POLL_ANSWERS_MAX ? <button type="button" className="button button-small button-quiet" onClick={() => setPoll([...poll, ""])}>{t("Add an answer")}</button> : null}
+            <button type="button" className="button button-small button-quiet" onClick={() => setPoll(null)}>{t("No poll")}</button>
           </div>
         </fieldset>
       ) : null}

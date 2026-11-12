@@ -28,7 +28,7 @@ export default async function FeedbackPage() {
         It is read by the people who run WePeop, and never published.
       </p>
 
-      <ActionForm action={sendFeedbackAction} submitLabel="Send feedback" className="mt-5 space-y-5">
+      <ActionForm action={sendFeedbackAction} submitLabel="Send feedback" className="mt-6 space-y-6">
         <fieldset>
           <legend className="label">What is it about?</legend>
           <div className="grid gap-2 sm:grid-cols-2">

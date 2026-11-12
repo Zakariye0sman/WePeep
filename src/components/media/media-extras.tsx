@@ -11,7 +11,7 @@ import { useState, useSyncExternalStore } from "react";
 
 import { speedWord } from "@/components/media/speed";
 
-const chip = "rounded-full bg-black/65 px-2 py-0.5 text-xs font-semibold text-white hover:bg-black/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white";
+const chip = "rounded-full bg-black/65 px-2 py-1 text-xs font-semibold text-white hover:bg-black/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white";
 
 /** "ALT", and the description when it is asked for. `at`: where the chip sits on the picture. */
 export function AltBadge({ text, at = "bottom-2 right-2" }: { text: string; at?: string }) {

@@ -139,7 +139,7 @@ export function AppTabs({ waiting = 0, me = null }: { waiting?: number; me?: { a
     <nav
       aria-label="App"
       data-app-tabs
-      className="fixed inset-x-0 bottom-0 z-50 hidden select-none bg-paper/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl app:block"
+      className="fixed inset-x-0 bottom-0 z-50 hidden select-none bg-paper pb-[env(safe-area-inset-bottom)] app:block"
     >
       <ul className="mx-auto flex h-16 max-w-xl items-stretch">
         {APP_TABS.map((tab) => {
@@ -173,7 +173,7 @@ export function AppTabs({ waiting = 0, me = null }: { waiting?: number; me?: { a
                   <span className="relative">
                     <TabIcon href={tab.href} here={here} />
                     {tab.href === INBOX && waiting ? (
-                      <span className="absolute -right-2.5 -top-1.5 min-w-5 rounded-full bg-[var(--breaking)] px-1 text-center text-[0.6875rem] font-bold leading-5 text-paper" aria-hidden="true">
+                      <span className="absolute -right-2.5 -top-1.5 min-w-5 rounded-full bg-[var(--breaking)] px-1 text-center text-xs font-bold leading-5 text-paper" aria-hidden="true">
                         {waiting > 99 ? "99+" : waiting}
                       </span>
                     ) : null}

@@ -40,7 +40,7 @@ export default async function TagPage({ params, searchParams }: PageProps<"/tag/
         {/* (followed, its new posts come into Following, as Instagram's and Mastodon's tags do: lib/posts/tags.ts) */}
         <FollowButton kind="tag" id={tag} following={Boolean(follow)} returnTo={`/tag/${encodeURIComponent(tag)}`} what={`#${tag}`} />
       </div>
-      <div className="mt-5">
+      <div className="mt-6">
         <PostList posts={posts} now={now} saved={saved} empty={`No post has #${tag} yet.`} />
       </div>
       {/* (the pages after the first come in as the reader scrolls: components/feed/more-posts.tsx) */}

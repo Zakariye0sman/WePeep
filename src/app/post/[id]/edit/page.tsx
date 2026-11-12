@@ -46,7 +46,7 @@ export default async function EditPostPage({ params }: PageProps<"/post/[id]/edi
       <h1 className="headline text-3xl">{post.parentId ? t("Edit your reply") : t("Edit your post")}</h1>
       <p className="hint mt-1">{t("Everyone can see that it was edited, and read what it said before.")}</p>
 
-      <ActionForm action={editPostAction} submitLabel={t("Save changes")} className="mt-5 space-y-4" resetOnSuccess={false}>
+      <ActionForm action={editPostAction} submitLabel={t("Save changes")} className="mt-6 space-y-4" resetOnSuccess={false}>
         <input type="hidden" name="postId" value={post.id} />
         {post.parentId ? null : (
           <div>
@@ -91,7 +91,7 @@ export default async function EditPostPage({ params }: PageProps<"/post/[id]/edi
             {fixed.length ? (
               <>
                 <p className="mt-1">{t("These must stay word for word, because other people have attached evidence to them or challenged them:")}</p>
-                <ul className="mt-1 list-disc pl-5">
+                <ul className="mt-1 list-disc pl-6">
                   {fixed.map((claim) => <li key={claim.id}>“{claim.text}”</li>)}
                 </ul>
               </>

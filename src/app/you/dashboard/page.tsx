@@ -49,12 +49,12 @@ export default async function DashboardPage({ searchParams }: PageProps<"/you/da
       {/* (in the app the bar at the top already says "Insights") */}
       <h1 className="headline text-3xl app:sr-only">Insights</h1>
       {one ? <PostInsights postId={one.id} viewerId={viewer.id} title={one} /> : null}
-      <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-5 app:mt-0">
+      <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-6 app:mt-0">
         {tiles.map(([name, value, detail]) => (
           <div key={name}>
             <dt className="text-sm text-ink-soft">{name}</dt>
             <dd className="text-3xl font-semibold tabular-nums">{value}</dd>
-            <dd className="mt-0.5 text-sm text-ink-soft">{detail}</dd>
+            <dd className="mt-1 text-sm text-ink-soft">{detail}</dd>
           </div>
         ))}
       </dl>
@@ -65,13 +65,13 @@ export default async function DashboardPage({ searchParams }: PageProps<"/you/da
         {recent.length ? (
           <ol className="mt-1">
             {recent.map((post) => (
-              <li key={post.id} className="flex items-center gap-3 py-2.5">
+              <li key={post.id} className="flex items-center gap-3 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-2">
                     <StatusLabel status={post.status} stance={post.stance} />
                     <Link href={`/post/${post.id}`} className="min-w-0 truncate font-medium hover:underline">{post.headline || excerpt(post.body, 70)}</Link>
                   </p>
-                  <p className="mt-0.5 text-sm text-ink-soft">
+                  <p className="mt-1 text-sm text-ink-soft">
                     {timeAgo(post.createdAt, now)} · {plural(post._count.votes, "witness", "witnesses")} · opened {plural(post.views, "time")} · {plural(post._count.thread, "reply", "replies")}
                   </p>
                 </div>

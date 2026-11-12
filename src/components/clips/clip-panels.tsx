@@ -102,7 +102,7 @@ function OneComment({ comment, to, postId, signedIn, onAnswer, pinned = false, o
   return (
     <div data-comment={comment.id} data-pinned={pinned || undefined}>
       {pinned ? (
-        <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-ink-soft">
+        <p className="mb-1 flex items-center gap-2 text-xs font-semibold text-ink-soft">
           <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7" /></svg>
           {t("Pinned by the reporter")}
         </p>
@@ -132,7 +132,7 @@ function OneComment({ comment, to, postId, signedIn, onAnswer, pinned = false, o
             </p>
           ) : null}
           <p className="mt-1 flex items-center gap-4 text-sm text-ink-soft">
-            <button type="button" className="flex min-h-9 items-center gap-1.5 font-semibold aria-pressed:text-brand-ink" onClick={() => void like()} aria-pressed={liked} aria-label={liked ? t("Take back your like") : t("Like this comment")} data-acts>
+            <button type="button" className="flex min-h-9 items-center gap-2 font-semibold aria-pressed:text-brand-ink" onClick={() => void like()} aria-pressed={liked} aria-label={liked ? t("Take back your like") : t("Like this comment")} data-acts>
               <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill={liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
                 <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
               </svg>
@@ -153,7 +153,7 @@ function OneComment({ comment, to, postId, signedIn, onAnswer, pinned = false, o
 function ContextBox({ context, postId }: { context: CommentContext; postId: string }) {
   const t = useT();
   return (
-    <section aria-label={t("Context")} className="mb-5 rounded-2xl bg-surface p-3" data-comments-context>
+    <section aria-label={t("Context")} className="mb-6 rounded-2xl bg-surface p-3" data-comments-context>
       <p className="flex flex-wrap items-center gap-2">
         <StatusLabel status={context.status} stance={context.stance} />
         <span className="text-sm">{context.meaning}</span>
@@ -338,7 +338,7 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
         {list === null ? (
           failed ? (
             <p role="alert" className="error">
-              {t("The comments could not be read.")} <button type="button" className="link" onClick={() => void commentsOf(postId).then(show)}>{t("Try again")}</button>
+              {t("The comments could not be read.")} <button type="button" className="button button-small button-quiet" onClick={() => void commentsOf(postId).then(show)}>{t("Try again")}</button>
             </p>
           ) : (
             <p className="text-ink-soft">{t("Reading…")}</p>
@@ -346,7 +346,7 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
         ) : threads.length === 0 ? (
           <p className="text-ink-soft">{t("No comments yet. Add the first below.")}</p>
         ) : (
-          <ol className="space-y-5">
+          <ol className="space-y-6">
             {threads.map((thread) => {
               const pinned = thread.comment.id === list?.pinnedId;
               return (
@@ -365,7 +365,7 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
           </ol>
         )}
         {list?.more ? (
-          <p className="hint mt-5">
+          <p className="hint mt-6">
             {t("These are the first {count}.", { count: COMMENTS_SHOWN })} <Link href={`/post/${postId}`} className="link">{t("Read the whole discussion")}</Link>
           </p>
         ) : null}
@@ -377,7 +377,7 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
           <ul className="border-t border-rule px-3 py-2 text-sm" aria-label={t("Your comments waiting to send")} data-waiting-comments>
             {waitingHere.map((item) => (
               <li key={item.id} className="flex items-start gap-2 py-1">
-                <StatusIcon status={item.state === "needs-you" ? "failed" : "waiting"} className="mt-0.5 h-4 w-4" />
+                <StatusIcon status={item.state === "needs-you" ? "failed" : "waiting"} className="mt-1 h-4 w-4" />
                 <span className="min-w-0 flex-1">
                   {String(item.post?.body ?? "")}
                   <span className={`block text-xs ${item.state === "needs-you" ? "text-[color:var(--danger)]" : "text-ink-soft"}`}>
@@ -392,7 +392,7 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
           {answering ? (
             <p className="mb-2 flex items-center justify-between gap-3 text-sm text-ink-soft">
               <span>{t("Replying to {name}", { name: nameOf(answering.author) })}</span>
-              <button type="button" className="link" onClick={() => setAnswering(null)}>{t("Cancel")}</button>
+              <button type="button" className="button button-small button-quiet" onClick={() => setAnswering(null)}>{t("Cancel")}</button>
             </p>
           ) : null}
           <div className="mb-2 flex items-center gap-1" role="group" aria-label={t("Quick emoji")}>
@@ -402,7 +402,7 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
               </button>
             ))}
             {/* (an answer with pictures or a video: a reply in the editor, to the comment being answered or the post) */}
-            <Link href={`/new?replyTo=${encodeURIComponent(answering?.id ?? postId)}`} className="ml-auto flex h-9 items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-ink-soft hover:bg-surface hover:text-ink" title={t("Answer with footage")}>
+            <Link href={`/new?replyTo=${encodeURIComponent(answering?.id ?? postId)}`} className="ml-auto flex h-9 items-center gap-2 rounded-full px-2 text-sm font-semibold text-ink-soft hover:bg-surface hover:text-ink" title={t("Answer with footage")}>
               <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8.5h2.8l1.7-2.5h7l1.7 2.5H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1z" /><circle cx="12" cy="13.5" r="3.3" /></svg>
               {t("Footage")}
             </Link>
@@ -477,7 +477,7 @@ export function CommentsSheet({ postId, signedIn, onClose, onCount }: PanelProps
       aria-labelledby="comments-title"
       onClose={onClose}
       onClick={(event) => event.target === dialog.current && dialog.current?.close()}
-      className="sheet-in m-0 mt-auto max-h-none w-full max-w-none overflow-hidden rounded-t-2xl bg-paper/90 p-0 text-ink shadow-2xl backdrop-blur-xl backdrop:bg-transparent"
+      className="sheet-in m-0 mt-auto max-h-none w-full max-w-none overflow-hidden rounded-t-2xl bg-paper p-0 text-ink shadow-2xl backdrop:bg-transparent"
       style={{ height, bottom: keyboard, transform: drag && drag.by > 0 ? `translateY(${drag.by}px)` : undefined, transition: drag ? "none" : "height 220ms ease, transform 220ms ease" }}
       data-sheet={full ? "full" : "part"}
     >
@@ -533,7 +533,7 @@ export function ClipReport({ postId, onClose }: { postId: string; onClose: () =>
       aria-labelledby="report-title"
       onClose={onClose}
       onClick={(event) => event.target === dialog.current && dialog.current?.close()}
-      className="m-auto mb-0 w-full max-w-md rounded-t-2xl bg-raised/90 p-0 text-ink shadow-2xl backdrop-blur-xl backdrop:bg-black/50 sm:mb-auto sm:rounded-2xl"
+      className="m-auto mb-0 w-full max-w-md rounded-t-2xl bg-raised p-0 text-ink shadow-2xl backdrop:bg-black/60 sm:mb-auto sm:rounded-2xl"
     >
       {/* (the padding is inside: a tap on the dialog itself is a tap beside it, which closes it) */}
       <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">

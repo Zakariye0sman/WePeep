@@ -82,7 +82,7 @@ const genreLabel = (id: string | null) => GENRES.find((genre) => genre.id === id
 
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 /** A button down the side of a clip: its picture, and its number under it. */
-const RAIL = "flex flex-col items-center gap-0.5 text-xs font-semibold";
+const RAIL = "flex flex-col items-center gap-1 text-xs font-semibold";
 const RAIL_ICON = "flex h-11 w-11 items-center justify-center rounded-full";
 
 type ClipProps = {
@@ -113,7 +113,7 @@ function Answering({ answering }: { answering: NonNullable<ClipCard["answering"]
   const kept = answering.authorId !== null && Boolean(viewer?.quiet.includes(answering.authorId));
   const said = answering.gone ? t("Answering a post since {when}", { when: t(answering.gone) }) : kept || !answering.id ? t("Answering a post by someone you muted or blocked") : null;
   return (
-    <p className="mb-1 flex items-center gap-1.5 text-sm font-semibold">
+    <p className="mb-1 flex items-center gap-2 text-sm font-semibold">
       <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" aria-hidden="true" {...stroke}><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2" /></svg>
       {said ?? <Link href={`/post/${answering.id}`} className="underline underline-offset-4">{answering.clip ? t("Answering {who}’s clip", { who: answering.by }) : t("Answering {who}", { who: answering.by })}</Link>}
     </p>
@@ -142,7 +142,7 @@ function More({ clip, reposted, speed, signedIn, onRepost, onSpeed, onReport }: 
           <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
         </span>
       </button>
-      <dialog ref={dialog} aria-labelledby={heading} onClick={(event) => event.target === dialog.current && dialog.current?.close()} onClose={() => setAsking(false)} className="m-auto mb-0 w-full max-w-md rounded-t-2xl bg-raised/90 p-0 text-ink shadow-2xl backdrop-blur-xl backdrop:bg-black/50 sm:mb-auto sm:rounded-2xl">
+      <dialog ref={dialog} aria-labelledby={heading} onClick={(event) => event.target === dialog.current && dialog.current?.close()} onClose={() => setAsking(false)} className="m-auto mb-0 w-full max-w-md rounded-t-2xl bg-raised p-0 text-ink shadow-2xl backdrop:bg-black/60 sm:mb-auto sm:rounded-2xl">
         <div className="p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <h2 id={heading} className="truncate px-3 pb-1 pt-2 text-sm font-semibold text-ink-soft">{clip.caption}</h2>
           {asking && warning ? (
@@ -448,7 +448,7 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked =
       ) : null}
       <HeartBursts bursts={bursts} onGone={gone} colour />
       {covered ? (
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-black/70 p-6 text-center backdrop-blur-2xl" data-covered>
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-black/70 p-6 text-center" data-covered>
           <p className="font-semibold">{t("This may be upsetting")}</p>
           <p className="text-sm text-white/85">{t("It shows injury, violence or death.")}</p>
           <button type="button" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-black" onClick={() => setUncovered(true)}>{t("Show")}</button>
@@ -463,10 +463,10 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked =
       ) : null}
 
       {/* its words, along the foot: who, what it shows, where and when */}
-      <div className={`pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-4 pb-5 pt-20 ${fade}`} data-clip-chrome>
+      <div className={`pointer-events-none absolute inset-x-0 bottom-0 bg-black/60 px-4 pb-6 pt-4 ${fade}`} data-clip-chrome>
         <div className="pointer-events-auto mr-12" style={shadow}>
           {clip.answering ? <Answering answering={clip.answering} /> : null}
-          <p className="flex flex-wrap items-center gap-x-1.5 text-[0.9375rem] font-semibold">
+          <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold">
             {clip.author.username ? <Link href={`/u/${clip.author.username}`} className="hover:underline">{name}</Link> : name}
             {clip.author.verifiedAs ? <VerifiedMark as={clip.author.verifiedAs} className="h-4 w-4 text-white" /> : null}
           </p>
@@ -483,7 +483,7 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked =
           </p>
           <TranslatePost postId={clip.id} language={clip.language} short tone="dark" />
           {/* (where and when, as the reporter says: the time it happened, or else the time it was posted) */}
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-white/85" suppressHydrationWarning>
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-white/85" suppressHydrationWarning>
             {clip.place ? (
               <Link href={`/discover/${clip.place.slug}`} className="inline-flex items-center gap-1 font-semibold text-white hover:underline">
                 <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true" {...stroke}><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
@@ -496,17 +496,17 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked =
             {views ? <span data-counts>{viewsWord(views)}</span> : null}
           </p>
           {genre || clip.media.facesBlurred || clip.media.edited ? (
-            <p className="mt-2 flex flex-wrap gap-1.5 text-xs font-semibold">
-              {genre ? <span className="rounded-full bg-white/20 px-2 py-0.5">{genre}</span> : null}
-              {clip.media.facesBlurred ? <span className="rounded-full bg-white/20 px-2 py-0.5">{t("Faces blurred")}</span> : null}
-              {clip.media.edited ? <span className="rounded-full bg-white/20 px-2 py-0.5">{t("Edited")}</span> : null}
+            <p className="mt-2 flex flex-wrap gap-2 text-xs font-semibold">
+              {genre ? <span className="rounded-full bg-white/20 px-2 py-1">{genre}</span> : null}
+              {clip.media.facesBlurred ? <span className="rounded-full bg-white/20 px-2 py-1">{t("Faces blurred")}</span> : null}
+              {clip.media.edited ? <span className="rounded-full bg-white/20 px-2 py-1">{t("Edited")}</span> : null}
             </p>
           ) : null}
         </div>
       </div>
 
       {/* down its left side: who made it, "I saw this too", sources, comments, share, save, a small like, "…" */}
-      <div className={`absolute bottom-48 left-2 flex flex-col items-center gap-2.5 ${fade}`} data-clip-chrome>
+      <div className={`absolute bottom-48 left-2 flex flex-col items-center gap-3 ${fade}`} data-clip-chrome>
         {clip.author.username ? (
           <Link href={`/u/${clip.author.username}`} aria-label={`${name}'s profile`} title={name} className="mb-1 rounded-full border-2 border-white shadow">
             <Avatar person={clip.author} size={44} />
@@ -545,7 +545,7 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked =
         <ShareButton look="clip" path={`/post/${clip.id}`} title={clip.caption.slice(0, 100)} message={`/messages/new?post=${clip.id}`} status={clip.status} stance={clip.stance} />
         <SaveButton look="clip" postId={clip.id} saved={clip.saved} />
         {/* (a like is kept, small: popularity never decides what is true) */}
-        <button type="button" className={`${RAIL} text-[0.6875rem]`} style={shadow} onClick={() => void like()} aria-pressed={liked} aria-label={liked ? t("Take back your like") : t("Like")} data-acts>
+        <button type="button" className={`${RAIL} text-xs`} style={shadow} onClick={() => void like()} aria-pressed={liked} aria-label={liked ? t("Take back your like") : t("Like")} data-acts>
           <span className="flex h-9 w-9 items-center justify-center rounded-full"><span className="inline-flex scale-75"><LikeHeart liked={liked} fresh={fresh} /></span></span>
           {/* (only what there is: no "0" under every new clip) */}
           {likes ? <span data-counts>{likes}</span> : null}
@@ -555,7 +555,7 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked =
 
       {/* (a picture has no sound) */}
       {clip.media.kind === "VIDEO" ? (
-        <button type="button" className={`absolute bottom-48 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-black/45 backdrop-blur ${fade}`} data-clip-chrome onClick={onSound} aria-pressed={!muted} aria-label={muted ? t("Turn the sound on") : t("Turn the sound off")} title={muted ? t("Sound on") : t("Sound off")}>
+        <button type="button" className={`absolute bottom-48 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-black/60 ${fade}`} data-clip-chrome onClick={onSound} aria-pressed={!muted} aria-label={muted ? t("Turn the sound on") : t("Turn the sound off")} title={muted ? t("Sound on") : t("Sound off")}>
           <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" {...stroke}>
             <path d="M4 10v4h4l5 4V6L8 10z" />
             {muted ? <path d="M17 9l5 6M22 9l-5 6" /> : <path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11" />}
@@ -595,7 +595,7 @@ function Clip({ clip, feed, active, paused, muted, speed, commentsOpen, docked =
             <span ref={bar} className="absolute inset-0 origin-left bg-white" style={{ transform: "scaleX(0)" }} />
           </span>
           {scrubbing ? (
-            <span className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded bg-black/60 px-2 py-0.5 font-mono text-xs tabular-nums">
+            <span className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded bg-black/60 px-2 py-1 font-mono text-xs tabular-nums">
               {clockOf(clock.now)} / {clockOf(clock.total)}
             </span>
           ) : null}
@@ -624,7 +624,7 @@ function Empty({ page, section, signedIn }: { page: ClipPage; section: Section; 
     <div className="flex h-full flex-col items-center justify-center gap-4 px-8 text-center" data-clips-empty>
       <p className="text-lg">{said.text}</p>
       {/* (signing in and recording are the app's; on the website, nothing to press) */}
-      <Link href={said.href} className={`rounded-full bg-white px-5 py-2 font-semibold text-black ${signedIn || said.href === SIGN_IN ? "" : "hidden"}`} data-acts>{said.act}</Link>
+      <Link href={said.href} className={`rounded-full bg-white px-6 py-2 font-semibold text-black ${signedIn || said.href === SIGN_IN ? "" : "hidden"}`} data-acts>{said.act}</Link>
     </div>
   );
 }
@@ -988,13 +988,13 @@ export function ClipFeed({ sections, at: first, initial, signedIn, place = null 
   return (
     <div data-black-screen className="fixed inset-x-0 top-0 bottom-0 z-[45] bg-black text-white app:bottom-[calc(4rem+env(safe-area-inset-bottom))]">
       {clear ? (
-        <button type="button" onClick={() => setClear(false)} className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-40 flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-sm font-semibold backdrop-blur" data-leave-clear>
+        <button type="button" onClick={() => setClear(false)} className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-40 flex items-center gap-2 rounded-full bg-black/60 px-3 py-2 text-sm font-semibold" data-leave-clear>
           <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
           {t("Leave clear mode")}
         </button>
       ) : null}
       {/* the screen's own bar: Home, the feeds' names, search (the app's own bar is put away: globals.css) */}
-      <div data-own-bar data-clip-chrome className="absolute inset-x-0 top-0 z-30 flex items-center gap-1 bg-gradient-to-b from-black/60 to-transparent px-1.5 pb-6 pt-[max(0.375rem,env(safe-area-inset-top))]">
+      <div data-own-bar data-clip-chrome className="absolute inset-x-0 top-0 z-30 flex items-center gap-1 bg-black/50 px-2 pb-2 pt-[max(0.375rem,env(safe-area-inset-top))]">
         <Link href="/" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-white/10" aria-label={t("Home")} title={t("Home")}>
           <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" {...stroke}><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>
         </Link>
@@ -1007,7 +1007,7 @@ export function ClipFeed({ sections, at: first, initial, signedIn, place = null 
                 onClick={() => go(steps)}
                 aria-current={steps === 0 ? "page" : undefined}
                 tabIndex={Math.abs(steps) === 1 ? 0 : -1}
-                className={`shrink-0 truncate py-2 text-center text-[0.9375rem] ${steps === 0 ? "font-bold text-white" : "font-semibold text-white/55"}`}
+                className={`shrink-0 truncate py-2 text-center text-sm ${steps === 0 ? "font-bold text-white" : "font-semibold text-white/55"}`}
                 style={{ width: NAME_WIDTH, ...shadow }}
               >
                 {one.label}

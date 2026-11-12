@@ -17,7 +17,7 @@ export async function OfficialWarnings({ place, seriousOnly = false, className =
       {shown.length ? (
         <ul className="space-y-2">
           {shown.map((item) => (
-            <li key={item.id} className="flex gap-2.5">
+            <li key={item.id} className="flex gap-3">
               <span className="text-danger"><RowIcon name="alert" /></span>
               <span className="min-w-0">
                 <span className="block font-semibold">{item.title}</span>

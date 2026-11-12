@@ -665,7 +665,7 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
   /* A post in a feed: the width of the screen with a fine line under it, not a box (components/posts/post-card.tsx). */
   .post {
     margin-inline: -1rem;
-    padding: 0.875rem 1rem 0.25rem;
+    padding: 0.75rem 1rem 0.25rem;
     border-bottom: 1px solid var(--rule);
   }
   /* An icon under a post, with how many beside it: the size of a thumb, however small it looks. */

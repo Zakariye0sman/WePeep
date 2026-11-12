@@ -31,12 +31,12 @@ export default async function ComplaintPage({ params }: PageProps<"/post/[id]/co
       <p className="mt-3 text-ink-soft">
         {t("If you are shown in it, it shares private things about you, it says something false about you, or you want your side shown with it, tell WePeop's moderators here. This is apart from reporting a rule broken, and you do not need an account.")}
       </p>
-      <ActionForm action={complaintAction} submitLabel={t("Send it to the moderators")} className="mt-5 space-y-4" resetOnSuccess={false}>
+      <ActionForm action={complaintAction} submitLabel={t("Send it to the moderators")} className="mt-6 space-y-4" resetOnSuccess={false}>
         <input type="hidden" name="postId" value={post.id} />
         <fieldset>
           <legend className="label">{t("What is it about?")}</legend>
           {COMPLAINT_KINDS.map((one, at) => (
-            <label key={one.kind} className="flex items-start gap-3 py-1.5">
+            <label key={one.kind} className="flex items-start gap-3 py-2">
               <input type="radio" name="kind" value={one.kind} defaultChecked={at === 0} className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" />
               <span>
                 {t(one.words)}

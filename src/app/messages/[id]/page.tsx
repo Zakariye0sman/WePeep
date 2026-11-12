@@ -36,7 +36,7 @@ async function ChatPoll({ message }: { message: ShownMessage & { poll: NonNullab
   const t = await serverT();
   const { poll } = message;
   return (
-    <div className="mt-2 space-y-1.5" data-chat-poll>
+    <div className="mt-2 space-y-2" data-chat-poll>
       {poll.options.map((option) => (
         <form key={option.id} action={chatPollAction} data-acts>
           <input type="hidden" name="messageId" value={message.id} />
@@ -47,7 +47,7 @@ async function ChatPoll({ message }: { message: ShownMessage & { poll: NonNullab
               <span className={option.mine ? "font-semibold" : ""}>{option.mine ? <><TickMark />{" "}</> : ""}{option.text}</span>
               <span className="tabular-nums">{option.count}</span>
             </span>
-            {option.who.length ? <span className="relative mt-0.5 block text-xs text-ink-soft">{option.who.join(", ")}</span> : null}
+            {option.who.length ? <span className="relative mt-1 block text-xs text-ink-soft">{option.who.join(", ")}</span> : null}
           </button>
         </form>
       ))}
@@ -219,7 +219,7 @@ export default async function ConversationPage({ params, searchParams }: PagePro
               {message.reactions.length ? (
                 <p className="mt-1 flex flex-wrap gap-1" aria-label={t("Reactions")}>
                   {message.reactions.map((one) => (
-                    <span key={one.emoji} className={`rounded-full px-2 py-0.5 text-sm ${one.mine ? (message.mine ? "bg-on-brand/25" : "bg-brand/20") : message.mine ? "bg-on-brand/10" : "bg-paper"}`}>
+                    <span key={one.emoji} className={`rounded-full px-2 py-1 text-sm ${one.mine ? (message.mine ? "bg-on-brand/25" : "bg-brand/20") : message.mine ? "bg-on-brand/10" : "bg-paper"}`}>
                       {one.emoji} {one.count}
                       {one.mine ? <span className="sr-only">{t(" (yours)")}</span> : null}
                     </span>
@@ -237,7 +237,7 @@ export default async function ConversationPage({ params, searchParams }: PagePro
                         <form key={emoji} action={reactAction}>
                           <input type="hidden" name="messageId" value={message.id} />
                           <input type="hidden" name="emoji" value={emoji} />
-                          <button type="submit" className="rounded-full px-1.5 py-0.5 text-lg hover:bg-surface" aria-label={t("React {emoji}", { emoji })} aria-pressed={message.reactions.some((one) => one.emoji === emoji && one.mine)}>{emoji}</button>
+                          <button type="submit" className="rounded-full px-2 py-1 text-lg hover:bg-surface" aria-label={t("React {emoji}", { emoji })} aria-pressed={message.reactions.some((one) => one.emoji === emoji && one.mine)}>{emoji}</button>
                         </form>
                       ))}
                     </span>

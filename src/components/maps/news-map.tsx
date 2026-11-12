@@ -298,7 +298,7 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
   const place = open ? onePlace(open.news) : null;
 
   return (
-    <div ref={frame} data-no-pull className="relative z-0 h-[70dvh] overflow-hidden rounded-xl border border-rule app:-mx-4 app:-mt-5 app:rounded-none app:border-x-0 app:border-t-0" style={height ? { height } : undefined}>
+    <div ref={frame} data-no-pull className="relative z-0 h-[70dvh] overflow-hidden rounded-xl border border-rule app:-mx-4 app:-mt-6 app:rounded-none app:border-x-0 app:border-t-0" style={height ? { height } : undefined}>
       <div className={`absolute inset-x-0 top-0 ${showing ? "bottom-[58%] md:bottom-0 md:right-96" : "bottom-0"}`}>
         <div ref={box} role="region" aria-label={label} className="h-full w-full" />
 
@@ -318,7 +318,7 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
             is open is that bubble's, and on a phone the map is small then) */}
         {showing || !replaying || now === 0 ? null : (
           <div className="pointer-events-none absolute inset-x-0 bottom-[5.25rem] z-[1000] flex justify-center px-3" data-replay>
-            <div className="pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-full border border-rule bg-paper/95 py-1 pl-1 pr-3 shadow-lg backdrop-blur" role="group" aria-label="Replay">
+            <div className="pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-full border border-rule bg-paper py-1 pl-1 pr-3 shadow-lg" role="group" aria-label="Replay">
               <button
                 type="button"
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-on-brand"
@@ -355,25 +355,25 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
         )}
         {showing || replaying ? null : (
           <div className="pointer-events-none absolute inset-x-0 bottom-[5.25rem] z-[1000] flex justify-center px-3">
-            <div className="pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-rule bg-paper/95 p-1 shadow-lg backdrop-blur [scrollbar-width:none]" role="group" aria-label="What the map shows">
-              <button type="button" onClick={() => setHeatOn((on) => !on)} aria-pressed={heatOn} className={`flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold ${heatOn ? "bg-brand text-on-brand" : "text-ink-soft hover:text-ink"}`} title="The heatmap">
+            <div className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-rule bg-paper p-1 shadow-lg [scrollbar-width:none]" role="group" aria-label="What the map shows">
+              <button type="button" onClick={() => setHeatOn((on) => !on)} aria-pressed={heatOn} className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold ${heatOn ? "bg-brand text-on-brand" : "text-ink-soft hover:text-ink"}`} title="The heatmap">
                 <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.5 1 2.5 2 3 0-3 0-6 1-8.5z" /></svg>
                 Heat
               </button>
-              <span className="mx-0.5 h-5 w-px shrink-0 bg-rule" aria-hidden="true" />
+              <span className="mx-1 h-5 w-px shrink-0 bg-rule" aria-hidden="true" />
               {MAP_TIMES.map((one) => (
                 <button key={one.id} type="button" onClick={() => setWithin(one.id)} aria-pressed={within === one.id} className={`shrink-0 rounded-full px-2 py-1 text-sm font-semibold ${within === one.id ? "bg-ink text-paper" : "text-ink-soft hover:text-ink"}`}>
                   {one.label}
                 </button>
               ))}
-              <span className="mx-0.5 h-5 w-px shrink-0 bg-rule" aria-hidden="true" />
+              <span className="mx-1 h-5 w-px shrink-0 bg-rule" aria-hidden="true" />
               {/* (the time chosen, from its start, the map holding only what had been posted by then) */}
-              <button type="button" onClick={() => { setReplaying(true); setReplayAt(replayFrom); setRunning(!window.matchMedia("(prefers-reduced-motion: reduce)").matches); }} className="flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold text-ink-soft hover:text-ink" title="Watch it unfold">
+              <button type="button" onClick={() => { setReplaying(true); setReplayAt(replayFrom); setRunning(!window.matchMedia("(prefers-reduced-motion: reduce)").matches); }} className="flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold text-ink-soft hover:text-ink" title="Watch it unfold">
                 <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5" /><path d="M12 8v4l3 2" /></svg>
                 Replay
               </button>
-              <span className="mx-0.5 h-5 w-px shrink-0 bg-rule" aria-hidden="true" />
-              <button type="button" onClick={showOfficial} className="flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold text-ink-soft hover:text-ink" title="Warnings, closed roads and open shelters">
+              <span className="mx-1 h-5 w-px shrink-0 bg-rule" aria-hidden="true" />
+              <button type="button" onClick={showOfficial} className="flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold text-ink-soft hover:text-ink" title="Warnings, closed roads and open shelters">
                 <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4 3 20h18zM12 10v5M12 17.5v.1" /></svg>
                 Official
               </button>
@@ -383,7 +383,7 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
 
         {/* (clear of the foot of the map, where its credit is) */}
         <div className="pointer-events-none absolute inset-x-0 bottom-9 z-[1000] flex justify-center px-3">
-        <label className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-full border border-rule bg-paper/95 px-4 py-1.5 shadow-lg backdrop-blur">
+        <label className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-full border border-rule bg-paper px-4 py-2 shadow-lg">
           <span className="text-sm font-semibold">Radius</span>
           <input type="range" min={0} max={SLIDER_STEPS} step={1} value={step} onChange={(event) => slide(Number(event.target.value))} aria-valuetext={reach} className="h-8 min-w-0 flex-1 accent-brand" />
           <output className="w-16 shrink-0 text-right text-sm font-semibold tabular-nums">{reach}</output>
@@ -414,7 +414,7 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <FeedVideos watch={open.news.map((item) => item.id).join(" ")}>
-              <ol className="space-y-5 p-4">
+              <ol className="space-y-6 p-4">
                 {open.news.map((item) => (
                   <li key={item.id}>
                     <article>

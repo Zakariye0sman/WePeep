@@ -65,7 +65,7 @@ export default async function ModerationPage() {
       <p className="mt-2 text-ink-soft">
         {flags.length ? `${flags.length} open ${flags.length === 1 ? "flag" : "flags"}, oldest first.` : "No open flags."} A post is removed only under the four rules on the <Link href="/help#rules" className="link">rules page</Link>.
       </p>
-      <ol className="mt-5 space-y-4">
+      <ol className="mt-6 space-y-4">
         {flags.map((flag) => (
           <li key={flag.id} className="card p-4">
             <p className="kicker">{flag.kind === "BREAKDOWN_WRONG" ? "A fact-check is said to be wrong" : flag.kind === "MISLEADING" ? "A post is said to be false or misleading (its claims are being checked again)" : `${flag.message ? "A message" : "A post"} is reported: ${REMOVAL_LABEL[flag.kind as RemovalReason]}`}</p>
@@ -117,7 +117,7 @@ export default async function ModerationPage() {
         ))}
       </ol>
 
-      <h2 id="campaigns" className="headline mt-10 scroll-mt-20 text-2xl">Possible coordinated posting</h2>
+      <h2 id="campaigns" className="headline mt-8 scroll-mt-20 text-2xl">Possible coordinated posting</h2>
       <p className="mt-2 text-ink-soft">{campaigns.length ? `${campaigns.length} found in the last ${CAMPAIGN_HOURS} hours.` : "None found in the last two days."} The same words or the same link from {CAMPAIGN_PEOPLE} or more accounts. People often share the same news: this is only where to look, and nothing happens by itself.</p>
       <ul className="mt-3 space-y-3" data-campaigns>
         {campaigns.map((group) => (
@@ -132,7 +132,7 @@ export default async function ModerationPage() {
       </ul>
 
       {/* (a lookalike is only a lookalike: nothing shows on a post until someone here confirms it, lib/media/near-copies.ts) */}
-      <h2 id="copies" className="headline mt-10 scroll-mt-20 text-2xl">Possible copies of footage</h2>
+      <h2 id="copies" className="headline mt-8 scroll-mt-20 text-2xl">Possible copies of footage</h2>
       <p className="mt-2 text-ink-soft">{nearCopies.length ? `${nearCopies.length} to look at, oldest first.` : "None to look at."} Footage that looks like what someone else posted first, perhaps cut or re-encoded. Two people filming the same thing can look alike, so look at both. Only if you say it is the same does the later post credit the first.</p>
       <ul className="mt-3 space-y-3" data-near-copies>
         {nearCopies.map((pair) => (
@@ -175,11 +175,11 @@ export default async function ModerationPage() {
         </>
       ) : null}
 
-      <h2 id="complaints" className="headline mt-10 scroll-mt-20 text-2xl">Complaints</h2>
+      <h2 id="complaints" className="headline mt-8 scroll-mt-20 text-2xl">Complaints</h2>
       <p className="mt-2 text-ink-soft">
         {complaints.length ? `${complaints.length} open, oldest first.` : "No open complaints."} From people a post is about. Their name and email address are for you only: answer them by email if you need to know more. What you decide is shown to them at their complaint&apos;s address.
       </p>
-      <ol className="mt-5 space-y-4">
+      <ol className="mt-6 space-y-4">
         {complaints.map((complaint) => (
           <li key={complaint.id} className="card p-4" data-complaint-id={complaint.id}>
             <p className="kicker">{COMPLAINT_KINDS.find((one) => one.kind === complaint.kind)?.words ?? complaint.kind}</p>

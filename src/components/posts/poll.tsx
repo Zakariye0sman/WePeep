@@ -83,7 +83,7 @@ export function PollBlock({ poll, authorId }: { poll: CardPoll; authorId: string
           ))}
         </div>
       ) : null}
-      <ol className={`space-y-1.5 ${asking ? "app:hidden" : ""}`} aria-label={t("How people answered")}>
+      <ol className={`space-y-2 ${asking ? "app:hidden" : ""}`} aria-label={t("How people answered")}>
         {view.options.map((option) => {
           const share = view.total ? Math.round((option.votes / view.total) * 100) : 0;
           const chosen = view.mine === option.id;

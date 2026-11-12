@@ -56,16 +56,16 @@ export default async function TransparencyPage() {
     <div className="mx-auto max-w-2xl">
       <h1 className="headline text-3xl">Transparency report</h1>
       <p className="mt-2 text-ink-soft">What was decided on WePeop, counted from the records as they stand. Numbers only, never who. Each decision to take a post down, with its reason, is in the <a href="#record" className="link">public record</a> below.</p>
-      <section className="card mt-5 p-4" aria-labelledby="last-30">
+      <section className="card mt-6 p-4" aria-labelledby="last-30">
         <h2 id="last-30" className="kicker">The last 30 days</h2>
         <Rows period={month} />
       </section>
-      <section className="card mt-5 p-4" aria-labelledby="ever">
+      <section className="card mt-6 p-4" aria-labelledby="ever">
         <h2 id="ever" className="kicker">Since WePeop began</h2>
         <Rows period={ever} />
       </section>
       {requests ? (
-        <section className="card mt-5 p-4" aria-labelledby="authorities">
+        <section className="card mt-6 p-4" aria-labelledby="authorities">
           <h2 id="authorities" className="kicker">Requests from authorities, since WePeop began</h2>
           <Table rows={asked} />
         </section>

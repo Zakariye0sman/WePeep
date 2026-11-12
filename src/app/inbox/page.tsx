@@ -38,7 +38,7 @@ function Row({ href, title, detail, count, children }: { href: string; title: st
           <span className={`block truncate ${count ? "font-bold" : "font-semibold"}`}>{title}</span>
           {detail ? <span className={`block truncate text-sm ${count ? "text-ink" : "text-ink-soft"}`}>{detail}</span> : null}
         </span>
-        {count ? <span className="min-w-5 shrink-0 rounded-full bg-[var(--breaking)] px-1.5 text-center text-xs font-bold leading-5 text-paper" aria-label={`${count} new`}>{count > 99 ? "99+" : count}</span> : null}
+        {count ? <span className="min-w-5 shrink-0 rounded-full bg-[var(--breaking)] px-2 text-center text-xs font-bold leading-5 text-paper" aria-label={`${count} new`}>{count > 99 ? "99+" : count}</span> : null}
       </Link>
     </li>
   );
@@ -55,7 +55,7 @@ async function Back({ title, end = null, children }: { title: string; end?: Reac
   const t = await serverT();
   return (
     <div className="mx-auto max-w-2xl">
-      <div data-own-bar className="sticky top-0 z-40 -mx-4 -mt-5 grid grid-cols-[3rem_1fr_3rem] items-center border-b border-rule bg-paper/95 px-2 py-1.5 backdrop-blur">
+      <div data-own-bar className="sticky top-0 z-40 -mx-4 -mt-6 grid grid-cols-[3rem_1fr_3rem] items-center border-b border-rule bg-paper px-2 py-2">
         <Link href="/inbox" transitionTypes={["nav-back"]} className={ICON} aria-label={t("Back to the Inbox")} title={t("Inbox")}>
           <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" {...stroke}>
             <path d="M15 5l-7 7 7 7" />
@@ -112,7 +112,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
             <ConversationList conversations={found} now={new Date()} requests={requests} label={t(requests ? "Requests" : archived ? "Archived conversations" : "Conversations")} />
           </div>
         ) : (
-          <div className="card mt-5 p-6 text-ink-soft">
+          <div className="card mt-6 p-6 text-ink-soft">
             {looked ? t("Nothing found for “{query}”.", { query: looked }) : t(requests ? "No requests." : "Nothing archived.")}
           </div>
         )}
@@ -133,7 +133,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
   return (
     <div className="mx-auto max-w-2xl">
       {/* (the Inbox's own bar: the app's is put away while it is here, globals.css) */}
-      <div data-own-bar className="sticky top-0 z-40 -mx-4 -mt-5 grid grid-cols-[3rem_1fr_3rem] items-center border-b border-rule bg-paper/95 px-2 py-1.5 backdrop-blur">
+      <div data-own-bar className="sticky top-0 z-40 -mx-4 -mt-6 grid grid-cols-[3rem_1fr_3rem] items-center border-b border-rule bg-paper px-2 py-2">
         <Link href="/messages/new?group=1" className={ICON} aria-label={t("New group chat")} title={t("New group chat")}>
           <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" {...stroke}>
             <circle cx="9" cy="8" r="3.2" />
@@ -174,7 +174,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
         ) : null}
       </ul>
 
-      <div className="mt-5 flex items-baseline justify-between gap-3 px-1">
+      <div className="mt-6 flex items-baseline justify-between gap-3 px-1">
         <h2 className="font-semibold">{t("Messages")}</h2>
         <span className="flex gap-4 text-sm">
           {putAway ? <Link href="/inbox?view=archived" className="link">{t("Archived")}</Link> : null}

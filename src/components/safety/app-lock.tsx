@@ -172,7 +172,7 @@ export function AppLock() {
         {kept()?.credential ? <button type="button" className="button w-full" onClick={() => void tryPhone()}>{t("Use fingerprint or face")}</button> : null}
         {problem ? <p role="alert" className="error text-center">{problem}</p> : null}
       </form>
-      <button type="button" className="link mt-8 text-sm" onClick={() => void signOutHere()}>{t("Forgot it? Sign out of this phone")}</button>
+      <button type="button" className="button button-small button-quiet mt-8" onClick={() => void signOutHere()}>{t("Forgot it? Sign out of this phone")}</button>
     </div>
   );
 }

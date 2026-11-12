@@ -192,7 +192,7 @@ export function PostMenu({ postId, title, author, reply = false, footage = false
         ref={dialog}
         aria-labelledby={heading}
         onClick={(event) => event.target === dialog.current && close()}
-        className="m-auto mb-0 w-full max-w-md rounded-t-2xl bg-raised/90 p-0 text-ink shadow-2xl backdrop-blur-xl backdrop:bg-black/50 sm:mb-auto sm:rounded-2xl"
+        className="m-auto mb-0 w-full max-w-md rounded-t-2xl bg-raised p-0 text-ink shadow-2xl backdrop:bg-black/60 sm:mb-auto sm:rounded-2xl"
         data-acts
       >
         {/* (the padding is inside: a tap on the dialog itself is a tap beside it, which closes it) */}
@@ -311,13 +311,13 @@ export function PostMenu({ postId, title, author, reply = false, footage = false
           aria-labelledby={`${heading}-why`}
           onClose={() => setWhy(null)}
           onClick={(event) => event.target === whySheet.current && whySheet.current?.close()}
-          className="m-auto mb-0 w-full max-w-md rounded-t-2xl bg-raised/90 p-0 text-ink shadow-2xl backdrop-blur-xl backdrop:bg-black/50 sm:mb-auto sm:rounded-2xl"
+          className="m-auto mb-0 w-full max-w-md rounded-t-2xl bg-raised p-0 text-ink shadow-2xl backdrop:bg-black/60 sm:mb-auto sm:rounded-2xl"
           data-acts
           data-why-sheet
         >
           <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <h2 id={`${heading}-why`} className="text-lg font-semibold">{t("Why you are seeing this")}</h2>
-            <ul className="mt-2 space-y-2 text-[0.9375rem]">
+            <ul className="mt-2 space-y-2 text-sm">
               {why.map((line) => (
                 <li key={line}>{line}</li>
               ))}

@@ -73,7 +73,7 @@ async function Part({ id, title, icon, children }: { id: string; title: string; 
   const t = await serverT();
   return (
     <details className="group -mx-4 border-b border-rule" data-settings-part>
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3.5 px-4 hover:bg-surface [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-4 px-4 hover:bg-surface [&::-webkit-details-marker]:hidden">
         <RowIcon name={icon} />
         <h2 id={id} className="min-w-0 flex-1 scroll-mt-20 font-medium">{t(title)}</h2>
         <Chevron className="transition-transform group-open:rotate-90" />
@@ -209,10 +209,10 @@ export default async function SettingsPage() {
           </fieldset>
         </ActionForm>
 
-        <h3 className="mt-5 font-semibold">{t("On this phone")}</h3>
+        <h3 className="mt-6 font-semibold">{t("On this phone")}</h3>
         <PanicWipeChoice />
 
-        <h3 className="mt-5 font-semibold">{t("Emergency contacts")}</h3>
+        <h3 className="mt-6 font-semibold">{t("Emergency contacts")}</h3>
         <p className="mt-1 text-sm">{t("People on WePeop told when you use the panic button. Each is told when you add them. Up to {max}.", { max: EMERGENCY_CONTACTS_MAX })}</p>
         {contacts.length ? (
           <ul className="mt-2 divide-y divide-rule" data-contacts>
@@ -234,12 +234,12 @@ export default async function SettingsPage() {
         ) : null}
         <p className="hint mt-1">{t("A text message to a phone number is not sent: that needs a paid service WePeop does not have yet.")}</p>
 
-        <h3 className="mt-5 font-semibold">{t("App lock")}</h3>
+        <h3 className="mt-6 font-semibold">{t("App lock")}</h3>
         <div className="mt-1">
           <AppLockSetup />
         </div>
 
-        <h3 className="mt-5 font-semibold">{t("Comments waiting for you")}</h3>
+        <h3 className="mt-6 font-semibold">{t("Comments waiting for you")}</h3>
         {waiting.length ? (
           <ul className="mt-2 divide-y divide-rule" data-waiting-list>
             {waiting.slice(0, 20).map((comment) => (
@@ -252,7 +252,7 @@ export default async function SettingsPage() {
           <p className="mt-1 text-ink-soft">{t("None.")}</p>
         )}
 
-        <h3 className="mt-5 font-semibold">{t("Where you are signed in")}</h3>
+        <h3 className="mt-6 font-semibold">{t("Where you are signed in")}</h3>
         <p className="mt-1 text-sm">{t("Each sign-in is by a link sent to your email or by a passkey, and you are told of every new one. Times are in UTC.")}</p>
         <ul className="mt-2 divide-y divide-rule" data-sign-ins>
           {signIns.map((signIn) => (
@@ -275,7 +275,7 @@ export default async function SettingsPage() {
         </form>
 
         {/* (lib/accounts/passkeys.ts: a passkey stays after "Sign out everywhere", so one that is not theirs is removed here) */}
-        <h3 className="mt-5 font-semibold">{t("Passkeys")}</h3>
+        <h3 className="mt-6 font-semibold">{t("Passkeys")}</h3>
         <p className="mt-1 text-sm">{t("A passkey signs you in with your phone's fingerprint, face or PIN, instead of an emailed link. It stays on your phone or in your password manager. WePeop keeps only a public key, and never sees your fingerprint or face.")}</p>
         {passkeys.length ? (
           <ul className="mt-2 divide-y divide-rule" data-passkeys>
@@ -354,9 +354,9 @@ export default async function SettingsPage() {
         </ActionForm>
         {/* (a check mark, asked of an administrator: lib/accounts/verified.ts) */}
         {me.verifiedAs ? null : asked ? (
-          <p className="mt-5 text-sm" data-check-asked>{t("You asked for a check mark. An administrator will look at it, and you will be told what they decide.")}</p>
+          <p className="mt-6 text-sm" data-check-asked>{t("You asked for a check mark. An administrator will look at it, and you will be told what they decide.")}</p>
         ) : (
-          <details className="mt-5">
+          <details className="mt-6">
             <summary className="link cursor-pointer">{t("Ask for a check mark")}</summary>
             <div className="mt-3 rounded-2xl bg-surface p-4 text-sm">
               <p>{t("A check mark says WePeop confirmed who runs this account, and as what. Tell us what to confirm, and how we can check it. Only an administrator reads it.")}</p>
@@ -376,9 +376,9 @@ export default async function SettingsPage() {
         {/* (for a newsroom or an organisation: its website's own records say the account is its own, lib/accounts/domain.ts) */}
         {me.website && hostOf(me.website) ? (
           domainProved(me) ? (
-            <p className="mt-5 text-sm" data-domain-proved>{t("{site} is proved yours: your profile shows its link in green, and says so under “About this account”.", { site: me.domainVerified ?? "" })}</p>
+            <p className="mt-6 text-sm" data-domain-proved>{t("{site} is proved yours: your profile shows its link in green, and says so under “About this account”.", { site: me.domainVerified ?? "" })}</p>
           ) : (
-            <details className="mt-5">
+            <details className="mt-6">
               <summary className="link cursor-pointer">{t("Prove {site} is yours", { site: hostOf(me.website) ?? "" })}</summary>
               <div className="mt-3 rounded-2xl bg-surface p-4 text-sm">
                 <p>{t("For a newsroom or an organisation: once your website's own records name this account, your profile shows the website's link in green, and says so under “About this account”. Only someone who runs the website can add the record.")}</p>
@@ -424,7 +424,7 @@ export default async function SettingsPage() {
           </form>
         ) : null}
 
-        <h3 className="mt-5 font-semibold">{t("What you watch")}</h3>
+        <h3 className="mt-6 font-semibold">{t("What you watch")}</h3>
         <ActionForm action={genresAction} submitLabel={t("Save")} className="mt-2" resetOnSuccess={false}>
           <GenreChoices chosen={topics} legend={t("Each is a feed of its own in the clips, a swipe to the side")} />
         </ActionForm>
@@ -463,7 +463,7 @@ export default async function SettingsPage() {
           </fieldset>
         </ActionForm>
         {/* (found by people who have their email address: lib/social/find.ts; on its own page until 5 November 2026) */}
-        <ActionForm action={findableAction} submitLabel={t("Save")} submitClassName="button button-small" className="mt-5" resetOnSuccess={false}>
+        <ActionForm action={findableAction} submitLabel={t("Save")} submitClassName="button button-small" className="mt-6" resetOnSuccess={false}>
           <Tick name="findable" on={Boolean(me.findableByEmail)}>{t("Let people who have my email address find me (Search, “People you know”). They see your username, never your address.")}</Tick>
         </ActionForm>
       </Part>
@@ -500,12 +500,12 @@ export default async function SettingsPage() {
         {me.teen ? <p className="hint mt-3">{t("Nothing is sent to your phone: your notifications wait in the app.")}</p> : <PhoneNotifications publicKey={pushPublicKey()} />}
 
         {/* (words they are told about: saved from Search, lib/search/saved.ts) */}
-        <h3 className="mt-5 font-semibold" id="saved-searches">{t("Saved searches")}</h3>
+        <h3 className="mt-6 font-semibold" id="saved-searches">{t("Saved searches")}</h3>
         {searches.length ? (
           <ul className="mt-2 flex flex-wrap gap-2" data-saved-searches>
             {searches.map((one) => (
               <li key={one.id}>
-                <form action={removeSavedSearchAction} className="flex items-center gap-1 rounded-full border border-rule bg-raised py-0.5 pl-3 pr-1 text-sm">
+                <form action={removeSavedSearchAction} className="flex items-center gap-1 rounded-full border border-rule bg-raised py-1 pl-3 pr-1 text-sm">
                   <Link href={`/search?${new URLSearchParams({ q: one.words })}`} className="hover:underline">{one.words}{one.location ? t(" in {place}", { place: one.location.name }) : ""}</Link>
                   <input type="hidden" name="searchId" value={one.id} />
                   <button type="submit" className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-surface" aria-label={t("Stop telling me about {words}", { words: one.words })} title={t("Stop")}>
@@ -520,7 +520,7 @@ export default async function SettingsPage() {
           {t("Search for words, then press “Tell me about new posts for this”: you are told of each new post they find, {perDay} a day at most. Up to {max}. For every post from a place, watch it, above.", { perDay: SEARCH_ALERTS_PER_DAY, max: SAVED_SEARCHES_MAX })}
         </p>
 
-        <h3 className="mt-5 font-semibold">{t("Daily briefing")}</h3>
+        <h3 className="mt-6 font-semibold">{t("Daily briefing")}</h3>
         <ActionForm action={briefingAction} submitLabel={t("Save")} submitClassName="button button-small" className="mt-2 flex flex-wrap items-end gap-3" resetOnSuccess={false}>
           <label className="text-sm">
             <span className="block">{t("Tell me when it is ready")}</span>
@@ -546,7 +546,7 @@ export default async function SettingsPage() {
           <fieldset disabled={me.teen}>
             <legend className="label">{t("Who may start a conversation with you?")}</legend>
             {MESSAGES_FROM.map((value) => (
-              <label key={value} className="flex items-center gap-3 py-1.5">
+              <label key={value} className="flex items-center gap-3 py-2">
                 <input type="radio" name="messagesFrom" value={value} defaultChecked={me.messagesFrom === value} className={box} /> {t(MESSAGES_FROM_LABEL[value])}
               </label>
             ))}
@@ -565,7 +565,7 @@ export default async function SettingsPage() {
           </ul>
         )}
 
-        <h3 className="mt-5 font-semibold">{t("Restricted")}</h3>
+        <h3 className="mt-6 font-semibold">{t("Restricted")}</h3>
         <p className="mt-1 text-sm">{t("Their comments on your posts wait for your approval, and they cannot start a conversation with you. They are not told. Restrict someone from their profile.")}</p>
         {restricted.length ? (
           <ul className="mt-2 divide-y divide-rule">
@@ -575,7 +575,7 @@ export default async function SettingsPage() {
 
         {/* (muted: what they post, comment and repost, and whatever has a muted word in it, stays out of your feeds and
             clips and folds away in comments; they notify you of nothing; nobody is told: lib/moderation/mutes.ts) */}
-        <h3 className="mt-5 font-semibold">{t("Muted")}</h3>
+        <h3 className="mt-6 font-semibold">{t("Muted")}</h3>
         {mutedPeople.length === 0 ? (
           <p className="mt-1 text-ink-soft">{t("Nobody. Mute someone from their profile.")}</p>
         ) : (
@@ -583,7 +583,7 @@ export default async function SettingsPage() {
             {mutedPeople.map(({ muted: person }) => <Person key={person.id} userId={person.id} label={t("Unmute")} field={{ action: muteAction, name: "mute", value: "no" }}>{nameOf(person)}</Person>)}
           </ul>
         )}
-        <h3 className="mt-5 font-semibold">{t("Muted words and phrases")}</h3>
+        <h3 className="mt-6 font-semibold">{t("Muted words and phrases")}</h3>
         <ActionForm action={mutedWordAction} submitLabel={t("Mute")} submitClassName="button button-small" className="mt-2 space-y-2">
           <label htmlFor="muted-word" className="sr-only">{t("A word or phrase to mute")}</label>
           <input id="muted-word" name="word" required maxLength={WORD_MAX} autoComplete="off" className="field" />
@@ -592,7 +592,7 @@ export default async function SettingsPage() {
           <ul className="mt-3 flex flex-wrap gap-2">
             {mutedWords.map((one) => (
               <li key={one.id}>
-                <form action={unmuteWordAction} className="flex items-center gap-1 rounded-full border border-rule bg-raised py-0.5 pl-3 pr-1 text-sm">
+                <form action={unmuteWordAction} className="flex items-center gap-1 rounded-full border border-rule bg-raised py-1 pl-3 pr-1 text-sm">
                   <span>{one.word}</span>
                   <input type="hidden" name="wordId" value={one.id} />
                   <button type="submit" className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-surface" aria-label={t("Unmute {word}", { word: one.word })} title={t("Unmute")}>
@@ -613,7 +613,7 @@ export default async function SettingsPage() {
         <AutoplayToggle />
         {/* (no numbers of likes, views or followers: kept on this device, as Instagram offers it) */}
         <HideCountsToggle />
-        <h3 className="mt-5 font-semibold">{t("Quiet hours")}</h3>
+        <h3 className="mt-6 font-semibold">{t("Quiet hours")}</h3>
         <ActionForm action={quietHoursAction} submitLabel={t("Save quiet hours")} submitClassName="button button-small" className="mt-2 space-y-2" resetOnSuccess={false}>
           <Tick name="quietHours" on={quietOn}>{t("Nothing on my phone between")}</Tick>
           <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -628,7 +628,7 @@ export default async function SettingsPage() {
           </div>
           <p className="hint">{t("Notifications still wait in the app. An emergency contact's alert always comes through.")}</p>
         </ActionForm>
-        <h3 className="mt-5 font-semibold">{t("Time in the app")}</h3>
+        <h3 className="mt-6 font-semibold">{t("Time in the app")}</h3>
         <WellbeingSettings />
         {teenLimits ? (
           <p className="mt-3 text-sm" data-teen-limits>
@@ -665,7 +665,7 @@ export default async function SettingsPage() {
         <p className="hint mt-1">{t("Only you see this. Your email signs you in and is never shown to anyone else.")}</p>
         {/* (signing out of this phone is on the You screen, which knows the other accounts on it; everywhere, under Safety) */}
 
-        <h3 className="mt-5 font-semibold">{t("Your data")}</h3>
+        <h3 className="mt-6 font-semibold">{t("Your data")}</h3>
         <p className="mt-2" data-acts>
           <a href="/api/account/export" download className="button button-small">{t("Download your data")}</a>
         </p>
@@ -673,7 +673,7 @@ export default async function SettingsPage() {
 
         {/* (a break, with nothing deleted: lib/accounts/pause.ts) */}
         {me.pausedAt ? (
-          <div className="mt-5 rounded-2xl bg-surface p-4" data-paused>
+          <div className="mt-6 rounded-2xl bg-surface p-4" data-paused>
             <p className="font-semibold">{t("Your account is paused.")}</p>
             <p className="mt-1 text-sm">{t("Your profile and posts are out of sight, and you cannot post, until you come back.")}</p>
             <form action={unpauseAccountAction} data-acts>
@@ -681,7 +681,7 @@ export default async function SettingsPage() {
             </form>
           </div>
         ) : (
-          <details className="mt-5">
+          <details className="mt-6">
             <summary className="link cursor-pointer">{t("Pause your account")}</summary>
             <div className="mt-3 rounded-2xl bg-surface p-4">
               <ActionForm action={pauseAccountAction} submitLabel={t("Pause my account")} submitClassName="button" resetOnSuccess={false}>
@@ -693,7 +693,7 @@ export default async function SettingsPage() {
           </details>
         )}
 
-        <details className="mt-5">
+        <details className="mt-6">
           <summary className="link cursor-pointer">{t("Delete your account")}</summary>
           <div className="mt-3 rounded-2xl bg-surface p-4">
             <p className="font-semibold">{t("This cannot be undone.")}</p>

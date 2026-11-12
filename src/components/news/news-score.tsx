@@ -19,7 +19,7 @@ const TONE: Record<Shown["band"], string> = {
 
 export function NewsScore({ reliability, className = "" }: { reliability: Shown; className?: string }) {
   return (
-    <span className={`inline-flex items-baseline gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 font-mono text-xs ${TONE[reliability.band]} ${reliability.pending ? "border-dashed" : ""} ${className}`}>
+    <span className={`inline-flex items-baseline gap-2 whitespace-nowrap rounded-full border px-3 py-1 font-mono text-xs ${TONE[reliability.band]} ${reliability.pending ? "border-dashed" : ""} ${className}`}>
       {reliability.score !== null ? <span className="font-bold">{reliability.score}%</span> : null}
       <span className="text-ink-soft">{reliability.pending ? "Scoring…" : reliability.score !== null ? "reliable" : reliability.label}</span>
     </span>

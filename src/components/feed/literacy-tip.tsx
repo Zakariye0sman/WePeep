@@ -26,7 +26,7 @@ export function LiteracyTip({ title, words }: { title: string; words: string }) 
       <p className="min-w-0 flex-1"><strong className="font-semibold">{title}</strong> {words}</p>
       <button
         type="button"
-        className="link shrink-0"
+        className="button button-small button-quiet shrink-0"
         onClick={() => {
           setShown(false);
           try {

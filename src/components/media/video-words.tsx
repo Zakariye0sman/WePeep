@@ -54,10 +54,10 @@ export function VideoWordsEditor({ video, start, onDone, onCancel }: { video: Bl
         />
         {/* (as it will be seen: labels at the top, captions at the foot) */}
         <div className="pointer-events-none absolute inset-x-0 top-3 flex flex-col items-center gap-1 px-4">
-          {showing.filter((word) => word.top).map((word, at) => <span key={at} className="rounded bg-black/70 px-2 py-0.5 text-center font-semibold">{word.text}</span>)}
+          {showing.filter((word) => word.top).map((word, at) => <span key={at} className="rounded bg-black/70 px-2 py-1 text-center font-semibold">{word.text}</span>)}
         </div>
         <div className="pointer-events-none absolute inset-x-0 bottom-14 flex flex-col items-center gap-1 px-4">
-          {showing.filter((word) => !word.top).map((word, at) => <span key={at} className="rounded bg-black/70 px-2 py-0.5 text-center">{word.text}</span>)}
+          {showing.filter((word) => !word.top).map((word, at) => <span key={at} className="rounded bg-black/70 px-2 py-1 text-center">{word.text}</span>)}
         </div>
       </div>
 

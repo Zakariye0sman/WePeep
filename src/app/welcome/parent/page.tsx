@@ -23,14 +23,14 @@ export default async function AskAParentPage({ searchParams }: PageProps<"/welco
     <section className="rise-in mx-auto max-w-md" aria-labelledby="parent-title">
       <h1 id="parent-title" className="headline text-3xl">Ask a parent</h1>
       <p className="mt-2 text-ink-soft">A parent or guardian needs to agree before you can use WePeop.</p>
-      <ol className="mt-5 list-decimal space-y-1 pl-5">
+      <ol className="mt-6 list-decimal space-y-1 pl-6">
         <li>They join WePeop on their own phone, or sign in.</li>
         <li>They open You, then Family.</li>
         <li>They type this code:</li>
       </ol>
       {code ? <p className="mt-3 rounded-2xl bg-surface p-4 text-center font-mono text-2xl font-semibold tracking-widest" data-parent-code>{shownCode(code)}</p> : null}
       <p className="hint mt-2">It lasts seven days. They can see how long you use the app and set limits. They cannot read your messages.</p>
-      <Link href={`/welcome/parent?next=${encodeURIComponent(next)}`} className="button button-primary mt-5 w-full">They have agreed</Link>
+      <Link href={`/welcome/parent?next=${encodeURIComponent(next)}`} className="button button-primary mt-6 w-full">They have agreed</Link>
       <form
         className="mt-2"
         action={async () => {

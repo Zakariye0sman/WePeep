@@ -34,7 +34,7 @@ export default async function FeedbackInboxPage({ searchParams }: PageProps<"/fe
       </nav>
 
       {items.length === 0 ? <p className="mt-6">{show === "new" ? "No new feedback." : "Nothing has been marked as dealt with."}</p> : null}
-      <ol className="mt-5 space-y-4">
+      <ol className="mt-6 space-y-4">
         {items.map((item) => (
           <li key={item.id} className="card p-4" data-feedback={item.status}>
             <p className="kicker">{item.kind === "VERIFICATION" ? "Asking for a check mark" : FEEDBACK_KIND_LABEL[item.kind as FeedbackKind]}</p>

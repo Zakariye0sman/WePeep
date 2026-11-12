@@ -94,7 +94,7 @@ export function PhoneNotifications({ publicKey }: { publicKey: string | null }) 
 
   if (!publicKey) return null;
   return (
-    <div className="mt-5 border-t border-rule pt-4" data-acts>
+    <div className="mt-6 border-t border-rule pt-4" data-acts>
       <h3 className="font-semibold">{t("Notifications on this phone")}</h3>
       {can === "checking" ? null : can === "no" ? (
         <p className="mt-1 text-ink-soft">{t("This browser cannot show notifications from WePeop.")}</p>

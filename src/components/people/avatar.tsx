@@ -17,7 +17,7 @@ export function Avatar({ person, size = 40, className = "" }: { person: { avatar
 /** The same picture, small, in a line of text: before a name in a byline. */
 export function InlineAvatar({ person, size = 20 }: { person: { avatarId?: string | null; username?: string | null; displayName?: string | null }; size?: number }) {
   return (
-    <span className="mr-1.5 inline-flex align-middle">
+    <span className="mr-2 inline-flex align-middle">
       <Avatar person={person} size={size} />
     </span>
   );

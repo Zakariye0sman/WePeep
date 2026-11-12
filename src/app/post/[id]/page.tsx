@@ -193,12 +193,12 @@ async function OwnerTools({ post, pinned = false, asked = [] }: { post: FullPost
             {asked.length ? (
               <ul className="mb-2 divide-y divide-rule">
                 {asked.map((one) => (
-                  <li key={one.userId} className="flex items-center justify-between gap-2 py-1.5">
+                  <li key={one.userId} className="flex items-center justify-between gap-2 py-2">
                     <span className="min-w-0 truncate">@{one.user.username}{one.acceptedAt ? "" : t(" (asked)")}</span>
                     <form action={removeCollaboratorAction}>
                       <input type="hidden" name="postId" value={post.id} />
                       <input type="hidden" name="userId" value={one.userId} />
-                      <button type="submit" className="link">{one.acceptedAt ? t("Take off") : t("Take back")}</button>
+                      <button type="submit" className="button button-small button-quiet">{one.acceptedAt ? t("Take off") : t("Take back")}</button>
                     </form>
                   </li>
                 ))}
@@ -515,7 +515,7 @@ async function Context({ post, known, viewer, spread = null }: { post: FullPost;
   return (
     <section id="context" aria-labelledby="context-title" className="mt-8 scroll-mt-20" data-reading-hide>
       <h2 id="context-title" className="headline text-2xl">{t("Context")}</h2>
-      <div className="card mt-3 space-y-5 p-4">
+      <div className="card mt-3 space-y-6 p-4">
         <div>
           <p className="flex flex-wrap items-center gap-2">
             <StatusLabel status={post.status} stance={post.stance} />
@@ -544,7 +544,7 @@ async function Context({ post, known, viewer, spread = null }: { post: FullPost;
                   </p>
                   <p className="mt-1 whitespace-pre-wrap">{decision.note}</p>
                   {decision.sources.length ? (
-                    <ul className="mt-1 list-disc pl-5 text-sm">
+                    <ul className="mt-1 list-disc pl-6 text-sm">
                       {decision.sources.map((source) => (
                         <li key={source}>
                           <a href={source} target="_blank" rel="noopener noreferrer nofollow" className="link">{hostOf(source) || source}</a>
@@ -579,7 +579,7 @@ async function Context({ post, known, viewer, spread = null }: { post: FullPost;
                       <form action={removeNoteAction} data-acts>
                         <input type="hidden" name="postId" value={post.id} />
                         <input type="hidden" name="noteId" value={note.id} />
-                        <button type="submit" className="link text-sm">{t("Take it away")}</button>
+                        <button type="submit" className="button button-small button-quiet">{t("Take it away")}</button>
                       </form>
                     ) : null}
                   </li>
@@ -871,7 +871,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
     if (!found?.length) return null;
     const children = depth === 0 ? ordered(found).sort((one, other) => Number(other.id === pinnedComment) - Number(one.id === pinnedComment)) : found;
     return (
-      <ol className={`mt-3 space-y-3 ${depth > 0 && depth < 4 ? "border-l-2 border-rule pl-3 sm:pl-5" : ""}`}>
+      <ol className={`mt-3 space-y-3 ${depth > 0 && depth < 4 ? "border-l-2 border-rule pl-3 sm:pl-6" : ""}`}>
         {children.map((reply) => (
           <Reply
             rootAuthorId={post.authorId}
@@ -945,7 +945,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
                 <CoAuthors people={post.collaborators} />
                 {post.community ? <> {t("in")} <Link href={`/c/${post.community.slug}`} className="font-semibold text-ink hover:underline" data-community>{post.community.name}</Link></> : null}
               </p>
-              <p className="text-[0.8125rem] text-ink-soft">
+              <p className="text-sm text-ink-soft">
                 <Times createdAt={post.createdAt} eventAt={post.eventAt} now={now} />
                 {post.clip && post.views ? <> · {viewsWord(post.views)}</> : null}
               </p>
@@ -956,6 +956,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
           {post.removedAt || post.asking ? null : <StatusLabel status={post.status} stance={post.stance} href={known ? "#context" : undefined} />}
           {post.removedAt ? null : <AppealMark appeal={post.appeal} closedAt={post.appealClosedAt} />}
           {!post.removedAt && post.fixedAt ? <span className="badge label-verified" data-fixed>{t("Fixed")}</span> : null}
+          {post.example ? <span className="badge" data-example>{t("Example")}</span> : null}
           {!post.removedAt && !post.parentId && isDeveloping({ ...post, latestPartAt: latestPart(post.authorId, [...replies].reverse().map((reply) => ({ ...reply, parent: { authorId: [post, ...replies].find((one) => one.id === reply.parentId)?.authorId ?? "" } }))) }, now) ? <DevelopingMark /> : null}
           <Kicker post={post} t={t} lang={lang} />
         </div>
@@ -1028,7 +1029,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
             {post.links.length ? (
               <div className="mt-4">
                 <h2 className="kicker">{t("Links given by the author")}</h2>
-                <ul className="mt-1 list-disc pl-5 text-sm">
+                <ul className="mt-1 list-disc pl-6 text-sm">
                   {post.links.map((link) => (
                     <li key={link.id}>
                       <a href={link.url} target="_blank" rel="noopener noreferrer nofollow ugc" className="link">{link.title || hostOf(link.url) || link.url}</a>
@@ -1079,7 +1080,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
       </article>
 
       {parts.length ? (
-        <ol id="thread" aria-label={t("Thread")} className="mt-4 scroll-mt-20 space-y-3 border-l-2 border-brand pl-3 sm:pl-5">
+        <ol id="thread" aria-label={t("Thread")} className="mt-4 scroll-mt-20 space-y-3 border-l-2 border-brand pl-3 sm:pl-6">
           {parts.map((part) => (
             <Reply key={part.id} post={part} now={now} viewer={viewer} helped={marks.helpful} returnTo={returnTo} revisions={revisionsOf(part.id)} label={partLabel(part.id) ?? undefined} rootAuthorId={post.authorId}>
               {null}

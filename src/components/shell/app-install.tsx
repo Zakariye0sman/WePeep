@@ -91,7 +91,7 @@ export function InstallButton({ onAComputer }: { onAComputer?: React.ReactNode }
   }
   if (outcome === "accepted") return <p role="status" className="card p-4">Installed. Look for the WePeop icon on your home screen or in your apps.</p>;
   if (!canInstall) {
-    return <p className="py-10 text-center text-ink-soft">Your browser has not offered to install it here. Follow the steps for your device below.</p>;
+    return <p className="py-8 text-center text-ink-soft">Your browser has not offered to install it here. Follow the steps for your device below.</p>;
   }
   return (
     <div>

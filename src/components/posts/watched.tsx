@@ -158,7 +158,7 @@ export function WatchedList() {
     <section id="watched" aria-labelledby="watched-title" className="mt-4 scroll-mt-20 rounded-2xl bg-surface p-3">
       <div className="flex items-center justify-between gap-3">
         <h2 id="watched-title" className="font-semibold">{t("Posts you watched that changed")}</h2>
-        <button type="button" className="link text-sm" onClick={() => { write(FOUND_KEY, []); setChanges([]); }}>{t("Clear")}</button>
+        <button type="button" className="button button-small button-quiet" onClick={() => { write(FOUND_KEY, []); setChanges([]); }}>{t("Clear")}</button>
       </div>
       <p className="hint mt-1">{t("Kept on this phone only: WePeop does not keep what you watch.")}</p>
       <ul className="mt-2 space-y-2">

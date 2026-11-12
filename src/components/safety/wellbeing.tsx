@@ -149,7 +149,7 @@ export function WellbeingSettings() {
           {BREAK_EVERY.map((value) => <option key={value} value={value}>{t("Every {minutes} minutes", { minutes: value })}</option>)}
         </select>
       </label>
-      <label className="flex items-center gap-3 py-1.5">
+      <label className="flex items-center gap-3 py-2">
         <input type="checkbox" checked={choices.checkIn} onChange={(event) => change({ ...choices, checkIn: event.target.checked })} className="h-5 w-5 shrink-0 accent-[var(--brand)]" />
         <span>{t("After a lot of hard news, ask how I am and offer Calm mode")}</span>
       </label>

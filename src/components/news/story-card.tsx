@@ -19,7 +19,7 @@ export function StoryCard({ story, now }: { story: Headline; now: Date }) {
         </Link>
       ) : null}
       <div className="p-4">
-        <p className="kicker flex items-center gap-1.5">
+        <p className="kicker flex items-center gap-2">
           <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M4 5h13v14H6a2 2 0 0 1-2-2z" />
             <path d="M17 9h3v8a2 2 0 0 1-2 2" />

@@ -653,7 +653,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
       {about ? (
         <p className="mt-3 rounded-2xl bg-surface p-3 text-sm">
           {t("About the news story:")} <strong>{about.title}</strong>{t(". It will be linked from your post.")}{" "}
-          <button type="button" className="link" onClick={() => setAbout(null)}>{t("Remove")}</button>
+          <button type="button" className="button button-small button-quiet" onClick={() => setAbout(null)}>{t("Remove")}</button>
         </p>
       ) : null}
 
@@ -675,7 +675,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
           <div>
             <label htmlFor="body" className="sr-only">{isReply ? (replyTo?.thread ? t("What comes next") : t("Your reply")) : type === "FOOTAGE" ? t("What does it show?") : t("What happened?")}</label>
             <div className="relative">
-              <textarea id="body" className="field-plain text-[1.0625rem] leading-snug" rows={6} placeholder={isReply ? (replyTo?.thread ? t("What comes next?") : t("Write your reply")) : type === "FOOTAGE" ? t("What does it show? Write in full sentences.") : t("What happened? Write in full sentences.")} maxLength={LIMITS.body} value={body} {...mention.field} aria-invalid={result.field === "body" || undefined} />
+              <textarea id="body" className="field-plain text-lg leading-snug" rows={6} placeholder={isReply ? (replyTo?.thread ? t("What comes next?") : t("Write your reply")) : type === "FOOTAGE" ? t("What does it show? Write in full sentences.") : t("What happened? Write in full sentences.")} maxLength={LIMITS.body} value={body} {...mention.field} aria-invalid={result.field === "body" || undefined} />
               {mention.list}
             </div>
           </div>
@@ -846,7 +846,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
             <div className="rounded-2xl bg-surface p-3 text-sm" data-quoting={quote.id}>
               <p className="font-semibold">{t("Quoting {who}", { who: quote.by })}</p>
               <p className="mt-1 text-ink-soft">{quote.summary}</p>
-              <button type="button" className="link mt-1" onClick={() => setQuote(null)}>{t("Take the quote out")}</button>
+              <button type="button" className="button button-small button-quiet mt-1" onClick={() => setQuote(null)}>{t("Take the quote out")}</button>
             </div>
           ) : null}
 
@@ -886,7 +886,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                       </button>
                     ))}
                   </div>
-                  <p className="hint mt-1.5">{t(KIND_HELP[kind])}</p>
+                  <p className="hint mt-2">{t(KIND_HELP[kind])}</p>
                 </fieldset>
 
                 <div>
@@ -900,7 +900,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                     <div key={index} className="rounded-2xl border border-rule p-2">
                       <div className="flex items-center justify-between">
                         <label htmlFor={`part-${index}`} className="text-sm font-semibold text-ink-soft">{t("Part {number}", { number: index + 2 })}</label>
-                        <button type="button" className="link text-sm" onClick={() => setParts((current) => current.filter((_, at) => at !== index))}>{t("Take it out")}</button>
+                        <button type="button" className="button button-small button-quiet" onClick={() => setParts((current) => current.filter((_, at) => at !== index))}>{t("Take it out")}</button>
                       </div>
                       <textarea id={`part-${index}`} className="field-plain" rows={3} maxLength={LIMITS.body} value={part} onChange={(event) => setParts((current) => current.map((one, at) => (at === index ? event.target.value : one)))} />
                     </div>
@@ -978,7 +978,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                   {exact ? (
                     <p className="mt-2 text-sm">
                       {exactWords === "" ? t("Finding the street…") : exactWords ? t("Near {place}", { place: exactWords }) : t("Shared: it will be on the map.")}{" "}
-                      <button type="button" className="link" onClick={() => setExact(null)}>{t("Do not share it")}</button>
+                      <button type="button" className="button button-small button-quiet" onClick={() => setExact(null)}>{t("Do not share it")}</button>
                     </p>
                   ) : (
                     <button type="button" className="button button-small mt-2" onClick={askForPosition}>{t("Share my exact position for this post")}</button>
@@ -1032,14 +1032,14 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
           ) : null}
 
           {result.error ? <p role="alert" className="error">{result.error}</p> : null}
-          <div className="sticky bottom-0 -mx-4 bg-paper/80 px-4 py-2 backdrop-blur-xl" style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}>
+          <div className="sticky bottom-0 -mx-4 bg-paper px-4 py-2" style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}>
             <button type="button" className="button button-primary w-full sm:w-auto" disabled={!canContinue} onClick={() => setStep("claims")}>
               {t("Next: mark claims")}
             </button>
           </div>
         </div>
       ) : (
-        <div className="mt-4 space-y-5">
+        <div className="mt-4 space-y-6">
           <div>
             <h2 className="label">{t("Tap each sentence that is a claim of fact")}</h2>
             <p className="hint">{t("A claim is something that could be shown to be true or false. Opinions and questions are not claims: leave them unmarked.")}</p>

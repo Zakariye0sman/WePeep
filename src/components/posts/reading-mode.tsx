@@ -64,11 +64,11 @@ export function ReadingMode() {
   }
   return (
     <div className="fixed inset-x-0 bottom-4 z-[55] flex justify-center px-4 pb-[env(safe-area-inset-bottom)]" role="region" aria-label={t("Reading mode")} data-reading-bar>
-      <div className="flex items-center gap-1 rounded-xl border border-rule bg-raised px-2 py-1.5 text-sm shadow-lg">
-        <button type="button" className="rounded-lg px-3 py-1.5 font-semibold disabled:opacity-40" onClick={() => resize(-1)} disabled={size === 0} aria-label={t("Smaller words")}>A−</button>
-        <button type="button" className="rounded-lg px-3 py-1.5 text-lg font-semibold disabled:opacity-40" onClick={() => resize(1)} disabled={size === SIZES.length - 1} aria-label={t("Larger words")}>A+</button>
+      <div className="flex items-center gap-1 rounded-xl border border-rule bg-raised px-2 py-2 text-sm shadow-lg">
+        <button type="button" className="rounded-lg px-3 py-2 font-semibold disabled:opacity-40" onClick={() => resize(-1)} disabled={size === 0} aria-label={t("Smaller words")}>A−</button>
+        <button type="button" className="rounded-lg px-3 py-2 text-lg font-semibold disabled:opacity-40" onClick={() => resize(1)} disabled={size === SIZES.length - 1} aria-label={t("Larger words")}>A+</button>
         <span className="mx-1 h-5 w-px bg-rule" aria-hidden="true" />
-        <button type="button" className="rounded-lg px-3 py-1.5 font-semibold" onClick={() => setOn(false)}>{t("Done")}</button>
+        <button type="button" className="rounded-lg px-3 py-2 font-semibold" onClick={() => setOn(false)}>{t("Done")}</button>
       </div>
     </div>
   );

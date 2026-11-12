@@ -75,7 +75,7 @@ export async function NotificationList({ viewerId, me, show }: { viewerId: strin
       {notifications.length ? (
         partsOf(notifications, now).map((part) => (
           <section key={part.key} aria-labelledby={`notifications-${part.key}`} data-notifications-part={part.key}>
-            <h3 id={`notifications-${part.key}`} className="section-title px-1 pb-1 pt-5">{t(part.name)}</h3>
+            <h3 id={`notifications-${part.key}`} className="section-title px-1 pb-1 pt-6">{t(part.name)}</h3>
             <ol className="divide-y divide-rule">
               {part.notes.map((note) => (
                 <li key={note.id}>

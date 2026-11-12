@@ -75,15 +75,15 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
           {reliability.score !== null ? <span className={`font-mono text-4xl font-bold ${reliability.band === "strong" ? "text-brand-ink" : reliability.band === "weak" ? "text-[color:var(--disputed-ink)]" : ""}`}>{reliability.score}%</span> : null}
           <span className="text-lg font-semibold">{reliability.score !== null ? reliability.label : reliability.pending ? "Not scored yet" : `${reliability.label}: not scored`}</span>
         </p>
-        <ul className="mt-3 list-disc space-y-1 pl-5">
+        <ul className="mt-3 list-disc space-y-1 pl-6">
           {reliability.reasons.map((reason, index) => (
             <li key={index}>{reason}</li>
           ))}
         </ul>
         {/* (one side reporting it and the other not: lib/news/reliability.ts) */}
-        {reliability.blindspot ? <p className="mt-5 rounded-2xl bg-surface p-3 text-sm" data-blindspot={reliability.blindspot}>{BLINDSPOT_WORDS[reliability.blindspot]}</p> : null}
+        {reliability.blindspot ? <p className="mt-6 rounded-2xl bg-surface p-3 text-sm" data-blindspot={reliability.blindspot}>{BLINDSPOT_WORDS[reliability.blindspot]}</p> : null}
         {reliability.alsoReported.length ? (
-          <div className="mt-5">
+          <div className="mt-6">
             <h3 className="kicker">Also reported by</h3>
             <ul className="mt-2 space-y-3">
               {reliability.alsoReported.map((other) => (
@@ -95,7 +95,7 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
             </ul>
           </div>
         ) : null}
-        {reliability.how ? <p className="hint mt-5">{reliability.how}</p> : null}
+        {reliability.how ? <p className="hint mt-6">{reliability.how}</p> : null}
         {reliability.score !== null ? <p className="hint mt-2">{reliability.note}</p> : null}
         <p className="mt-4 text-sm"><Link href="/help#news" className="link">How it works</Link></p>
       </section>

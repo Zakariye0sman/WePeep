@@ -83,7 +83,7 @@ function Figure({ count, word, href, counts = false }: { count: number | string;
   const inside = (
     <>
       <strong className="block text-lg font-bold leading-tight">{count}</strong>
-      <span className="text-[0.8125rem] text-ink-soft">{word}</span>
+      <span className="text-sm text-ink-soft">{word}</span>
     </>
   );
   // (`counts`: a number hidden when the person chose to hide counts: components/settings/hide-counts.tsx)
@@ -178,9 +178,9 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
       ) : null}
       {person.coverId ? (
         // eslint-disable-next-line @next/next/no-img-element -- an uploaded picture served by this site, stripped of its hidden details
-        <img src={`/media/${person.coverId}`} alt="" className="mb-4 aspect-[3/1] w-full rounded-xl border border-rule object-cover app:-mx-4 app:-mt-5 app:w-[calc(100%+2rem)] app:max-w-none app:rounded-none app:border-x-0 app:border-t-0" />
+        <img src={`/media/${person.coverId}`} alt="" className="mb-4 aspect-[3/1] w-full rounded-xl border border-rule object-cover app:-mx-4 app:-mt-6 app:w-[calc(100%+2rem)] app:max-w-none app:rounded-none app:border-x-0 app:border-t-0" />
       ) : null}
-      <div className="flex items-center gap-5">
+      <div className="flex items-center gap-6">
           <Avatar person={person} size={84} />
           <div className={`grid min-w-0 flex-1 text-center ${reporter.accuracy === null ? "grid-cols-3" : "grid-cols-4"}`}>
             {/* (how many is always shown; who, unless they keep the lists to themselves) */}
@@ -200,7 +200,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
               {checkMarkOf(person) ? <VerifiedMark as={checkMarkOf(person)!} className="h-5 w-5 text-brand" /> : null}
             </h1>
             {/* (as they write them: lib/accounts/about.ts) */}
-            {followsMe ? <p className="mt-0.5"><span className="rounded-md bg-surface px-1.5 py-0.5 text-xs font-medium text-ink-soft" data-follows-you>{t("Follows you")}</span></p> : null}
+            {followsMe ? <p className="mt-1"><span className="rounded-md bg-surface px-2 py-1 text-xs font-medium text-ink-soft" data-follows-you>{t("Follows you")}</span></p> : null}
             {person.pronouns ? <p className="text-sm text-ink-soft" data-pronouns>{person.pronouns}</p> : null}
             {/* (the username once: in the app the bar above says it, as Instagram's does; with no name, the heading is it) */}
             {person.displayName ? <p className="text-ink-soft app:hidden">@{person.username}</p> : null}
@@ -213,7 +213,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
       {person.bio ? <p className="mt-3 whitespace-pre-wrap">{person.bio}</p> : null}
       {/* (their link, in the bio as Instagram has it, before the buttons) */}
       {person.website ? (
-        <p className="mt-2 flex items-center gap-1.5 text-sm">
+        <p className="mt-2 flex items-center gap-2 text-sm">
           {/* (a website whose own records name this account has its link in green, not a second check mark that could be
               taken for WePeop's: lib/accounts/domain.ts; "About this account" says it in words) */}
           <svg viewBox="0 0 24 24" className={`h-4 w-4 ${domainProved(person) ? "text-brand-ink" : "text-ink-soft"}`} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>
@@ -293,11 +293,11 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
         {own ? (
           // (your own profile: changing your name, a line about you, your place, and the rest is on the Settings screen;
           // sharing it; and how your reports are doing)
-          <div className="mt-3 flex items-center gap-1.5 [&>a]:min-w-0 [&>a]:flex-1 [&>a]:whitespace-nowrap [&>a]:px-2 [&>a]:text-[0.8125rem]">
+          <div className="mt-3 flex items-center gap-2 [&>a]:min-w-0 [&>a]:flex-1 [&>a]:whitespace-nowrap [&>a]:px-2 [&>a]:text-sm">
             <Link href="/settings#settings-profile" className="button button-small" data-acts>{t("Edit profile")}</Link>
             {/* (as Instagram's: one window with the code to scan, the link to copy and the phone's share sheet. Since 7 November
                 2026 (the owner) in place of a share icon and a QR code button side by side; Drafts is on the You screen) */}
-            <ShareButton path={here} title={person.displayName || `@${person.username}`} label="Share profile" qr={code} className="min-w-0 flex-1 whitespace-nowrap px-2 text-[0.8125rem] [&>svg]:hidden" />
+            <ShareButton path={here} title={person.displayName || `@${person.username}`} label="Share profile" qr={code} className="min-w-0 flex-1 whitespace-nowrap px-2 text-sm [&>svg]:hidden" />
             {/* (no counts of views for a teen's account to chase: lib/accounts/teens.ts) */}
             {viewer?.teen ? null : <Link href="/you/dashboard" className="button button-small" data-acts>{t("Insights")}</Link>}
           </div>
@@ -444,7 +444,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
           clips.length === 0 ? (
             <EmptyState icon="camera" action={own ? { href: "/capture", label: t("Record a clip"), acts: true } : null}>{t("No clips yet.")}</EmptyState>
           ) : (
-            <ul className="grid grid-cols-3 gap-0.5 app:-mx-4">
+            <ul className="grid grid-cols-3 gap-1 app:-mx-4">
               {clips.map((clip) => (
                 <li key={clip.id}>
                   <Link href={`/post/${clip.id}`} className="relative block aspect-[9/16] overflow-hidden bg-black" aria-label={`Clip: ${clip.caption.slice(0, 80)}${clip.views ? `, ${viewsWord(clip.views)}` : ""}`}>
@@ -452,7 +452,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
                       // eslint-disable-next-line @next/next/no-img-element -- the small picture the site makes of an upload (a video's first moment)
                       <img src={`/media/${clip.media.id}/small`} alt="" loading="lazy" className="h-full w-full object-cover" />
                     ) : null}
-                    <span className="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-gradient-to-t from-black/70 to-transparent p-1.5 text-xs font-semibold text-white" aria-hidden="true">
+                    <span className="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-black/60 p-2 text-xs font-semibold text-white" aria-hidden="true">
                       {clip.media?.kind === "VIDEO" ? <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor"><path d="M8 5v14l11-7z" /></svg> : null}
                       {clip.views ? viewsWord(clip.views).replace(/ views?$/, "") : null}
                     </span>

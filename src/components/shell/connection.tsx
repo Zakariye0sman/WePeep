@@ -76,7 +76,7 @@ export function ConnectionBar() {
       role="status"
       aria-live="polite"
       data-connection-bar={now}
-      className={`fixed inset-x-0 top-0 z-[70] flex h-7 items-center justify-center gap-1.5 text-[0.8125rem] font-semibold ${now === "offline" ? "bg-ink text-paper" : "bg-[color:var(--brand)] text-white"}`}
+      className={`fixed inset-x-0 top-0 z-[70] flex h-7 items-center justify-center gap-2 text-sm font-semibold ${now === "offline" ? "bg-ink text-paper" : "bg-[color:var(--brand)] text-white"}`}
     >
       <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         {now === "offline" ? (

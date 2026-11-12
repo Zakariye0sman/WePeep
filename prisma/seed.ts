@@ -531,6 +531,9 @@ export async function seedDemoData(log: (line: string) => void = console.log): P
   const notice = await db.evidence.findFirstOrThrow({ where: { claimId: bridgeClosed, type: "OFFICIAL_RECORD" }, select: { id: true } });
   for (const reader of [tobias, lin, watch]) await toggleHelpful(reader, { evidenceId: notice.id });
 
+  // Every post the demo people made says "Example" on its card.
+  await db.post.updateMany({ where: { author: { email: { endsWith: `@${SEED_DOMAIN}` } } }, data: { example: true } });
+
   // Nothing is left for the background worker: every demo claim already has its example analysis.
   await db.job.deleteMany({ where: { type: { in: ["factcheck.claim", "media.near-copy"] } } });
 

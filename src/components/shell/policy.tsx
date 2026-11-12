@@ -21,7 +21,7 @@ export function Policy({ title, lead, glance, sections }: { title: string; lead:
 
       <section aria-labelledby="glance" className="card mt-6 p-4">
         <h2 id="glance" className="kicker">At a glance</h2>
-        <ul className="mt-2 list-disc space-y-1 pl-5">
+        <ul className="mt-2 list-disc space-y-1 pl-6">
           {glance.map((line) => (
             <li key={line}>{line}</li>
           ))}
@@ -48,7 +48,7 @@ export function Policy({ title, lead, glance, sections }: { title: string; lead:
         ))}
       </div>
 
-      <p className="mt-10 border-t border-rule pt-4 text-sm text-ink-soft">
+      <p className="mt-8 border-t border-rule pt-4 text-sm text-ink-soft">
         See also: <Link href="/terms" className="link">Terms of Service</Link> · <Link href="/privacy" className="link">Privacy Policy</Link> · <Link href="/cookies" className="link">Cookie Policy</Link> · <Link href="/help#rules" className="link">Rules</Link>
       </p>
     </article>
@@ -57,5 +57,5 @@ export function Policy({ title, lead, glance, sections }: { title: string; lead:
 
 /** A bulleted list inside a policy section. */
 export function Points({ children }: { children: React.ReactNode }) {
-  return <ul className="list-disc space-y-1 pl-5">{children}</ul>;
+  return <ul className="list-disc space-y-1 pl-6">{children}</ul>;
 }

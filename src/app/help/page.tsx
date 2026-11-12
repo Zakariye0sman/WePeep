@@ -28,10 +28,10 @@ export default function HelpPage() {
           <a key={id} href={`#${id}`} className="rounded-full border border-rule bg-raised px-3 py-1 text-sm hover:border-rule-strong">{name}</a>
         ))}
       </nav>
-      <section id="how-it-works" className="mt-10 scroll-mt-20"><HowItWorks /></section>
-      <section id="staying-safe" className="mt-14 scroll-mt-20"><StayingSafe /></section>
-      <section id="how-to-report" className="mt-14 scroll-mt-20"><HowToReport /></section>
-      <section id="rules" className="mt-14 scroll-mt-20"><Rules /></section>
+      <section id="how-it-works" className="mt-8 scroll-mt-20"><HowItWorks /></section>
+      <section id="staying-safe" className="mt-8 scroll-mt-20"><StayingSafe /></section>
+      <section id="how-to-report" className="mt-8 scroll-mt-20"><HowToReport /></section>
+      <section id="rules" className="mt-8 scroll-mt-20"><Rules /></section>
     </div>
   );
 }

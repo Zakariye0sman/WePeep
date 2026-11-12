@@ -36,7 +36,7 @@ export function MainNav() {
           href={place.href}
           transitionTypes={["nav-tab"]}
           aria-current={here === place.href ? "page" : undefined}
-          className={`whitespace-nowrap rounded-md border-2 px-3 py-1.5 active:border-brand active:text-brand-ink ${
+          className={`whitespace-nowrap rounded-md border-2 px-3 py-2 active:border-brand active:text-brand-ink ${
             here === place.href ? "border-brand text-brand-ink" : "border-transparent text-ink-soft hover:bg-surface hover:text-ink"
           }`}
         >

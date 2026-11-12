@@ -32,8 +32,8 @@ export function FileRow({ name, status, description, describable, onDescribe, on
           {status}
         </span>
         <span className="flex shrink-0 items-center gap-3 text-sm">
-          {describable && writing === null ? <button type="button" className="link" onClick={() => setWriting(description ?? "")}>{description ? t("Change the description") : t("Describe")}</button> : null}
-          <button type="button" className="link" onClick={onRemove}>{t("Remove")}</button>
+          {describable && writing === null ? <button type="button" className="button button-small button-quiet" onClick={() => setWriting(description ?? "")}>{description ? t("Change the description") : t("Describe")}</button> : null}
+          <button type="button" className="button button-small button-quiet" onClick={onRemove}>{t("Remove")}</button>
         </span>
       </div>
       {writing !== null ? (

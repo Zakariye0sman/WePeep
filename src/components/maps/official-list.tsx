@@ -32,8 +32,8 @@ function Item({ item, picked }: { item: OfficialItem; picked: boolean }) {
   return (
     <li ref={self} className={`-mx-4 px-4 py-2 ${picked ? "bg-surface" : ""}`} data-official={item.kind}>
       <p className="font-semibold">{item.title}</p>
-      {item.detail ? <p className="mt-0.5 line-clamp-3 text-sm">{item.detail}</p> : null}
-      <p className="mt-0.5 text-sm text-ink-soft">
+      {item.detail ? <p className="mt-1 line-clamp-3 text-sm">{item.detail}</p> : null}
+      <p className="mt-1 text-sm text-ink-soft">
         {item.until ? <><Until at={item.until} /> · </> : null}
         <a href={item.url} target="_blank" rel="noopener noreferrer" className="link">{item.source}</a>
       </p>

@@ -37,14 +37,14 @@ export function SourceLabels({ verifiedAs, officialAs = null, ai, context = fals
 }) {
   const t = useT();
   const reporter = reporterLabel(verifiedAs);
-  const chip = tone === "dark" ? "rounded-full px-2 py-0.5" : "";
+  const chip = tone === "dark" ? "rounded-full px-2 py-1" : "";
   const plain = tone === "dark" ? "bg-white/20 text-white" : "text-ink-soft";
   const strong = tone === "dark" ? "bg-brand text-white" : "text-brand-ink";
   const showStance = stance !== null && !(status && labelWords(status, stance) === "Opinion");
   // (nothing to say: no line at all)
   if (!officialAs && !sayReporter && !showStance && !capture && !ai && !context) return null;
   return (
-    <p className={`flex flex-wrap items-center gap-1.5 text-xs ${tone === "dark" ? "font-semibold" : "font-medium"} ${className}`} data-source-labels={tone}>
+    <p className={`flex flex-wrap items-center gap-2 text-xs ${tone === "dark" ? "font-semibold" : "font-medium"} ${className}`} data-source-labels={tone}>
       {officialAs ? <span className={`${chip} ${strong}`} title="An official account: the public body itself, confirmed by WePeop." data-official>{t("Official: {name}", { name: officialAs })}</span> : null}
       {sayReporter ? (
         <span className={`${chip} ${reporter.verified ? strong : plain}`} title={reporter.why}>

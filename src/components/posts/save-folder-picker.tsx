@@ -29,7 +29,7 @@ export function SaveFolderPicker({ postId, folder, folders }: { postId: string; 
     return (
       <p className="mt-1 px-1 text-sm" data-folder-picker>
         {folder ? <span className="text-ink-soft">In “{folder}” · </span> : null}
-        <button type="button" className="link" onClick={() => setOpen(true)}>{folder ? t("Move") : t("Put in a folder")}</button>
+        <button type="button" className="button button-small button-quiet" onClick={() => setOpen(true)}>{folder ? t("Move") : t("Put in a folder")}</button>
       </p>
     );
   }
@@ -56,7 +56,7 @@ export function SaveFolderPicker({ postId, folder, folders }: { postId: string; 
         <input id={`folder-${postId}`} className="field min-w-0 flex-1" placeholder="A new folder" maxLength={40} value={naming} onChange={(event) => setNaming(event.target.value)} />
         <button type="submit" className="button button-small button-primary" disabled={busy || !naming.trim()}>{t("Add")}</button>
       </form>
-      <button type="button" className="link" onClick={() => setOpen(false)}>{t("Close")}</button>
+      <button type="button" className="button button-small button-quiet" onClick={() => setOpen(false)}>{t("Close")}</button>
       {problem ? <p role="alert" className="error">{problem}</p> : null}
     </div>
   );

@@ -117,7 +117,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         {HOME_TABS.map((name) => (
           <Link key={name} href={href(name)} className={`tab ${TABS[name].appOnly ? "hidden app:inline-flex" : ""}`} aria-current={name === tab ? "page" : undefined}>
             {/* (Breaking's own red, as everywhere: the owner's spec, "red breaking") */}
-            {name === "breaking" ? <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[color:var(--breaking)] align-middle" aria-hidden="true" /> : null}
+            {name === "breaking" ? <span className="mr-2 inline-block h-2 w-2 rounded-full bg-[color:var(--breaking)] align-middle" aria-hidden="true" /> : null}
             {t(TABS[name].label)}
           </Link>
         ))}

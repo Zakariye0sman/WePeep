@@ -116,7 +116,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         {/* (this phone's notifications go to the account in use: components/settings/push-follows.tsx) */}
         {viewer && pushPublicKey() ? <PushFollows userId={viewer.id} /> : null}
         {/* (in the app, room at the foot of every screen for the tabs) */}
-        <main id="main" className="mx-auto max-w-6xl px-4 pb-24 pt-5 app:pb-32">
+        <main id="main" className="mx-auto max-w-6xl px-4 pb-24 pt-6 app:pb-32">
           <BackButton />
           {/* (a page that is for acting, not reading, is shown in the app only: the website says where it is) */}
           <AppOnlyGate>{children}</AppOnlyGate>

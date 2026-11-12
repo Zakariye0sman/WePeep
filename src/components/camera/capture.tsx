@@ -886,7 +886,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
     if (videoWidth && videoHeight) setShape({ width: videoWidth, height: videoHeight });
   }
 
-  const round = "flex h-12 w-12 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur";
+  const round = "flex h-12 w-12 items-center justify-center rounded-full bg-black/60 text-white";
 
   // ---------------------------------------------------------------- looking a clip over, before it is posted
   if (clip) {
@@ -916,7 +916,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
                 {takes.length ? null : (
                   <button type="button" className={`${round} relative`} aria-label={clip.words?.length ? `Words on it: ${clip.words.length}` : "Add words: captions and labels"} title="Words" onClick={() => setWording(true)} disabled={posting || blurring}>
                     <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 6h14M12 6v13M9 19h6" /></svg>
-                    {clip.words?.length ? <span className="absolute -bottom-0.5 -right-0.5 min-w-5 rounded-full bg-white px-1 text-[0.6875rem] font-bold leading-5 text-black">{clip.words.length}</span> : null}
+                    {clip.words?.length ? <span className="absolute -bottom-0.5 -right-0.5 min-w-5 rounded-full bg-white px-1 text-xs font-bold leading-5 text-black">{clip.words.length}</span> : null}
                   </button>
                 )}
               </>
@@ -978,7 +978,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
               {answer ? (
                 <p className="flex items-start justify-between gap-3 rounded-2xl bg-surface p-3 text-sm" data-answering>
                   <span>Answering {answer.by}: <strong>{answer.summary}</strong></span>
-                  <button type="button" className="link shrink-0" onClick={() => setAnswer(null)}>Remove</button>
+                  <button type="button" className="button button-small button-quiet shrink-0" onClick={() => setAnswer(null)}>Remove</button>
                 </p>
               ) : null}
               <div>
@@ -1011,7 +1011,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
                 <legend className="label">What is it about? (optional)</legend>
                 <div className="mt-1 flex flex-wrap gap-2">
                   {POSTABLE_GENRES.map((one) => (
-                    <button key={one.id} type="button" aria-pressed={genre === one.id} onClick={() => setGenre((now) => (now === one.id ? null : one.id))} className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium ${genre === one.id ? "border-brand bg-brand text-on-brand" : "border-rule bg-raised"}`}>
+                    <button key={one.id} type="button" aria-pressed={genre === one.id} onClick={() => setGenre((now) => (now === one.id ? null : one.id))} className={`flex items-center gap-2 rounded-full border px-3 py-2 text-sm font-medium ${genre === one.id ? "border-brand bg-brand text-on-brand" : "border-rule bg-raised"}`}>
                       <span aria-hidden="true">{one.emoji}</span>
                       {one.label}
                     </button>
@@ -1024,7 +1024,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
                   {takes.length ? (
                     <p>
                       Take {takes.length + 1}: joined with the {takes.length === 1 ? "one" : `${takes.length}`} before it into one video when it is posted ({lengthWords(takenSeconds + (clip.seconds ?? 0))} in all).{" "}
-                      <button type="button" className="link" onClick={() => setTakes([])} disabled={posting}>Keep only this take</button>
+                      <button type="button" className="button button-small button-quiet" onClick={() => setTakes([])} disabled={posting}>Keep only this take</button>
                     </p>
                   ) : null}
                   {takes.length + 1 < TAKES_MAX && takenSeconds + (clip.seconds ?? 0) < CLIP_MAX_SECONDS - 1 && !clip.video && !clip.words?.length && !areas?.length ? (
@@ -1046,14 +1046,14 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
                 {clip.kind === "IMAGE" ? (
                   <>
                     {clip.blurred ? "Faces are blurred in this picture. " : null}
-                    <button type="button" className="link" onClick={() => setBlurring(true)}>{clip.blurred ? "Blur more" : "Blur faces first"}</button>
+                    <button type="button" className="button button-small button-quiet" onClick={() => setBlurring(true)}>{clip.blurred ? "Blur more" : "Blur faces first"}</button>
                   </>
                 ) : takes.length ? (
                   <span className="text-ink-soft">Faces can be blurred in a single take: keep only this take to blur them.</span>
                 ) : (
                   <>
                     {areas?.length ? `Faces will be blurred in ${areas.length === 1 ? "1 area" : `${areas.length} areas`} before it is shown. ` : null}
-                    <button type="button" className="link" onClick={() => setBlurring(true)}>{areas?.length ? "Change the areas" : "Blur faces first"}</button>
+                    <button type="button" className="button button-small button-quiet" onClick={() => setBlurring(true)}>{areas?.length ? "Change the areas" : "Blur faces first"}</button>
                   </>
                 )}
               </p>
@@ -1155,9 +1155,9 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
           </p>
         ) : (
           // (raw: nothing is added to what the camera sees; and, for when filming is not safe, sound alone)
-          <div className="flex flex-col items-center gap-1.5">
-            <p className="rounded-full bg-black/45 px-3 py-1 text-xs font-semibold backdrop-blur" title="No filters, effects or beauty tools: what the camera sees is what is recorded" data-raw>Raw: no filters or effects</p>
-            <Link href="/capture/sound" className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-black/45 px-3 py-1 text-xs font-semibold backdrop-blur">
+          <div className="flex flex-col items-center gap-2">
+            <p className="rounded-full bg-black/60 px-3 py-1 text-xs font-semibold" title="No filters, effects or beauty tools: what the camera sees is what is recorded" data-raw>Raw: no filters or effects</p>
+            <Link href="/capture/sound" className="pointer-events-auto flex items-center gap-2 rounded-full bg-black/60 px-3 py-1 text-xs font-semibold">
               <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="9" y="3" width="6" height="11" rx="3" />
                 <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
@@ -1179,7 +1179,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
               <circle cx="12" cy="13" r="8" />
               <path d="M12 9v4l2.5 2.5M9 2h6" />
             </svg>
-            {timer ? <span className="absolute -bottom-0.5 -right-0.5 min-w-5 rounded-full bg-yellow-300 px-1 text-[0.6875rem] font-bold leading-5 text-black">{timer}</span> : null}
+            {timer ? <span className="absolute -bottom-0.5 -right-0.5 min-w-5 rounded-full bg-yellow-300 px-1 text-xs font-bold leading-5 text-black">{timer}</span> : null}
           </button>
           {/* (only where there is a light to use: the screen, for the camera facing the person; a light of its own, for
               one that looks away. While the camera facing the person records, the flash has nothing to light.) */}
@@ -1203,7 +1203,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
       {/* a tip while recording, one at a time; dismissed with a tap */}
       {recording && tips ? (
         <div className="pointer-events-none absolute inset-x-0 top-20 flex justify-center px-6 pt-[env(safe-area-inset-top)]">
-          <p className="pointer-events-auto flex items-center gap-2 rounded-full bg-black/55 py-1 pl-4 pr-1 text-sm backdrop-blur" role="status" data-tip>
+          <p className="pointer-events-auto flex items-center gap-2 rounded-full bg-black/60 py-1 pl-4 pr-1 text-sm" role="status" data-tip>
             <span key={tip} className="pop-in">{RECORDING_TIPS[tip]}</span>
             <button type="button" aria-label="Hide the tips" title="Hide the tips" className="flex h-8 w-8 items-center justify-center rounded-full" onClick={() => setTips(false)}>
               <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -1220,17 +1220,17 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
       {shutter.count ? <span key={shutter.count} className={`pointer-events-none absolute inset-0 ${shutter.lit ? "camera-flash bg-white" : "camera-blink bg-black"}`} aria-hidden="true" /> : null}
 
       {camera === "refused" || camera === "none" ? (
-        <div className="absolute inset-x-6 top-1/3 rounded-xl bg-black/70 p-5 text-center backdrop-blur" role="status">
+        <div className="absolute inset-x-6 top-1/3 rounded-xl bg-black/70 p-6 text-center" role="status">
           <p className="font-semibold">{camera === "refused" ? "WePeop was not allowed to use the camera." : "No camera could be used on this device."}</p>
           {camera === "refused" ? <p className="mt-2 text-sm text-white/80">Allow the camera and the microphone for WePeop in your phone&apos;s settings, then open this screen again.</p> : null}
         </div>
       ) : null}
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-4 pb-[max(1.75rem,env(safe-area-inset-bottom))]">
-        {problem ? <p role="alert" className="mx-6 rounded-xl bg-black/75 p-3 text-center text-sm backdrop-blur">{problem}</p> : null}
+        {problem ? <p role="alert" className="mx-6 rounded-xl bg-black/75 p-3 text-center text-sm">{problem}</p> : null}
         {camera === "ready" || camera === "starting" ? (
           // (while a finger holds the button, the lock takes the zoom's place above it: two fingers on the picture still zoom)
-          <div role="group" aria-label="Zoom" className={`pointer-events-auto flex items-center rounded-full bg-black/45 backdrop-blur ${recording && !locked ? "invisible" : ""}`}>
+          <div role="group" aria-label="Zoom" className={`pointer-events-auto flex items-center rounded-full bg-black/60 ${recording && !locked ? "invisible" : ""}`}>
             <button type="button" aria-label="Zoom out" className={small} disabled={camera !== "ready" || zoomHeld || stepZoom(zoom, -1, range) === zoom} onClick={() => zoomTo(stepZoom(zoom, -1, range))}>
               <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <path d="M6 12h12" />
@@ -1270,7 +1270,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
           <span className="relative flex flex-col items-center">
             {/* while a finger holds the button: the lock above it, where the finger can go to leave it recording */}
             {recording && !locked ? (
-              <span className="lock-hint pointer-events-none absolute -top-14 flex h-10 w-10 items-center justify-center rounded-full bg-black/45 backdrop-blur" aria-hidden="true">
+              <span className="lock-hint pointer-events-none absolute -top-14 flex h-10 w-10 items-center justify-center rounded-full bg-black/60" aria-hidden="true">
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <rect x="5" y="11" width="14" height="10" rx="2" />
                   <path d="M8 11V8a4 4 0 0 1 7.5-2" />

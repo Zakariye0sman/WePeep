@@ -32,6 +32,8 @@ export const cardSelect = {
   appeal: true,
   // (a local issue its reporter said is fixed: lib/posts/fixed.ts)
   fixedAt: true,
+  // (demo data, marked "Example": prisma/seed.ts)
+  example: true,
   appealClosedAt: true,
   // (a tragedy has no like: components/posts/post-card.tsx)
   incident: { select: { serious: true, memorial: true } },

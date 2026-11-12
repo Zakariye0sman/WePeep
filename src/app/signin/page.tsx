@@ -107,10 +107,10 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
   const other = `/signin?${creating ? "" : "new=1&"}callbackUrl=${encodeURIComponent(returnTo)}`;
 
   return (
-    <div className="grid gap-10 lg:min-h-[calc(100dvh-14rem)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-0">
+    <div className="grid gap-8 lg:min-h-[calc(100dvh-14rem)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-0">
       {/* ---- the form (first on a phone, on the right on a wide screen). On a wide screen it starts just below the
           level of the logo across from it, not half-way down the page, and stays in view as the other side scrolls. */}
-      <section aria-labelledby="signin-title" className="flex items-center lg:order-2 lg:items-start lg:border-l lg:border-rule lg:pl-14">
+      <section aria-labelledby="signin-title" className="flex items-center lg:order-2 lg:items-start lg:border-l lg:border-rule lg:pl-8">
         <div className="w-full max-w-md lg:sticky lg:top-6 lg:mt-[5.5rem]">
           <Link href="/" aria-label="WePeop, home" className="mb-6 inline-block lg:hidden">
             <Logo className="h-9 w-auto" />
@@ -190,7 +190,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
       </section>
 
       {/* ---- the brand, and what is really on the site today */}
-      <section aria-label="About WePeop" className="flex flex-col justify-between gap-8 lg:order-1 lg:pr-14">
+      <section aria-label="About WePeop" className="flex flex-col justify-between gap-8 lg:order-1 lg:pr-8">
         <Link href="/" aria-label="WePeop, home" className="hidden lg:inline-block">
           <Logo className="h-10 w-auto" />
         </Link>

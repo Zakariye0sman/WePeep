@@ -70,7 +70,7 @@ export default async function FollowsPage({ params, searchParams }: PageProps<"/
           <p className="card mt-4 p-6 text-ink-soft">{own ? "You have made no lists yet." : `@${person.username} has shared no lists.`}</p>
         )}
         {own ? (
-          <details className="mt-5" open={!lists.length}>
+          <details className="mt-6" open={!lists.length}>
             <summary className="link cursor-pointer">Make a list</summary>
             <div className="mt-3 rounded-2xl bg-surface p-4">
               <p className="text-sm">People whose posts you want together: your neighbourhood&apos;s reporters, a beat, a newsroom&apos;s team. A public list is a starter pack: anyone may follow everyone on it at once.</p>

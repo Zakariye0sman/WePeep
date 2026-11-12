@@ -674,6 +674,8 @@ model Post {
   pinnedAt        DateTime?
   /// A local issue its reporter said is fixed, and when (lib/posts/fixed.ts): "Fixed" on it and on the map.
   fixedAt         DateTime?
+  /// Made by the demo data (prisma/seed.ts): marked "Example" on its card, so it is never taken for a real report.
+  example         Boolean   @default(false)
   /// The event it is part of (lib/events): every report of one incident, together on its page.
   /// Posted anonymously: shown as "Anonymous source" to everyone but its author (and WePeop's moderators, who can see
   /// who posted it; the law can require it too). lib/posts/anonymous.ts.

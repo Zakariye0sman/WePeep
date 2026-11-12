@@ -58,7 +58,7 @@ export default async function CommunityPage({ params, searchParams }: PageProps<
         <ShareButton path={here} title={community.name} />
       </div>
 
-      <div className="mt-5">
+      <div className="mt-6">
         <PostList posts={posts} now={now} saved={saved} empty="Nothing has been posted here yet." />
       </div>
       {/* (the pages after the first come in as the reader scrolls: components/feed/more-posts.tsx) */}

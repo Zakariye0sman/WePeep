@@ -39,7 +39,7 @@ export async function PublicRecord() {
   ]);
 
   return (
-    <div id="record" className="mt-10 space-y-10 scroll-mt-20">
+    <div id="record" className="mt-8 space-y-8 scroll-mt-20">
       <h2 className="headline text-2xl">The public record</h2>
 
       <section aria-labelledby="breakdown-flags">

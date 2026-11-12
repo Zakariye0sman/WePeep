@@ -75,7 +75,7 @@ export function ListenButton({ items }: { items: Listenable[] }) {
         <span className="min-w-0 flex-1 truncate" aria-live="polite">Report {at + 1} of {items.length}</span>
         <button
           type="button"
-          className="rounded-lg px-2 py-1.5 font-semibold underline-offset-2 hover:underline"
+          className="rounded-lg px-2 py-2 font-semibold underline-offset-2 hover:underline"
           onClick={() => {
             if (paused) window.speechSynthesis.resume();
             else window.speechSynthesis.pause();
@@ -84,8 +84,8 @@ export function ListenButton({ items }: { items: Listenable[] }) {
         >
           {paused ? "Go on" : "Pause"}
         </button>
-        <button type="button" className="rounded-lg px-2 py-1.5 font-semibold underline-offset-2 hover:underline" onClick={() => read(at + 1)}>Next</button>
-        <button type="button" className="rounded-lg px-2 py-1.5 font-semibold underline-offset-2 hover:underline" onClick={stop}>Stop</button>
+        <button type="button" className="rounded-lg px-2 py-2 font-semibold underline-offset-2 hover:underline" onClick={() => read(at + 1)}>Next</button>
+        <button type="button" className="rounded-lg px-2 py-2 font-semibold underline-offset-2 hover:underline" onClick={stop}>Stop</button>
       </div>
     </div>
   );

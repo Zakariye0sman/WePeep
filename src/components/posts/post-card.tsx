@@ -128,13 +128,13 @@ export function Kicker({ post, t, lang, happened = null, madeSent = null }: { po
 export function Times({ createdAt, eventAt, now }: { createdAt: Date; eventAt: Date | null; now: Date }) {
   return (
     <>
-      <time dateTime={createdAt.toISOString()} title={fullDate(createdAt)}>
+      <time dateTime={createdAt.toISOString()} title={fullDate(createdAt)} className="dateline normal-case">
         Posted {timeAgo(createdAt, now)}
       </time>
       {eventAt ? (
         <>
           {" · "}
-          <time dateTime={eventAt.toISOString()} title={fullDate(eventAt)}>
+          <time dateTime={eventAt.toISOString()} title={fullDate(eventAt)} className="dateline normal-case">
             Happened {timeAgo(eventAt, now)}
           </time>
         </>
@@ -153,13 +153,13 @@ export async function PostCard({ post, now, saved = false, liked = false, pinned
   return (
     <article className="post scroll-mt-20" data-hold-menu data-seen={post.id}>
       {pinned ? (
-        <p className="mb-1 flex items-center gap-1.5 pl-[3.25rem] text-[0.8125rem] font-semibold text-ink-soft">
+        <p className="mb-1 flex items-center gap-2 pl-[3.25rem] text-sm font-semibold text-ink-soft">
           <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7" /></svg>
           {t("Pinned")}
         </p>
       ) : null}
       {post.repostedBy ? (
-        <p className="mb-1 pl-[3.25rem] text-[0.8125rem] text-ink-soft">
+        <p className="mb-1 pl-[3.25rem] text-sm text-ink-soft">
           {t("Reposted by")} <Byline author={post.repostedBy} />
         </p>
       ) : null}
@@ -169,7 +169,7 @@ export async function PostCard({ post, now, saved = false, liked = false, pinned
         <div className="min-w-0 flex-1">
           {/* Who wrote it, and when; what else can be done with it, at the end of the line */}
           <div className="flex items-start">
-            <p className="flex min-w-0 flex-1 items-baseline gap-1 text-[0.9375rem] leading-snug text-ink-soft">
+            <p className="flex min-w-0 flex-1 items-baseline gap-1 text-sm leading-snug text-ink-soft">
               <span className="min-w-0 truncate">
                 <Byline author={post.author} />
                 <CoAuthors people={post.collaborators} />
@@ -177,11 +177,11 @@ export async function PostCard({ post, now, saved = false, liked = false, pinned
               </span>
               <span className="shrink-0">
                 {"· "}
-                <time dateTime={post.createdAt.toISOString()} title={fullDate(post.createdAt)}>{shortAgo(post.createdAt, now, lang)}</time>
+                <time dateTime={post.createdAt.toISOString()} title={fullDate(post.createdAt)} className="dateline normal-case">{shortAgo(post.createdAt, now, lang)}</time>
               </span>
             </p>
             {/* (also opened by a finger held on the post: components/posts/post-menu.tsx) */}
-            <span className="-mr-3 -mt-2.5 shrink-0">
+            <span className="-mr-3 -mt-3 shrink-0">
               <PostMenu postId={post.id} title={post.headline || excerpt(post.body, 90)} author={post.author} reply={Boolean(post.parentId)} footage={!post.parentId && post.status !== "FALSE" && post.media.some((file) => file.kind === "IMAGE" || file.kind === "VIDEO")} feed={feed} />
             </span>
           </div>
@@ -192,16 +192,17 @@ export async function PostCard({ post, now, saved = false, liked = false, pinned
             {post.asking ? <span className="kicker" data-asking>{t("Someone asks")}</span> : <StatusLabel status={post.status} stance={post.stance} href={`/post/${post.id}#context`} />}
             <AppealMark appeal={post.appeal} closedAt={post.appealClosedAt} />
             {post.fixedAt ? <span className="badge label-verified" data-fixed>{t("Fixed")}</span> : null}
+            {post.example ? <span className="badge" data-example>{t("Example")}</span> : null}
             {isDeveloping({ ...post, latestPartAt: latestPart(post.author.id, post.thread) }, now) ? <DevelopingMark /> : null}
             <Kicker post={post} t={t} lang={lang} happened={post.eventAt ? timeAgo(post.eventAt, now, lang) : null} madeSent={madeAndSent(post, t, lang)} />
           </div>
-          <div className="mt-1.5 min-w-0">
-            <h2 className={`text-[0.9375rem] leading-snug ${post.headline ? "headline text-[1.0625rem] !font-bold" : ""}`}>
+          <div className="mt-2 min-w-0">
+            <h2 className={`text-base leading-snug ${post.headline ? "headline text-lg !font-bold" : ""}`}>
               <Link href={`/post/${post.id}`} className="hover:underline">
                 {post.headline || excerpt(post.body, 90)}
               </Link>
             </h2>
-            {post.headline ? <p className="mt-0.5 text-[0.9375rem] leading-snug" data-card-more>{excerpt(post.body, 200)}</p> : null}
+            {post.headline ? <p className="mt-1 text-base leading-snug" data-card-more>{excerpt(post.body, 200)}</p> : null}
             <span data-card-more className="contents"><TranslatePost postId={post.id} language={post.language} short /></span>
           </div>
           <div data-card-more>
@@ -211,7 +212,7 @@ export async function PostCard({ post, now, saved = false, liked = false, pinned
               itself, whole (the owner's decision: not a square that only says "Video"); in front of the reader it plays by
               itself, without sound, as in the feeds people know (components/feed/feed-videos.tsx). A tap on a picture opens it
               full screen; two taps like the post. */}
-          <SensitiveCover sensitive={post.sensitive && post.media.length > 0} className="mt-2.5 overflow-hidden rounded-2xl">
+          <SensitiveCover sensitive={post.sensitive && post.media.length > 0} className="mt-3 overflow-hidden rounded-2xl">
             <MediaCarousel postId={post.id} items={post.media} clip={post.clip} />
             {/* (a report in sound alone, for when filming was not safe: components/camera/sound-report.tsx) */}
             {post.media.filter((file) => file.kind === "AUDIO").map((file) => (
@@ -236,9 +237,9 @@ export async function PostCard({ post, now, saved = false, liked = false, pinned
           {/* (who reported it, firsthand or not, where its footage was made, whether with AI, and context a moderator added:
               lib/posts/credibility.ts) */}
           <SourceLabels className="mt-2" verifiedAs={post.author.verifiedAs} officialAs={post.author.officialAs} ai={madeWithAi(post)} context={Boolean(post.contextNote)} status={post.status} capture={captureLabel(post.media)} reporter={false} />
-          {post.threadParts ? <p className="mt-1.5 text-sm"><Link href={`/post/${post.id}#thread`} className="font-semibold hover:underline">{t("Thread of {count}", { count: post.threadParts + 1 })}</Link></p> : null}
+          {post.threadParts ? <p className="mt-2 text-sm"><Link href={`/post/${post.id}#thread`} className="font-semibold hover:underline">{t("Thread of {count}", { count: post.threadParts + 1 })}</Link></p> : null}
           {/* The row every feed has. (a tragedy has no like, on its page; a heated thread says no count, to take the heat out of it) */}
-          <div className="-ml-3 mt-0.5 flex items-center justify-between sm:justify-start sm:gap-8">
+          <div className="-ml-3 mt-1 flex items-center justify-between sm:justify-start sm:gap-8">
             {post.parentId ? null : <CommentsButton postId={post.id} count={post.status === "DISPUTED" || post.slowSeconds ? 0 : replies} />}
             {post.sensitive || post.incident?.serious || post.incident?.memorial ? null : <LikeButton postId={post.id} likes={post._count.votes} liked={liked} />}
             <SaveButton postId={post.id} saved={saved} />

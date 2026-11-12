@@ -114,7 +114,7 @@ export default async function EventPageView({ params }: PageProps<"/events/[id]"
     <div className="max-w-3xl">
       <p className="kicker flex flex-wrap items-center gap-2">
         Event
-        {incident.serious ? <span data-heavy className="rounded-full bg-[color:var(--breaking)] px-2 py-0.5 text-xs font-bold normal-case tracking-normal text-white">Serious: people may be in danger</span> : null}
+        {incident.serious ? <span data-heavy className="rounded-full bg-[color:var(--breaking)] px-2 py-1 text-xs font-bold normal-case tracking-normal text-white">Serious: people may be in danger</span> : null}
       </p>
       <h1 className="headline mt-2 text-3xl sm:text-4xl">{incident.title}</h1>
       <p className="mt-2 text-sm text-ink-soft">
@@ -136,9 +136,9 @@ export default async function EventPageView({ params }: PageProps<"/events/[id]"
 
       {/* (for a follower: what is new since they last opened it; then it counts as seen) */}
       {caught ? (
-        <section aria-label="Since you last checked" className="mt-5 rounded-lg border-l-4 border-brand bg-surface p-3 text-sm" data-catch-up>
+        <section aria-label="Since you last checked" className="mt-6 rounded-lg border-l-4 border-brand bg-surface p-3 text-sm" data-catch-up>
           <p className="font-semibold">Since you last checked ({timeAgo(caught.since, now)})</p>
-          <ul className="mt-1 list-disc pl-5">
+          <ul className="mt-1 list-disc pl-6">
             {caught.posts.length ? <li>{plural(caught.posts.length, "new report")}: {caught.posts.map((post, at) => <span key={post.id}>{at ? "; " : ""}<Link href={`/post/${post.id}`} className="link">{post.headline || excerpt(post.body, 60)}</Link></span>)}</li> : null}
             {caught.notes ? <li>{plural(caught.notes, "new note")} on what is known</li> : null}
             {caught.verdicts ? <li>{plural(caught.verdicts, "verifier's decision", "verifiers' decisions")} on its reports</li> : null}
@@ -153,29 +153,29 @@ export default async function EventPageView({ params }: PageProps<"/events/[id]"
 
       {/* (help for those affected, from curators alone) */}
       {page.support.length || verifies ? (
-        <section aria-labelledby="support-title" className="card mt-5 p-4" data-support>
+        <section aria-labelledby="support-title" className="card mt-6 p-4" data-support>
           <h2 id="support-title" className="font-semibold">If you need help</h2>
-          {page.support.length ? <ul className="mt-2 list-disc space-y-1 pl-5">{page.support.map((note) => <NoteItem key={note.id} note={note} returnTo={here} editable={Boolean(verifies)} />)}</ul> : <p className="mt-1 text-sm text-ink-soft">Nothing yet.</p>}
+          {page.support.length ? <ul className="mt-2 list-disc space-y-1 pl-6">{page.support.map((note) => <NoteItem key={note.id} note={note} returnTo={here} editable={Boolean(verifies)} />)}</ul> : <p className="mt-1 text-sm text-ink-soft">Nothing yet.</p>}
           {verifies ? <NoteForm incidentId={incident.id} kind="SUPPORT" label="Add where to get help" /> : null}
         </section>
       ) : null}
 
-      <section aria-labelledby="known-title" className="card mt-5 grid gap-4 p-4 sm:grid-cols-2" data-known>
+      <section aria-labelledby="known-title" className="card mt-6 grid gap-4 p-4 sm:grid-cols-2" data-known>
         <div>
           <h2 id="known-title" className="font-semibold">What we know</h2>
-          {page.known.length ? <ul className="mt-2 list-disc space-y-1 pl-5">{page.known.map((note) => <NoteItem key={note.id} note={note} returnTo={here} editable={mayCard} />)}</ul> : <p className="mt-2 text-sm text-ink-soft">Nothing is confirmed yet.</p>}
+          {page.known.length ? <ul className="mt-2 list-disc space-y-1 pl-6">{page.known.map((note) => <NoteItem key={note.id} note={note} returnTo={here} editable={mayCard} />)}</ul> : <p className="mt-2 text-sm text-ink-soft">Nothing is confirmed yet.</p>}
           {mayCard ? <NoteForm incidentId={incident.id} kind="KNOWN" label="Add what is known" /> : null}
         </div>
         <div>
           <h2 className="font-semibold">What we don&apos;t know yet</h2>
-          {page.unknown.length ? <ul className="mt-2 list-disc space-y-1 pl-5">{page.unknown.map((note) => <NoteItem key={note.id} note={note} returnTo={here} editable={mayCard} />)}</ul> : <p className="mt-2 text-sm text-ink-soft">Nothing is listed yet.</p>}
+          {page.unknown.length ? <ul className="mt-2 list-disc space-y-1 pl-6">{page.unknown.map((note) => <NoteItem key={note.id} note={note} returnTo={here} editable={mayCard} />)}</ul> : <p className="mt-2 text-sm text-ink-soft">Nothing is listed yet.</p>}
           {mayCard ? <NoteForm incidentId={incident.id} kind="UNKNOWN" label="Add an open question" /> : null}
         </div>
       </section>
 
       {/* its map, in replay: drag through time to watch it unfold */}
       {page.map.length ? (
-        <section aria-label="Map" className="mt-5">
+        <section aria-label="Map" className="mt-6">
           <NewsMap label={`Map of ${incident.title}`} news={page.map} home={center} replay />
         </section>
       ) : null}
@@ -207,7 +207,7 @@ export default async function EventPageView({ params }: PageProps<"/events/[id]"
       {page.outcome.length || mayCard ? (
         <section aria-labelledby="outcome-title" className="mt-8" data-outcome>
           <h2 id="outcome-title" className="headline text-2xl">What happened next</h2>
-          {page.outcome.length ? <ul className="mt-2 list-disc space-y-1 pl-5">{page.outcome.map((note) => <NoteItem key={note.id} note={note} returnTo={here} editable={mayCard} />)}</ul> : <p className="mt-1 text-sm text-ink-soft">Nothing yet.</p>}
+          {page.outcome.length ? <ul className="mt-2 list-disc space-y-1 pl-6">{page.outcome.map((note) => <NoteItem key={note.id} note={note} returnTo={here} editable={mayCard} />)}</ul> : <p className="mt-1 text-sm text-ink-soft">Nothing yet.</p>}
           {mayCard ? <NoteForm incidentId={incident.id} kind="OUTCOME" label="Add what happened next" /> : null}
         </section>
       ) : null}
@@ -216,7 +216,7 @@ export default async function EventPageView({ params }: PageProps<"/events/[id]"
         <section aria-labelledby="background-title" className="mt-8">
           <h2 id="background-title" className="headline text-2xl">Background</h2>
           {page.background.length ? (
-            <ul className="mt-2 list-disc space-y-1 pl-5">{page.background.map((note) => <NoteItem key={note.id} note={note} returnTo={here} editable={moderates} />)}</ul>
+            <ul className="mt-2 list-disc space-y-1 pl-6">{page.background.map((note) => <NoteItem key={note.id} note={note} returnTo={here} editable={moderates} />)}</ul>
           ) : (
             <p className="mt-2 text-sm text-ink-soft">None yet.</p>
           )}

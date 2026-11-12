@@ -53,7 +53,7 @@ export default function GetTheAppPage() {
       {/* (in the app, which already has all this: only that it is the app, and how to remove it) */}
       <div className="app:hidden">
         <h2 className="mt-8 font-semibold">What you get</h2>
-        <ul className="mt-2 list-disc space-y-1 pl-5">
+        <ul className="mt-2 list-disc space-y-1 pl-6">
           <li>An icon on your home screen, and WePeop on a screen of its own, with tabs along the bottom.</li>
           <li>Shortcuts from the icon (press and hold it): report something, Clips, Discover, Inbox.</li>
           <li>On Android: Share a link from your browser or another app straight into a new WePeop post.</li>
@@ -65,7 +65,7 @@ export default function GetTheAppPage() {
           {STEPS.map(({ device, steps }) => (
             <section key={device} className="card p-4" aria-label={device}>
               <h3 className="font-semibold">{device}</h3>
-              <ol className="mt-2 list-decimal space-y-1 pl-5">
+              <ol className="mt-2 list-decimal space-y-1 pl-6">
                 {steps.map((step) => <li key={step}>{step}</li>)}
               </ol>
             </section>

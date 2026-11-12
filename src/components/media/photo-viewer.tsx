@@ -129,7 +129,7 @@ export function PhotoViewer({ pictures, start, onClose }: { pictures: Picture[];
     if (event.key === "ArrowRight") go(at + 1);
   }
 
-  const round = "flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur hover:bg-white/25 disabled:opacity-30";
+  const round = "flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white hover:bg-white/25 disabled:opacity-30";
   return (
     <dialog
       ref={dialog}
@@ -169,7 +169,7 @@ export function PhotoViewer({ pictures, start, onClose }: { pictures: Picture[];
           </button>
         </>
       ) : null}
-      {picture.altText ? <p className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-sm">{picture.altText}</p> : null}
+      {picture.altText ? <p className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/60 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-sm">{picture.altText}</p> : null}
     </dialog>
   );
 }

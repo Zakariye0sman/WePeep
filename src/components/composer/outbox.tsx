@@ -189,7 +189,7 @@ function Row({ item, signedIn }: { item: OutboxItem; signedIn: boolean }) {
     <li className="rounded-2xl bg-surface p-4" data-outbox-item={item.state === "sent" ? "sent" : item.kind === "draft" ? "draft" : item.state}>
       <h2 className="font-display text-xl">{titleOf(item)}</h2>
       {item.kind === "post" ? (
-        <p className={`mt-1 flex items-center gap-1.5 text-sm font-semibold ${shown === "failed" ? "text-[color:var(--danger)]" : shown === "sent" ? "text-[color:var(--brand)]" : "text-ink-soft"}`} data-outbox-state={shown}>
+        <p className={`mt-1 flex items-center gap-2 text-sm font-semibold ${shown === "failed" ? "text-[color:var(--danger)]" : shown === "sent" ? "text-[color:var(--brand)]" : "text-ink-soft"}`} data-outbox-state={shown}>
           <StatusIcon status={shown} />
           {t(SAID[shown])}
           {shown === "failed" && signedIn ? (

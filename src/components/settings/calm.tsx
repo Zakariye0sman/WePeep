@@ -70,7 +70,7 @@ export function CalmNote() {
   return (
     <p className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-surface px-3 py-2 text-sm" role="status" data-calm-note>
       <span className="flex items-center gap-2">{LEAF} {t("Calm mode is on: nothing plays by itself, and upsetting pictures stay covered.")}</span>
-      <button type="button" className="link" onClick={() => setCalm(false)}>{t("Turn it off")}</button>
+      <button type="button" className="button button-small button-quiet" onClick={() => setCalm(false)}>{t("Turn it off")}</button>
     </p>
   );
 }

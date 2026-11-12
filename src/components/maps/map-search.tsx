@@ -72,7 +72,7 @@ export function MapSearch({ onPlace }: { onPlace: (place: { latitude: number; lo
         autoComplete="off"
         placeholder={t("Search the map")}
         aria-label={t("Search the map for a place")}
-        className="field field-search bg-paper/95 shadow-md backdrop-blur"
+        className="field field-search bg-paper shadow-md"
         role="combobox"
         aria-expanded={shown}
         aria-controls={list}
@@ -83,7 +83,7 @@ export function MapSearch({ onPlace }: { onPlace: (place: { latitude: number; lo
         <ul id={list} role="listbox" aria-label={t("Places")} className="absolute inset-x-0 top-full mt-1 overflow-hidden rounded-2xl border border-rule bg-raised shadow-lg">
           {places.map((place, index) => (
             <li key={place.slug} id={`${list}-${index}`} role="option" aria-selected={index === at}>
-              <button type="button" className={`block w-full px-4 py-2.5 text-left ${index === at ? "bg-surface" : "hover:bg-surface"}`} onMouseDown={(event) => event.preventDefault()} onClick={() => go(place)}>
+              <button type="button" className={`block w-full px-4 py-3 text-left ${index === at ? "bg-surface" : "hover:bg-surface"}`} onMouseDown={(event) => event.preventDefault()} onClick={() => go(place)}>
                 {place.name}
               </button>
             </li>

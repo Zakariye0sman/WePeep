@@ -76,7 +76,7 @@ export async function ClaimSummary({ claims }: { claims: readonly { status: stri
   const counts = new Map<string, number>();
   for (const claim of claims) counts.set(claim.status, (counts.get(claim.status) ?? 0) + 1);
   return (
-    <span className="flex flex-wrap gap-1.5">
+    <span className="flex flex-wrap gap-2">
       {ORDER.filter((status) => counts.has(status)).map((status) => (
         <StatusBadge key={status} status={status} count={counts.get(status)} />
       ))}

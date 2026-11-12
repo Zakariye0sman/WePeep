@@ -34,7 +34,7 @@ export function Rules() {
 
       <section aria-labelledby="not-removed">
         <h3 id="not-removed" className="headline text-2xl">What is never a reason</h3>
-        <ul className="mt-3 list-disc space-y-2 pl-5">
+        <ul className="mt-3 list-disc space-y-2 pl-6">
           <li><strong>A viewpoint.</strong> No post is removed, hidden or ranked lower for the political, religious or other position it takes.</li>
           <li><strong>Being wrong.</strong> A claim you believe is false stays up. Challenge it with counter-evidence: the claim is marked Disputed or Contradicted, and the evidence against it sits beside it for everyone to read. Or report the post as <em>false or misleading</em>: it stays up, its claims are checked again at once, and a moderator who agrees adds context, shown with it and on the <Link href="/transparency#record" className="link">public record</Link>.</li>
           <li><strong>Being unpopular, or offending someone.</strong></li>
@@ -45,7 +45,7 @@ export function Rules() {
 
       <section aria-labelledby="process">
         <h3 id="process" className="headline text-2xl">How a decision is made</h3>
-        <ul className="mt-3 list-disc space-y-2 pl-5">
+        <ul className="mt-3 list-disc space-y-2 pl-6">
           <li>Anyone signed in can report a post, naming which of the four rules it breaks and why.</li>
           <li>A moderator decides. The decision and its reason are recorded.</li>
           <li>A removed post leaves a notice in its place saying that it was removed, and under which rule.</li>

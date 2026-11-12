@@ -50,7 +50,7 @@ function PictureSlide({ item, onOpen, onLike }: { item: CardMedia; onOpen: () =>
       {/* eslint-disable-next-line @next/next/no-img-element -- an uploaded picture served by this site, stripped of its hidden details */}
       <img src={low ? `/media/${item.id}/small` : `/media/${item.id}`} alt={item.altText ?? ""} loading="lazy" draggable={false} onLoad={() => setArrived(true)} className="relative h-full w-full object-cover" />
       {/* (edited before it was posted: words, a drawing, a filter. It always says so: lib/media/picture-edits.ts) */}
-      {item.edits ? <span className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-black/60 px-2 py-0.5 text-xs font-semibold text-white">Edited</span> : null}
+      {item.edits ? <span className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-black/60 px-2 py-1 text-xs font-semibold text-white">Edited</span> : null}
     </button>
   );
 }
@@ -98,10 +98,10 @@ function ClipSlide({ item, onOpen, onLike }: { item: CardMedia; onOpen: () => vo
         // eslint-disable-next-line @next/next/no-img-element -- an uploaded picture served by this site, stripped of its hidden details
         <img src={`/media/${item.id}`} alt={item.altText ?? ""} loading="lazy" draggable={false} className="h-full w-full object-cover" />
       )}
-      <span className="pointer-events-none absolute bottom-2 left-2 flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-xs font-semibold text-white">
+      <span className="pointer-events-none absolute bottom-2 left-2 flex items-center gap-1 rounded-full bg-black/60 px-2 py-1 text-xs font-semibold text-white">
         <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
       </span>
-      {item.edits ? <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-xs font-semibold text-white">Edited</span> : null}
+      {item.edits ? <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/60 px-2 py-1 text-xs font-semibold text-white">Edited</span> : null}
     </button>
   );
 }
@@ -148,7 +148,7 @@ export function MediaCarousel({ postId, items, clip = false }: { postId: string;
               ) : (
                 <PostVideo item={item} captions={captions} more={shown.length > 1} />
               )}
-              {item.kind === "VIDEO" && item.edits && !clip ? <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-xs font-semibold text-white">Edited</span> : null}
+              {item.kind === "VIDEO" && item.edits && !clip ? <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/60 px-2 py-1 text-xs font-semibold text-white">Edited</span> : null}
               {/* (a picture's ALT sits at its foot; a video's at its head, clear of its controls) */}
               {item.altText ? <AltBadge text={item.altText} at={item.kind === "VIDEO" && !clip ? (item.edits ? "left-16 top-2" : "left-2 top-2") : "bottom-2 right-2"} /> : null}
             </div>
@@ -157,7 +157,7 @@ export function MediaCarousel({ postId, items, clip = false }: { postId: string;
         <HeartBursts bursts={bursts} onGone={gone} />
         {shown.length > 1 ? (
           <>
-            <span className="pointer-events-none absolute right-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-xs font-semibold tabular-nums text-white">{at + 1}/{shown.length}</span>
+            <span className="pointer-events-none absolute right-2 top-2 rounded-full bg-black/60 px-2 py-1 text-xs font-semibold tabular-nums text-white">{at + 1}/{shown.length}</span>
             {at > 0 ? (
               <button type="button" className={`${arrow} left-2`} onClick={() => step(-1)} aria-label="The picture before">
                 <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
@@ -172,7 +172,7 @@ export function MediaCarousel({ postId, items, clip = false }: { postId: string;
         ) : null}
       </div>
       {shown.length > 1 ? (
-        <div className="mt-2 flex justify-center gap-1.5" aria-hidden="true">
+        <div className="mt-2 flex justify-center gap-2" aria-hidden="true">
           {shown.map((item, index) => (
             <span key={item.id} className={`h-1.5 rounded-full transition-all ${index === at ? "w-4 bg-brand" : "w-1.5 bg-rule-strong"}`} />
           ))}

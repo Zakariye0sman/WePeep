@@ -71,7 +71,7 @@ export function PanicWipeChoice() {
     }
   }, []);
   return (
-    <label className="flex items-center gap-3 py-1.5">
+    <label className="flex items-center gap-3 py-2">
       <input
         type="checkbox"
         checked={on}

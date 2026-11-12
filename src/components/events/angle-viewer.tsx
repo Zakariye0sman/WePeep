@@ -94,7 +94,7 @@ export function AngleViewer({ angles }: { angles: Angle[] }) {
       {/* when each angle was recording, on the shared clock; the line is the moment */}
       <div className="rounded-2xl bg-surface p-2" role="group" aria-label="When each angle was recording">
         <div className="relative">
-        <ol className="space-y-1.5">
+        <ol className="space-y-2">
           {angles.map((one, index) => (
             <li key={one.id} className="relative h-6">
               <button

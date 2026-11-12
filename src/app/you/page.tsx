@@ -34,7 +34,7 @@ import { serverT } from "@/lib/site/i18n-server";
 export const metadata: Metadata = { title: "You" };
 export const dynamic = "force-dynamic";
 
-const ROW = "-mx-4 flex min-h-14 items-center gap-3.5 px-4 hover:bg-surface";
+const ROW = "-mx-4 flex min-h-14 items-center gap-4 px-4 hover:bg-surface";
 /** (a button, which unlike a link is only as wide as it is told) */
 const BUTTON_ROW = `${ROW} w-[calc(100%+2rem)] text-left`;
 
@@ -47,7 +47,7 @@ async function Row({ href, icon, children, count = 0, waiting = 0 }: { href: str
         <RowIcon name={icon} />
         <span className="min-w-0 flex-1">{typeof children === "string" ? t(children) : children}</span>
         {count ? <span className="text-sm text-ink-soft">{count}</span> : null}
-        {waiting ? <span className="min-w-5 rounded-full bg-[var(--breaking)] px-1.5 text-center text-xs font-bold leading-5 text-paper">{waiting > 99 ? "99+" : waiting}</span> : null}
+        {waiting ? <span className="min-w-5 rounded-full bg-[var(--breaking)] px-2 text-center text-xs font-bold leading-5 text-paper">{waiting > 99 ? "99+" : waiting}</span> : null}
         <Chevron />
       </Link>
     </li>
@@ -170,7 +170,7 @@ export default async function YouPage() {
       {/* (signed in, light or dark is in Settings, with the rest of how the app looks; it is said once) */}
       {viewer ? null : (
         <Group title="Appearance">
-          <li className="-mx-4 flex min-h-14 items-center gap-3.5 pl-4 pr-2">
+          <li className="-mx-4 flex min-h-14 items-center gap-4 pl-4 pr-2">
             <RowIcon name="moon" />
             <span className="min-w-0 flex-1">{(await serverT())("Light or dark")}</span>
             <ThemeToggle />

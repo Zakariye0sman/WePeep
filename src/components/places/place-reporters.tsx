@@ -18,9 +18,9 @@ export async function PlaceReporters({ place, viewerId }: { place: { id: string;
       <h2 id="reporters-title" className="headline text-2xl">Reporters covering {place.name}</h2>
       <p className="mt-2 text-ink-soft">Who reported from {place.name} or nearby in the last {DIRECTORY_DAYS} days, the most verified reports first, then the most accurate. Anonymous reports are never counted here.</p>
       {reporters.length === 0 ? (
-        <div className="card mt-5 p-6 text-ink-soft">Nobody has reported from here lately.</div>
+        <div className="card mt-6 p-6 text-ink-soft">Nobody has reported from here lately.</div>
       ) : (
-        <ol className="mt-5 space-y-3" data-directory>
+        <ol className="mt-6 space-y-3" data-directory>
           {reporters.map((one) => (
             <li key={one.id} className="card flex items-center gap-3 p-4">
               <Avatar person={one} size={48} />

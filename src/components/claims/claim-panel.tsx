@@ -80,7 +80,7 @@ async function Sources({ name, side }: { name: string; side: Breakdown["sources"
         {name}: {side.total === 0 ? t("nothing attached") : t("{pieces} attached, counting as {sources}", { pieces: side.total === 1 ? t("1 piece") : t("{count} pieces", { count: side.total }), sources: side.independent === 1 ? t("1 independent source") : t("{count} independent sources", { count: side.independent }) })}
       </p>
       {side.clusters.length ? (
-        <ul className="mt-1 list-disc pl-5 text-sm">
+        <ul className="mt-1 list-disc pl-6 text-sm">
           {side.clusters.map((cluster, index) => (
             <li key={index}>
               {cluster.label}
@@ -97,7 +97,7 @@ async function Analysis({ check, breakdown, stale, viewer, returnTo }: { check: 
   const t = await serverT();
   const refOf = new Map(breakdown.evidenceChain.map((item) => [item.id, item.ref]));
   return (
-    <div className="mt-3 space-y-5">
+    <div className="mt-3 space-y-6">
       {stale ? (
         <p className="rounded-2xl bg-surface p-3 text-sm">
           {t("Evidence has been added since this analysis was written. The badge above already reflects the new evidence; a new analysis is on its way.")}
@@ -194,7 +194,7 @@ async function Analysis({ check, breakdown, stale, viewer, returnTo }: { check: 
 
       <section aria-label={t("What would change this rating")}>
         <h4 className="kicker">{t("What would change this rating")}</h4>
-        <ul className="mt-2 list-disc pl-5">
+        <ul className="mt-2 list-disc pl-6">
           {breakdown.whatWouldChange.map((change, index) => (
             <li key={index}>{change}</li>
           ))}

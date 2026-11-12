@@ -72,9 +72,9 @@ export function HowToReport() {
         {LESSONS.map((lesson) => <a key={lesson.id} href={`#${lesson.id}`} className="rounded-full border border-rule bg-raised px-3 py-1 text-sm hover:border-rule-strong">{lesson.title}</a>)}
       </nav>
       {LESSONS.map((lesson) => (
-        <section key={lesson.id} aria-labelledby={lesson.id} className="card mt-5 scroll-mt-20 p-4">
+        <section key={lesson.id} aria-labelledby={lesson.id} className="card mt-6 scroll-mt-20 p-4">
           <h3 id={lesson.id} className="headline text-xl">{lesson.title}</h3>
-          <ul className="mt-2 list-disc space-y-1.5 pl-5">
+          <ul className="mt-2 list-disc space-y-2 pl-6">
             {lesson.points.map((point) => <li key={point}>{point}</li>)}
           </ul>
         </section>

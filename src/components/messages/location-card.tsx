@@ -27,7 +27,7 @@ export async function LocationCard({ latitude, longitude, label }: { latitude: n
         <div className="relative h-36 w-64 max-w-full overflow-hidden" role="img" aria-label={t("A map of {place}", { place: label ?? t("the place shared") })}>
           {/* eslint-disable-next-line @next/next/no-img-element -- Mapbox's static picture of the place */}
           <img src={picture} alt="" width={WIDTH} height={HEIGHT} loading="lazy" className="h-full w-full object-cover" />
-          <span className="absolute bottom-0 right-0 bg-paper/85 px-1 text-[10px] text-ink-soft">© Mapbox © OpenStreetMap</span>
+          <span className="absolute bottom-0 right-0 bg-paper/85 px-1 text-xs text-ink-soft">© Mapbox © OpenStreetMap</span>
         </div>
       ) : null}
       <p className="px-3 py-2 text-sm">

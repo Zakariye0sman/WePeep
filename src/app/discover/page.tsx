@@ -26,7 +26,7 @@ import { reportersNear } from "@/lib/social/directory";
 export const metadata: Metadata = { title: "Discover", description: "A map of what has been reported, place by place." };
 export const dynamic = "force-dynamic";
 
-const chip = "rounded-full border border-rule bg-paper/95 px-3 py-1.5 text-sm shadow-md backdrop-blur";
+const chip = "rounded-full border border-rule bg-paper px-3 py-2 text-sm shadow-md";
 
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
 
@@ -34,7 +34,7 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
 async function Views({ list }: { list: boolean }) {
   const t = await serverT();
   return (
-    <nav aria-label="Show the news as" className="flex gap-1 rounded-full border border-rule bg-paper/95 p-1 shadow-md backdrop-blur" data-discover-views>
+    <nav aria-label="Show the news as" className="flex gap-1 rounded-full border border-rule bg-paper p-1 shadow-md" data-discover-views>
       <Link href="/discover" className={`rounded-full px-3 py-1 text-sm font-semibold ${list ? "text-ink-soft" : "bg-brand text-on-brand"}`} aria-current={list ? undefined : "page"}>{t("Map")}</Link>
       <Link href="/discover?view=list" className={`rounded-full px-3 py-1 text-sm font-semibold ${list ? "bg-brand text-on-brand" : "text-ink-soft"}`} aria-current={list ? "page" : undefined}>{t("List")}</Link>
     </nav>
@@ -145,7 +145,7 @@ export default async function LocalPage({ searchParams }: PageProps<"/discover">
         <>
           <div className="flex flex-wrap gap-2">{places}</div>
           {off.length ? null : (
-            <div className="card mt-5 p-6 text-ink-soft">
+            <div className="card mt-6 p-6 text-ink-soft">
               {t("Nothing has been reported from anywhere yet.")} <Link href="/new?type=LOCAL_ISSUE" className="link hidden app:inline">{t("Report a local issue")}</Link><Link href="/app" className="link app:hidden">{t("Get the app to report a local issue")}</Link>.
             </div>
           )}

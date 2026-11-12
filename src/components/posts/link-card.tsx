@@ -31,8 +31,8 @@ export function LinkCard({ postId }: { postId: string }) {
       ) : null}
       <span className="block p-3">
         <span className="block truncate text-xs font-semibold text-ink-soft">{card.siteName || card.host}</span>
-        <span className="mt-0.5 block font-semibold leading-snug">{card.title}</span>
-        {card.description ? <span className="mt-0.5 line-clamp-2 block text-sm text-ink-soft">{card.description}</span> : null}
+        <span className="mt-1 block font-semibold leading-snug">{card.title}</span>
+        {card.description ? <span className="mt-1 line-clamp-2 block text-sm text-ink-soft">{card.description}</span> : null}
       </span>
     </a>
   );

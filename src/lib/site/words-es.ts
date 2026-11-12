@@ -1516,4 +1516,6 @@ export const ES: Readonly<Record<string, string>> = {
   "No notifications yet": "Aún no hay notificaciones",
   "No notifications yet. You are told here when someone follows you or answers your posts.": "Aún no hay notificaciones. Aquí se te avisa cuando alguien te sigue o responde a tus publicaciones.",
   "No comments yet. Add the first below.": "Aún no hay comentarios. Añade el primero abajo.",
+  // Demo posts
+  Example: "Ejemplo",
 };

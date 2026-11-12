@@ -169,7 +169,7 @@ export function ShareButton({ path, title, text, message, look = "button", class
         </button>
       ) : look === "clip" ? (
         // (in the clips, down the side: the icon alone, as the like and the comments beside it)
-        <button type="button" className={`flex h-11 w-11 items-center justify-center rounded-full text-white [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.8))] ${className}`} onClick={open} aria-label={t("Share")} title={t("Share")}>
+        <button type="button" className={`flex h-11 w-11 items-center justify-center rounded-full text-white bg-black/35 ${className}`} onClick={open} aria-label={t("Share")} title={t("Share")}>
           {icon}
         </button>
       ) : (
@@ -181,7 +181,7 @@ export function ShareButton({ path, title, text, message, look = "button", class
         ref={dialog}
         aria-labelledby={heading}
         onClick={(event) => event.target === dialog.current && close()}
-        className="m-auto mb-0 w-full max-w-md rounded-t-2xl bg-raised/90 p-0 text-ink shadow-2xl backdrop-blur-xl backdrop:bg-black/50 sm:mb-auto sm:rounded-2xl"
+        className="m-auto mb-0 w-full max-w-md rounded-t-2xl bg-raised p-0 text-ink shadow-2xl backdrop:bg-black/60 sm:mb-auto sm:rounded-2xl"
       >
         {/* (the padding is inside: a tap on the dialog itself is a tap beside it, which closes it) */}
         <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">

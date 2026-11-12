@@ -60,7 +60,7 @@ export default async function RequestsPage() {
         )}
       </section>
 
-      <section id="coverage" aria-labelledby="coverage-title" className="mt-10 scroll-mt-20">
+      <section id="coverage" aria-labelledby="coverage-title" className="mt-8 scroll-mt-20">
         <h2 id="coverage-title" className="headline text-xl">Coverage requests</h2>
         <p className="hint mt-1">Events people have asked to be covered. Offer only if you can get there safely: never go towards danger for a report.</p>
         {requests.length ? (

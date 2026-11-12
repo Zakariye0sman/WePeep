@@ -19,7 +19,7 @@ export default async function WelcomeTopicsPage({ searchParams }: PageProps<"/we
     <section className="rise-in max-w-md" aria-labelledby="topics-title">
       <StepHeader step="topics" />
       <h1 id="topics-title" className="headline text-3xl">What do you want to watch?</h1>
-      <form action={saveTopicsAction} className="mt-5">
+      <form action={saveTopicsAction} className="mt-6">
         <input type="hidden" name="next" value={next} />
         <GenreChoices chosen={chosen} legend="Pick as many as you like" />
         <p className="hint mt-3">Each is a feed of its own in the clips: swipe to the side to go from one to the next.</p>

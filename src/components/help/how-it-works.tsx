@@ -30,7 +30,7 @@ const byWeight = <T extends string>(weights: Record<T, number>) => (Object.entri
 
 export function HowItWorks() {
   return (
-    <article className="max-w-3xl space-y-10">
+    <article className="max-w-3xl space-y-8">
       <header>
         <h2 className="headline text-3xl">How it works</h2>
       </header>
@@ -42,7 +42,7 @@ export function HowItWorks() {
           <p>The camera icon at the bottom of the app opens the camera: tap for a picture or hold to record, then say in a line what it shows, and post. That is a clip. Clips are read one after another, newest first, and each is a post like any other, with a place, and room for claims, evidence and replies. Beside each clip you can like it, read and write its comments, repost it and report it.</p>
           <p>You can post a report, footage, or a local issue from your phone. A post says where it happened (the town or neighbourhood) and shows two times: when it was posted, and when you say it happened.</p>
           <p><strong>Your safety comes first.</strong></p>
-          <ul className="list-disc space-y-1 pl-5">
+          <ul className="list-disc space-y-1 pl-6">
             <li>Every photo, video and document is rewritten before it is published, so the location, time and device details hidden inside the file are removed.</li>
             <li>You can blur faces in a photo before it leaves your phone. The original is never uploaded.</li>
             <li>You can blur faces in a video too: you mark each face, and the site makes a blurred copy and deletes the unblurred one before anything is shown.</li>
@@ -51,7 +51,7 @@ export function HowItWorks() {
           </ul>
           <h4 id="offline" className="scroll-mt-20 pt-2 font-semibold">Reporting with no connection</h4>
           <p>A report does not have to wait for a signal.</p>
-          <ul className="list-disc space-y-1 pl-5">
+          <ul className="list-disc space-y-1 pl-6">
             <li>If the connection goes while you are writing, carry on. A file that cannot be sent is kept on your device, and when you publish, the report is kept there too. It is published by itself as soon as WePeop is open with a connection.</li>
             <li>If you open WePeop with no connection, the &ldquo;You&apos;re offline&rdquo; page lets you write a report and choose its files. It is saved on your device. When you are back online you open it, blur any faces, mark its claims and publish it. It is never published without you: faces can only be blurred in the editor.</li>
             <li>A report is published once, however many times your device has to try.</li>
@@ -62,7 +62,7 @@ export function HowItWorks() {
           <p>
             Some cameras, phones and editing programs sign the files they make, using an open standard called Content Credentials (C2PA). The signature says what made the file, whether it is a capture or was made with AI, and it breaks if the file is changed afterwards.
           </p>
-          <ul className="list-disc space-y-1 pl-5">
+          <ul className="list-disc space-y-1 pl-6">
             <li>When you upload a file that carries them, WePeop checks them and shows the result with your post: what made the file, who signed it, and whether the signature holds.</li>
             <li>A file whose credentials say it was made with AI is labelled as such. A file whose credentials do not hold is labelled too.</li>
             <li>Most files carry none. That says nothing against them: most cameras and phones do not sign yet.</li>
@@ -116,7 +116,7 @@ export function HowItWorks() {
           <p><strong>Likes, replies, reposts, shares and views do not move a post.</strong> They are counted and shown, and that is all. A post&apos;s reach comes only from its claims.</p>
           <p>A repost passes a post on to the people who chose to follow you: it is listed on your profile and in their Following feed, and nowhere else. It does not raise the post in Breaking, Nearby or the clips.</p>
           <p>Each claim gets a score from 0 to 1, made of two things:</p>
-          <ol className="list-decimal space-y-3 pl-5">
+          <ol className="list-decimal space-y-3 pl-6">
             <li>
               <strong>Its badge.</strong>{" "}
               {byWeight(STATUS_WEIGHT).map(([status, weight], index) => (
@@ -145,7 +145,7 @@ export function HowItWorks() {
             Readers can mark a piece of evidence as having helped. That can raise the weight of that one piece by at most {percent(MAX_HELPFUL_BOOST - 1)}. It cannot change a badge, and it cannot lift a claim with no evidence.
           </p>
           <h4 className="pt-2 font-semibold">What each feed does with the score</h4>
-          <ul className="list-disc space-y-1 pl-5">
+          <ul className="list-disc space-y-1 pl-6">
             <li><strong>Breaking</strong>: every new report in the order it came, newest first: in breaking news, time is what matters. A report shown to be false is left out of it.</li>
             <li>
               <strong>Nearby</strong>: what was reported within {NEARBY_KM} km of your place, ranked by accuracy, relevance, recency and track record. Its recency halves every {NEARBY_HALF_LIFE_HOURS} hours; its evidence counts as in the score above (a new report with none still appears, at {percent(BREAKING_RECENCY_FLOOR)}); its label weighs it (Verified ×{LABEL_WEIGHT.VERIFIED}, Disputed ×{LABEL_WEIGHT.DISPUTED}, False ×{LABEL_WEIGHT.FALSE}); a place farther off counts less, down to half at {NEARBY_KM} km; and its reporter&apos;s earlier posts count a little, between ×0.8 (all found false) and ×1.2 (all verified), a newcomer in the middle.
@@ -163,7 +163,7 @@ export function HowItWorks() {
         <div className="mt-3 space-y-3">
           <p>Every claim has a <strong>Breakdown</strong>: tap the claim to open it. It shows the rating and why, how many sources there are and how many are truly independent, what each piece of evidence does and does not show, where the claim seems to have come from, how loaded its wording is, and what would change the rating.</p>
           <p><strong>The Breakdown is written by an AI model, and says so.</strong> It names the model and the date. Here is what it is and is not allowed to do:</p>
-          <ul className="list-disc space-y-1 pl-5">
+          <ul className="list-disc space-y-1 pl-6">
             <li>It is given only the claim, its post and the attached evidence. It is told to judge on that alone and to say “insufficient evidence” when the material does not settle the question.</li>
             <li>The site reads the linked pages for it. A page that could not be read is marked as not read; an uploaded photo or video is described, not viewed.</li>
             <li>Its answer is checked before it is stored. Anything it names that it was not given, such as a source, a link, or a quoted phrase, is removed.</li>
@@ -185,7 +185,7 @@ export function HowItWorks() {
             Among the posts on <Link href="/" className="link">Home</Link> are what the newsrooms are reporting, each marked as a newsroom&apos;s report, with its outlet and the outlet&apos;s lean: Left, Leans left, Unbiased, Leans right or Right. The lean comes from the general lean of the <em>outlet</em>, as media-bias reviewers commonly publish it. It is not a judgement of the article. “Unbiased” means the outlet is rated as not leaning to either side. An outlet that has not been rated says so, and is never guessed at. A newsroom&apos;s report is never mixed up with an eyewitness&apos;s post: the two are shown differently, and rated differently.
           </p>
           <p>Each report has a <strong>Reliability</strong> from 0% to 100%, and the words beside it say what it rests on:</p>
-          <ul className="list-disc space-y-1 pl-5">
+          <ul className="list-disc space-y-1 pl-6">
             <li><strong>Single report</strong>: no other newsroom WePeop follows is reporting it yet.</li>
             <li><strong>Corroborated</strong>: another newsroom is independently reporting the same story.</li>
             <li><strong>Widely corroborated</strong>: several newsrooms are, or newsrooms on every side.</li>
