@@ -84,7 +84,7 @@ export default async function NewMessagePage({ searchParams }: PageProps<"/messa
                   <option key={conversation.id} value={conversation.other!.username!}>{conversation.other!.displayName ?? ""}</option>
                 ))}
               </datalist>
-              {toName && !to ? <p className="error mt-1">There is no one called @{toName} on WePeop.</p> : null}
+              {toName && !to ? <p className="error mt-1">There is no one called @{toName} on WePeep.</p> : null}
               {recent.length && !group ? (
                 <p className="mt-2 flex flex-wrap gap-2 text-sm">
                   {recent.map((conversation) => {

@@ -28,7 +28,7 @@ async function post(url: string, headers: Record<string, string>, body: unknown)
   try {
     response = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "User-Agent": "WePeop/1.0 (fact-check)", ...headers },
+      headers: { "Content-Type": "application/json", "User-Agent": "WePeep/1.0 (fact-check)", ...headers },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

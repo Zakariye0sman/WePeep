@@ -29,7 +29,7 @@ const NOT_A_NAME = new Set("BREAKING NEWS WATCH LIVE UPDATE UPDATES EXCLUSIVE VI
 
 export const SIDE_WORDS: Record<Column, string> = { left: "left", center: "unbiased", right: "right" };
 export const HOW =
-  "Scored by WePeop's AI from the headline, the publisher's summary and the other newsrooms reporting the same story. It cannot look anything up, so this is its judgement of how much stands behind the report.";
+  "Scored by WePeep's AI from the headline, the publisher's summary and the other newsrooms reporting the same story. It cannot look anything up, so this is its judgement of how much stands behind the report.";
 export const NOT_A_VERDICT =
   "A low number means little stands behind the report yet, which is normal for a new, local or exclusive story. It is not a finding that the report is wrong, and it has nothing to do with the outlet's side.";
 export const NOT_SCORED_YET = "Scores usually appear within a minute or two of a headline arriving.";
@@ -44,8 +44,8 @@ export const BLINDSPOT_FROM = 3;
 type Side = Exclude<Column, "center">;
 /** What a blindspot says, by the side that IS reporting it. (Among the outlets this site reads: never all there are.) */
 export const BLINDSPOT_WORDS: Record<Side, string> = {
-  left: "A blindspot: among the outlets WePeop reads, only ones that lean left have reported this so far, and none on the right. Someone who reads only the right may not have seen it.",
-  right: "A blindspot: among the outlets WePeop reads, only ones that lean right have reported this so far, and none on the left. Someone who reads only the left may not have seen it.",
+  left: "A blindspot: among the outlets WePeep reads, only ones that lean left have reported this so far, and none on the right. Someone who reads only the right may not have seen it.",
+  right: "A blindspot: among the outlets WePeep reads, only ones that lean right have reported this so far, and none on the left. Someone who reads only the left may not have seen it.",
 };
 
 /** The side reporting a story the other is not (BLINDSPOT_FROM), or null. Opinion pieces are not counted as either. */

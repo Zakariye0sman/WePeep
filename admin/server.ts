@@ -293,7 +293,7 @@ export async function startPortal(): Promise<void> {
   }
   const admin = await data.actingAdmin();
   console.log("");
-  console.log("  WePeop admin portal");
+  console.log("  WePeep admin portal");
   console.log(`  Working on: ${data.databaseName()}`);
   console.log(admin ? `  Acting as:  @${admin.username ?? "(no username yet)"}` : "  There is no administrator account yet. Make yours one:  npm run account:role -- <your username> ADMIN");
   console.log("");

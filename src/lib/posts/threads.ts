@@ -1,4 +1,4 @@
-// Threads (17 October 2026, from the list of what other platforms have that WePeop did not: "continue working").
+// Threads (17 October 2026, from the list of what other platforms have that WePeep did not: "continue working").
 // A thread is a post and what its author added to it: their reply to it, their replies to those, and so on, in the
 // order written; the way a reporter adds updates to a story as it unfolds. Anyone else's reply, and the author's
 // answers to it, are the discussion. Nothing new is needed to make one: "Add to thread" is a reply to the thread's

@@ -266,7 +266,7 @@ describe("a report's reliability", () => {
     expect(blindspotOf(left, [cnn, opinion])).toBeNull();   // (an opinion piece is not a report)
     expect(describeReliability(left, [cnn, vox], { score: 60, reasons: ["r"] }).blindspot).toBe("left");
     expect(describeReliability(left, [cnn, fox], { score: 60, reasons: ["r"] }).blindspot).toBeNull();
-    expect(BLINDSPOT_WORDS.left).toContain("among the outlets WePeop reads");
+    expect(BLINDSPOT_WORDS.left).toContain("among the outlets WePeep reads");
   });
 
   it("knows what a score was worked out from, so another newsroom or side joining is noticed", () => {

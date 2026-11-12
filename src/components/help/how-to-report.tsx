@@ -47,7 +47,7 @@ const LESSONS = [
       "Hold steady for at least five seconds, and hold the phone the same way throughout.",
       "Start wide, to show where you are; then go closer.",
       "Say where and when you are at the start. Show something that places it: a street sign, a landmark.",
-      "Record with WePeop's camera where you can: the post then says it was recorded in the app, and how near the place.",
+      "Record with WePeep's camera where you can: the post then says it was recorded in the app, and how near the place.",
       "Do not filter or speed up footage of what happened. Trimming and blurring are fine, and the post says so.",
     ],
   },

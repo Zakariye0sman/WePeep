@@ -1,8 +1,8 @@
 @AGENTS.md
 
-# WePeop — rules for every change
+# WePeep — rules for every change
 
-WePeop is a news app. It should feel like a calm, trustworthy newspaper on a phone, not a startup template. Follow
+WePeep is a news app. It should feel like a calm, trustworthy newspaper on a phone, not a startup template. Follow
 these rules for every UI or copy change. (The owner, 8 November 2026.)
 
 ## Never change without asking
@@ -17,7 +17,7 @@ these rules for every UI or copy change. (The owner, 8 November 2026.)
 - No gradients, no glows. No colours outside the theme tokens.
 
 ## Type
-- Figtree for everything. Bagel Fat One only for the WePeop logo.
+- Figtree for everything. Bagel Fat One only for the WePeep logo.
 - A small monospace font for timestamps, datelines and counts (e.g. `14:12 · LAKE ST`).
 - Hierarchy comes from size and weight, not boxes, shadows or colour.
 - Use the type scale only; no one-off sizes.
@@ -36,7 +36,7 @@ these rules for every UI or copy change. (The owner, 8 November 2026.)
 
 ## Words
 - Short, plain, specific, calm newsroom voice.
-- Banned: seamless, empower, revolutionize, unlock, elevate, all-in-one, "Welcome to WePeop!"
+- Banned: seamless, empower, revolutionize, unlock, elevate, all-in-one, "Welcome to WePeep!"
 - No exclamation marks in system messages.
 - Empty and error states say what happened and what to do: "No reports within 1 mile in the last hour. Widen the
   area?" not "Nothing here yet!"
@@ -51,7 +51,7 @@ these rules for every UI or copy change. (The owner, 8 November 2026.)
 
 ## Content
 - Sample and demo posts look like real local reports and are clearly marked as examples. No fake stats anywhere.
-- The app name is WePeop.
+- The app name is WePeep.
 
 ## Safety on the map (never trade these for looks)
 - Reports sit at the delayed place, rounded to a block or area, unless the reporter chose an exact position.

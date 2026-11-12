@@ -2,12 +2,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = { title: "WePeop", robots: { index: false } };
+export const metadata: Metadata = { title: "WePeep", robots: { index: false } };
 
 export default function TooYoungPage() {
   return (
     <section className="rise-in mx-auto max-w-md py-8 text-center">
-      <h1 className="headline text-3xl">You cannot join WePeop yet</h1>
+      <h1 className="headline text-3xl">You cannot join WePeep yet</h1>
       <p className="mt-3 text-ink-soft">Nothing you typed has been kept.</p>
       <Link href="/" className="button mt-6">Look around</Link>
     </section>

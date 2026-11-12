@@ -41,7 +41,7 @@ function when(tappedAt: string | undefined, now: number): Date | undefined {
 export async function POST(request: Request) {
   // only this site's own pages may act in someone's name: a browser says when a request comes from another site
   const from = request.headers.get("sec-fetch-site");
-  if (from && from !== "same-origin") return Response.json({ error: "That did not come from WePeop." }, { status: 403 });
+  if (from && from !== "same-origin") return Response.json({ error: "That did not come from WePeep." }, { status: 403 });
   const viewer = await getViewer();
   if (!viewer) return Response.json({ error: "Sign in to send what you tapped." }, { status: 401 });
   const sent = (await request.json().catch(() => null)) as { taps?: unknown } | null;

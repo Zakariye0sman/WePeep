@@ -102,7 +102,7 @@ function requestOnce(url: URL, allowed: AddressPolicy, want: { maxBytes: number;
       {
         method: "GET",
         timeout: TIMEOUT_MS,
-        headers: { "User-Agent": "WePeopFactCheck/1.0", Accept: want.accept, "Accept-Encoding": "identity" },
+        headers: { "User-Agent": "WePeepFactCheck/1.0", Accept: want.accept, "Accept-Encoding": "identity" },
         // Every address the name resolves to must be allowed; the connection is then made to one of exactly those.
         lookup(hostname, options, callback) {
           dnsLookup(hostname, { ...options, all: true }, (error, addresses) => {

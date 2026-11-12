@@ -1,4 +1,4 @@
-// The admin portal: a program of its own, for the person who runs WePeop, to see what is on the site and to
+// The admin portal: a program of its own, for the person who runs WePeep, to see what is on the site and to
 // moderate it, on this computer only. It is not part of the website or the app: nothing on either links to it,
 // prosophic.com cannot reach it (it answers only at 127.0.0.1, on a port of its own), and it runs only while its window
 // is open.

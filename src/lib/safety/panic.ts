@@ -7,7 +7,7 @@
 // and sign them out everywhere. On the phone itself (components/safety/panic-button.tsx) it also locks the app, when an
 // app lock is set, and can clear what waits on the phone to be sent. Pressed by holding the button: one tap cannot set it off.
 //
-// Emergency contacts are up to EMERGENCY_CONTACTS_MAX people on WePeop, each told when they are made one. Sending a
+// Emergency contacts are up to EMERGENCY_CONTACTS_MAX people on WePeep, each told when they are made one. Sending a
 // text message to a phone number would need a paid service: the owner's to decide (docs/decisions/news-app-spec.md).
 import { translate, type Words } from "@/lib/site/i18n";
 import { db } from "@/lib/db";
@@ -55,11 +55,11 @@ export async function panic(userId: string, now = new Date()): Promise<PanicDone
   return { hidden, told, signedOut: person.panicSignOut };
 }
 
-/** Makes someone on WePeop (by username) an emergency contact; they are told. */
+/** Makes someone on WePeep (by username) an emergency contact; they are told. */
 export async function addContact(userId: string, username: string): Promise<void> {
   const name = username.trim().replace(/^@/, "").toLowerCase();
   const contact = await db.user.findFirst({ where: { username: name }, select: { id: true } });
-  if (!contact) throw new SafetyError(`There is nobody on WePeop called @${name}.`);
+  if (!contact) throw new SafetyError(`There is nobody on WePeep called @${name}.`);
   if (contact.id === userId) throw new SafetyError("You cannot be your own emergency contact.");
   if (await db.block.count({ where: { OR: [{ blockerId: userId, blockedId: contact.id }, { blockerId: contact.id, blockedId: userId }] } })) throw new SafetyError(`@${name} cannot be your emergency contact.`);
   const count = await db.emergencyContact.count({ where: { userId } });

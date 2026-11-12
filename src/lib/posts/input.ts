@@ -42,7 +42,7 @@ const optionalText = (max: number) =>
     .optional()
     .transform((value) => value || undefined);
 
-/** One piece of evidence: exactly one of a link, an uploaded file, or a post on WePeop. */
+/** One piece of evidence: exactly one of a link, an uploaded file, or a post on WePeep. */
 export const evidenceInput = z
   .object({
     type: z.enum(EVIDENCE_TYPES),

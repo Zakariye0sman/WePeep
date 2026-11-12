@@ -1,4 +1,4 @@
-# WePeop: every feature, with its status (internal)
+# WePeep: every feature, with its status (internal)
 
 As of 8 November 2026. Each feature appears once. Tags:
 **[Working]** built and working in the app (which is not yet public: see Status) ·
@@ -11,8 +11,8 @@ As of 8 November 2026. Each feature appears once. Tags:
 
 - **The app is not public.** prosophic.com shows a coming-soon page; the app runs on the owner's PC
   (`npm run app:preview`, or the live build with `npm run live:up`). Launch blockers: `docs/launch/mobile-launch.md`.
-- **The name and the address:** the app is called WePeop; its address is still prosophic.com, the project's earlier
-  name. Before launch the owner decides between a WePeop domain or saying on the site how the two relate. (Passkeys
+- **The name and the address:** the app is called WePeep; its address is still prosophic.com, the project's earlier
+  name. Before launch the owner decides between a WePeep domain or saying on the site how the two relate. (Passkeys
   belong to the address, so it should not change after launch.)
 - **Sign-in by email needs a mail server**, which the live settings do not have yet. Until there is one, only the
   development sign-in works. [Needs setup]
@@ -30,7 +30,7 @@ As of 8 November 2026. Each feature appears once. Tags:
 - Installs on a phone as an app (the website installed); the website is for looking around, acting is in the app. [Working]
 - Native store apps for iOS and Android. [Planned]
 - Five icon tabs: Home, Discover, camera, Inbox, You. [Working]
-- Opening animation: the logo, then "WePeop" (typed "WePeo" with the logo as its last letter). [Working]
+- Opening animation: the logo, then "WePeep" (typed "WePeo" with the logo as its last letter). [Working]
 - Light and dark; touch feedback and vibration (switchable); screens that slide; loading placeholders. [Working]
 - Swipe from the left edge to go back (iPhone); pull to refresh; each tab remembers its place; Undo for 5 seconds. [Working]
 
@@ -101,12 +101,12 @@ As of 8 November 2026. Each feature appears once. Tags:
 - Anonymous posts (moderators can still see who; the law can require it). [Working]
 - The place's delay: at once, 30 minutes, 1 hour or 3 hours. [Working]
 - **Panic button** (hold): hides the last 24 hours of posts, tells emergency contacts, signs out everywhere, locks the
-  app, and, if chosen, clears WePeop's own data from the phone. It cannot wipe anything outside WePeop. [Working]
+  app, and, if chosen, clears WePeep's own data from the phone. It cannot wipe anything outside WePeep. [Working]
 - Up to 3 emergency contacts; check-in timer. [Working]
 - App lock (passcode, fingerprint or face). [Working]
 - Approve comments first, hold words, restrict, Limits; block and mute. [Working]
-- **IP addresses:** WePeop's own code keeps none (rate limits use an hour-long key in memory). The hosting provider,
-  Cloudflare and any error tracker may keep their own logs: check each before launch, and until then say "WePeop
+- **IP addresses:** WePeep's own code keeps none (rate limits use an hour-long key in memory). The hosting provider,
+  Cloudflare and any error tracker may keep their own logs: check each before launch, and until then say "WePeep
   does not keep" rather than "nobody keeps". [Working; wording to check]
 
 ## DISCOVER (THE MAP)
@@ -125,11 +125,11 @@ As of 8 November 2026. Each feature appears once. Tags:
 ## NEWSROOM REPORTS
 
 - Headlines from GNews and outlets' feeds; who else is reporting it. [Working]
-- **Outlet lean** (Left to Right): WePeop's own hand-kept table in `src/lib/news/lean.ts`, compiled from published
+- **Outlet lean** (Left to Right): WePeep's own hand-kept table in `src/lib/news/lean.ts`, compiled from published
   media-bias ratings. Before launch: say on the site how it is compiled, offer outlets a way to ask for a review, and
   check that compiling it from others' published ratings is allowed. "Unbiased" for the middle should be "Center".
   [Working; wording and sourcing to settle]
-- **Reliability score** (0 to 100) by WePeop's AI, with its reasons shown. [Working]
+- **Reliability score** (0 to 100) by WePeep's AI, with its reasons shown. [Working]
 - **"Blindspot"** (only one side covering a story): to be renamed, as Ground News uses that name. Proposed: "One side
   only". [Working; rename waiting for the owner]
 
@@ -163,7 +163,7 @@ As of 8 November 2026. Each feature appears once. Tags:
 ## NEWSROOMS
 
 - Team accounts with editors and reporters; a desk; a team log. [Working]
-- **Tip line:** WePeop keeps nothing about who sent a tip. The host's and Cloudflare's logs are outside WePeop's code:
+- **Tip line:** WePeep keeps nothing about who sent a tip. The host's and Cloudflare's logs are outside WePeep's code:
   check them before launch, and keep the form's warning that it is not end-to-end encrypted. [Working; wording to check]
 - Embeds; feeds for reader apps. [Working]
 

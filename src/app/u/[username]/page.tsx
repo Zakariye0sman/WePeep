@@ -7,7 +7,7 @@
 // watched), and what they reposted.
 //
 // Since 29 October 2026 (the owner's spec: "make trust information as visible as follower counts"): the kind of
-// reporter they say they are, beside whether WePeop confirmed who they are; a row of Reports, Followers, Accuracy
+// reporter they say they are, beside whether WePeep confirmed who they are; a row of Reports, Followers, Accuracy
 // and Corroborations; a trust card (member since, reports verified, corrections, posts a moderator took down, the
 // topics they cover, the evidence record); badges for what was done well, never for streaks (lib/accounts/record.ts);
 // and the tabs Articles (longer written reports) and Events (the event pages they reported on). "Corroborated", the
@@ -193,7 +193,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
       </div>
       <div className="mt-3 min-w-0">
             {/* (a long name with no spaces in it goes onto a second line, not off the side of a phone) */}
-            {/* (the name and one mark, no more: WePeop's check mark, for an account it confirmed or an official one, saying
+            {/* (the name and one mark, no more: WePeep's check mark, for an account it confirmed or an official one, saying
                 as what. Who vouches for what else is said once, in "About this account" below: the owner, 6 November 2026) */}
             <h1 className="headline break-words text-lg">
               {person.displayName || `@${person.username}`}
@@ -215,7 +215,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
       {person.website ? (
         <p className="mt-2 flex items-center gap-2 text-sm">
           {/* (a website whose own records name this account has its link in green, not a second check mark that could be
-              taken for WePeop's: lib/accounts/domain.ts; "About this account" says it in words) */}
+              taken for WePeep's: lib/accounts/domain.ts; "About this account" says it in words) */}
           <svg viewBox="0 0 24 24" className={`h-4 w-4 ${domainProved(person) ? "text-brand-ink" : "text-ink-soft"}`} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>
           <a href={person.website} target="_blank" rel="nofollow ugc noopener noreferrer" className={domainProved(person) ? "link font-semibold text-brand-ink" : "link"} title={domainProved(person) ? "This website's own records name this account" : undefined} data-domain-proved={domainProved(person) || undefined}>
             {hostOf(person.website) ?? person.website}
@@ -382,7 +382,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
                 <input name="contact" maxLength={TIP_CONTACT_MAX} autoComplete="off" placeholder="An email, a phone number, or nothing" className="field" />
               </label>
               <p className="hint">
-                WePeop does not keep who sent a tip, even when you are signed in: only what you write here reaches the outlet and its editors. It is not end-to-end encrypted, so WePeop&apos;s server can read it. If you could be in danger, use the outlet&apos;s own secure way to reach it.
+                WePeep does not keep who sent a tip, even when you are signed in: only what you write here reaches the outlet and its editors. It is not end-to-end encrypted, so WePeep&apos;s server can read it. If you could be in danger, use the outlet&apos;s own secure way to reach it.
               </p>
             </ActionForm>
           </div>

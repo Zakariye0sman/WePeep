@@ -52,7 +52,7 @@ export async function GET(_request: Request, { params }: RouteContext<"/post/[id
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "56px 64px", background: PAPER, color: INK, fontFamily: "sans-serif" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <div style={{ display: "flex", fontSize: 34, fontWeight: 700, color: BRAND, letterSpacing: "-0.01em" }}>WePeop</div>
+          <div style={{ display: "flex", fontSize: 34, fontWeight: 700, color: BRAND, letterSpacing: "-0.01em" }}>WePeep</div>
           <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 24px", borderRadius: 999, background: VERIFIED_BG, color: VERIFIED_INK, fontSize: 32, fontWeight: 700 }}>
             <svg width="32" height="32" viewBox="0 0 16 16">
               <circle cx="8" cy="8" r="7" fill={VERIFIED_INK} />

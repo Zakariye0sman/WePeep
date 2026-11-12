@@ -1,10 +1,10 @@
 // A tip line to newsrooms (the owner's list, 5 November 2026: "A secure tip line to newsrooms"). A news outlet's
 // profile (an account that says it is one: Settings, Profile) has "Send a tip": what someone knows, and, only if they
 // choose, a way to reach them. Who sent it is not kept: a tip has no account, no address and no device on it (Tip),
-// whether or not the sender was signed in, so it cannot be traced back through WePeop. The outlet and its editors
+// whether or not the sender was signed in, so it cannot be traced back through WePeep. The outlet and its editors
 // read it on its team page (/you/team/<outlet>#tips) and are told one came (TIP_RECEIVED); nobody else can.
 //
-// Said plainly where it is sent: it is not end-to-end encrypted. It travels by https and WePeop's server can read it,
+// Said plainly where it is sent: it is not end-to-end encrypted. It travels by https and WePeep's server can read it,
 // so someone in danger should use a newsroom's own secure channel. A tip is deleted TIP_DAYS after it came (the hourly
 // tidy-up, lib/site/housekeeping.ts), or sooner by the outlet.
 //

@@ -65,7 +65,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       {/* (in the app the bar says "Search" above it, and the box is the top of the screen, as in the apps people know) */}
       <h1 className="headline text-3xl app:sr-only">{t("Search")}</h1>
       <form role="search" action="/search" className="mt-4 flex gap-2 app:mt-1">
-        <label htmlFor="q" className="sr-only">{t("Search WePeop")}</label>
+        <label htmlFor="q" className="sr-only">{t("Search WePeep")}</label>
         <SearchField defaultValue={results.query} maxLength={SEARCH_MAX} autoFocus={!results.query} placeholder={fromName ? t("Search @{name}'s posts", { name: fromName }) : undefined} />
         {fromName ? <input type="hidden" name="from" value={fromName} /> : null}
         {kind !== "all" ? <input type="hidden" name="kind" value={kind} /> : null}
@@ -74,10 +74,10 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
         <button type="submit" className="sr-only">{t("Search")}</button>
       </form>
 
-      {/* (looking among one fromName's posts: said, with the way back to all of WePeop) */}
+      {/* (looking among one fromName's posts: said, with the way back to all of WePeep) */}
       {fromName ? (
         <p className="mt-3" data-search-from>
-          <Link href={results.query ? `/search?${new URLSearchParams({ q: results.query })}` : "/search"} className="button button-small" aria-label={t("Search all of WePeop, not only @{name}'s posts", { name: fromName })}>
+          <Link href={results.query ? `/search?${new URLSearchParams({ q: results.query })}` : "/search"} className="button button-small" aria-label={t("Search all of WePeep, not only @{name}'s posts", { name: fromName })}>
             {t("From @{name}", { name: fromName })}
             <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </Link>
@@ -122,7 +122,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       {results.people.length ? (
         <section aria-labelledby="people" className="mt-8">
           <h2 id="people" className="section-title">{t("People")}</h2>
-          {/* (each with their picture and WePeop's mark, as every app lists people) */}
+          {/* (each with their picture and WePeep's mark, as every app lists people) */}
           <ul className="mt-1">
             {results.people.map((person) => (
               <li key={person.id}>
@@ -214,7 +214,7 @@ async function Explore({ viewerId }: { viewerId: string | null }) {
                   "Find and invite friends" comes here) */}
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2" data-invite>
                 <span className="text-sm">{t("Not here yet? Send them the app.")}</span>
-                <ShareButton path="/app" title="WePeop" text="Join me on WePeop, where every claim carries its evidence." label="Invite friends" />
+                <ShareButton path="/app" title="WePeep" text="Join me on WePeep, where every claim carries its evidence." label="Invite friends" />
               </div>
               <p className="hint mt-2">Whether people who have your email address can find you is in <Link href="/settings#settings-privacy" className="link">Settings, Privacy</Link>.</p>
             </>

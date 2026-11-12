@@ -1,4 +1,4 @@
-# Simplifying WePeop around one loop (proposal, waiting for approval)
+# Simplifying WePeep around one loop (proposal, waiting for approval)
 
 8 November 2026, from the owner's notes. **The loop:** see what is happening near me → trust it because of the
 evidence → report what I see. Nothing is built from this page until the owner approves it.

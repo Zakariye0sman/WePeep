@@ -49,7 +49,7 @@ Each document holds one subject, under a title of its own. The words in them are
 | --- | --- |
 | [Every feature, with its status](product/features-internal.md) | Internal: each feature once, tagged Working, Needs setup or Planned, with what stands in the way. |
 | [What you get](product/features-public.md) | The short public version. |
-| [Launching on iOS and Android](launch/mobile-launch.md) | Whether WePeop is ready, the launch blockers, how to build the store apps, and the C2PA capture plan. |
+| [Launching on iOS and Android](launch/mobile-launch.md) | Whether WePeep is ready, the launch blockers, how to build the store apps, and the C2PA capture plan. |
 | [Design audit](plans/design-audit.md) | What looks generic, measured, and the plan to fix it (waiting for approval). |
 | [Simplifying around one loop](plans/simplify.md) | Progressive disclosure and merges (waiting for approval). |
 | [The map redesign](plans/map.md) | Layers, zoom levels, event mode and the map's safety rules (waiting for approval). |

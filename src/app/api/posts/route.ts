@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   // says when a request comes from another site.
   const from = request.headers.get("sec-fetch-site");
   if ((from && from !== "same-origin") || !(request.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) {
-    return Response.json({ error: "That did not come from WePeop." }, { status: 403 });
+    return Response.json({ error: "That did not come from WePeep." }, { status: 403 });
   }
   const viewer = await getViewer();
   if (!viewer) return Response.json({ error: "Sign in to publish." }, { status: 401 });

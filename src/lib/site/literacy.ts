@@ -6,7 +6,7 @@ export const LITERACY_TIPS = [
   { title: "When was it filmed?", words: "Old footage is often posted as new. Check when it was recorded, not only when it was posted." },
   { title: "Look for what does not fit", words: "Shadows going two ways, signs in the wrong language or weather that does not match can show a picture is not what it claims." },
   { title: "Unverified is not false", words: "It means nobody has checked it yet. Breaking news is often unverified at first: wait for a second source before you share it." },
-  { title: "How many sources, really?", words: "Ten posts that repeat one source are one source. WePeop counts independent sources for this reason." },
+  { title: "How many sources, really?", words: "Ten posts that repeat one source are one source. WePeep counts independent sources for this reason." },
   { title: "Edited does not mean fake", words: "Trimming or blurring a face is often done for good reasons. What matters is that the post says so, as posts here do." },
   { title: "Made with AI?", words: "Hands, teeth, text and backgrounds often give it away. Content Credentials, where a file has them, say how it was made." },
   { title: "Strong feelings are a reason to pause", words: "Posts built to make you angry spread fastest. Before you share, ask who gains if you believe it." },

@@ -69,7 +69,7 @@ function phone(at) {
   const where = at.replace(/[&"<>]/g, (character) => `&#${character.charCodeAt(0)};`);
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WePeop</title><link rel="icon" href="/favicon.ico">
+<title>WePeep</title><link rel="icon" href="/favicon.ico">
 <style>
   html, body { height: 100%; margin: 0; }
   body { display: flex; align-items: center; justify-content: center; background: #ffffff; }
@@ -80,7 +80,7 @@ function phone(at) {
   /* (a window as narrow as a phone is the phone) */
   @media (max-width: 500px) { .phone { height: 100%; width: 100%; max-width: none; border: 0; border-radius: 0; box-shadow: none; } .phone iframe { border-radius: 0; } }
 </style></head>
-<body><div class="phone"><iframe src="${where}" title="WePeop" allow="camera; microphone; geolocation; clipboard-write; web-share; autoplay; fullscreen"></iframe></div>
+<body><div class="phone"><iframe src="${where}" title="WePeep" allow="camera; microphone; geolocation; clipboard-write; web-share; autoplay; fullscreen"></iframe></div>
 <script>
   // (the tab's address and title follow the app's page, so a reload comes back to it)
   const frame = document.querySelector("iframe");

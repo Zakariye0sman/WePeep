@@ -15,7 +15,7 @@ export async function GET(_request: Request, context: RouteContext<"/api/media/[
 /** Sets the description of a picture or a video not yet in a post: `{ altText }`. */
 export async function PATCH(request: Request, context: RouteContext<"/api/media/[id]">) {
   const from = request.headers.get("sec-fetch-site");
-  if (from && from !== "same-origin") return Response.json({ error: "That did not come from WePeop." }, { status: 403 });
+  if (from && from !== "same-origin") return Response.json({ error: "That did not come from WePeep." }, { status: 403 });
   const viewer = await getViewer();
   if (!viewer) return Response.json({ error: "Sign in to describe a file." }, { status: 401 });
   const sent = (await request.json().catch(() => null)) as { altText?: unknown } | null;

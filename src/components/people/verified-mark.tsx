@@ -1,5 +1,5 @@
 // The check mark of a verified account (lib/accounts/verified.ts): beside a name, saying to screen readers (and on a pointer's
-// hover) what WePeop confirmed the account to be. The profile shows it in words.
+// hover) what WePeep confirmed the account to be. The profile shows it in words.
 export function VerifiedMark({ as, className = "h-4 w-4 text-brand" }: { as: string; className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={`ml-1 inline-block shrink-0 align-[-0.15em] ${className}`} role="img" aria-label={`Verified: ${as}`} data-verified>

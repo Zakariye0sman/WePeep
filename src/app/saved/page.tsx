@@ -104,7 +104,7 @@ export default async function SavedPage({ searchParams }: PageProps<"/saved">) {
       ) : null}
       <section id="watched" aria-labelledby="watched-title" className="mt-8 scroll-mt-20">
         <h2 id="watched-title" className="headline text-xl">Watched on this phone</h2>
-        <p className="mt-1 text-ink-soft">Kept on this phone only, for 60 days. WePeop never sees it.</p>
+        <p className="mt-1 text-ink-soft">Kept on this phone only, for 60 days. WePeep never sees it.</p>
         <WatchHistory />
       </section>
     </div>

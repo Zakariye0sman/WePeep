@@ -23,7 +23,7 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
 export async function generateMetadata({ params }: PageProps<"/lists/[id]">): Promise<Metadata> {
   const list = await listFor((await params).id, null);
   if (!list) return { title: "List" };
-  return shareMeta({ title: `${list.name}: a list by @${list.owner.username}`, description: list.about || `${plural(list.members.length, "person", "people")} to follow on WePeop.` });
+  return shareMeta({ title: `${list.name}: a list by @${list.owner.username}`, description: list.about || `${plural(list.members.length, "person", "people")} to follow on WePeep.` });
 }
 
 export default async function ListPage({ params, searchParams }: PageProps<"/lists/[id]">) {

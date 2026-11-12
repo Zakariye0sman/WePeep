@@ -1,7 +1,7 @@
 # The live site on this Windows computer: starts the live copy of the site (scripts/live.mjs, port 3200; while SITE_MODE
 # is "soon", the coming-soon page in its place) and the Cloudflare Tunnel that brings prosophic.com to it, each with no
 # window, and only if it is not running already.
-# Windows runs this at logon (the "WePeop live site" entry). By hand:
+# Windows runs this at logon (the "WePeep live site" entry). By hand:
 #
 #   npm run live:up         start whatever is not running
 #   npm run live:restart    stop the site and start it again (after `npm run live:build`); the tunnel is left alone

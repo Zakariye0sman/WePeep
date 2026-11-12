@@ -44,7 +44,7 @@ export function tell(userIds: string | readonly string[], event: LiveEvent): voi
   }
 }
 
-/** Whether this person has WePeop open just now. */
+/** Whether this person has WePeep open just now. */
 export function isHere(userId: string): boolean {
   return (listeners.get(userId)?.size ?? 0) > 0;
 }

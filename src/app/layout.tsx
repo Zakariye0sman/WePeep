@@ -44,7 +44,7 @@ import { LanguageProvider } from "@/components/shell/language";
 import { currentLang } from "@/lib/site/i18n-server";
 
 export const metadata: Metadata = {
-  title: { default: "WePeop", template: "%s - WePeop" },
+  title: { default: "WePeep", template: "%s - WePeep" },
   description: "Citizen journalism where reach is earned by evidence. Every claim shows why it is rated the way it is.",
   applicationName: APP_NAME,
   // (an iPhone's home screen: opens in a window of its own, under this name. The manifest, src/app/manifest.ts, says
@@ -133,7 +133,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         </ExceptOn>
         <footer className="border-t border-rule app:hidden">
           <div className="mx-auto max-w-6xl px-4 py-6 text-sm text-ink-soft">
-            <nav aria-label="About WePeop" className="flex flex-wrap gap-x-6 gap-y-2">
+            <nav aria-label="About WePeep" className="flex flex-wrap gap-x-6 gap-y-2">
               <Link href="/help" className="hover:text-ink">Help</Link>
               <Link href="/transparency" className="hover:text-ink">Transparency</Link>
             </nav>

@@ -173,7 +173,7 @@ async function OwnerTools({ post, pinned = false, asked = [] }: { post: FullPost
           <button type="submit" className="button button-small" title={t("Only you will see it, until you show it again")}>{t("Hide")}</button>
         </form>
       )}
-      {post.parentId ? null : <a href={`/post/${post.id}/evidence`} className="button button-small" download title={t("Everything WePeop holds about it, with its files' fingerprints")}>{t("Evidence file")}</a>}
+      {post.parentId ? null : <a href={`/post/${post.id}/evidence`} className="button button-small" download title={t("Everything WePeep holds about it, with its files' fingerprints")}>{t("Evidence file")}</a>}
       {/* (a heated discussion slowed: lib/posts/slow-mode.ts) */}
       {post.parentId ? null : (
         <form action={slowModeAction} className="flex items-center gap-1" data-slow-tools>
@@ -283,7 +283,7 @@ async function Removed({ post }: { post: FullPost }) {
 
 const CREDENTIALS_TONE = { good: "text-brand-ink", warn: "text-ink", bad: "text-danger" } as const;
 
-/** What the file's own Content Credentials said when it arrived, and whether the copy shown carries WePeop's. */
+/** What the file's own Content Credentials said when it arrived, and whether the copy shown carries WePeep's. */
 async function Credentials({ file }: { file: FullPost["media"][number] }) {
   const t = await serverT();
   const read = asProvenance(file.provenance);
@@ -298,7 +298,7 @@ async function Credentials({ file }: { file: FullPost["media"][number] }) {
       ) : null}
       {file.signedBySite ? (
         <p className="text-ink-soft">
-          {t("This copy is signed by WePeop, so anyone who has it can check that it has not been changed since it was published here.")}{" "}
+          {t("This copy is signed by WePeep, so anyone who has it can check that it has not been changed since it was published here.")}{" "}
           <Link href="/help#credentials" className="link">{t("What Content Credentials are")}</Link>
         </p>
       ) : null}
@@ -333,7 +333,7 @@ async function Media({ post }: { post: FullPost }) {
           )}
           <figcaption className="mt-1 text-sm text-ink-soft">
             {file.altText ? `${file.altText} ` : ""}
-            {file.capturedAt ? (file.capturedInApp ? t("Recorded with WePeop's camera {when}. ", { when: fullDate(file.capturedAt) }) : t("Taken {day}, according to the file. ", { day: dayOnly(file.capturedAt, lang) })) : ""}
+            {file.capturedAt ? (file.capturedInApp ? t("Recorded with WePeep's camera {when}. ", { when: fullDate(file.capturedAt) }) : t("Taken {day}, according to the file. ", { day: dayOnly(file.capturedAt, lang) })) : ""}
             {/* (proof at capture: the fingerprint the camera took as it recorded it, against the file the site received) */}
             {file.captureSha256 ? (file.captureSha256 === file.sourceSha256 ? t("Unchanged since it was recorded: the file the site received is the one the camera made (their SHA-256 fingerprints match). ") : t("Changed on the phone after it was recorded: its fingerprint is not the one the camera took. ")) : ""}
             {file.faceBlurApplied ? t("Faces were blurred by the reporter. ") : ""}
@@ -485,7 +485,7 @@ async function contextOf(post: FullPost, viewer: Viewer | null) {
     viewer?.id === post.authorId ? null : viewerVerifies(viewer),
     // (rights of reply a moderator published: lib/safety/complaints.ts)
     repliesOn(post.id),
-    // (notes from people on WePeop: lib/posts/community-notes.ts)
+    // (notes from people on WePeep: lib/posts/community-notes.ts)
     notesOn(post.id, viewer?.id ?? null),
   ]);
   // (its reporter, or a verifier: the events it could be added to, if it is in none)
@@ -562,10 +562,10 @@ async function Context({ post, known, viewer, spread = null }: { post: FullPost;
           )}
         </div>
 
-        {/* (context from people on WePeop, shown once others found it helpful: never the post's label) */}
+        {/* (context from people on WePeep, shown once others found it helpful: never the post's label) */}
         {known.notes.shown.length || known.notes.waiting.length || (viewer && !mine) ? (
           <div data-community-notes>
-            <h3 className="kicker">{t("Notes from people on WePeop")}</h3>
+            <h3 className="kicker">{t("Notes from people on WePeep")}</h3>
             {known.notes.shown.length ? (
               <ul className="mt-2 space-y-3">
                 {known.notes.shown.map((note) => (
@@ -627,7 +627,7 @@ async function Context({ post, known, viewer, spread = null }: { post: FullPost;
                 <li key={reply.id} className="border-l-2 border-ink pl-3">
                   <p className="text-sm font-semibold">{t("{name} replies", { name: reply.name })}</p>
                   <p className="mt-1 whitespace-pre-wrap">{reply.replyText}</p>
-                  <p className="hint mt-1">{t("A right of reply, published by WePeop's moderators")}{reply.decidedAt ? ` ${fullDate(reply.decidedAt)}` : ""}.</p>
+                  <p className="hint mt-1">{t("A right of reply, published by WePeep's moderators")}{reply.decidedAt ? ` ${fullDate(reply.decidedAt)}` : ""}.</p>
                 </li>
               ))}
             </ul>
@@ -974,7 +974,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
             {/* (context a moderator added, after it was reported as false or misleading and the report was upheld) */}
             {post.contextNote ? (
               <aside className="mt-3 rounded-2xl border border-rule p-3" aria-label={t("Context")} data-context>
-                <p className="kicker">{t("Context from WePeop's moderators")}{post.contextAt ? ` · ${fullDate(post.contextAt)}` : ""}</p>
+                <p className="kicker">{t("Context from WePeep's moderators")}{post.contextAt ? ` · ${fullDate(post.contextAt)}` : ""}</p>
                 <p className="mt-1 whitespace-pre-wrap">{post.contextNote}</p>
                 <p className="hint mt-1">{t("Added after the post was reported as false or misleading. A post is never taken down for being wrong: its claims carry their evidence, and anyone can challenge one.")}</p>
               </aside>

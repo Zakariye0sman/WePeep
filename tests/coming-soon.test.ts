@@ -49,14 +49,14 @@ describe("the coming-soon page", () => {
     const answer = await fetch(base);
     expect(answer.status).toBe(200);
     const page = await answer.text();
-    expect(page).toContain("<title>WePeop · Coming soon</title>");
+    expect(page).toContain("<title>WePeep · Coming soon</title>");
     expect(page).toContain("<span>Coming soon</span> to iOS and Android");
     expect(page).toContain('<img class="logo" src="/logo-512.png"');
     expect(page).toContain('<img class="bezel" src="/iphone-18-pro.png"');   // (Apple's own picture of the phone)
     expect(page).not.toMatch(/<script[^>]+src=|type="module"|<canvas/);   // (nothing moves, nothing plays)
-    expect(page).toMatch(/© 20\d\d WePeop · <a href="\/privacy">Privacy Policy<\/a>/);
+    expect(page).toMatch(/© 20\d\d WePeep · <a href="\/privacy">Privacy Policy<\/a>/);
     // (what the app does and who it is for, beneath the heading)
-    expect(page).toMatch(/<p class="pitch">WePeop puts the news in the hands of the people:/);
+    expect(page).toMatch(/<p class="pitch">WePeep puts the news in the hands of the people:/);
     // (the waitlist: one field people see, one button, sent to the page's own address)
     expect(page).toContain('<form class="waitlist" method="post" action="/waitlist">');
     expect(page.match(/<button type="submit"/g)).toHaveLength(1);
@@ -72,7 +72,7 @@ describe("the coming-soon page", () => {
     expect(PAGE).toMatch(/<button class="logo-button" type="button" aria-expanded="false" aria-controls="meaning"[^>]*><img class="logo" src="\/logo-512.png"/);
     const card = PAGE.slice(PAGE.indexOf('<div class="meaning"'), PAGE.indexOf('<div class="copy">'));
     expect(card).toMatch(/^<div class="meaning" id="meaning"[^>]* hidden>/);
-    // (the name WePeop as the owner chose to explain it, 5 November 2026: "we" + "people")
+    // (the name WePeep as the owner chose to explain it, 5 November 2026: "we" + "people")
     expect(card).toContain("<dt>we</dt><dd>all of us</dd><dt>peop</dt><dd>people</dd>");
     expect(card).toContain('<p class="motto">The news by the people, for the people.</p>');
     expect(card).toContain('<button class="close" type="button" aria-label="Close">');
@@ -153,7 +153,7 @@ describe("the coming-soon page", () => {
     for (const method of ["POST", "PUT", "DELETE", "PATCH"]) {
       const answer = await fetch(`${base}/api/posts`, { method, body: method === "DELETE" ? undefined : "{}" });
       expect(answer.status, method).toBe(503);
-      expect(await answer.json()).toEqual({ error: "WePeop is not open yet." });
+      expect(await answer.json()).toEqual({ error: "WePeep is not open yet." });
     }
     expect((await fetch(`${base}/waitlist`, { method: "PUT", body: "email=a%40b.com" })).status).toBe(503);
   });

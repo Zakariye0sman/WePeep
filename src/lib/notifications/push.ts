@@ -46,7 +46,7 @@ export async function savePhone(userId: string, sessionToken: string, raw: unkno
     throw new PushError("This phone could not be set up for notifications. Please try again.");
   }
   if (address.protocol !== "https:" || !PUSH_SERVICES.some((service) => service.test(address.hostname))) {
-    throw new PushError("This browser's notification service is not one WePeop sends to.");
+    throw new PushError("This browser's notification service is not one WePeep sends to.");
   }
   const { endpoint, keys } = parsed.data;
   await db.pushSubscription.upsert({
@@ -89,7 +89,7 @@ export async function deliver(userId: string, note: PhoneNote, { urgent = false 
     webpush.setVapidDetails(process.env.VAPID_SUBJECT!, process.env.VAPID_PUBLIC_KEY!, process.env.VAPID_PRIVATE_KEY!);
     keysSet = true;
   }
-  const payload = JSON.stringify({ title: "WePeop", body: note.body, url: note.url, tag: note.tag, badge: await waitingFor(userId) });
+  const payload = JSON.stringify({ title: "WePeep", body: note.body, url: note.url, tag: note.tag, badge: await waitingFor(userId) });
   let arrived = 0;
   for (const phone of phones) {
     try {

@@ -1,7 +1,7 @@
 "use client";
 
 // More of a feed as the reader comes to its end, as in the feeds people know (the owner, 6 November 2026: the look and
-// feel of the other apps, where it fits WePeop): the next page is asked for a screen or so before the last post is
+// feel of the other apps, where it fits WePeep): the next page is asked for a screen or so before the last post is
 // reached (app/feed-actions.tsx) and comes in under the others. "More", the link it stands in for, is there for a browser
 // without JavaScript, and comes back if a page could not be had: tapped, it opens that page on its own, as it always did.
 // Keyed by when the page was drawn, so that reading the feed again (pulled down, "New posts") starts it afresh.

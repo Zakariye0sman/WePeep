@@ -55,12 +55,12 @@ export function describeProvenance(provenance: Provenance): { headline: string; 
     : "made";
   const edited = provenance.actions.some((action) => !["created", "opened", "published"].includes(action));
   const signer = provenance.signer ? `Signed by ${provenance.signer}` : "Signed";
-  const trust = provenance.state === "trusted" ? "a signer WePeop recognises" : "the signer is named by the file itself and has not been checked against a list of recognised signers";
+  const trust = provenance.state === "trusted" ? "a signer WePeep recognises" : "the signer is named by the file itself and has not been checked against a list of recognised signers";
   const ai = provenance.source === "ai" || provenance.source === "partly-ai";
   return {
     tone: ai ? "warn" : "good",
     // (a picture made by AI is said to be so in plain words, without the name of the tool in the way)
     headline: ai ? `Its own Content Credentials say it was ${what}` : `Content Credentials: ${what}${provenance.generator ? ` with ${provenance.generator}` : ""}`,
-    detail: `${signer} (${trust}). The signature holds: the file reached WePeop unchanged since it was signed.${edited ? " Its history records edits before that." : ""}`,
+    detail: `${signer} (${trust}). The signature holds: the file reached WePeep unchanged since it was signed.${edited ? " Its history records edits before that." : ""}`,
   };
 }

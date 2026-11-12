@@ -323,7 +323,7 @@ export function PostMenu({ postId, title, author, reply = false, footage = false
               ))}
             </ul>
             <p className="mt-3 text-sm">
-              <Link href="/help#how-it-works" className="link" onClick={() => whySheet.current?.close()}>{t("How WePeop works")}</Link>
+              <Link href="/help#how-it-works" className="link" onClick={() => whySheet.current?.close()}>{t("How WePeep works")}</Link>
             </p>
             <button type="button" className="button mt-4 w-full" onClick={() => whySheet.current?.close()}>{t("Done")}</button>
           </div>

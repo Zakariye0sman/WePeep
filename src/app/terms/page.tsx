@@ -8,7 +8,7 @@ import { REMOVAL_LABEL, REMOVAL_REASONS } from "@/lib/moderation";
 import { governingLaw } from "@/lib/site";
 import { mapboxMaps } from "@/lib/places/map-provider";
 
-export const metadata: Metadata = { title: "Terms of Service", description: "The agreement between you and WePeop." };
+export const metadata: Metadata = { title: "Terms of Service", description: "The agreement between you and WePeep." };
 
 const GLANCE = [
   "Open to anyone, with their own email address. A pseudonym is fine.",
@@ -26,19 +26,19 @@ const sections: PolicySection[] = [
     body: (
       <>
         <p>
-          These terms are an agreement between you and the person who runs WePeop (“we”, “us”). You agree to them, and to the <Link href="/privacy" className="link">Privacy Policy</Link>, when you create an account. If you do not agree, please do not use WePeop.
+          These terms are an agreement between you and the person who runs WePeep (“we”, “us”). You agree to them, and to the <Link href="/privacy" className="link">Privacy Policy</Link>, when you create an account. If you do not agree, please do not use WePeep.
         </p>
-        <p>Reading WePeop needs no account. These terms still apply to how you use what you read.</p>
+        <p>Reading WePeep needs no account. These terms still apply to how you use what you read.</p>
       </>
     ),
   },
   {
     id: "who",
-    title: "Who can use WePeop",
+    title: "Who can use WePeep",
     body: (
       <Points>
-        <li>WePeop is open to anyone. You sign in with an email address, confirmed by a link we send to it, or with Google or Apple where they are offered. There is no password.</li>
-        <li>Signing in, and everything you do with an account (reporting, commenting, liking, reposting, messaging), is done in the WePeop app. The website is for reading.</li>
+        <li>WePeep is open to anyone. You sign in with an email address, confirmed by a link we send to it, or with Google or Apple where they are offered. There is no password.</li>
+        <li>Signing in, and everything you do with an account (reporting, commenting, liking, reposting, messaging), is done in the WePeep app. The website is for reading.</li>
         <li>You choose a username. It may be a pseudonym: nothing requires your real name. Do not pretend to be another real person or organisation.</li>
         <li>One account per person. You are responsible for what is done with your account, so keep your email account secure.</li>
         <li>You must be at least 13 to have an account. If you are under 17, a parent or guardian must agree first, your account has stricter settings that you cannot change, and they can see how long you use the app and set limits on it. They cannot read your messages.</li>
@@ -52,7 +52,7 @@ const sections: PolicySection[] = [
     body: (
       <>
         <p>
-          What you post stays yours. So that WePeop can work, you give us permission to store it, to show it publicly, and to process it to provide the service. That includes sending the text of your claims, your post and the evidence attached to it to our AI provider so that the fact-check can be written. This permission ends when you delete the content or your account, except for records we keep as the <Link href="/privacy" className="link">Privacy Policy</Link> describes.
+          What you post stays yours. So that WePeep can work, you give us permission to store it, to show it publicly, and to process it to provide the service. That includes sending the text of your claims, your post and the evidence attached to it to our AI provider so that the fact-check can be written. This permission ends when you delete the content or your account, except for records we keep as the <Link href="/privacy" className="link">Privacy Policy</Link> describes.
         </p>
         <p><strong>Everything you post is public</strong>: a written report, a clip recorded with the app&apos;s camera, a photo, a comment, a reply. Anyone can read it without an account. Another member can cite your post as evidence for a claim of their own, and can repost it, which shows it on their profile and to the people who follow them. Private messages are the exception: only the people in the conversation can read them.</p>
         <p>You can edit or delete what you post. An edit is marked, and the earlier wording stays readable. A claim other people have attached evidence to or challenged cannot be edited away, though you can delete the whole post.</p>
@@ -86,7 +86,7 @@ const sections: PolicySection[] = [
         <p>And do not:</p>
         <Points>
           <li>break the law, or help anyone else to;</li>
-          <li>try to get into someone else&apos;s account, or into parts of WePeop you are not allowed in;</li>
+          <li>try to get into someone else&apos;s account, or into parts of WePeep you are not allowed in;</li>
           <li>interfere with the service, overload it, or use it to attack another website (for example through evidence links);</li>
           <li>collect information about members with automated tools;</li>
           <li>use a program to post, reply, like, follow or send messages for you, post or send the same thing over and over, or get round the limits the site sets on how much one account may do.</li>
@@ -99,7 +99,7 @@ const sections: PolicySection[] = [
     title: "Viewpoints",
     body: (
       <p>
-        We do not remove, hide or rank a post lower for the political, religious or other position it takes, for being unpopular, or for being wrong. A claim you think is false is answered with evidence, not deletion. This is a commitment about how we run WePeop; it does not stop us removing what the four rules above cover.
+        We do not remove, hide or rank a post lower for the political, religious or other position it takes, for being unpopular, or for being wrong. A claim you think is false is answered with evidence, not deletion. This is a commitment about how we run WePeep; it does not stop us removing what the four rules above cover.
       </p>
     ),
   },
@@ -158,9 +158,9 @@ const sections: PolicySection[] = [
     ),
   },
   ...(mapboxMaps
-    ? [{ id: "maps", title: "Maps", body: <p>The maps on WePeop are drawn by Mapbox, from map data by OpenStreetMap&apos;s contributors, both credited on the map. Mapbox handles what your browser sends it under <a href="https://www.mapbox.com/legal/privacy" className="link" target="_blank" rel="noopener noreferrer">Mapbox&apos;s Privacy Policy</a>.</p> }]
+    ? [{ id: "maps", title: "Maps", body: <p>The maps on WePeep are drawn by Mapbox, from map data by OpenStreetMap&apos;s contributors, both credited on the map. Mapbox handles what your browser sends it under <a href="https://www.mapbox.com/legal/privacy" className="link" target="_blank" rel="noopener noreferrer">Mapbox&apos;s Privacy Policy</a>.</p> }]
     : []),
-  { id: "price", title: "Price", body: <p>WePeop is free. There are no fees, hidden or otherwise. If that ever changes you will be told in advance, and nothing will be charged without your explicit agreement.</p> },
+  { id: "price", title: "Price", body: <p>WePeep is free. There are no fees, hidden or otherwise. If that ever changes you will be told in advance, and nothing will be charged without your explicit agreement.</p> },
   { id: "emails", title: "Emails", body: <p>We send one kind of email: the sign-in link you ask for. We send no newsletters or marketing.</p> },
   {
     id: "leaving",
@@ -176,7 +176,7 @@ const sections: PolicySection[] = [
     title: "Disclaimers",
     body: (
       <p>
-        WePeop is provided “as is” and “as available”. To the extent the law allows, we make no promises that it will be uninterrupted, error-free or fit for a particular purpose, and we may change or stop features. Content posted by members is theirs, not ours, and we do not vouch for it. Reports on WePeop are written by members of the public and may be mistaken: check what matters before you act on it.
+        WePeep is provided “as is” and “as available”. To the extent the law allows, we make no promises that it will be uninterrupted, error-free or fit for a particular purpose, and we may change or stop features. Content posted by members is theirs, not ours, and we do not vouch for it. Reports on WePeep are written by members of the public and may be mistaken: check what matters before you act on it.
       </p>
     ),
   },
@@ -185,7 +185,7 @@ const sections: PolicySection[] = [
     title: "Limitation of liability",
     body: (
       <p>
-        To the extent the law allows, we are not liable for indirect, incidental, special or consequential losses, or for lost data or profits, arising from your use of WePeop, and our total liability to you for any claim is limited to US$50. Nothing in these terms limits liability that the law does not allow to be limited, or takes away rights you have as a consumer where you live.
+        To the extent the law allows, we are not liable for indirect, incidental, special or consequential losses, or for lost data or profits, arising from your use of WePeep, and our total liability to you for any claim is limited to US$50. Nothing in these terms limits liability that the law does not allow to be limited, or takes away rights you have as a consumer where you live.
       </p>
     ),
   },
@@ -197,11 +197,11 @@ const sections: PolicySection[] = [
   {
     id: "changes",
     title: "Changes to these terms",
-    body: <p>If we change these terms, we will update them here with a new effective date. If you keep using WePeop after a change, the new terms apply to you. If you do not agree with them, you can delete your account.</p>,
+    body: <p>If we change these terms, we will update them here with a new effective date. If you keep using WePeep after a change, the new terms apply to you. If you do not agree with them, you can delete your account.</p>,
   },
   { id: "contact", title: "Contact", body: <p>Questions about these terms: <ContactLink />.</p> },
 ];
 
 export default function TermsPage() {
-  return <Policy title="Terms of Service" lead={<p>The rules for using WePeop, in plain words.</p>} glance={GLANCE} sections={sections} />;
+  return <Policy title="Terms of Service" lead={<p>The rules for using WePeep, in plain words.</p>} glance={GLANCE} sections={sections} />;
 }

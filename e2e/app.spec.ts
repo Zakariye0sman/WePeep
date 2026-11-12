@@ -1,4 +1,4 @@
-// WePeop as an installed app, in a real browser: every page says how to install it, the service worker starts, and
+// WePeep as an installed app, in a real browser: every page says how to install it, the service worker starts, and
 // with no connection the "You're offline" page is shown instead of the browser's error. Opened as the installed app
 // it looks like an app (tabs, a top bar with the screen's name and a back arrow, a "You" screen), and in a browser tab
 // like the website it is.
@@ -20,7 +20,7 @@ test("the site can be installed as an app, and says so plainly when there is no 
   await expect(page.getByRole("navigation", { name: "Feeds" }).getByRole("link").filter({ visible: true })).toHaveText(["Breaking"]);
   await expect(page.getByText("How ranking works")).toHaveCount(0);
   await page.getByRole("banner").getByRole("link", { name: "Get the app" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Get the WePeop app" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Get the WePeep app" })).toBeVisible();
   // the icon a browser tab shows, by the name browsers ask for
   const favicon = await page.request.get("/favicon.ico");
   expect([favicon.status(), (await favicon.body()).subarray(0, 4).toString("hex")]).toEqual([200, "00000100"]);
@@ -29,7 +29,7 @@ test("the site can be installed as an app, and says so plainly when there is no 
   // (after moving between pages the same link can be in the page twice for a moment: the first is the one read)
   const href = await page.locator('link[rel="manifest"]').first().getAttribute("href");
   const manifest = (await (await page.request.get(href!)).json()) as { name: string; display: string; icons: { src: string }[]; share_target: { action: string } };
-  expect([manifest.name, manifest.display, manifest.share_target.action]).toEqual(["WePeop", "standalone", "/new"]);
+  expect([manifest.name, manifest.display, manifest.share_target.action]).toEqual(["WePeep", "standalone", "/new"]);
   for (const icon of manifest.icons) expect((await page.request.get(icon.src)).status(), icon.src).toBe(200);
   const homeScreenIcon = await page.locator('link[rel="apple-touch-icon"]').first().getAttribute("href");
   expect((await page.request.get(homeScreenIcon!)).status()).toBe(200);
@@ -84,9 +84,9 @@ test("opened as the installed app it has an app's tabs and top bar, and none of 
   await expect(page.locator("[data-in-the-app]")).toBeVisible();
   await expect(page.getByLabel("What happened?")).toBeHidden();
   await page.goto("/feedback");
-  await expect(page.getByRole("heading", { level: 1, name: "This is in the WePeop app" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "This is in the WePeep app" })).toBeVisible();
   await page.locator("[data-in-the-app]").getByRole("link", { name: "Get the app" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Get the WePeop app" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Get the WePeep app" })).toBeVisible();
 
   // the same page, as the installed app
   await openedAsTheApp(context);
@@ -124,20 +124,22 @@ test("opened as the installed app it has an app's tabs and top bar, and none of 
   await tabs.getByRole("link", { name: "Discover" }).click();
   await expect(page).toHaveURL(/\/discover$/);
   await expect(tabs.getByRole("link", { name: "Discover" })).toHaveAttribute("aria-current", "page");
-  await expect(bar.getByRole("link", { name: "WePeop, home" })).toBeVisible();
+  await expect(bar.getByRole("link", { name: "WePeep, home" })).toBeVisible();
   await expect(bar.getByRole("button", { name: "Go back" })).toBeHidden();
 
   // "You", at the lower right: what the website keeps in its footer and its account menu
   await tabs.getByRole("link", { name: "You" }).click();
   await expect(page.getByText("You are not signed in")).toBeVisible();
-  for (const name of ["How it works", "Rules", "Public record", "Terms of Service", "Privacy Policy", "Cookie Policy"]) {
-    await expect(page.getByRole("main").getByRole("link", { name })).toBeVisible();
+  // (Help holds how it works and the rules; the Transparency report is the public record: 5 November 2026)
+  for (const name of ["Help", "Transparency report", "Give feedback", "Terms of Service", "Privacy Policy", "Cookie Policy"]) {
+    await expect(page.getByRole("main").getByRole("link", { name, exact: true })).toBeVisible();
   }
   await page.screenshot({ path: testInfo.outputPath("app-you.png"), fullPage: true });
 
   // not a main screen: a back arrow where the logo was, and it goes back to where the person was
-  await page.getByRole("main").getByRole("link", { name: "Rules" }).click();
-  await expect(bar.getByRole("link", { name: "WePeop, home" })).toBeHidden();
+  await page.getByRole("main").getByRole("link", { name: "Help", exact: true }).click();
+  await expect(page).toHaveURL(/\/help$/);
+  await expect(bar.getByRole("link", { name: "WePeep, home" })).toBeHidden();
   await bar.getByRole("button", { name: "Go back" }).click();
   await expect(page).toHaveURL(/\/you$/);
 
@@ -147,27 +149,26 @@ test("opened as the installed app it has an app's tabs and top bar, and none of 
 test("opened as the app, it shows its logo and the name drawn out of it, then the app, once until it is closed; the website never does", async ({ page, context }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(String(error)));
-  const fetched: string[] = [];
-  page.on("response", (response) => {
-    if (/\/wordmark-(mark|name)\.png\?v=/.test(response.url())) fetched.push(`${response.status()} ${new URL(response.url()).pathname} ${response.headers()["cache-control"]}`);
-  });
   const opening = page.locator(".app-opening");
+  const name = opening.locator(".app-opening-name");
 
-  // in a browser tab: never, and its pictures are not even fetched
+  // in a browser tab: never
   await page.goto("/discover");
   await expect(page.locator("html")).not.toHaveAttribute("data-opening");
   await expect(opening).toBeHidden();
-  // (at the foot of the website, the name)
-  await expect(page.getByRole("contentinfo").getByRole("img", { name: "WePeop" })).toBeVisible();
+  // (at the foot of the website, the name: the owner's lettering, said as the name)
+  await expect(page.getByRole("contentinfo").getByRole("img", { name: "WePeep" })).toBeVisible();
 
-  // opened as the app: the logo and the name, over everything, from the moment the page is drawn...
+  // opened as the app: the name, over everything, from the moment the page is drawn, its "We" first and the rest
+  // coming out of it (globals.css "The app's opening")...
   await openedAsTheApp(context, { justOpened: true });
   await page.goto("/discover", { waitUntil: "commit" });
   await expect(page.locator("html")).toHaveAttribute("data-opening", "1");
   await expect(opening).toBeVisible();
-  // ...in its two parts, from the address with their version, which a browser may keep for good
-  await expect.poll(() => fetched.length).toBe(2);
-  expect(fetched.sort()).toEqual(["200 /wordmark-mark.png public, max-age=31536000, immutable", "200 /wordmark-name.png public, max-age=31536000, immutable"]);
+  await expect(name).toBeVisible();
+  expect(await name.evaluate((element) => getComputedStyle(element).backgroundImage)).toContain("/wordmark.png");
+  const picture = await page.request.get("/wordmark.png");
+  expect([picture.status(), picture.headers()["content-type"]]).toEqual([200, "image/png"]);
   // ...then it goes by itself, and the app is there to use
   await expect(opening).toBeHidden({ timeout: 6_000 });
   const tabs = page.getByRole("navigation", { name: "App" });
@@ -190,8 +191,9 @@ test("signed in, the Inbox holds messages and notifications, and You (at the low
   const bar = page.getByRole("banner");
   const tabs = page.getByRole("navigation", { name: "App" });
 
-  // the bar at the top has the logo alone: messages and notifications are in the Inbox, search at its top right
-  for (const name of ["Notifications", "Messages", "Search", "You"]) await expect(bar.getByRole("link", { name, exact: true }), name).toHaveCount(0);
+  // the bar at the top has the logo and, on Home, search at its end: messages and notifications are in the Inbox
+  for (const name of ["Notifications", "Messages", "You"]) await expect(bar.getByRole("link", { name, exact: true }), name).toHaveCount(0);
+  await expect(bar.getByRole("link", { name: "Search", exact: true })).toHaveAttribute("href", "/search");
   await expect(bar.getByLabel("Your account")).toBeHidden();
   await page.screenshot({ path: testInfo.outputPath("app-home-signed-in.png") });
   await tabs.getByRole("link", { name: "Inbox" }).click();
@@ -229,7 +231,7 @@ test("signed in, the Inbox holds messages and notifications, and You (at the low
 test("what is posted in the app is on the website: they are the same site, with the same posts and files", async ({ page, browser }) => {
   test.setTimeout(300_000);   // (signing in, setting up, an upload, publishing, and a second browser: long on a small machine)
   // in the installed app, someone publishes a report with a photo
-  await signInAsNewPerson(page, "appposter");
+  const { username } = await signInAsNewPerson(page, "appposter");
   await page.goto("/");
   await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Report something" }).click();
   await page.getByRole("link", { name: "Write a report" }).click();
@@ -248,7 +250,8 @@ test("what is posted in the app is on the website: they are the same site, with 
   // someone else, in an ordinary browser on the website, not signed in: the same report, and its photo
   const elsewhere = await browser.newContext({ baseURL: new URL(page.url()).origin, viewport: { width: 1280, height: 800 } });
   const visitor = await elsewhere.newPage();
-  await visitor.goto("/");
+  // (on the reporter's profile: an account less than a day old is not carried in Breaking, lib/posts/queries.ts)
+  await visitor.goto(`/u/${username}`);
   await expect(visitor.getByRole("navigation", { name: "Main" })).toBeVisible();          // the website, not the app
   await expect(visitor.getByRole("navigation", { name: "App" })).toBeHidden();
   await visitor.getByRole("link", { name: "Bus shelter down on Mill Street" }).first().click();

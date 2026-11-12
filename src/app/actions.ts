@@ -243,7 +243,7 @@ export async function updateProfileAction(_previous: ActionResult, form: FormDat
   const displayName = text(form, "displayName").slice(0, 60) || null;
   // (a new name takes a check mark away until it is confirmed again: lib/accounts/verified.ts)
   const unverified = await renamed(viewer.id, displayName);
-  // (the kind of reporter they say they are: shown beside, never instead of, whether WePeop confirmed who they are)
+  // (the kind of reporter they say they are: shown beside, never instead of, whether WePeep confirmed who they are)
   const kind = text(form, "reporterType");
   const reporterType = kind === "CITIZEN" || kind === "JOURNALIST" || kind === "OUTLET" ? kind : null;
   // (a display name that changes is counted, for "About this account": lib/accounts/about.ts)
@@ -592,7 +592,7 @@ export async function languageAction(chosen: string | null): Promise<void> {
   refresh();
 }
 
-/** Asks for a check mark (lib/accounts/verified.ts): what WePeop should confirm the account is, and how. */
+/** Asks for a check mark (lib/accounts/verified.ts): what WePeep should confirm the account is, and how. */
 export async function askCheckMarkAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
   const viewer = await viewerOrSignIn("/settings#settings-profile");
   try {
@@ -677,7 +677,7 @@ export async function sendMessageAction(_previous: ActionResult, form: FormData)
       if (names.length === 0) return { error: "Say who the message is for.", field: "to" };
       const people = await db.user.findMany({ where: { username: { in: names } }, select: { id: true, username: true } });
       const missing = names.filter((name) => !people.some((person) => person.username === name));
-      if (missing.length) return { error: `There is no one called ${missing.map((name) => `@${name}`).join(", ")} on WePeop.`, field: "to" };
+      if (missing.length) return { error: `There is no one called ${missing.map((name) => `@${name}`).join(", ")} on WePeep.`, field: "to" };
       const others = people.filter((person) => person.id !== viewer.id);
       if (others.length === 0) return { error: "That is you.", field: "to" };
       sent = others.length === 1
@@ -708,7 +708,7 @@ export async function forwardMessageAction(_previous: ActionResult, form: FormDa
       const username = text(form, "to").replace(/^@/, "").toLowerCase();
       if (!username) return { error: "Say who it is for.", field: "to" };
       const person = await db.user.findUnique({ where: { username }, select: { id: true } });
-      if (!person) return { error: `There is no one called @${username} on WePeop.`, field: "to" };
+      if (!person) return { error: `There is no one called @${username} on WePeep.`, field: "to" };
       if (person.id === viewer.id) return { error: "That is you.", field: "to" };
       sent = await forwardMessage(viewer.id, messageId, { toUserId: person.id });
     }
@@ -822,7 +822,7 @@ export async function addToGroupAction(_previous: ActionResult, form: FormData):
   const viewer = await viewerOrSignIn("/messages");
   const username = text(form, "username").replace(/^@/, "").toLowerCase();
   const person = username ? await db.user.findUnique({ where: { username }, select: { id: true } }) : null;
-  if (!person) return { error: username ? `There is no one called @${username} on WePeop.` : "Type their username." };
+  if (!person) return { error: username ? `There is no one called @${username} on WePeep.` : "Type their username." };
   try {
     await addToGroup(viewer.id, text(form, "conversationId"), person.id);
   } catch (error) {

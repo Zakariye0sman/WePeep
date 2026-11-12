@@ -63,7 +63,7 @@ describe("a post's card for another website", () => {
     for (const id of [gone, reply, "nothing-here"]) {
       const answer = await card(id);
       expect(answer.status, id).toBe(404);
-      expect(await answer.text()).toContain("This post is not on WePeop now.");
+      expect(await answer.text()).toContain("This post is not on WePeep now.");
     }
   });
 });
@@ -75,7 +75,7 @@ describe("the oEmbed answer", () => {
     const answer = await asked(`url=${encodeURIComponent(`https://prosophic.com/post/${id}`)}&maxwidth=400`);
     expect(answer.status).toBe(200);
     const said = (await answer.json()) as Record<string, unknown>;
-    expect(said).toMatchObject({ version: "1.0", type: "rich", provider_name: "WePeop", title: "Road reopened", author_name: "Dev", width: 400 });
+    expect(said).toMatchObject({ version: "1.0", type: "rich", provider_name: "WePeep", title: "Road reopened", author_name: "Dev", width: 400 });
     expect(said.html).toContain(`<iframe src="https://prosophic.com/embed/${id}" width="400"`);
   });
 

@@ -236,7 +236,7 @@ export function notificationSentence(kind: NotificationKind, who: string, detail
     // (retired on 5 November 2026 with stories and broadcast channels: never made now, and those made were deleted)
     case "STORY_LIKE":
     case "CHANNEL_POST":
-      return t("Something that is no longer on WePeop");
+      return t("Something that is no longer on WePeep");
     case "CONTEXT_ADDED":
       return t("A moderator added context to your post");
     case "CORROBORATED":

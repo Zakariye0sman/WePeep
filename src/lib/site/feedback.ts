@@ -1,4 +1,4 @@
-// Feedback: what people tell those who run WePeop. What is broken, what is missing, what they would change.
+// Feedback: what people tell those who run WePeep. What is broken, what is missing, what they would change.
 //
 // It is private. Nothing sent here is shown on the site, and only an administrator reads it (not moderators: it is
 // not part of moderating, and people write things here they would not write in public). It is not the way to report

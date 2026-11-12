@@ -1,5 +1,5 @@
 // Verified accounts (17 October 2026, from the owner's list of what other platforms have). A check mark beside a name
-// means WePeop confirmed who runs the account, and says as what ("Reporter at the Star Tribune", "City of Saint
+// means WePeep confirmed who runs the account, and says as what ("Reporter at the Star Tribune", "City of Saint
 // Paul"). Only an administrator gives it or takes it away (the admin portal, admin/). Changing one's display name takes
 // it away until it is confirmed again, so that a check mark never lends its weight to a new name.
 import { db } from "@/lib/db";
@@ -23,7 +23,7 @@ export async function renamed(userId: string, displayName: string | null): Promi
 }
 
 // Asking for one (the owner, 5 November 2026: "a way to ask for a check mark", as Meta Verified and X have). From
-// Settings, Profile: what WePeop should confirm the account is (what the check mark would say) and how it can be
+// Settings, Profile: what WePeep should confirm the account is (what the check mark would say) and how it can be
 // checked (a staff page, a work address, a press card). It goes to the feedback inbox, which only an administrator reads
 // (lib/site/feedback.ts, as a VERIFICATION), where they can give it, as asked or in their own words. One open at a time.
 
@@ -40,7 +40,7 @@ export async function checkMarkAsked(userId: string): Promise<Date | null> {
 export async function askForCheckMark(userId: string, raw: { as: string; how: string }): Promise<void> {
   const as = raw.as.replace(/\s+/g, " ").trim();
   const how = raw.how.trim();
-  if (as.length < 3) throw new CheckMarkError("Say what WePeop should confirm you are: \"Reporter at the Kelso Gazette\".");
+  if (as.length < 3) throw new CheckMarkError("Say what WePeep should confirm you are: \"Reporter at the Kelso Gazette\".");
   if (as.length > VERIFIED_AS_MAX) throw new CheckMarkError(`Keep what it would say to ${VERIFIED_AS_MAX} characters.`);
   if (how.length < 10) throw new CheckMarkError("Say how it can be checked: a staff page, a work email address, a press card.");
   if (how.length > CHECK_HOW_MAX) throw new CheckMarkError(`Keep how to check it to ${CHECK_HOW_MAX} characters.`);

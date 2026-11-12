@@ -85,15 +85,20 @@ test("a username that is taken, reserved or malformed is refused with a reason",
     await expect(agree).toBeChecked({ timeout: 1_000 });
   }).toPass({ timeout: 30_000 });
   await page.getByRole("textbox", { name: "Username" }).fill(first.username);
+  await page.getByLabel("Month").selectOption("6");   // (asked with the name: the form is not sent without it)
+  await page.getByLabel("Year").fill("1990");
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText("taken");
-  // (the screen slides in as it opens, and a tick made while it moves can be lost: tick until it holds)   // (the page came back fresh, with the reason)
+  // (the page came back fresh, with the reason; the screen slides in as it opens, and a tick made while it moves can be
+  // lost: tick until it holds)
   await expect(async () => {
     const agree = page.getByRole("checkbox", { name: /I agree to the Terms of Service/ });
     await agree.check();
     await expect(agree).toBeChecked({ timeout: 1_000 });
   }).toPass({ timeout: 30_000 });
   await page.getByRole("textbox", { name: "Username" }).fill("admin");
+  await page.getByLabel("Month").selectOption("6");
+  await page.getByLabel("Year").fill("1990");
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText("not available");
 });

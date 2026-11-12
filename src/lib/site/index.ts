@@ -1,7 +1,7 @@
-// Who runs WePeop, and the terms people agree to. The policy pages (/terms, /privacy, /cookies) read these, so a
+// Who runs WePeep, and the terms people agree to. The policy pages (/terms, /privacy, /cookies) read these, so a
 // fact is stated in one place.
 //
-// The operator's own name is not shown on these pages: they say "the person who runs WePeop" and give the site's
+// The operator's own name is not shown on these pages: they say "the person who runs WePeep" and give the site's
 // address to write to, never a personal inbox.
 
 export const CONTACT_EMAIL = "contact@prosophic.com";
@@ -10,7 +10,7 @@ export const OPERATOR_COUNTRY = "United States";
 export const GOVERNING_STATE: string | null = null;
 /**
  * Where the site's server is: the Privacy Policy says so plainly. (Since 4 October 2026 the site is served from a
- * computer run by the person who runs WePeop, in the United States, with Cloudflare in front. Change this when the
+ * computer run by the person who runs WePeep, in the United States, with Cloudflare in front. Change this when the
  * site moves to a server somewhere else.)
  */
 export const DATA_LOCATION: string | null = "the United States";

@@ -79,13 +79,13 @@ export function page(frame: Frame, body: Html): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>${frame.title} - WePeop admin</title>
+<title>${frame.title} - WePeep admin</title>
 <link rel="stylesheet" href="/style.css">
 <link rel="icon" href="/logo.png">
 </head>
 <body>
 <header class="top">
-<a class="brand" href="/"><img src="/logo.png" alt="" width="28" height="28">WePeop <span>admin</span></a>
+<a class="brand" href="/"><img src="/logo.png" alt="" width="28" height="28">WePeep <span>admin</span></a>
 <nav aria-label="Admin">${NAV.map(([href, label]) => html`<a href="${href}"${frame.at === href ? new Html(' aria-current="page"') : ""}>${label}${count(href)}</a>`)}</nav>
 </header>
 <main>
@@ -100,8 +100,8 @@ ${body}
 /** The page shown without the cookie: nothing about the site, only how to get in. */
 export function lockedPage(): string {
   return `<!doctype html>\n${html`<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>WePeop admin</title><link rel="stylesheet" href="/style.css"></head>
-<body><main class="locked"><img src="/logo.png" alt="" width="48" height="48"><h1>WePeop admin</h1><p>Open the portal with the link shown in its window when it started.</p></main></body>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>WePeep admin</title><link rel="stylesheet" href="/style.css"></head>
+<body><main class="locked"><img src="/logo.png" alt="" width="48" height="48"><h1>WePeep admin</h1><p>Open the portal with the link shown in its window when it started.</p></main></body>
 </html>`.text}`;
 }
 

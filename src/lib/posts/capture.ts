@@ -1,4 +1,4 @@
-// Where a post's pictures and videos were made, as far as WePeop can say (the owner's spec, 29 October 2026: "On-scene
+// Where a post's pictures and videos were made, as far as WePeep can say (the owner's spec, 29 October 2026: "On-scene
 // badge: shows when footage was captured near the event location (without exposing exact location)", and "'Uploaded,
 // not recorded in app' label"). The app's own camera (components/camera/capture.tsx) knows a picture or video was made
 // there and then; and when its maker lets it, the phone works out how far it was from the place the post is about and
@@ -33,24 +33,24 @@ export type Capture = { kind: "on-scene" | "away" | "in-app" | "uploaded"; words
 
 /**
  * What a post may say about where its pictures and videos were made, or null when it can say nothing (no pictures or
- * videos, or files from before WePeop kept this). One file chosen from the phone makes the whole post "Uploaded"; "On
+ * videos, or files from before WePeep kept this). One file chosen from the phone makes the whole post "Uploaded"; "On
  * scene" needs every one recorded in the app within ON_SCENE_METRES of the place.
  */
 export function captureLabel(files: readonly CaptureFile[]): Capture | null {
   const footage = files.filter((file) => file.kind === "IMAGE" || file.kind === "VIDEO");
   if (footage.length === 0) return null;
   if (footage.some((file) => file.capturedInApp === false)) {
-    return { kind: "uploaded", words: "Uploaded, not recorded in app", why: "It was chosen from a phone or a computer, not recorded with WePeop's camera, so when and where it was made cannot be told from the app." };
+    return { kind: "uploaded", words: "Uploaded, not recorded in app", why: "It was chosen from a phone or a computer, not recorded with WePeep's camera, so when and where it was made cannot be told from the app." };
   }
   if (footage.some((file) => file.capturedInApp !== true)) return null;
   const distances = footage.map((file) => file.capturedDistance);
   const known = distances.filter((distance): distance is number => distance !== null);
   if (known.length === distances.length && Math.max(...known) <= ON_SCENE_METRES) {
-    return { kind: "on-scene", words: "On scene", why: `Recorded with WePeop's camera within ${ON_SCENE_METRES} m of the place it is about, as the reporter's phone worked out. Where they stood is not kept.` };
+    return { kind: "on-scene", words: "On scene", why: `Recorded with WePeep's camera within ${ON_SCENE_METRES} m of the place it is about, as the reporter's phone worked out. Where they stood is not kept.` };
   }
   if (known.some((distance) => distance > ON_SCENE_METRES)) {
     const farthest = roughDistance(Math.max(...known));
-    return { kind: "away", words: `Recorded ${farthest} away`, why: `Recorded with WePeop's camera about ${farthest} from the place it is about, as the reporter's phone worked out. Where they stood is not kept.` };
+    return { kind: "away", words: `Recorded ${farthest} away`, why: `Recorded with WePeep's camera about ${farthest} from the place it is about, as the reporter's phone worked out. Where they stood is not kept.` };
   }
-  return { kind: "in-app", words: "Recorded in app", why: "Recorded with WePeop's camera. The reporter did not let their phone say how near the place they were." };
+  return { kind: "in-app", words: "Recorded in app", why: "Recorded with WePeep's camera. The reporter did not let their phone say how near the place they were." };
 }

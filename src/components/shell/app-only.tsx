@@ -15,7 +15,7 @@ import { usePathname } from "next/navigation";
 
 import { isAppOnly } from "@/lib/site/app";
 
-/** What the website shows in place of a part of WePeop that is in the app. */
+/** What the website shows in place of a part of WePeep that is in the app. */
 function InTheApp({ signingIn }: { signingIn: boolean }) {
   return (
     <section aria-labelledby="in-the-app" data-in-the-app className="mx-auto max-w-md py-8 text-center app:hidden">
@@ -23,7 +23,7 @@ function InTheApp({ signingIn }: { signingIn: boolean }) {
       <img src="/icons/icon-192.png" alt="" width={72} height={72} className="mx-auto h-[4.5rem] w-[4.5rem] rounded-[22%] border border-rule" />
       {/* (a heading to a screen reader, but not an <h1> element: in the app this line is in the page unseen, and the
           words read out when a screen is opened are taken from the page's first <h1>, which must be the screen's own) */}
-      <p id="in-the-app" role="heading" aria-level={1} className="headline mt-6 text-3xl">{signingIn ? "Signing in is in the app" : "This is in the WePeop app"}</p>
+      <p id="in-the-app" role="heading" aria-level={1} className="headline mt-6 text-3xl">{signingIn ? "Signing in is in the app" : "This is in the WePeep app"}</p>
       <p className="mt-3 text-ink-soft">
         On the website you can look around: the reports, the clips and the news are all here to read. To sign in, report something, reply or send a message, get the app.
       </p>

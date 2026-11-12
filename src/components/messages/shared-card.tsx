@@ -25,7 +25,7 @@ export function SharedCard({ article, post }: { article: SharedArticle | null; p
   if (post) {
     return (
       <div className="rounded-2xl bg-surface p-3 text-ink">
-        <p className="kicker">A post on WePeop{post.by ? ` · @${post.by}` : ""}</p>
+        <p className="kicker">A post on WePeep{post.by ? ` · @${post.by}` : ""}</p>
         <Link href={`/post/${post.id}`} className="headline mt-1 block text-base hover:underline">{post.title}</Link>
       </div>
     );

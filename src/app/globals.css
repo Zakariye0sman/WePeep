@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
-/* `app:` classes apply only when WePeop runs as the installed app (data-app on <html>, set before the page is drawn:
+/* `app:` classes apply only when WePeep runs as the installed app (data-app on <html>, set before the page is drawn:
    lib/site/app.ts). In a browser tab they do nothing. */
 @custom-variant app (&:where([data-app], [data-app] *));
 
-/* WePeop's look (the owner, 31 October 2026, in place of a newspaper's): what the phone apps people
+/* WePeep's look (the owner, 31 October 2026, in place of a newspaper's): what the phone apps people
    know have in common. White or near-black, with colour kept for one accent, the green, and for what is posted; one
    clean, rounded typeface; pills and rounded cards; shade and space between things, not lines; frosted bars and sheets.
    High contrast (WCAG AA). Every colour is a token here, switched as a set for dark mode, and Tailwind's utilities are
@@ -53,7 +53,7 @@
   --ink-soft: #5c635f;
   --rule: #e4e7e5;
   --rule-strong: #8a918d;
-  /* The green is the logo's own (assets/logo.svg, the owner's "We": #08753a; a test keeps the two in step). Buttons and marks
+  /* The green is the logo's own (the owner's "We", assets/logo.png: #08753a). Buttons and marks
      use it exactly. Green TEXT on white is one step deeper, the least that keeps small text at 4.5:1 on every surface. */
   --brand: #08753a;
   --brand-strong: #076231;
@@ -414,9 +414,9 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
 .trim-handle:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(--brand); }
 
 /* ---- The app's opening (components/shell/app-opening.tsx) ----
-   As the installed app is opened: the logo, there from the first moment, in the middle of the screen, about as large as
-   the phone's own opening screen showed it; then it settles into its place at the start of the name as the rest of
-   the letters come out of it to its right ("We", then "Peop") and the name moves to the middle; a moment to read it;
+   As the installed app is opened: the "We", there from the first moment, in the middle of the screen, about as large as
+   the phone's own opening screen showed it; then the rest of the name comes out of it to its right ("We", then "Peep")
+   as the name moves to the middle; a moment to read it;
    then all of it fading away over the app (about two seconds). Only on a page APP_BOOT has marked (data-opening): once each time the app is opened, never in a browser
    tab, and never for someone whose device asks for less motion. */
 .app-opening { display: none; }
@@ -429,24 +429,23 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
   background: var(--paper);
   animation: opening-away 0.45s ease-in 1.65s both;
 }
-.app-opening-name { font-size: min(18vw, 5.5rem); }
-.app-opening-logo { position: relative; z-index: 1; animation: opening-logo 0.8s cubic-bezier(0.65, 0, 0.35, 1) 0.45s both; }
-/* the letters are drawn in a window that starts where the logo ends and opens to the right, as wide as they are: the
-   name, centred all along, moves to the middle as it grows */
-.app-opening-letters { display: grid; grid-template-columns: 0fr; animation: opening-letters 0.8s cubic-bezier(0.65, 0, 0.35, 1) 0.45s both; }
-.app-opening-letters > .wordmark-letters { display: flex; justify-content: flex-end; min-width: 0; overflow: hidden; }
-:root:not([data-opening]) .app-opening-logo { background: none; }
-@keyframes opening-logo { from { transform: scale(1.5); } }
-@keyframes opening-letters { to { grid-template-columns: 1fr; } }
+/* the name, "WePeep" in the owner's lettering (public/wordmark.png), its "We" (two fifths of it) shown first, large and
+   in the middle; then the rest comes out to its right as the whole name moves to the middle and settles */
+:root[data-opening] .app-opening-name {
+  display: block;
+  height: min(18vw, 5.5rem);
+  aspect-ratio: 2875 / 873;
+  max-width: 88vw;
+  background: url(/wordmark.png) center / contain no-repeat;
+  animation: opening-name 0.8s cubic-bezier(0.65, 0, 0.35, 1) 0.45s both;
+}
+@keyframes opening-name { from { clip-path: inset(0 61% 0 0); transform: translateX(30.5%) scale(1.4); } }
 @keyframes opening-away { to { opacity: 0; visibility: hidden; } }
 
-/* ---- The name (components/shell/logo.tsx Wordmark, components/shell/app-opening.tsx) ----
-   The logo's "We", then "Peop" typed in the app's own font in the logo's green: the logo as tall as the letters'
-   capitals and sitting on their line, so the two read as one word (the owner, 7 November 2026: the logo is the "We" of
-   the app's icon; lib/site/wordmark.ts). */
-.wordmark { display: inline-flex; align-items: baseline; font: 800 1em / 1 var(--font-display); letter-spacing: -0.04em; color: var(--brand); white-space: nowrap; }
-.wordmark-letters { display: block; }
-.wordmark-logo { display: block; flex: none; height: 0.72em; width: calc(0.72em * 1000 / 549); margin-right: 0.04em; background: url(/logo.svg) left bottom / contain no-repeat; }
+/* ---- The name (components/shell/logo.tsx Wordmark) ----
+   "WePeep" in the owner's own lettering (public/wordmark.png), as tall as the font size it is given. */
+.wordmark { display: inline-block; line-height: 1; }
+.wordmark-picture { display: block; height: 1em; width: auto; }
 
 /* ---- Maps (components/maps/news-map.tsx, components/maps/places-map.tsx): Mapbox's, in the owner's style; its
    credit and logo are its own, in their corners. */

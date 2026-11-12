@@ -61,7 +61,7 @@ export function SoundReport({ viewerId, homePlace, places, safety }: { viewerId:
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
     } catch {
-      return setProblem("Allow the microphone for WePeop in your phone's settings, then try again.");
+      return setProblem("Allow the microphone for WePeep in your phone's settings, then try again.");
     }
     const media = new MediaRecorder(stream, { mimeType: kind, audioBitsPerSecond: 64_000 });
     const pieces: Blob[] = [];
@@ -166,7 +166,7 @@ export function SoundReport({ viewerId, homePlace, places, safety }: { viewerId:
           </div>
           <label className="flex items-start gap-3">
             <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={anonymous} onChange={(event) => setAnonymous(event.target.checked)} />
-            <span>Post as &ldquo;Anonymous source&rdquo; <span className="block text-sm text-white/70">Your name and profile are not shown with it. WePeop&apos;s moderators can still see who posted it.</span></span>
+            <span>Post as &ldquo;Anonymous source&rdquo; <span className="block text-sm text-white/70">Your name and profile are not shown with it. WePeep&apos;s moderators can still see who posted it.</span></span>
           </label>
           {place.trim() ? (
             <label className="flex flex-wrap items-center justify-between gap-2">

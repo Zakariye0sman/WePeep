@@ -103,20 +103,20 @@ function dayIn(zone: string | null, now: Date): string {
 
 /** A briefing as an email: each post's title, label, what and where, and link; plain words, and the same as a simple page. */
 export function briefingEmail(posts: readonly PostCard[], base: URL, stop: string, now: Date, zone: string | null = null): { subject: string; text: string; html: string } {
-  const subject = `Your WePeop briefing, ${dayIn(zone, now)}`;
+  const subject = `Your WePeep briefing, ${dayIn(zone, now)}`;
   const items = posts.map((post) => ({
     title: post.headline || excerpt(post.body, 120),
     about: `${labelWords(post.status, post.stance)} · ${postKind(post)}${post.location ? ` ${placeWord(post.type)} ${post.location.name}` : ""}`,
     url: new URL(`/post/${post.id}`, base).toString(),
   }));
   const all = new URL("/briefing", base).toString();
-  const why = "You get this because you asked for the daily briefing by email in WePeop's Settings.";
-  const text = [subject, "", ...items.flatMap((item, at) => [`${at + 1}. ${item.title}`, `   ${item.about}`, `   ${item.url}`, ""]), `All of it, on WePeop: ${all}`, "", why, `Stop these emails: ${stop}`].join("\n");
+  const why = "You get this because you asked for the daily briefing by email in WePeep's Settings.";
+  const text = [subject, "", ...items.flatMap((item, at) => [`${at + 1}. ${item.title}`, `   ${item.about}`, `   ${item.url}`, ""]), `All of it, on WePeep: ${all}`, "", why, `Stop these emails: ${stop}`].join("\n");
   const html = [
     `<!doctype html><html lang="en"><body style="margin:0;padding:24px 16px;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#111513;background:#ffffff">`,
     `<h1 style="font-size:20px;margin:0 0 16px">${escaped(subject)}</h1><ol style="padding-left:20px;margin:0">`,
     ...items.map((item) => `<li style="margin:0 0 14px"><a href="${escaped(item.url)}" style="color:#076b35;font-weight:600">${escaped(item.title)}</a><br><span style="color:#5c635f;font-size:14px">${escaped(item.about)}</span></li>`),
-    `</ol><p><a href="${escaped(all)}" style="color:#076b35">All of it, on WePeop</a></p>`,
+    `</ol><p><a href="${escaped(all)}" style="color:#076b35">All of it, on WePeep</a></p>`,
     `<p style="color:#5c635f;font-size:13px">${escaped(why)} <a href="${escaped(stop)}" style="color:#5c635f">Stop these emails</a>.</p></body></html>`,
   ].join("");
   return { subject, text, html };

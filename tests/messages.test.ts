@@ -60,7 +60,7 @@ describe("a conversation", () => {
     await expect(sendMessage(ana, { toUserId: ben, body: "x".repeat(MESSAGE_MAX + 1) })).rejects.toThrow(/characters at most/);
     await expect(sendMessage(ana, { body: "Hello?" })).rejects.toBeInstanceOf(MessageError);
     await expect(sendMessage(ana, { toUserId: ana, body: "Hello me." })).rejects.toThrow(/That is you/);
-    await expect(sendMessage(ana, { toUserId: "no-such-person", body: "Hello?" })).rejects.toThrow(/not on WePeop/);
+    await expect(sendMessage(ana, { toUserId: "no-such-person", body: "Hello?" })).rejects.toThrow(/not on WePeep/);
   });
 });
 
@@ -132,7 +132,7 @@ describe("deleting", () => {
     await deleteAccount(leaving);
     const left = (await thread(staying, conversationId))!;
     expect(left.messages.map((message) => message.body)).toEqual(["From the one who stays."]);
-    expect([left.other, left.closed]).toEqual([null, "This person has left WePeop."]);
+    expect([left.other, left.closed]).toEqual([null, "This person has left WePeep."]);
     await expect(sendMessage(staying, { conversationId, body: "Anyone there?" })).rejects.toThrow(/has left/);
     expect(await db.message.count({ where: { senderId: leaving } })).toBe(0);
   });

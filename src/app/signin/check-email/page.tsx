@@ -13,7 +13,7 @@ export default async function CheckEmailPage({ searchParams }: PageProps<"/signi
   const devMail = email && devMailAllowed() ? await latestDevMail(email) : null;
   return (
     <section className="max-w-md" aria-labelledby="check-title">
-      <Link href="/" aria-label="WePeop, home" className="mb-6 inline-block"><Logo className="h-9 w-auto" /></Link>
+      <Link href="/" aria-label="WePeep, home" className="mb-6 inline-block"><Logo className="h-9 w-auto" /></Link>
       <h1 id="check-title" className="headline text-3xl">Check your email</h1>
       <p className="mt-2 text-ink-soft">
         A sign-in link is on its way{email ? <> to <strong className="text-ink">{email}</strong></> : null}. It works once, for 15 minutes. Check your junk folder if it does not arrive.

@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: PageProps<"/c/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const community = await db.community.findUnique({ where: { slug }, select: { name: true, about: true } });
-  return community ? shareMeta({ title: community.name, description: community.about ?? `A community on WePeop.` }) : { title: "Community" };
+  return community ? shareMeta({ title: community.name, description: community.about ?? `A community on WePeep.` }) : { title: "Community" };
 }
 
 export default async function CommunityPage({ params, searchParams }: PageProps<"/c/[slug]">) {

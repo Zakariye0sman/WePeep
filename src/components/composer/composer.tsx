@@ -1015,7 +1015,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                   {team ? <p className="text-sm">{t("A post for an outlet is in its name, and is never anonymous. To protect yourself or a source, post from your own account.")}</p> : (
                   <label className="flex items-start gap-3">
                     <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={anonymous} onChange={(event) => setAnonymous(event.target.checked)} />
-                    <span>{t("Post as “Anonymous source”")} <span className="block text-sm text-ink-soft">{t("Your name, picture and profile are not shown with it, nor in what it sends anyone. WePeop's moderators can still see who posted it, and the law can require WePeop to say.")}</span></span>
+                    <span>{t("Post as “Anonymous source”")} <span className="block text-sm text-ink-soft">{t("Your name, picture and profile are not shown with it, nor in what it sends anyone. WePeep's moderators can still see who posted it, and the law can require WePeep to say.")}</span></span>
                   </label>
                   )}
                   {place.trim() ? (

@@ -1,6 +1,6 @@
-# WePeop: what you get
+# WePeep: what you get
 
-WePeop is local news reported by the people who saw it, and weighed by its evidence. It is not yet open to the
+WePeep is local news reported by the people who saw it, and weighed by its evidence. It is not yet open to the
 public; this is what it does.
 
 ## See what is happening near you
@@ -26,10 +26,10 @@ public; this is what it does.
   spot unless you choose, and can be held back for up to 3 hours.
 
 ## Stay safe
-- **Post as "Anonymous source"**: your name is not shown. WePeop's moderators can still see who posted it, and the
-  law can require WePeop to say.
+- **Post as "Anonymous source"**: your name is not shown. WePeep's moderators can still see who posted it, and the
+  law can require WePeep to say.
 - **Panic button**: hides your recent posts, tells your emergency contacts, signs you out everywhere, and can clear
-  WePeop's own data from your phone. It cannot wipe anything outside WePeop.
+  WePeep's own data from your phone. It cannot wipe anything outside WePeep.
 - **Check-in timer**, **app lock**, comment approval, block, mute and restrict.
 
 ## Talk to people

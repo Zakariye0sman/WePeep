@@ -1,7 +1,7 @@
 // What a phone does with the posts it watched (the owner's spec, 29 October 2026: "Correction notifications: if a post
 // you watched or shared gets corrected or labeled false, you get notified"), with nothing in it that needs the server.
 //
-// Who looked at what is never kept on WePeop's servers (the Privacy Policy says so). So the phone keeps the posts it
+// Who looked at what is never kept on WePeep's servers (the Privacy Policy says so). So the phone keeps the posts it
 // opened or played, for WATCHED_DAYS, and asks the site for every post corrected, disputed or rated false lately: the
 // same list for everyone, which tells the site nothing about who asks (/api/corrections). The phone compares the two
 // itself (components/posts/watched.ts). People who shared a post (liked, reposted, saved, sent it, said they saw it)

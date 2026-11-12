@@ -1,7 +1,7 @@
 // Sending: a post from the editor, and the posts waiting in the outbox. Browser only.
 //
-// The outbox is sent while WePeop is open (a page of it, or the app): when it is opened, when the connection
-// returns, and every so often in between. Nothing sends it while WePeop is closed.
+// The outbox is sent while WePeep is open (a page of it, or the app): when it is opened, when the connection
+// returns, and every so often in between. Nothing sends it while WePeep is closed.
 import { UploadError, uploadFile, uploadStatus, uploadedUnder } from "@/components/composer/upload";
 import { dueNow, forgettable, retryDelay, titleOf, type OutboxItem } from "@/lib/outbox/logic";
 import { allItems, getItem, outboxSupported, putItem, removeItem } from "@/lib/outbox/store";

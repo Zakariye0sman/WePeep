@@ -1,8 +1,20 @@
 // Settings, in a real browser: a profile picture, the privacy choices and what they change for other people, which
 // notifications one gets, a copy of one's own data, and signing out everywhere.
+import type { Page } from "@playwright/test";
 import sharp from "sharp";
 
 import { expect, signInAsNewPerson, test } from "./helpers";
+
+/**
+ * Opens a part of Settings as a person does, with a tap on its line, unless it is open already. (Not by changing only
+ * what follows the "#" of the page that is open: the page is not loaded again, and the app's router does not hear of it,
+ * so the part may stay shut.)
+ */
+async function openPart(page: Page, id: string) {
+  const part = page.locator("[data-settings-part]", { has: page.locator(`#${id}`) });
+  if (!(await part.evaluate((element) => (element as HTMLDetailsElement).open))) await page.locator(`#${id}`).click();
+  await expect(part).toHaveJSProperty("open", true);
+}
 
 test("a person's own picture, privacy, notifications and data, and signing out everywhere", async ({ page, browser }) => {
   test.setTimeout(420_000);
@@ -29,7 +41,7 @@ test("a person's own picture, privacy, notifications and data, and signing out e
   // privacy: the place comes off the profile, the person is no longer found by a search for people
   await visitor.goto(`/search?q=${me.username}`);
   await expect(visitor.getByRole("main").getByRole("link", { name: new RegExp(me.username) })).toHaveCount(1);
-  await page.goto("/settings#settings-privacy");
+  await openPart(page, "settings-privacy");
   await page.getByLabel("Show my place on my profile").uncheck();
   await page.getByLabel("Let people find me by searching for my name").uncheck();
   await page.getByLabel("Who may reply to your posts").selectOption("FOLLOWING");
@@ -46,7 +58,7 @@ test("a person's own picture, privacy, notifications and data, and signing out e
   await expect(page.getByLabel("Show my activity status to the people I message")).toBeChecked();
 
   // notifications: a kind switched off stays off
-  await page.goto("/settings#settings-notifications");
+  await openPart(page, "settings-notifications");
   await page.getByLabel("Likes on your posts").uncheck();
   await page.getByRole("button", { name: "Save notifications" }).click();
   await expect(page.locator("[data-settings-part]", { has: page.locator("#settings-notifications") }).getByRole("status")).toHaveText("Saved.");

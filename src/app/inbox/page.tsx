@@ -145,7 +145,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
           <h1 className="text-lg font-semibold">{t("Inbox")}</h1>
           <ActivityStatus on={me?.showActive !== false} />
         </div>
-        {/* (the search here is of one's messages: the whole of WePeop is searched from Home. Since 7
+        {/* (the search here is of one's messages: the whole of WePeep is searched from Home. Since 7
             November 2026, the owner: two searches on one screen) */}
         <Link href="/messages/new" className={`${ICON} justify-self-end`} aria-label={t("New message")} title={t("New message")}>
           <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true" {...stroke}>

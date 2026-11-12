@@ -127,7 +127,7 @@ export default async function YouPage() {
                     </select>
                   </label>
                   <input name="note" maxLength={CHECK_IN_NOTE_MAX} aria-label="Where you are going (optional)" placeholder="Where you are going (optional): your contacts see this" className="field" />
-                  <p className="hint">If you do not check in by then, your emergency contacts on WePeop are told.</p>
+                  <p className="hint">If you do not check in by then, your emergency contacts on WePeep are told.</p>
                 </ActionForm>
               )}
             </div>
@@ -178,7 +178,7 @@ export default async function YouPage() {
         </Group>
       )}
 
-      <Group title="About WePeop">
+      <Group title="About WePeep">
         <Row href="/help" icon="question">Help</Row>
         <Row href="/transparency" icon="chart">Transparency report</Row>
         <Row href="/feedback" icon="chat">Give feedback</Row>

@@ -1,5 +1,5 @@
 // Help (the owner, 5 November 2026, from the review of what the app had twice over: "Explanations spread over six places:
-// /learn, /how-it-works, /rules, and the onboarding steps on labels and safety ... One Help page"): how WePeop works,
+// /learn, /how-it-works, /rules, and the onboarding steps on labels and safety ... One Help page"): how WePeep works,
 // with how its labels work; staying safe; how to report; and the rules, on one page (components/help). The old pages'
 // addresses come here (next.config.ts), and their own anchors (#labels, #ranking, #process ...) still work.
 import type { Metadata } from "next";
@@ -9,7 +9,7 @@ import { HowToReport } from "@/components/help/how-to-report";
 import { Rules } from "@/components/help/rules";
 import { StayingSafe } from "@/components/help/staying-safe";
 
-export const metadata: Metadata = { title: "Help", description: "How WePeop works and how its labels work, staying safe, how to report, and the rules." };
+export const metadata: Metadata = { title: "Help", description: "How WePeep works and how its labels work, staying safe, how to report, and the rules." };
 
 const PARTS = [
   ["how-it-works", "How it works"],

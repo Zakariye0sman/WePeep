@@ -45,7 +45,7 @@ export function SourceLabels({ verifiedAs, officialAs = null, ai, context = fals
   if (!officialAs && !sayReporter && !showStance && !capture && !ai && !context) return null;
   return (
     <p className={`flex flex-wrap items-center gap-2 text-xs ${tone === "dark" ? "font-semibold" : "font-medium"} ${className}`} data-source-labels={tone}>
-      {officialAs ? <span className={`${chip} ${strong}`} title="An official account: the public body itself, confirmed by WePeop." data-official>{t("Official: {name}", { name: officialAs })}</span> : null}
+      {officialAs ? <span className={`${chip} ${strong}`} title="An official account: the public body itself, confirmed by WePeep." data-official>{t("Official: {name}", { name: officialAs })}</span> : null}
       {sayReporter ? (
         <span className={`${chip} ${reporter.verified ? strong : plain}`} title={reporter.why}>
           {reporter.verified ? <><TickMark />{" "}</> : ""}

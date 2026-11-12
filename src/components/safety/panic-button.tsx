@@ -20,7 +20,7 @@ import { LOCK_KEY, PANIC_WIPE_KEY, TEXT_SIZE_KEY, THEME_KEY } from "@/lib/site";
 const HOLD_MS = 1500;
 
 /**
- * What the phone keeps of the person, cleared: everything this site keeps on it (all of it is WePeop's, whatever it was
+ * What the phone keeps of the person, cleared: everything this site keeps on it (all of it is WePeep's, whatever it was
  * called when it was kept: the app's name changed on 7 November 2026) but the lock and how the app looks.
  */
 export async function wipePhone(): Promise<void> {
@@ -86,7 +86,7 @@ export function PanicWipeChoice() {
         }}
         className="h-5 w-5 shrink-0 accent-[var(--brand)]"
       />
-      <span>{t("Also clear WePeop's data on this phone: drafts waiting to be sent, searches, the posts it watched. Nothing outside WePeop is touched.")}</span>
+      <span>{t("Also clear WePeep's data on this phone: drafts waiting to be sent, searches, the posts it watched. Nothing outside WePeep is touched.")}</span>
     </label>
   );
 }
@@ -138,7 +138,7 @@ export function PanicButton({ does }: { does: string }) {
     if (!done || "error" in done) {
       lockNow();
       setWorking(false);
-      setSaid(done && "error" in done ? done.error : t("WePeop could not be reached, so your posts are not hidden yet. Try again when there is a connection."));
+      setSaid(done && "error" in done ? done.error : t("WePeep could not be reached, so your posts are not hidden yet. Try again when there is a connection."));
       return;
     }
     if (done.signedOut) await signOutPhoneAction().catch(() => undefined);

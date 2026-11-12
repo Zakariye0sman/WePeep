@@ -80,7 +80,7 @@ describe("about an account", () => {
     expect(await nameChange(id, "The Kelso Gazette")).toMatchObject({ nameChanges: { increment: 1 } });
     const lines = aboutLines({ createdAt: new Date("2026-03-02T10:00:00Z"), verifiedAs: "News outlet", verifiedAt: new Date("2026-04-01T10:00:00Z"), officialAs: null, website: null, domainVerified: null, reporterType: "OUTLET", nameChanges: 2, nameChangedAt: new Date("2026-05-05T10:00:00Z") });
     expect(lines[0]).toBe("Joined March 2026.");
-    expect(lines).toContain("Verified by WePeop as News outlet, since 1 April 2026.");
+    expect(lines).toContain("Verified by WePeep as News outlet, since 1 April 2026.");
     expect(lines.at(-1)).toContain("changed 2 times, last on 5 May 2026");
     expect(pronounsFrom("  she /  her  ")).toBe("she / her");
     expect(pronounsFrom("   ")).toBeNull();

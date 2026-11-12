@@ -1,4 +1,4 @@
-// WePeop -- the data model.
+// WePeep -- the data model.
 //
 // Three pillars share these tables rather than each having its own: a citizen's report (pillar 1) is a Post, a debate
 // post (pillar 2) is a Post, footage from one can be cited as Evidence for a Claim in another, and every Claim --
@@ -71,7 +71,7 @@ model User {
   /// Instagram show a username's changes (a username here is chosen once and never changes).
   nameChanges        Int          @default(0)
   nameChangedAt      DateTime?
-  /// What WePeop confirmed this account to be ("Reporter at the Star Tribune"; lib/verified.ts): a check mark beside
+  /// What WePeep confirmed this account to be ("Reporter at the Star Tribune"; lib/verified.ts): a check mark beside
   /// the name. Given and taken only by an administrator; changing one's display name takes it away. Null: not verified.
   verifiedAs         String?
   verifiedAt         DateTime?
@@ -108,7 +108,7 @@ model User {
   readReceipts       Boolean      @default(true)
   showActive         Boolean      @default(true)
   showFollows        Boolean      @default(true)
-  /// When they were last using WePeop, to the minute. Shown (to people they are talking with) only if they allow it.
+  /// When they were last using WePeep, to the minute. Shown (to people they are talking with) only if they allow it.
   lastActiveAt       DateTime?
   /// The kinds of notification they have switched off, by name, separated by commas (lib/notifications.ts).
   mutedNotifications String       @default("")
@@ -166,7 +166,7 @@ model User {
   /// (scripts/set-official.ts): its posts on an event are its "Official responses", above the reports.
   officialAs           String?
   /// What kind of reporter they say they are (Settings: the owner's spec, 29 October 2026, "a separate label for the
-  /// reporter's type"): shown on their profile beside, never instead of, whether WePeop confirmed who they are.
+  /// reporter's type"): shown on their profile beside, never instead of, whether WePeep confirmed who they are.
   reporterType         ReporterType?
   // ---- Safety and source protection (the owner's spec, 29 October 2026; lib/safety)
   /// New posts start anonymous ("Anonymous posting mode"): the composer's choice is on until switched off.
@@ -677,7 +677,7 @@ model Post {
   /// Made by the demo data (prisma/seed.ts): marked "Example" on its card, so it is never taken for a real report.
   example         Boolean   @default(false)
   /// The event it is part of (lib/events): every report of one incident, together on its page.
-  /// Posted anonymously: shown as "Anonymous source" to everyone but its author (and WePeop's moderators, who can see
+  /// Posted anonymously: shown as "Anonymous source" to everyone but its author (and WePeep's moderators, who can see
   /// who posted it; the law can require it too). lib/posts/anonymous.ts.
   anonymous       Boolean   @default(false)
   /// Its place is shown from then on, not before ("Location delay"); null: at once.
@@ -905,7 +905,7 @@ model MediaAsset {
   /// rest of its metadata: whether the signature held, who signed, what made it. Null: it carried none. Never
   /// holds a name, a position or anything else about the person (lib/media/provenance.ts).
   provenance        Json?
-  /// The stored copy carries WePeop's own Content Credentials (what was done to it before it was published).
+  /// The stored copy carries WePeep's own Content Credentials (what was done to it before it was published).
   signedBySite      Boolean     @default(false)
   /// A picture edited before it was posted (lib/picture-edits.ts), what was done: "text", "drawing", "filter", joined
   /// by commas; a video, "trim" and "mute" (lib/video-edits.ts). The post says it was edited. Null: as it was taken.
@@ -1045,7 +1045,7 @@ enum EvidenceType {
   OPINION
 }
 
-/// Something attached to a claim in its support: a link, an uploaded file, or a post on WePeop (footage from a
+/// Something attached to a claim in its support: a link, an uploaded file, or a post on WePeep (footage from a
 /// citizen report can be the evidence for a claim in a debate).
 model Evidence {
   id            String       @id @default(cuid())
@@ -1415,7 +1415,7 @@ model ConversationMember {
 }
 
 /// One message. It may carry something shared: a news article (its address, headline and outlet, as plain text) or a
-/// post on WePeop. A message goes when its sender deletes it, or deletes their account.
+/// post on WePeep. A message goes when its sender deletes it, or deletes their account.
 model Message {
   id             String    @id @default(cuid())
   conversationId String
@@ -1711,7 +1711,7 @@ enum FeedbackStatus {
   DONE
 }
 
-/// Something a person tells the people who run WePeop: what is broken, what is missing, what they would change.
+/// Something a person tells the people who run WePeep: what is broken, what is missing, what they would change.
 /// Private: it is never shown on the site, and only an administrator reads it (lib/feedback.ts). It goes with its
 /// writer's account when that is deleted, and is not kept for ever (lib/housekeeping.ts).
 model Feedback {
@@ -1978,7 +1978,7 @@ model CoverageClaim {
   @@id([requestId, userId])
 }
 
-/// Someone told if a person presses their panic button (Settings, Safety; at most three, on WePeop). They are told
+/// Someone told if a person presses their panic button (Settings, Safety; at most three, on WePeep). They are told
 /// when they are made one.
 model EmergencyContact {
   userId    String

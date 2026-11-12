@@ -171,9 +171,14 @@ function ContextBox({ context, postId }: { context: CommentContext; postId: stri
   );
 }
 
-/** One comment and, folded under "View N replies" until opened, everything said in answer to it. */
-function Thread({ thread, postId, signedIn, onAnswer, pinned, onPin }: { thread: ReturnType<typeof threadsOf>[number]; postId: string; signedIn: boolean; onAnswer: (comment: Comment) => void; pinned: boolean; onPin?: () => void }) {
-  const [open, setOpen] = useState(false);
+/**
+ * One comment and, folded under "View N replies" until opened, everything said in answer to it. `posted`: the comment
+ * the person has just written here; an answer of theirs opens the fold, so what they wrote is there to see.
+ */
+function Thread({ thread, postId, signedIn, onAnswer, pinned, onPin, posted }: { thread: ReturnType<typeof threadsOf>[number]; postId: string; signedIn: boolean; onAnswer: (comment: Comment) => void; pinned: boolean; onPin?: () => void; posted: string | null }) {
+  const t = useT();
+  const [opened, setOpen] = useState(false);
+  const open = opened || thread.answers.some((one) => one.comment.id === posted);
   const count = thread.answers.length;
   return (
     <>
@@ -190,7 +195,7 @@ function Thread({ thread, postId, signedIn, onAnswer, pinned, onPin }: { thread:
         ) : (
           <button type="button" className="mt-1 flex min-h-9 items-center gap-2 text-sm font-semibold text-ink-soft hover:text-ink" onClick={() => setOpen(true)} aria-expanded={false}>
             <span className="h-px w-6 bg-rule-strong" aria-hidden="true" />
-            View {count === 1 ? "1 reply" : `${count} replies`}
+            {count === 1 ? t("View 1 reply") : t("View {count} replies", { count })}
           </button>
         )
       ) : null}
@@ -218,6 +223,8 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
   const [answering, setAnswering] = useState<Comment | null>(null);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  /** The comment just written here (its thread is opened to show it). */
+  const [posted, setPosted] = useState<string | null>(null);
   const viewer = useViewer();
   // (comments written here with no connection, waiting in the outbox: shown under the others with a clock until sent)
   const outbox = useOutbox();
@@ -286,9 +293,10 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
       draft.current = null;
       setWords("");
       setAnswering(null);
+      const id = said.id;
+      setPosted(id);
       show(await commentsOf(postId));
-      const posted = said.id;
-      requestAnimationFrame(() => root.current?.querySelector(`[data-comment="${posted}"]`)?.scrollIntoView({ block: "nearest" }));
+      requestAnimationFrame(() => root.current?.querySelector(`[data-comment="${id}"]`)?.scrollIntoView({ block: "nearest" }));
     } catch (error) {
       setProblem(error instanceof Error && error.message ? error.message : t("That could not be posted. Check your connection and try again."));
     } finally {
@@ -329,7 +337,7 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
   return (
     <div ref={root} className="flex h-full flex-col">
       <div className="flex items-center justify-between gap-3 border-b border-rule px-4 py-2">
-        <h2 id="comments-title" className="headline text-xl">Comments{list?.total ? ` (${list.total})` : ""}</h2>
+        <h2 id="comments-title" className="headline text-xl">{t("Comments")}{list?.total ? ` (${list.total})` : ""}</h2>
         <button type="button" className="button button-small button-quiet" onClick={onClose}>{t("Close")}</button>
       </div>
 
@@ -358,6 +366,7 @@ function Comments({ postId, signedIn, onClose, onCount }: PanelProps) {
                     onAnswer={answer}
                     pinned={pinned}
                     onPin={list?.mine && !thread.comment.gone ? () => void pin(pinned ? null : thread.comment.id) : undefined}
+                    posted={posted}
                   />
                 </li>
               );

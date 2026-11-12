@@ -12,7 +12,7 @@ import type { Article } from "@/lib/news/types";
 
 const TIMEOUT_MS = 8_000;
 export const MAX_FEED_BYTES = 4_000_000;
-const USER_AGENT = "WePeop/1.0 (+https://prosophic.com)";
+const USER_AGENT = "WePeep/1.0 (+https://prosophic.com)";
 
 const GUARDIAN = "https://www.theguardian.com", NPR = "https://feeds.npr.org", NYT = "https://rss.nytimes.com/services/xml/rss/nyt";
 const BBC_SPORT = "https://feeds.bbci.co.uk/sport/rss.xml";

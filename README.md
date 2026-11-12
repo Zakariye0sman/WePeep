@@ -1,4 +1,4 @@
-# WePeop
+# WePeep
 
 A place to report what you saw and to argue about what is true. Three things hold it together:
 

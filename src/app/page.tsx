@@ -99,7 +99,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 
   return (
     <div className="mx-auto max-w-3xl" data-compactable>
-      <h1 className="sr-only">WePeop</h1>
+      <h1 className="sr-only">WePeep</h1>
       {query.account === "deleted" ? (
         <p role="status" className="card mb-4 p-4">{t("Your account and what you posted have been deleted. You are signed out.")}</p>
       ) : query.account === "paused" ? (

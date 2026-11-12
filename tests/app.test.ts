@@ -1,4 +1,4 @@
-// WePeop as an installed app: what the manifest promises a phone is really there, a link shared from another app
+// WePeep as an installed app: what the manifest promises a phone is really there, a link shared from another app
 // becomes the story a post is about, the offline page needs nothing it cannot have offline, and the Android link file
 // says nothing until there is an Android app.
 // And its own look: the page is told before it is drawn whether it is the installed app (and whether it has just been
@@ -14,7 +14,6 @@ import manifest from "@/app/manifest";
 import { APP_BACKGROUND, APP_BOOT, APP_NAME,APP_TABS, OPENING_KEY, SHARE_PARAMS, appTabFor, appTitle, assetLinks, barTitle, isAppOnly, isAppRoot, phoneAddress, sharedStory } from "@/lib/site/app";
 import { CHOOSABLE_TOPICS, DEFAULT_TOPIC, TOPICS, topicsInOrder } from "@/lib/news/topics";
 import { LOCK_AFTER_MS, LOCK_BOOT, LOCK_KEY, SAVED_CACHE, SAVED_INDEX, THEME_BOOT, THEME_KEY, UNLOCKED_KEY } from "@/lib/site";
-import { WORDMARK } from "@/lib/site/wordmark";
 
 const env = (values: Record<string, string>) => values as unknown as NodeJS.ProcessEnv;
 
@@ -22,7 +21,7 @@ describe("the manifest", () => {
   const app = manifest();
 
   it("makes the site installable: a name, its own window, a start page, and icons that exist at the sizes it says", async () => {
-    expect([app.name, app.display, app.start_url, app.scope]).toEqual(["WePeop", "standalone", "/", "/"]);   // (it opens on Home; the camera is the icon in the middle)
+    expect([app.name, app.display, app.start_url, app.scope]).toEqual(["WePeep", "standalone", "/", "/"]);   // (it opens on Home; the camera is the icon in the middle)
     const icons = app.icons ?? [];
     expect(icons.map((icon) => icon.sizes)).toEqual(expect.arrayContaining(["192x192", "512x512"]));
     expect(icons.some((icon) => icon.purpose === "maskable")).toBe(true);
@@ -45,9 +44,10 @@ describe("the manifest", () => {
     expect(info.width).toBeGreaterThan(info.height * 1.6);
     for (const [x, y] of [[2, 2], [info.width - 3, 2], [2, info.height - 3], [info.width - 3, info.height - 3]]) expect(alpha(x, y), `corner ${x},${y}`).toBe(0);
     expect([alpha(info.width * 0.1, info.height * 0.3), alpha(info.width * 0.83, info.height * 0.85)]).toEqual([255, 255]);
-    // and the drawing the pages show, in the app's green
-    const drawing = await readFile(at("public", "logo.svg"), "utf8");
-    expect(drawing).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 1000 [\d.]+"><path fill="#08753a" fill-rule="evenodd" d="M/);
+    // and the whole name the pages show (the owner's "WePeep", 12 November 2026): see-through around it, wide and low
+    const name = await sharp(at("public", "wordmark.png")).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    expect(name.info.width).toBeGreaterThan(name.info.height * 3);
+    expect(name.data[3]).toBe(0);
   });
 
   it("takes the site's green from the logo: buttons are the logo's own colour, and green text can still be read", async () => {
@@ -155,30 +155,24 @@ describe("the manifest", () => {
   });
 });
 
-describe("the name, the logo's \"We\" and the rest typed", () => {
+describe("the name, WePeep in the owner's lettering", () => {
   const at = (...parts: string[]) => path.join(process.cwd(), ...parts);
 
-  it("is the app's name, WePeop: the logo, then the rest typed in the app's font and the logo's green", async () => {
-    // (the owner, 7 November 2026: the logo is the "We" of the app's icon; the name was "typed in Figtree for now")
-    expect(APP_NAME).toBe("WePeop");
-    expect(`We${WORDMARK.letters}`).toBe(APP_NAME);
+  it("is the app's name, WePeep, shown as the owner's own lettering with the name said for those who cannot see it", async () => {
+    // (the owner, 12 November 2026: "Change the name to WePeep", with the name logo and the app icon)
+    expect(APP_NAME).toBe("WePeep");
     const logo = await readFile(at("src", "components", "shell", "logo.tsx"), "utf8");
     expect(logo).toContain('<span className={`wordmark ${className}`} role="img" aria-label={APP_NAME}>');
-    expect(logo).toMatch(/<span className="wordmark-logo" \/>\s*<span className="wordmark-letters">\{WORDMARK\.letters\}<\/span>/);
-    const css = await readFile(at("src", "app", "globals.css"), "utf8");
-    const rule = (selector: string) => new RegExp(`^${selector.replace(".", "\\.")} \\{([^}]*)\\}`, "m").exec(css)?.[1] ?? "";
-    expect(rule(".wordmark")).toContain("var(--font-display)");
-    expect(rule(".wordmark")).toContain("color: var(--brand)");
-    expect(rule(".wordmark-logo")).toContain("url(/logo.svg)");
+    expect(logo).toContain('src="/wordmark.png"');
+    expect(logo).toContain('src="/logo.png"');
   });
 
-  it("comes out of the logo as the app opens: the letters after it, opening to the right as wide as they are", async () => {
+  it("comes out of the logo's \"We\" as the app opens, and is fetched only then", async () => {
     const opening = await readFile(at("src", "components", "shell", "app-opening.tsx"), "utf8");
-    expect(opening.indexOf("wordmark-letters")).toBeGreaterThan(-1);
-    expect(opening.indexOf("app-opening-logo")).toBeLessThan(opening.indexOf("wordmark-letters"));
+    expect(opening).toContain('className="app-opening-name"');
     const css = await readFile(at("src", "app", "globals.css"), "utf8");
-    expect(css).toContain("@keyframes opening-letters { to { grid-template-columns: 1fr; } }");
-    expect(css).toMatch(/\.app-opening-letters \{ display: grid; grid-template-columns: 0fr;/);
+    expect(css).toMatch(/:root\[data-opening\] \.app-opening-name \{[^}]*background: url\(\/wordmark\.png\)/);
+    expect(css).toMatch(/@keyframes opening-name \{ from \{ clip-path: inset\(0 61% 0 0\);/);
   });
 
   it("stands at the very foot of the website, after everything else there", async () => {
@@ -214,7 +208,7 @@ describe("the offline page", () => {
     expect(page).not.toMatch(/<link\b|<script[^>]*\bsrc=|url\(|@import|https?:\/\//i);
     // its one picture, the logo, is drawn inside the file itself (scripts/make-icons.ts puts it there)
     expect([...page.matchAll(/<img\b/g)]).toHaveLength(0);
-    expect(page).toMatch(/<!-- logo --><svg width="88" height="\d+" aria-hidden="true" viewBox="0 0 1000 [\d.]+"><path fill="#08753a" fill-rule="evenodd" d="M[^"]+"\/><\/svg><!-- \/logo -->/);
+    expect(page).toMatch(/<!-- logo --><svg width="88" height="\d+" viewBox="0 0 2119 1261" aria-hidden="true"><image href="data:image\/png;base64,[A-Za-z0-9+/=]+" width="2119" height="1261"\/><\/svg><!-- \/logo -->/);
   });
 
   it("is the only thing the service worker keeps; saved posts' copies, which the pages keep, it only reads", async () => {
@@ -448,26 +442,26 @@ describe("the app's tabs and top bar", () => {
 
   it("name the screen: its own name for the main ones, the page's title for the rest, and nothing on Home", () => {
     expect([appTitle("/messages"), appTitle("/you"), appTitle("/settings")]).toEqual(["Messages", "You", "Settings"]);
-    expect(appTitle("/messages", "Something else - WePeop")).toBe("Messages");
+    expect(appTitle("/messages", "Something else - WePeep")).toBe("Messages");
     // (the clips and the Inbox have bars of their own: the app's says nothing over them)
-    expect([appTitle("/clips", "Clips - WePeop"), appTitle("/inbox", "Inbox - WePeop")]).toEqual(["", ""]);
-    expect(appTitle("/post/abc", "Footbridge closed - WePeop")).toBe("");   // (a post says its own words, under the bar)
-    expect(appTitle("/u/someone", "someone - WePeop")).toBe("someone");
+    expect([appTitle("/clips", "Clips - WePeep"), appTitle("/inbox", "Inbox - WePeep")]).toEqual(["", ""]);
+    expect(appTitle("/post/abc", "Footbridge closed - WePeep")).toBe("");   // (a post says its own words, under the bar)
+    expect(appTitle("/u/someone", "someone - WePeep")).toBe("someone");
     // Home shows the logo alone, and the app's own name is never used as a screen's name
     expect(appTitle("/")).toBe("");
-    expect(appTitle("/", "WePeop")).toBe("");
+    expect(appTitle("/", "WePeep")).toBe("");
     expect(appTitle("/post/abc")).toBe("");          // (until the page has said what it is)
-    expect(appTitle("/flags", "WePeop")).toBe("");
+    expect(appTitle("/flags", "WePeep")).toBe("");
   });
 
   it("say nothing in the bar that the page already says in its own large heading", () => {
-    expect(barTitle("/messages", "Messages - WePeop", "Messages")).toBe("");
-    expect(barTitle("/search", "Search - WePeop", "  Search ")).toBe("");
-    expect(barTitle("/notifications", "Notifications - WePeop", "notifications")).toBe("");
+    expect(barTitle("/messages", "Messages - WePeep", "Messages")).toBe("");
+    expect(barTitle("/search", "Search - WePeep", "  Search ")).toBe("");
+    expect(barTitle("/notifications", "Notifications - WePeep", "notifications")).toBe("");
     // a page whose heading is something else, or that shows none: the bar names it
-    expect(barTitle("/u/someone", "@someone - WePeop", "Someone Else")).toBe("@someone");
-    expect(barTitle("/settings", "Settings - WePeop", "")).toBe("Settings");
-    expect(barTitle("/you", "You - WePeop", "")).toBe("You");
+    expect(barTitle("/u/someone", "@someone - WePeep", "Someone Else")).toBe("@someone");
+    expect(barTitle("/settings", "Settings - WePeep", "")).toBe("Settings");
+    expect(barTitle("/you", "You - WePeep", "")).toBe("You");
   });
 });
 

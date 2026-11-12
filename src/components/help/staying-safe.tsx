@@ -7,7 +7,7 @@ export function StayingSafe() {
   return (
     <div className="max-w-2xl">
       <h2 className="headline text-3xl">Staying safe</h2>
-      <h3 className="mt-6 font-semibold">What WePeop always does</h3>
+      <h3 className="mt-6 font-semibold">What WePeep always does</h3>
       <ul className="mt-2 list-disc space-y-2 pl-6">
         <li>Takes the hidden details out of every picture and video before anyone sees it: where it was taken, and with which phone.</li>
         <li>Shows only the town or neighbourhood of a report. Its exact spot is shown only if you choose to, for that one report.</li>

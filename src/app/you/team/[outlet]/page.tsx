@@ -16,7 +16,7 @@ import { excerpt, fullDate } from "@/lib/site/format";
 export const metadata: Metadata = { title: "Team" };
 export const dynamic = "force-dynamic";
 
-const name = (one: { displayName: string | null; username: string | null } | null) => (one ? one.displayName || `@${one.username}` : "Someone no longer on WePeop");
+const name = (one: { displayName: string | null; username: string | null } | null) => (one ? one.displayName || `@${one.username}` : "Someone no longer on WePeep");
 /** What a report at the desk says, from what the editor sent. */
 const summary = (payload: unknown) => {
   const post = (payload ?? {}) as { headline?: unknown; body?: unknown };
@@ -76,7 +76,7 @@ export default async function TeamPage({ params }: PageProps<"/you/team/[outlet]
         <section id="tips" className="mt-8 scroll-mt-20" aria-labelledby="tips-title" data-team-tips>
           <h2 id="tips-title" className="headline text-2xl">Tips</h2>
           <p className="mt-1 text-ink-soft">
-            Sent to the outlet from its profile. None says who sent it: WePeop does not keep that. Each is deleted {TIP_DAYS} days after it came.
+            Sent to the outlet from its profile. None says who sent it: WePeep does not keep that. Each is deleted {TIP_DAYS} days after it came.
           </p>
           {tips.length ? (
             <ul className="mt-3 space-y-3">

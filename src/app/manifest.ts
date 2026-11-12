@@ -1,4 +1,4 @@
-// The app manifest: what a phone or a computer needs to install WePeop as an app (its name, icon, colours, and
+// The app manifest: what a phone or a computer needs to install WePeep as an app (its name, icon, colours, and
 // that it opens in a window of its own). Served at /manifest.webmanifest and linked from every page.
 import type { MetadataRoute } from "next";
 
@@ -34,7 +34,7 @@ export default function manifest(): MetadataRoute.Manifest {
       { name: "Discover", url: "/discover", icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }] },
       { name: "Inbox", url: "/inbox", icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }] },
     ],
-    // "Share" in another app (a browser, a news app) offers WePeop: the link opens in a new post about that story
+    // "Share" in another app (a browser, a news app) offers WePeep: the link opens in a new post about that story
     share_target: { action: "/new", method: "GET", params: SHARE_PARAMS },
   };
 }

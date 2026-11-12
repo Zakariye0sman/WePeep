@@ -8,7 +8,7 @@ import { AUTOPLAY_KEY, CALM_KEY, COMPACT_KEY, HIDE_COUNTS_KEY, PENDING_MESSAGES_
 import { mapboxMaps } from "@/lib/places/map-provider";
 import { OPENING_KEY } from "@/lib/site/app";
 
-export const metadata: Metadata = { title: "Cookie Policy", description: "Every cookie WePeop sets and everything it keeps in your browser." };
+export const metadata: Metadata = { title: "Cookie Policy", description: "Every cookie WePeep sets and everything it keeps in your browser." };
 
 const GLANCE = [
   "Cookies are used for one thing: signing you in.",
@@ -96,10 +96,10 @@ const sections: PolicySection[] = [
             [<Name key="n">{CAMERA_TIPS_KEY}</Name>, "That you switched off the tips the camera shows while it records (Settings, Appearance)."],
             [<Name key="n">{READING_SIZE_KEY}</Name>, "The size of the words you chose in reading mode on a post."],
             [<Name key="n">{SAVED_CACHE}</Name>, "Copies of the latest posts you saved (their pages, styles and pictures), kept by the app on this device so that you can read them with no connection. Only public posts you saved; taken out when you unsave one, when it is taken down, and when you sign out."],
-            [<Name key="n">{WATCHED_KEYS.join(", ")}</Name>, "The posts you opened or watched on this device in the last 60 days and what they were called (your Watch history), when it last asked us which posts were corrected or found disputed or false, and the ones among them that were, so that it can tell you. WePeop never sees the list."],
+            [<Name key="n">{WATCHED_KEYS.join(", ")}</Name>, "The posts you opened or watched on this device in the last 60 days and what they were called (your Watch history), when it last asked us which posts were corrected or found disputed or false, and the ones among them that were, so that it can tell you. WePeep never sees the list."],
             [<Name key="n">{LOCK_KEY}</Name>, "If you set an app lock (Settings, Safety): a fingerprint of your passcode, made so that the passcode cannot be worked out from it, and, if you chose to unlock with your fingerprint or face, the name of the key your phone made for that (the key itself never leaves your phone)."],
             [<Name key="n">{PANIC_WIPE_KEY}</Name>, "That you chose for the panic button to clear this phone too (Settings, Safety)."],
-            [<Name key="n">{WELLBEING_KEY}, {WELLBEING_TODAY_KEY}</Name>, "Your wellbeing choices (a daily limit, break reminders, the check-in after a lot of hard news), and how long the app was on your screen today, for them. WePeop never sees how long you spend here."],
+            [<Name key="n">{WELLBEING_KEY}, {WELLBEING_TODAY_KEY}</Name>, "Your wellbeing choices (a daily limit, break reminders, the check-in after a lot of hard news), and how long the app was on your screen today, for them. WePeep never sees how long you spend here."],
             [<Name key="n">{COOKIE_NOTICE_KEY}</Name>, "That you have read the notice about cookies, so it is not shown again."],
             [<Name key="n">{OUTBOX_OWNER_KEY}</Name>, "While you are signed in: which account is signed in on this device, so that a report you write with no connection is kept under your name. Removed when you sign out."],
           ]}
@@ -128,7 +128,7 @@ const sections: PolicySection[] = [
           body: (
             <>
               <p>
-                The maps are Mapbox&apos;s, fetched from Mapbox by your browser when you open a page with a map. They set no cookie, but Mapbox keeps three things in your browser&apos;s storage for this site, under names that begin <Name>mapbox.eventData</Name>: a random identifier, which it replaces every day; when it made it; and when it last counted a visit, with the name of WePeop&apos;s account at Mapbox. Your browser sends the identifier to Mapbox with a note of each map it loads, which is how Mapbox counts the maps it draws for WePeop. It is not used by WePeop, and it says nothing about who you are on WePeop.
+                The maps are Mapbox&apos;s, fetched from Mapbox by your browser when you open a page with a map. They set no cookie, but Mapbox keeps three things in your browser&apos;s storage for this site, under names that begin <Name>mapbox.eventData</Name>: a random identifier, which it replaces every day; when it made it; and when it last counted a visit, with the name of WePeep&apos;s account at Mapbox. Your browser sends the identifier to Mapbox with a note of each map it loads, which is how Mapbox counts the maps it draws for WePeep. It is not used by WePeep, and it says nothing about who you are on WePeep.
               </p>
               <p>What your browser sends Mapbox is handled under <a href="https://www.mapbox.com/legal/privacy" className="link" target="_blank" rel="noopener noreferrer">Mapbox&apos;s Privacy Policy</a>.</p>
             </>
@@ -144,8 +144,8 @@ const sections: PolicySection[] = [
         <p>The first time you visit, a short notice at the bottom of the page tells you what is on this page. It has one button, “OK”, which closes it.</p>
         <p>
           {mapboxMaps
-            ? "It does not ask you to accept or refuse anything. The sign-in cookies are strictly necessary for a service you asked to use, and WePeop sets nothing for tracking, advertising or analytics. The one thing kept by another company is Mapbox's note for counting the maps it loads, described above."
-            : "It does not ask you to accept or refuse anything, because there is nothing optional to refuse: consent is needed for cookies that are not essential, such as tracking, advertising and third-party analytics, and WePeop uses none. The sign-in cookies are strictly necessary for a service you asked to use. If that ever changes, we will ask first."}
+            ? "It does not ask you to accept or refuse anything. The sign-in cookies are strictly necessary for a service you asked to use, and WePeep sets nothing for tracking, advertising or analytics. The one thing kept by another company is Mapbox's note for counting the maps it loads, described above."
+            : "It does not ask you to accept or refuse anything, because there is nothing optional to refuse: consent is needed for cookies that are not essential, such as tracking, advertising and third-party analytics, and WePeep uses none. The sign-in cookies are strictly necessary for a service you asked to use. If that ever changes, we will ask first."}
         </p>
       </>
     ),
@@ -156,7 +156,7 @@ const sections: PolicySection[] = [
     body: (
       <Points>
         <li>Signing out removes the sign-in cookie.</li>
-        <li>You can remove everything WePeop keeps in your browser at any time by clearing this site&apos;s data in your browser&apos;s settings. You will be signed out, the look will go back to light, and the notice will be shown again.</li>
+        <li>You can remove everything WePeep keeps in your browser at any time by clearing this site&apos;s data in your browser&apos;s settings. You will be signed out, the look will go back to light, and the notice will be shown again.</li>
         <li>If you block cookies for this site you can still read everything, but you cannot sign in.</li>
       </Points>
     ),
@@ -165,5 +165,5 @@ const sections: PolicySection[] = [
 ];
 
 export default function CookiesPage() {
-  return <Policy title="Cookie Policy" lead={<p>WePeop uses a few cookies to sign you in, and keeps a few things in your own browser. This page lists all of them.</p>} glance={GLANCE} sections={sections} />;
+  return <Policy title="Cookie Policy" lead={<p>WePeep uses a few cookies to sign you in, and keeps a few things in your own browser. This page lists all of them.</p>} glance={GLANCE} sections={sections} />;
 }

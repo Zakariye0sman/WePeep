@@ -105,7 +105,7 @@ test("a signed-in person's helper account still works after the terms were added
 test("Settings: a person changes their name and who may message them in one place, and it shows", async ({ page }) => {
   const { email, username } = await signInAsNewPerson(page, "settler");
   await signedIn(page).click();
-  await page.getByRole("main").getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Settings", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
   await expect(page.getByRole("main")).toContainText(email);   // their own email, shown to them and nobody else
 

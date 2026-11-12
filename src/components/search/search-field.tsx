@@ -31,7 +31,7 @@ function choicesOf(found: Suggestions): Choice[] {
   ];
 }
 
-/** `placeholder`: what the box says while empty, when it is not the whole of WePeop being searched. */
+/** `placeholder`: what the box says while empty, when it is not the whole of WePeep being searched. */
 export function SearchField({ defaultValue, autoFocus, maxLength, placeholder }: { defaultValue: string; autoFocus: boolean; maxLength: number; placeholder?: string }) {
   const router = useRouter();
   const t = useT();

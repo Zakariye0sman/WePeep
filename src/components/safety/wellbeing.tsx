@@ -1,7 +1,7 @@
 "use client";
 
 // Wellbeing, on this device only (the owner's spec, 29 October 2026: "Screen time limits and break reminders"; "Suggest
-// a break after a lot of distressing news"). Nothing of it reaches WePeop: the person's choices and today's time in
+// a break after a lot of distressing news"). Nothing of it reaches WePeep: the person's choices and today's time in
 // the app are kept on the phone (WELLBEING_KEY, WELLBEING_TODAY_KEY), and the time counts only while the app is on the
 // screen.
 //
@@ -63,7 +63,7 @@ function keep(counts: Today): void {
 /** What to say now, if anything (each once a day; a break reminder once a run). Pure, for the tests. */
 export function dueNote(choices: WellbeingChoices, counts: Pick<Today, "seconds" | "heavy" | "run" | "said">, calm: boolean): { key: string; words: string } | null {
   const minutes = Math.floor(counts.seconds / 60);
-  if (choices.limit && minutes >= choices.limit && !counts.said.includes("limit")) return { key: "limit", words: `You have spent ${minutes} minutes on WePeop today: the limit you set.` };
+  if (choices.limit && minutes >= choices.limit && !counts.said.includes("limit")) return { key: "limit", words: `You have spent ${minutes} minutes on WePeep today: the limit you set.` };
   if (choices.checkIn && !calm && counts.heavy >= HEAVY_MINUTES * 60 && !counts.said.includes("heavy")) return { key: "heavy", words: "That was a lot of hard news. It is all right to step away for a while, or to switch on Calm mode: summaries, no autoplay, upsetting pictures covered." };
   // (once for each whole interval of the run: a new run forgets them, see tick)
   const runMinutes = Math.floor(counts.run / 60);
@@ -153,7 +153,7 @@ export function WellbeingSettings() {
         <input type="checkbox" checked={choices.checkIn} onChange={(event) => change({ ...choices, checkIn: event.target.checked })} className="h-5 w-5 shrink-0 accent-[var(--brand)]" />
         <span>{t("After a lot of hard news, ask how I am and offer Calm mode")}</span>
       </label>
-      <p className="hint">{t("Kept on this phone only: WePeop never sees how long you spend here. A limit is a reminder, not a lock.")}</p>
+      <p className="hint">{t("Kept on this phone only: WePeep never sees how long you spend here. A limit is a reminder, not a lock.")}</p>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 // What prosophic.com shows while the app is not open: since 29 October 2026 a plain, still page (the owner: "a flat
-// normal page with a normal iPhone 14 Pro with the WePeop logo on it", saying it is coming soon to iOS and Android,
+// normal page with a normal iPhone 14 Pro with the WePeep logo on it", saying it is coming soon to iOS and Android,
 // with the stores' badges). Before it, from 22 October, a coming-soon animation, then a 3D film.
 // A small server on the live site's port (scripts/live.mjs starts it in place of the site when SITE_MODE is "soon"):
 // the page (coming-soon/page.html), a short privacy page, and the pictures and fonts they use. Every other address
@@ -51,8 +51,8 @@ const FORM = `<form class="waitlist" method="post" action="/waitlist">
 <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
 <p class="note" role="status">{{note}}</p>
 </form>`;
-const NOTE = 'One email when WePeop opens, and nothing else. <a href="/privacy">Privacy Policy</a>';
-const JOINED = `<p class="joined" role="status"><strong>You're on the list.</strong> We'll email you once, when WePeop opens.</p>`;
+const NOTE = 'One email when WePeep opens, and nothing else. <a href="/privacy">Privacy Policy</a>';
+const JOINED = `<p class="joined" role="status"><strong>You're on the list.</strong> We'll email you once, when WePeep opens.</p>`;
 
 /** What each refusal says, beside the form (the page's script shows the same words without leaving the page). */
 export const REFUSED = {
@@ -208,7 +208,7 @@ export function comingSoon(root = process.cwd(), { list = path.join(root, "waitl
         return answer(503, "full");
       }
     }
-    if (!reading) return send(503, "application/json; charset=utf-8", JSON.stringify({ error: "WePeop is not open yet." }), { "Retry-After": "86400" });
+    if (!reading) return send(503, "application/json; charset=utf-8", JSON.stringify({ error: "WePeep is not open yet." }), { "Retry-After": "86400" });
     if (at === "/") return send(200, "text/html; charset=utf-8", address.searchParams.has("joined") ? PAGE_JOINED : PAGE, { "Cache-Control": "no-cache" });
     if (at === "/privacy") return send(200, "text/html; charset=utf-8", PRIVACY, { "Cache-Control": "no-cache", ...NOINDEX });
     if (at === "/robots.txt") return send(200, "text/plain; charset=utf-8", ROBOTS, { "Cache-Control": "no-cache" });

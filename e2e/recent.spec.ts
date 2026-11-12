@@ -327,13 +327,13 @@ test("asking the people nearby, and the check-in timer", async ({ page, browser 
 test("someone too young is turned away, with nothing kept and no second try", async ({ page }) => {
   test.setTimeout(180_000);
   const { email } = await signInAsNewPerson(page, "child", { born: new Date().getUTCFullYear() - 10 });
-  await expect(page.getByRole("heading", { name: "You cannot join WePeop yet" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "You cannot join WePeep yet" })).toBeVisible();
   expect(await database(async (client) => (await client.query(`SELECT 1 FROM "User" WHERE email = $1`, [email])).rowCount)).toBe(0);
   await page.goto("/signin");
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Email me a sign-in link" }).click();
   await page.locator("#dev-signin-link").click();
-  await expect(page.getByRole("heading", { name: "You cannot join WePeop yet" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "You cannot join WePeep yet" })).toBeVisible();
 });
 
 test("a teen's account waits for a parent, who can then set limits, and the panic button stays in reach", async ({ page, browser }) => {

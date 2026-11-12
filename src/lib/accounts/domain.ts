@@ -2,7 +2,7 @@
 // for a newsroom or an organisation, the surest sign that an account is who it says is that its website says so. The
 // account is given a record to add to the website's DNS (a TXT record at _wepeop.<its name>, holding `domainToken`);
 // once it is found there, the profile shows the website's name with a check mark (User.domainVerified). Only someone
-// who runs the website can add a record to it. It says nothing more than that: WePeop's own check mark, given by an
+// who runs the website can add a record to it. It says nothing more than that: WePeep's own check mark, given by an
 // administrator who confirmed who runs an account (lib/accounts/verified.ts), is a separate thing.
 //
 // Changing the profile's link takes the proof away until the new website is proved (app/actions.ts). Nothing is

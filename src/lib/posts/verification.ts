@@ -21,15 +21,15 @@ export const SOURCES_MAX = 5;
 export const REASON_MAX = 1000;
 
 export const VERIFIER_WORDS: Record<VerifierKind, string> = {
-  REVIEWER: "WePeop reviewer",
+  REVIEWER: "WePeep reviewer",
   COMMUNITY: "Trusted community member",
   NEWSROOM: "Partner newsroom",
 };
 
-/** The same inside a sentence ("a trusted community member"): WePeop keeps its capital. */
+/** The same inside a sentence ("a trusted community member"): WePeep keeps its capital. */
 export function verifierPhrase(kind: VerifierKind): string {
   const words = VERIFIER_WORDS[kind];
-  return words.startsWith("WePeop") ? words : `${words[0].toLowerCase()}${words.slice(1)}`;
+  return words.startsWith("WePeep") ? words : `${words[0].toLowerCase()}${words.slice(1)}`;
 }
 
 type Person = { id: string; role: string; verifierAs: VerifierKind | null };

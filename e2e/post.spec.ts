@@ -56,9 +56,11 @@ test("a claim's badge follows its evidence: unsupported, supported, corroborated
   await expect(badge(page)).toHaveText("Corroborated");
   await expect(page.getByText("2 independent sources support this claim.")).toBeVisible();
 
-  // ...and it is in the evidence-ranked feed
-  await page.goto("/?tab=corroborated");
-  await expect(page.getByRole("link", { name: "Footbridge closed" })).toBeVisible();
+  // ...and it is on its place's page, which ranks by evidence as well as time (Home's "Most corroborated" is gone: Home
+  // is Following and Breaking, and Breaking leaves out an account less than a day old)
+  await page.getByRole("link", { name: "Quarry Lane", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/discover\/[^/?#]+$/);
+  await expect(page.getByRole("link", { name: "Footbridge closed", exact: true })).toBeVisible();
 
   // a third person challenges that one claim, with counter-evidence: disputed
   await signOut(page);

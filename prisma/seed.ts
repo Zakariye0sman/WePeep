@@ -483,7 +483,7 @@ export async function seedDemoData(log: (line: string) => void = console.log): P
   await analyse(citizenFilmed, {
     rating: "SUPPORTED",
     confidence: "LOW",
-    reasoning: "The claim cites a resident's post on WePeop (E1), which says barriers were in place at 6.40am. That supports residents having recorded the barriers. It does not show when the official notice was published, so the “before” in the claim rests on this one source.",
+    reasoning: "The claim cites a resident's post on WePeep (E1), which says barriers were in place at 6.40am. That supports residents having recorded the barriers. It does not show when the official notice was published, so the “before” in the claim rests on this one source.",
     evidence: { E1: ["That a resident reported barriers on the bridge at 6.40am.", "When the council's notice was published."] },
     earliest: "E1",
     origin: "The cited post is the only item.",

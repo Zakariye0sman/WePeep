@@ -53,7 +53,7 @@ export function CookieNotice() {
   return (
     <aside id="cookie-notice" aria-label="Cookies" className="fixed inset-x-0 bottom-0 z-50 p-3 sm:inset-x-auto sm:left-4 sm:bottom-4 sm:max-w-md sm:p-0">
       <div className="rounded-xl border border-rule-strong bg-raised p-4 shadow-lg">
-        <p className="font-semibold">Cookies on WePeop</p>
+        <p className="font-semibold">Cookies on WePeep</p>
         <p className="mt-1 text-sm">
           We only use the cookies needed to sign you in, and nothing is set while you just read{mapboxMaps ? ", except that Mapbox, which draws the maps, keeps a note in your browser to count the maps it loads" : ""}. The details are in the <Link href="/cookies" className="link">Cookie Policy</Link> and the <Link href="/privacy" className="link">Privacy Policy</Link>.
         </p>

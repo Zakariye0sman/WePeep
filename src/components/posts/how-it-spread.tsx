@@ -30,7 +30,7 @@ export async function HowItSpread({ id }: { id: string }) {
 
   return (
     <div id="spread" className="mt-2 scroll-mt-20">
-      <p className="hint">{t("Where it first appeared, then each repost and quote, in order.")}{chain.first ? "" : t(" Nobody posted its footage on WePeop before this post.")}</p>
+      <p className="hint">{t("Where it first appeared, then each repost and quote, in order.")}{chain.first ? "" : t(" Nobody posted its footage on WePeep before this post.")}</p>
       <ol className="mt-3 space-y-3 border-l-2 border-rule pl-4">
         {steps.map((step) => (
           <li key={step.key} className="relative" data-step={step.key}>

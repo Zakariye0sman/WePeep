@@ -16,7 +16,7 @@ export function SlowNote() {
   if (!slow) return null;
   return (
     <p role="status" className="hint mt-2" data-slow-note>
-      {t("Your connection is slow, so WePeop is using less data: smaller pictures, and videos wait for a tap.")}
+      {t("Your connection is slow, so WePeep is using less data: smaller pictures, and videos wait for a tap.")}
     </p>
   );
 }

@@ -1,6 +1,6 @@
 // A complaint about a post from someone it concerns (lib/safety/complaints.ts): apart from reporting a rule broken,
 // and open to anyone, with an account or not. They say who they are, how to answer them (an email address, which only
-// WePeop's moderators see), and what is wrong; for a right of reply, the reply they want shown with the post. What
+// WePeep's moderators see), and what is wrong; for a right of reply, the reply they want shown with the post. What
 // becomes of it is at the complaint's own address, given to them when they send it.
 import { serverT } from "@/lib/site/i18n-server";
 import type { Metadata } from "next";
@@ -29,7 +29,7 @@ export default async function ComplaintPage({ params }: PageProps<"/post/[id]/co
         {t("About")} <Link href={`/post/${post.id}`} className="link">{post.headline || excerpt(post.body, 120)}</Link>
       </p>
       <p className="mt-3 text-ink-soft">
-        {t("If you are shown in it, it shares private things about you, it says something false about you, or you want your side shown with it, tell WePeop's moderators here. This is apart from reporting a rule broken, and you do not need an account.")}
+        {t("If you are shown in it, it shares private things about you, it says something false about you, or you want your side shown with it, tell WePeep's moderators here. This is apart from reporting a rule broken, and you do not need an account.")}
       </p>
       <ActionForm action={complaintAction} submitLabel={t("Send it to the moderators")} className="mt-6 space-y-4" resetOnSuccess={false}>
         <input type="hidden" name="postId" value={post.id} />
@@ -52,7 +52,7 @@ export default async function ComplaintPage({ params }: PageProps<"/post/[id]/co
         <div>
           <label htmlFor="complaint-contact" className="label">{t("An email address to answer you at")}</label>
           <input id="complaint-contact" name="contact" type="email" required maxLength={200} autoComplete="email" className="field" />
-          <p className="hint mt-1">{t("Only WePeop's moderators see it, to answer you. It is never shown with the post, nor to its reporter.")}</p>
+          <p className="hint mt-1">{t("Only WePeep's moderators see it, to answer you. It is never shown with the post, nor to its reporter.")}</p>
         </div>
         <div>
           <label htmlFor="complaint-details" className="label">{t("What is wrong?")}</label>

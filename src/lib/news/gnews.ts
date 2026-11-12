@@ -8,7 +8,7 @@ import type { Article } from "@/lib/news/types";
 const TOP_HEADLINES_URL = "https://gnews.io/api/v4/top-headlines";
 const TIMEOUT_MS = 15_000;
 const MAX_ARTICLES_PER_REQUEST = 10;   // the free plan's ceiling
-const USER_AGENT = "WePeop/1.0 (+https://prosophic.com)";
+const USER_AGENT = "WePeep/1.0 (+https://prosophic.com)";
 
 /** What went wrong, for the service to decide what to tell a reader. */
 export type NewsApiErrorKind = "quota" | "rate_limit" | "auth" | "not_configured" | "unreachable" | "other";

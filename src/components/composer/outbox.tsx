@@ -86,9 +86,9 @@ export function OutboxReceipt({ id, sendingNow }: { id: string; sendingNow: bool
           <p className="mt-2">
             {online
               ? t("Your report is saved on this device and is being sent now.")
-              : t("There is no connection, so your report is saved on this device with its files. It will be published by itself as soon as WePeop is open and there is a connection.")}
+              : t("There is no connection, so your report is saved on this device with its files. It will be published by itself as soon as WePeep is open and there is a connection.")}
           </p>
-          {online ? null : <p className="mt-2 text-sm text-ink-soft">{t("You can leave this page open, or close WePeop: it is sent the next time you open it with a connection. Nothing sends it while WePeop is closed.")}</p>}
+          {online ? null : <p className="mt-2 text-sm text-ink-soft">{t("You can leave this page open, or close WePeep: it is sent the next time you open it with a connection. Nothing sends it while WePeep is closed.")}</p>}
         </>
       )}
     </div>

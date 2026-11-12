@@ -21,6 +21,6 @@ export function madeWithAi(post: { aiMade?: boolean | null; media?: readonly { p
 /** What the label says about who reported it, and what it says when asked (its title). */
 export function reporterLabel(verifiedAs: string | null | undefined): { verified: boolean; words: string; why: string } {
   return verifiedAs
-    ? { verified: true, words: "Verified reporter", why: `WePeop confirmed this account: ${verifiedAs}.` }
-    : { verified: false, words: "Unverified eyewitness", why: "WePeop has not confirmed who runs this account. What it says is rated on the evidence attached to it." };
+    ? { verified: true, words: "Verified reporter", why: `WePeep confirmed this account: ${verifiedAs}.` }
+    : { verified: false, words: "Unverified eyewitness", why: "WePeep has not confirmed who runs this account. What it says is rated on the evidence attached to it." };
 }
