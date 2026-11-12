@@ -2,13 +2,15 @@
 // app's camera icon opens the camera; a clip is recorded (held, and let go of), looked over and posted; the feed is on the screen at once while the clip is sent behind it; and it is there for the person who made
 // it and for a visitor on the website. A tap takes a picture, which is posted and shown the same way.
 // Beside it: its comments in a panel from the side (written, answered, liked), reporting it, and someone else's repost.
-import { expect, signInAsNewPerson, signOut, test } from "./helpers";
+import pg from "pg";
+
+import { E2E_DATABASE_URL, expect, signInAsNewPerson, signOut, test } from "./helpers";
 
 test("the app's camera icon opens the camera: a clip is recorded, posted in the background, and is in the feed", async ({ page, browser }, testInfo) => {
   test.setTimeout(600_000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(String(error)));
-  await signInAsNewPerson(page, "filmer", { place: "Mill Street" });
+  const filmer = await signInAsNewPerson(page, "filmer", { place: "Mill Street" });
 
   await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Report something" }).click();
   await expect(page).toHaveURL(/\/capture$/);
@@ -107,6 +109,11 @@ test("the app's camera icon opens the camera: a clip is recorded, posted in the 
   // a visitor on the website: the clip is there to watch, in the menu's "Clips", with nothing to act with
   const elsewhere = await browser.newContext({ baseURL: new URL(page.url()).origin, viewport: { width: 1280, height: 800 } });
   const visitor = await elsewhere.newPage();
+  // (Breaking carries an account's reports once it is a day old, lib/posts/queries.ts: this one is made older for it)
+  const database = new pg.Client({ connectionString: E2E_DATABASE_URL });
+  await database.connect();
+  await database.query(`UPDATE "User" SET "createdAt" = now() - interval '2 days' WHERE username = $1`, [filmer.username]);
+  await database.end();
   await visitor.goto("/");
   // on Home the clip's card has the video itself, and it behaves as in the feeds people know: in front of the reader
   // it plays by itself, without sound, and the space bar pauses it and plays it again

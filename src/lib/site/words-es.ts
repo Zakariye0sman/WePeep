@@ -1584,4 +1584,7 @@ export const ES: Readonly<Record<string, string>> = {
   "Play the replay": "Reproducir la repetición",
   "Pause the replay": "Pausar la repetición",
   "The official sources": "Las fuentes oficiales",
+  "Official warnings, closed roads and open shelters": "Avisos oficiales, carreteras cortadas y refugios abiertos",
+  "1 now": "1 ahora",
+  "{count} now": "{count} ahora",
 };

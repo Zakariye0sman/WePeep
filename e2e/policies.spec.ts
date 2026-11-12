@@ -8,7 +8,8 @@ test.describe("someone visiting for the first time", () => {
     await page.goto("/");
     const notice = page.getByRole("complementary", { name: "Cookies" });
     await expect(notice).toBeVisible();
-    await expect(notice).toContainText("We only use the cookies needed to sign you in, and nothing is set while you just read.");
+    // (with a Mapbox token, as the test run has, it goes on to say what Mapbox keeps)
+    await expect(notice).toContainText("We only use the cookies needed to sign you in, and nothing is set while you just read");
     await expect(notice.getByRole("button")).toHaveText(["OK"]);   // nothing to accept or refuse: there is nothing optional
     await expect(notice.getByRole("link", { name: "Cookie Policy" })).toHaveAttribute("href", "/cookies");
 

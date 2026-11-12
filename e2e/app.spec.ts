@@ -271,7 +271,8 @@ test("what is posted in the app is on the website: they are the same site, with 
   // (the test server's own database: scripts/e2e-server.mjs)
   const database = new pg.Client({ connectionString: E2E_DATABASE_URL });
   await database.connect();
-  const bubble = visitor.getByRole("button", { name: /Bus shelter down on Mill Street/ });
+  // (the mark, on the map itself: the list beside it has a button naming the report too)
+  const bubble = visitor.getByRole("region", { name: "Map of the news" }).getByRole("button", { name: /Bus shelter down on Mill Street/ });
   // with no position, the place is named along the top of the page, and its news can be opened from there
   await expect(async () => {
     // (again if the site's own lookup answered in between)

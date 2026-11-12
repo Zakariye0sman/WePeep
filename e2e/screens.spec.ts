@@ -109,7 +109,7 @@ test("every screen opens, at phone width, without anything breaking", async ({ p
   try {
     await page.goto("/discover");
     await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);
-    await page.getByRole("button", { name: "Official" }).click();
+    await page.getByRole("button", { name: /^Official/ }).click({ timeout: 60_000 });
     await expect(page.getByRole("region", { name: "Official" }).getByText("call 911")).toBeVisible();
     await page.waitForTimeout(800);
     await page.screenshot({ path: path.join(SHOTS, `${addresses.length + 3}-official.png`), timeout: 60_000 });

@@ -300,6 +300,7 @@ export const openMapboxMap: OpenEngine = async (element, events) => {
   canvas.addEventListener("touchend", letGo, { passive: true });
   canvas.addEventListener("touchcancel", letGo, { passive: true });
   map.on("contextmenu", (event) => {
+    event.originalEvent?.preventDefault();   // (the map's own menu, not the browser's)
     if (Date.now() - heldAt < 1000) return;   // (a phone may say "other button" after a long press: once is enough)
     events.held({ latitude: event.lngLat.lat, longitude: event.lngLat.lng, x: event.point.x, y: event.point.y });
   });

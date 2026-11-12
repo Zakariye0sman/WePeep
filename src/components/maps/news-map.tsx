@@ -714,7 +714,20 @@ export function NewsMap({ label, start, above, event = null, watched = [], signe
             <section aria-label={t("Official")}>
               <OfficialList report={official} picked={picked} />
             </section>
-          ) : listed.length ? (
+          ) : (
+            <>
+            {/* (what official bodies say, at the top of the list while the layer is on: warnings come first, and
+                some have no spot on the map at all) */}
+            {warningsOn ? (
+              <button type="button" className="flex w-full items-center gap-3 border-b border-rule px-4 py-3 text-left hover:bg-surface" onClick={() => { setPicked(null); setOpened({ what: "official" }); setSheet((was) => (was === "peek" ? "half" : was)); }} data-map-official>
+                <svg viewBox="0 0 24 24" className={`${ICON} shrink-0 text-[var(--breaking)]`} aria-hidden="true" {...stroke}><path d="M12 4 3 20h18zM12 10v5M12 17.5v.1" /></svg>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{t("Official warnings, closed roads and open shelters")}</span>
+                  <span className="dateline text-xs text-ink-soft">{official ? t(official.items.length === 1 ? "1 now" : "{count} now", { count: official.items.length }) : t("Reading…")}</span>
+                </span>
+              </button>
+            ) : null}
+            {listed.length ? (
             <ol className="divide-y divide-rule" data-map-list>
               {listed.map((item) => (
                 <li key={item.id} className="flex items-start gap-3 px-4 py-3">
@@ -736,6 +749,8 @@ export function NewsMap({ label, start, above, event = null, watched = [], signe
           ) : view ? (
             <p className="p-4 text-sm text-ink-soft">{event ? t("Nothing of this event is on the map yet.") : t("Nothing reported here in this time. Choose a longer time, or move the map.")}</p>
           ) : null}
+            </>
+          )}
         </div>
       </section>
 
