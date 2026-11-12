@@ -72,6 +72,7 @@ const env = {
   NEXT_TELEMETRY_DISABLED: "1",
   NEXT_DIST_DIR: ".next-e2e",     // its own build folder: `npm run dev` may be running beside it
   NEWS_FEEDS: "off",              // the tests never ask a newsroom's server for anything
+  PROTECTED_PLACES: "off",        // nor OpenStreetMap for shelters and clinics (src/lib/places/protect.ts)
   GNEWS_API_KEY: "",
   // (the map is Mapbox's only, since 8 November 2026, and it counts against the owner's account: whatever .env holds,
   // a test run has a map only when it is given one for the purpose, E2E_MAPBOX_TOKEN; GitHub's run has the repository's

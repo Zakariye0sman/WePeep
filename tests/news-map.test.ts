@@ -28,8 +28,8 @@ beforeAll(async () => {
 
   const first = await post({ headline: "Flooding on the quay", locationId: harbour.id, createdAt: at(1) });
   await db.mediaAsset.create({ data: { uploaderId: reporter, postId: first.id, kind: "IMAGE", status: "READY", storageKey: "map/one.jpg", mimeType: "image/jpeg", bytes: 10, sha256: "a" } });
-  // she shared exactly where this one was...
-  await post({ headline: "Bridge closed", type: "LOCAL_ISSUE", locationId: harbour.id, preciseLocationOptIn: true, preciseLatitude: WHERE_SHE_STOOD.latitude, preciseLongitude: WHERE_SHE_STOOD.longitude, createdAt: at(2) });
+  // she shared exactly where this one was (and it has been checked: lib/places/protect.ts)...
+  await post({ headline: "Bridge closed", type: "LOCAL_ISSUE", locationId: harbour.id, preciseLocationOptIn: true, preciseLatitude: WHERE_SHE_STOOD.latitude, preciseLongitude: WHERE_SHE_STOOD.longitude, spotCheckedAt: at(2), createdAt: at(2) });
   // ...and did not share this one, though her device's position was kept beside it
   await post({ headline: "Market reopens", locationId: harbour.id, preciseLocationOptIn: false, preciseLatitude: 44.9, preciseLongitude: -93.3, createdAt: at(3) });
   // a clip whose video the site is still working on: on the map, without a picture yet

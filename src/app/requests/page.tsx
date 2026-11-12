@@ -27,7 +27,10 @@ export const dynamic = "force-dynamic";
 
 const name = (person: { username: string | null; displayName: string | null }) => person.displayName || (person.username ? `@${person.username}` : "Someone");
 
-export default async function RequestsPage() {
+export default async function RequestsPage({ searchParams }: PageProps<"/requests">) {
+  // (?place=: asked from a spot held on the map, components/maps/news-map.tsx: the town or neighbourhood it is in)
+  const asked = (await searchParams).place;
+  const fromMap = (Array.isArray(asked) ? asked[0] : asked)?.trim().slice(0, 80) ?? "";
   const viewer = await getViewer();
   const [me, places, requests] = await Promise.all([
     viewer ? db.user.findUnique({ where: { id: viewer.id }, select: { homeLocation: { select: { name: true } } } }) : null,
@@ -52,7 +55,7 @@ export default async function RequestsPage() {
               <label htmlFor="ask-details" className="label">Anything else? (optional)</label>
               <textarea id="ask-details" name="details" rows={3} maxLength={2000} className="field" />
             </div>
-            <PlaceField id="ask-place" label="Where?" places={places} defaultValue={me?.homeLocation?.name ?? ""} hint="A town, city or neighbourhood: the people who asked to hear from it are told." />
+            <PlaceField id="ask-place" label="Where?" places={places} defaultValue={fromMap || me?.homeLocation?.name || ""} hint="A town, city or neighbourhood: the people who asked to hear from it are told." />
             <p className="hint">If you are in danger, call the emergency services first.</p>
           </ActionForm>
         ) : (

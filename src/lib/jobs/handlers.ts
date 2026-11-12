@@ -9,6 +9,7 @@ import { CHECK_IN_JOB, missedCheckIn } from "@/lib/safety/check-in";
 import { lookForCopies } from "@/lib/media/near-copies";
 import { NEAR_COPY_JOB } from "@/lib/media/originals";
 import { nameTheSpot, SPOT_JOB } from "@/lib/places/spot";
+import { checkTheSpot, SPOT_CHECK_JOB } from "@/lib/places/protect";
 import { NEARBY_JOB, tellNearby } from "@/lib/notifications/nearby";
 import { SEARCH_JOB, tellSearches } from "@/lib/search/saved";
 import { FOLLOWED_JOB, ringBells } from "@/lib/notifications/followed";
@@ -40,6 +41,10 @@ export function jobHandlers(options: { factCheck?: FactCheckOptions } = {}): Job
     [SPOT_JOB]: async (payload) => {
       if (typeof payload.postId !== "string") throw new Error("naming a spot needs a post");
       await nameTheSpot(payload.postId);
+    },
+    [SPOT_CHECK_JOB]: async (payload) => {
+      if (typeof payload.postId !== "string") throw new Error("checking a spot needs a post");
+      await checkTheSpot(payload.postId);
     },
     [EVENT_REMINDER_JOB]: async (payload) => {
       if (typeof payload.eventId !== "string") throw new Error("a reminder needs its event");

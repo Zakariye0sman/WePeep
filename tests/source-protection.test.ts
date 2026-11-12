@@ -59,8 +59,9 @@ describe("who wrote an anonymous post, by looking", () => {
     expect(JSON.stringify(onTheMap ?? {})).not.toContain("51.4321");
     const shown = hideWhoAndWhere(await db.post.findUniqueOrThrow({ where: { id }, select: { anonymous: true, authorId: true, preciseLocationOptIn: true, preciseLatitude: true, preciseLongitude: true, preciseLabel: true } }), null);
     expect(shown).toMatchObject({ preciseLocationOptIn: false, preciseLatitude: null, preciseLongitude: null, preciseLabel: null });
-    // (a named post keeps the exact spot its reporter chose to share)
+    // (a named post keeps the exact spot its reporter chose to share, once it is checked: lib/places/protect.ts)
     const named = await report(source, { precise: { latitude: 51.4321, longitude: -1.6789 } });
+    await db.post.update({ where: { id: named }, data: { spotCheckedAt: new Date() } });
     expect((await mapNews(500, { id: named })).find((item) => item.id === named)?.exact).toBe(true);
   });
   it("is still theirs, to its author", async () => {

@@ -11,6 +11,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { excerpt, placeWord, postKind } from "@/lib/site/format";
 import type { MapNews } from "@/lib/places/news-map";
+import { shownSpot } from "@/lib/places/shown-spot";
 
 /** The map shows the newest posts, this many at most. */
 export const MAP_NEWS_MAX = 300;
@@ -47,16 +48,20 @@ export async function mapNews(take = MAP_NEWS_MAX, only: Prisma.PostWhereInput =
       fixedAt: true,
       preciseLatitude: true,
       preciseLongitude: true,
+      spotCheckedAt: true,
+      spotWidened: true,
       author: { select: { username: true, displayName: true } },
       location: { select: { slug: true, name: true, latitude: true, longitude: true } },
       media: { select: { id: true, kind: true, altText: true }, where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 1 },
     },
   });
   return posts.flatMap((post): MapNews[] => {
-    // (an anonymous post is never exact: it sits at its place, CLAUDE.md "Safety on the map")
-    const exact = !post.anonymous && post.preciseLocationOptIn && post.preciseLatitude !== null && post.preciseLongitude !== null;
-    const latitude = exact ? post.preciseLatitude : post.location?.latitude;
-    const longitude = exact ? post.preciseLongitude : post.location?.longitude;
+    // (its own spot where its reporter shared it, exactly or widened to about 500 metres: lib/places/protect.ts; an
+    // anonymous post's never, CLAUDE.md "Safety on the map"; otherwise the centre of its place)
+    const spot = shownSpot(post);
+    const exact = spot?.exact ?? false;
+    const latitude = spot?.position.latitude ?? post.location?.latitude;
+    const longitude = spot?.position.longitude ?? post.location?.longitude;
     if (latitude === null || latitude === undefined || longitude === null || longitude === undefined) return [];
     const [file] = post.media;
     return [

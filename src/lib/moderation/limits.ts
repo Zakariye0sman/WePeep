@@ -34,6 +34,9 @@ export const RULES = {
   complaint: { max: 5, perMs: HOUR, say: `A lot of complaints have come from here in the last hour. ${soon}` },
   // (what Search suggests while someone types: a few a second while they type, lib/search/suggest.ts)
   suggest: { max: 600, perMs: HOUR, say: "" },
+  // (the Discover map, asked for each time it comes to rest: a reader moving it about asks a few hundred times an hour,
+  // app/api/map/route.ts)
+  mapView: { max: 1200, perMs: HOUR, say: "" },
   // (a tip to a newsroom, from one account or one connection: lib/accounts/tips.ts)
   tip: { max: 5, perMs: HOUR, say: `Several tips have been sent from here in the last hour. ${soon}` },
   helpful: { max: 200, perMs: HOUR, say: `You have marked a lot of evidence in the last hour. ${soon}` },

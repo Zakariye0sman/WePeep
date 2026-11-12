@@ -18,6 +18,8 @@
 // (lib/moderation/mutes.ts), and neither a block nor a follow between its author and a reader changes what it allows:
 // a reply, a quote, a poll, an event (e2e/security-probe.mjs tries each from outside).
 
+import { exactShown, widened, type SpotFields } from "@/lib/places/shown-spot";
+
 export const ANONYMOUS_NAME = "Anonymous source";
 
 /**
@@ -70,6 +72,14 @@ export function hideWhoAndWhere<T>(result: T, viewerId: string | null | undefine
     if (inner.size) {
       if (typeof copy.id === "string" && inner.has(copy.id) && PERSON_KEYS.some((key) => key in copy)) Object.assign(copy, pick(copy, NOBODY));
       for (const key of PERSON_ID_KEYS) if (typeof copy[key] === "string" && inner.has(copy[key] as string)) copy[key] = "";
+    }
+    // (a spot shared exactly is shown so only once checked and not widened, lib/places/protect.ts: to anyone else it is the
+    // middle of the 500-metre square it is in, without its words)
+    if (!theirs && copy.preciseLocationOptIn === true && typeof copy.preciseLatitude === "number" && typeof copy.preciseLongitude === "number" && !exactShown(copy as SpotFields)) {
+      const wide = widened({ latitude: copy.preciseLatitude, longitude: copy.preciseLongitude });
+      copy.preciseLatitude = wide.latitude;
+      copy.preciseLongitude = wide.longitude;
+      if ("preciseLabel" in copy) copy.preciseLabel = null;
     }
     if (copy.placeShownAt instanceof Date && copy.placeShownAt > now && !theirs) {
       // (its event and its community too: an event's page says where it is, and a local community's name)

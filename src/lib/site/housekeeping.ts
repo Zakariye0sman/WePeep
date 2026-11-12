@@ -19,6 +19,7 @@ import { forgetOldTips } from "@/lib/accounts/tips";
 import { sweepDisappearedMessages } from "@/lib/messages";
 import { getStorage } from "@/lib/storage";
 import { queueUnnamedSpots } from "@/lib/places/spot";
+import { queueUncheckedSpots } from "@/lib/places/protect";
 
 /** A file uploaded but not posted, or cited as evidence, within this long is deleted. */
 export const UNPOSTED_UPLOAD_HOURS = 24;
@@ -50,6 +51,7 @@ export async function housekeeping(now = new Date()): Promise<{ sessions: number
   const disappeared = await sweepDisappearedMessages(now);
   await forgetOldTips(now);
   await queueUnnamedSpots();   // (exact positions not yet put into words, a few an hour)
+  await queueUncheckedSpots();   // (exact positions not yet checked for safety, lib/places/protect.ts: a few an hour)
   await queueUntoldLanguages();   // (posts whose language is not yet told, a few an hour)
   await sendBriefings(now);   // (those whose hour it is: lib/posts/briefing.ts)
   await sendRecaps(now);   // (a week's reporting, once a week: lib/accounts/recap.ts)

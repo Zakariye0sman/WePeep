@@ -30,6 +30,7 @@ import { postedAlready } from "@/lib/moderation/spam";
 import { sourceForReporter, sourceForUrl } from "@/lib/claims/sources";
 import { slugify } from "@/lib/site/text";
 import { queueSpotName } from "@/lib/places/spot";
+import { queueSpotCheck } from "@/lib/places/protect";
 import { recountThread } from "@/lib/posts/threads";
 
 type Tx = Prisma.TransactionClient;
@@ -324,9 +325,13 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
   // Anyone mentioned (@their_username) is told, unless they have just been told of this post for another reason.
   await notifyMentions(authorId, created.id, [input.headline ?? "", input.body].join(" "), [created.parentAuthorId, created.challenged?.authorId, created.quotedAuthorId], { anonymous: created.anonymous });
 
-  // An exact position is put into words in the background (lib/places/spot.ts); and the language it is in is told
-  // (lib/posts/translation.ts), so that readers in another language are offered a translation.
-  if (input.precise && !author?.teen) await queueSpotName(created.id);
+  // An exact position is checked for safety (lib/places/protect.ts: until then it is shown only to about 500 metres) and
+  // put into words (lib/places/spot.ts) in the background; and the language it is in is told (lib/posts/translation.ts),
+  // so that readers in another language are offered a translation.
+  if (input.precise && !author?.teen && !created.anonymous) {
+    await queueSpotCheck(created.id);
+    await queueSpotName(created.id);
+  }
   await queueLanguage(created.id);
   // (captions for what its videos say, made by the AI in the background: lib/media/auto-captions.ts)
   await queueCaptions(created.id);

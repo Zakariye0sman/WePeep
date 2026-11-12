@@ -13,6 +13,7 @@ import { NOTE_TEXT_MAX, NOTE_TEXT_MIN, notesOn } from "@/lib/posts/community-not
 import { addNoteAction, answerInvitationAction, approveCommentAction, slowModeAction, declineCommentAction, hidePostAction, inviteCollaboratorAction, rateNoteAction, removeCollaboratorAction, removeCommentAction, removeNoteAction, showPostAction } from "@/app/actions";
 import { COLLABORATORS_MAX, collaboratorsOf } from "@/lib/posts/collaborators";
 import { hideWhoAndWhere, shownAuthor } from "@/lib/posts/anonymous";
+import { exactShown, shownSpot } from "@/lib/places/shown-spot";
 import { aiMadeAction, appealAction, closeAppealAction, fixedAction, pinCommentAction, decideAppealAction, deletePostAction, pinAction, sensitiveAction, verifyAction, withdrawVerdictAction } from "@/app/actions";
 import { ActionForm } from "@/components/shell/action-form";
 import { ConfidenceMeter } from "@/components/posts/confidence-meter";
@@ -491,9 +492,11 @@ async function contextOf(post: FullPost, viewer: Viewer | null) {
   // (its reporter, or a verifier: the events it could be added to, if it is in none)
   const mayEvent = Boolean(viewer) && (viewer?.id === post.authorId || Boolean(verifies));
   const events = mayEvent && !post.incidentId ? await eventsFor(post) : [];
-  // (where a witness's phone works out how near it is: the exact spot, where the reporter shared it, or else the place)
-  const point = post.preciseLocationOptIn && post.preciseLatitude !== null && post.preciseLongitude !== null
-    ? { latitude: post.preciseLatitude, longitude: post.preciseLongitude }
+  // (where a witness's phone works out how near it is: the reporter's spot as it is shown to them, exactly or to about
+  // 500 metres, lib/places/protect.ts; or else the place)
+  const spot = shownSpot(post);
+  const point = spot
+    ? spot.position
     : post.location?.latitude != null && post.location.longitude != null
       ? { latitude: post.location.latitude, longitude: post.location.longitude }
       : null;
@@ -980,9 +983,14 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
               </aside>
             ) : null}
             <Edited post={post} revisions={revisionsOf(post.id)} now={now} />
-            {post.preciseLocationOptIn && post.preciseLatitude !== null && post.preciseLongitude !== null ? (
+            {exactShown(post) ? (
               <p className="mt-1 text-sm text-ink-soft">
                 {post.preciseLabel ? <>{t("Where: {place} (the reporter shared the exact spot).", { place: post.preciseLabel })}</> : <>{t("The reporter shared the exact spot: it is on the")} <Link href="/discover" className="link">{t("map")}</Link>.</>}
+              </p>
+            ) : viewer?.id === post.authorId && post.preciseLocationOptIn && post.preciseLatitude !== null ? (
+              // (to its reporter alone: why the spot they shared is not shown exactly, lib/places/protect.ts)
+              <p className="mt-1 text-sm text-ink-soft" data-spot-widened>
+                {post.spotCheckedAt ? t("Others see the spot you shared only to about 500 metres: it is near a shelter, a clinic or a social facility, or a spot you have posted from several times.") : t("Others see the spot you shared to about 500 metres until it has been checked, in a minute or so.")}
               </p>
             ) : null}
             {post.challengesClaim ? (

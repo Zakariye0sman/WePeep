@@ -983,6 +983,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                     <>
                       <p className="font-semibold">{exact ? t("Exact position: shared for this post") : t("Exact position: not shared")}</p>
                       <p className="hint">{t("By default a post says only the town or neighbourhood. Share an exact position only if it is safe for you to do so.")}</p>
+                      <p className="hint">{t("Near a shelter, a clinic or a social facility, or from a spot you post from often, others see it only to about 500 metres.")}</p>
                       {exact ? (
                         <p className="mt-2 text-sm">
                           {exactWords === "" ? t("Finding the street…") : exactWords ? t("Near {place}", { place: exactWords }) : t("Shared: it will be on the map.")}{" "}

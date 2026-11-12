@@ -515,6 +515,30 @@ model Location {
   communities Community[]
 }
 
+/// An area whose protected places have been fetched from OpenStreetMap (lib/places/protect.ts): a tenth of a degree
+/// square, named "<latitude tenths>:<longitude tenths>". Fetched again after 30 days.
+model ProtectedArea {
+  key       String           @id
+  fetchedAt DateTime
+  places    ProtectedPlace[]
+}
+
+/// A shelter, a clinic or a social facility, from OpenStreetMap (lib/places/protect.ts): an exact position near one is
+/// shown only to about 500 metres.
+model ProtectedPlace {
+  areaKey   String
+  /// OpenStreetMap's own: "node/123", "way/456".
+  osmId     String
+  /// "shelter", "clinic" or "social".
+  kind      String
+  latitude  Float
+  longitude Float
+
+  area ProtectedArea @relation(fields: [areaKey], references: [key], onDelete: Cascade)
+
+  @@id([areaKey, osmId])
+}
+
 /// What a debate is about: /debate is organised by these.
 model Topic {
   id          String   @id @default(cuid())
@@ -623,6 +647,11 @@ model Post {
   /// The exact position in words: the street, the neighbourhood, the town (lib/places/spot.ts). Pages show these,
   /// never the numbers. Null until looked up; empty when nothing is named there.
   preciseLabel         String?
+  /// When the exact position was checked (lib/places/protect.ts): until then it is shown only to about 500 metres.
+  spotCheckedAt        DateTime?
+  /// The exact position is shown only to about 500 metres, whatever the reporter chose: it is near a shelter, a clinic
+  /// or a social facility, or a spot they keep posting from (lib/places/protect.ts). Never undone.
+  spotWidened          Boolean   @default(false)
 
   topicId           String?
   parentId          String?
