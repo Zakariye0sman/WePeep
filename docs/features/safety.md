@@ -11,6 +11,10 @@ What the owner's spec of 29 October 2026 asked for under "Safety and source prot
 - **The author** sees their own anonymous posts as theirs, marked "Posted as Anonymous source: only you see that it is yours".
 - **Moderators** see who posted it in their queue. The composer, Settings and the Privacy Policy say so, and that the law can require it.
 
+## An anonymous post is never exact
+
+An anonymous post says only its town or neighbourhood: an exact spot can name who was there (CLAUDE.md, "Safety on the map"). The editor offers no exact position for one, the server keeps none (`src/lib/posts/create.ts`), the map, a place's small map and an event leave out any kept before 12 November 2026 (migration `20261112200000_anonymous_never_exact` clears them), and `hideWhoAndWhere` takes it out for anyone but the author.
+
 ## The place's delay
 
 A reporter can hold back where a post was made: shown at once, 30 minutes, an hour or 3 hours later (`placeShownAt`). Until then, its place and exact position are not said anywhere, and it is on no map, in no place's list, in no Nearby feed, on no event's page, and does not make its place trend. An event started from it gets no place, and an event it is added to does not tell its followers yet. The post itself is up at once.

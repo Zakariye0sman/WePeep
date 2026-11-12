@@ -106,6 +106,12 @@ export function ShareButton({ path, title, text, message, look = "button", class
   const viewer = useViewer();
   /** The people messaged most lately, fetched when the window opens (none for someone not signed in). */
   const [people, setPeople] = useState<Person[]>([]);
+  /**
+   * Whether this phone has opened the post, read as the window opens: it is kept on the phone alone
+   * (components/posts/watched.tsx), so the server cannot know it, and read while the page is drawn it made the server's
+   * page and the phone's differ (React then draws the whole page again, and a tap made meanwhile is lost).
+   */
+  const [openedHere, setOpenedHere] = useState(true);
   const native = useSyncExternalStore(never, canShare, () => false);
   const url = () => new URL(path, window.location.origin).toString();
 
@@ -113,6 +119,7 @@ export function ShareButton({ path, title, text, message, look = "button", class
     setCopied(null);
     setEmbedCopied(null);
     setAnyway(false);
+    if (repost) setOpenedHere(watchedHere(repost.postId));
     dialog.current?.showModal();
     if (message && viewer) {
       void fetch("/api/messages/people", { cache: "no-store" })
@@ -247,7 +254,7 @@ export function ShareButton({ path, title, text, message, look = "button", class
               {repost && viewer && viewer.id !== repost.authorId ? (
                 <>
                   {/* (the spec's "Read before sharing": asked of this phone alone, components/posts/watched.tsx) */}
-                  {watchedHere(repost.postId) ? null : <p className="text-sm text-ink-soft" data-read-first>{t("You have not opened this yet.")} <Link href={path} className="link" onClick={close}>{t("Want to watch it first?")}</Link></p>}
+                  {openedHere ? null : <p className="text-sm text-ink-soft" data-read-first>{t("You have not opened this yet.")} <Link href={path} className="link" onClick={close}>{t("Want to watch it first?")}</Link></p>}
                   <button type="button" className="button w-full" onClick={() => void reposting()} data-acts>
                     {t("Repost")}
                   </button>

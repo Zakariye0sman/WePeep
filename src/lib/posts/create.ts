@@ -207,10 +207,11 @@ export async function createPost(authorId: string, raw: unknown, options: { clie
         body: input.body,
         eventAt: input.eventAt ?? null,
         locationId: input.place ? await placeFor(tx, input.place) : null,
-        // an exact position is kept only when the reporter gave one for this post; a teen's never is (lib/accounts/teens.ts)
-        preciseLocationOptIn: Boolean(input.precise) && !author?.teen,
-        preciseLatitude: author?.teen ? null : input.precise?.latitude ?? null,
-        preciseLongitude: author?.teen ? null : input.precise?.longitude ?? null,
+        // an exact position is kept only when the reporter gave one for this post; a teen's never is (lib/accounts/teens.ts),
+        // and nor is an anonymous post's: an exact spot can name who was there (CLAUDE.md, "Anonymous posts are never exact")
+        preciseLocationOptIn: Boolean(input.precise) && !author?.teen && !anonymous,
+        preciseLatitude: author?.teen || anonymous ? null : input.precise?.latitude ?? null,
+        preciseLongitude: author?.teen || anonymous ? null : input.precise?.longitude ?? null,
         parentId: input.parentId ?? null,
         rootId,
         challengesClaimId: challengedClaimId,

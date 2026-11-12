@@ -22,5 +22,7 @@ OpenStreetMap fallback, and the place's delay (positions are held back and shown
 | 8 | **3D buildings and terrain** at street zoom | Mapbox only (the OpenStreetMap fallback is flat); off in less-data mode and with reduced motion | half a day |
 | 9 | **Accessibility and offline**: the list as the alternative, "12 reports in view, 3 verified" announced; the last area readable offline | Offline map pictures: Mapbox's terms do not allow keeping its tiles outside its own SDKs, so offline shows the OpenStreetMap fallback from this site's own copy | 1 day |
 
+Status (12 November 2026): approved 8 November 2026 ("only use mapbox, offline no map": the OpenStreetMap fallback and offline maps are gone). Of step 1, "anonymous posts never exact" is done (the composer let an anonymous post share an exact spot, and the map showed it there); the rounding to a block, home protection and protected places are next.
+
 Decisions for the owner: the 150 m / 500 m home-protection numbers; which kinds of protected place; whether
 "Reporters near you" stays a list only (the spec says yes, and the plan keeps any people layer off the map).

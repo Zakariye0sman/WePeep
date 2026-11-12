@@ -456,7 +456,8 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
       body: text,
       eventAt: happened && !Number.isNaN(happened.getTime()) ? happened.toISOString() : undefined,
       place: !isReply && place.trim() ? place.trim() : undefined,
-      precise: !isReply && exact ? exact : undefined,
+      // (never for an anonymous post: the server keeps none either, lib/posts/create.ts)
+      precise: !isReply && exact && !(anonymous && !team) ? exact : undefined,
       parentId: replyTo?.id,
       challenge: challenge ? { claimId: challenge.claimId, explanation: explanation.trim(), evidence: rows(counter) } : undefined,
       mediaIds: media.map((file) => file.id),
@@ -615,7 +616,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
     parts.length ? t("A thread of {count}", { count: parts.length + 1 }) : null,
     event ? t("A gathering") : null,
     poll ? t("A poll") : null,
-    exact ? t("Exact position shared") : null,
+    exact && !(anonymous && !team) ? t("Exact position shared") : null,
     team ? t("As @{name}", { name: teams.find((one) => one.id === team)?.name ?? "" }) : null,
     !team && inCommunity ? t("In {community}", { community: communities.find((one) => one.id === inCommunity)?.name ?? t("a community") }) : null,
     anonymous && !team ? t("Anonymous source") : null,
@@ -973,17 +974,26 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
                 )}
 
                 <div className="rounded-2xl bg-surface p-3">
-                  <p className="font-semibold">{exact ? t("Exact position: shared for this post") : t("Exact position: not shared")}</p>
-                  <p className="hint">{t("By default a post says only the town or neighbourhood. Share an exact position only if it is safe for you to do so.")}</p>
-                  {exact ? (
-                    <p className="mt-2 text-sm">
-                      {exactWords === "" ? t("Finding the street…") : exactWords ? t("Near {place}", { place: exactWords }) : t("Shared: it will be on the map.")}{" "}
-                      <button type="button" className="button button-small button-quiet" onClick={() => setExact(null)}>{t("Do not share it")}</button>
-                    </p>
+                  {anonymous && !team ? (
+                    <>
+                      <p className="font-semibold">{t("Exact position: not shared")}</p>
+                      <p className="hint">{t("An anonymous post never shares an exact position: it says only the town or neighbourhood.")}</p>
+                    </>
                   ) : (
-                    <button type="button" className="button button-small mt-2" onClick={askForPosition}>{t("Share my exact position for this post")}</button>
+                    <>
+                      <p className="font-semibold">{exact ? t("Exact position: shared for this post") : t("Exact position: not shared")}</p>
+                      <p className="hint">{t("By default a post says only the town or neighbourhood. Share an exact position only if it is safe for you to do so.")}</p>
+                      {exact ? (
+                        <p className="mt-2 text-sm">
+                          {exactWords === "" ? t("Finding the street…") : exactWords ? t("Near {place}", { place: exactWords }) : t("Shared: it will be on the map.")}{" "}
+                          <button type="button" className="button button-small button-quiet" onClick={() => setExact(null)}>{t("Do not share it")}</button>
+                        </p>
+                      ) : (
+                        <button type="button" className="button button-small mt-2" onClick={askForPosition}>{t("Share my exact position for this post")}</button>
+                      )}
+                      {exactProblem ? <p role="alert" className="error mt-2">{exactProblem}</p> : null}
+                    </>
                   )}
-                  {exactProblem ? <p role="alert" className="error mt-2">{exactProblem}</p> : null}
                 </div>
 
                 {/* (in one of the communities the writer is in: lib/social/communities.ts) */}

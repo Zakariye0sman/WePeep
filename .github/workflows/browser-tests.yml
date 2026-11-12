@@ -17,7 +17,7 @@ jobs:
       CI: "true"
       E2E_SEED: "1"   # (the demo data, which screens.spec.ts reads; the other tests make their own people and posts)
       NEXT_TELEMETRY_DISABLED: "1"
-      NEXT_PUBLIC_MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}   # (the map is Mapbox's only, since 8 November 2026)
+      E2E_MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}   # (the map is Mapbox's only, since 8 November 2026: scripts/e2e-server.mjs)
       WEPEOP_TYPES_CHECKED: "1"   # (the Checks workflow does the types)
     steps:
       - uses: actions/checkout@v4

@@ -63,6 +63,9 @@ export function hideWhoAndWhere<T>(result: T, viewerId: string | null | undefine
     if (masked) {
       if (copy.author && typeof copy.author === "object") copy.author = { ...(copy.author as object), ...pick(copy.author as object, NOBODY) };
       if ("authorId" in copy) copy.authorId = "";
+      // (never an exact spot: none is kept for an anonymous post, lib/posts/create.ts, and one kept before that is not shown)
+      for (const key of ["preciseLatitude", "preciseLongitude", "preciseLabel"]) if (key in copy) copy[key] = null;
+      if ("preciseLocationOptIn" in copy) copy.preciseLocationOptIn = false;
     }
     if (inner.size) {
       if (typeof copy.id === "string" && inner.has(copy.id) && PERSON_KEYS.some((key) => key in copy)) Object.assign(copy, pick(copy, NOBODY));

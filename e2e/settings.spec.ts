@@ -67,7 +67,7 @@ test("a person's own picture, privacy, notifications and data, and signing out e
   await expect(page.getByLabel("New followers")).toBeChecked();
 
   // a copy of their data: one file, theirs, and the account is told it was made
-  await page.goto("/settings#settings-account");
+  await openPart(page, "settings-account");
   await expect(page.getByRole("link", { name: "Download your data" })).toHaveAttribute("href", "/api/account/export");
   const copy = await page.request.get("/api/account/export");
   expect(copy.status()).toBe(200);

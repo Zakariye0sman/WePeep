@@ -9,7 +9,8 @@ await withTestDatabase();
 const { db } = await import("@/lib/db");
 const { createPost } = await import("@/lib/posts/create");
 const { feed } = await import("@/lib/posts/queries");
-const { ANONYMOUS_NAME } = await import("@/lib/posts/anonymous");
+const { ANONYMOUS_NAME, hideWhoAndWhere } = await import("@/lib/posts/anonymous");
+const { mapNews } = await import("@/lib/places/map-news");
 const { postsTagged } = await import("@/lib/search/discovery");
 const { savedPosts, toggleSave } = await import("@/lib/posts/saves");
 const { answerPoll } = await import("@/lib/posts/polls");
@@ -46,6 +47,21 @@ describe("who wrote an anonymous post, by looking", () => {
     const seen = (await savedPosts(reader)).posts[0];
     expect(seen.author.displayName).toBe(ANONYMOUS_NAME);
     expect(JSON.stringify(seen)).not.toContain(source);
+  });
+  it("is never at an exact spot: none is kept, and one kept before is not on the map or the page", async () => {
+    const source = await person("source");
+    const id = await report(source, { anonymous: true, precise: { latitude: 51.4321, longitude: -1.6789 } });
+    expect(await db.post.findUniqueOrThrow({ where: { id }, select: { preciseLocationOptIn: true, preciseLatitude: true, preciseLongitude: true } })).toEqual({ preciseLocationOptIn: false, preciseLatitude: null, preciseLongitude: null });
+    // (one kept before 12 November 2026, as the migration that clears them would find it)
+    await db.post.update({ where: { id }, data: { preciseLocationOptIn: true, preciseLatitude: 51.4321, preciseLongitude: -1.6789, preciseLabel: "Mill Lane" } });
+    const onTheMap = (await mapNews(500, { id })).find((item) => item.id === id);
+    expect(onTheMap?.exact ?? false).toBe(false);
+    expect(JSON.stringify(onTheMap ?? {})).not.toContain("51.4321");
+    const shown = hideWhoAndWhere(await db.post.findUniqueOrThrow({ where: { id }, select: { anonymous: true, authorId: true, preciseLocationOptIn: true, preciseLatitude: true, preciseLongitude: true, preciseLabel: true } }), null);
+    expect(shown).toMatchObject({ preciseLocationOptIn: false, preciseLatitude: null, preciseLongitude: null, preciseLabel: null });
+    // (a named post keeps the exact spot its reporter chose to share)
+    const named = await report(source, { precise: { latitude: 51.4321, longitude: -1.6789 } });
+    expect((await mapNews(500, { id: named })).find((item) => item.id === named)?.exact).toBe(true);
   });
   it("is still theirs, to its author", async () => {
     const source = await person("source");

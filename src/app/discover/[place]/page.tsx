@@ -136,8 +136,8 @@ export default async function PlacePage({ params, searchParams }: PageProps<"/di
             className="h-64"
             places={[{ slug: place.slug, name: place.name, latitude: place.latitude, longitude: place.longitude, posts: all.length }]}
             points={(await db.post.findMany({
-              // (never while the place is held back: that delay is for someone who has not left yet)
-              where: { AND: [{ locationId: place.id, removedAt: null, preciseLocationOptIn: true, preciseLatitude: { not: null }, preciseLongitude: { not: null } }, placeShown(now)] },
+              // (never while the place is held back: that delay is for someone who has not left yet; never an anonymous one)
+              where: { AND: [{ locationId: place.id, removedAt: null, anonymous: false, preciseLocationOptIn: true, preciseLatitude: { not: null }, preciseLongitude: { not: null } }, placeShown(now)] },
               orderBy: { createdAt: "desc" },
               take: 100,
               select: { id: true, headline: true, body: true, preciseLatitude: true, preciseLongitude: true },

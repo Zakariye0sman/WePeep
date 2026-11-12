@@ -634,7 +634,7 @@ function Empty({ page, section, signedIn }: { page: ClipPage; section: Section; 
  * it held when it was last left); `onKept` hears what it holds as it changes, so that coming back to it finds it as it
  * was. The comments panel belongs to the screen, which shows them beside or over the clip.
  */
-function SectionFeed({ section, initial, signedIn, place, muted, speed, paused, setPaused, onSound, onSpeed, opened, setOpened, onKept, wide }: {
+function SectionFeed({ section, initial, signedIn, place, muted, speed, paused, setPaused, onSound, onSpeed, opened, setOpened, onKept, wide, counted }: {
   section: Section;
   initial: { page: ClipPage; at: number } | null;
   signedIn: boolean;
@@ -649,6 +649,8 @@ function SectionFeed({ section, initial, signedIn, place, muted, speed, paused, 
   setOpened: (opened: Opened | ((now: Opened) => Opened)) => void;
   onKept: (kept: { page: ClipPage; at: number; shown: ClipCard | null }) => void;
   wide: boolean;
+  /** How many comments the panel last read on a clip, where that is newer than the page's. */
+  counted: Readonly<Record<string, number>>;
 }) {
   const t = useT();
   const scroller = useRef<HTMLDivElement>(null);
@@ -805,7 +807,7 @@ function SectionFeed({ section, initial, signedIn, place, muted, speed, paused, 
       {page.clips.map((clip, index) => (
         <div key={clip.id} data-index={index} className="h-full">
           <Clip
-            clip={clip}
+            clip={counted[clip.id] === undefined || counted[clip.id] === clip.comments ? clip : { ...clip, comments: counted[clip.id] }}
             feed={section.id}
             active={index === at}
             paused={index === at && paused}
@@ -880,8 +882,11 @@ export function ClipFeed({ sections, at: first, initial, signedIn, place = null 
     },
     [section.id],
   );
-  // (the comments panel says how many comments there are each time it reads them: the number on the clip follows)
+  // (the comments panel says how many comments there are each time it reads them: the number on the clip follows, on
+  // the feed being watched and in what each feed keeps for when it is come back to)
+  const [counted, setCounted] = useState<Readonly<Record<string, number>>>({});
   const commentsCounted = useCallback((id: string, total: number) => {
+    setCounted((now) => (now[id] === total ? now : { ...now, [id]: total }));
     for (const [key, held] of kept.current) {
       if (held.page.clips.some((clip) => clip.id === id && clip.comments !== total)) kept.current.set(key, { ...held, page: { ...held.page, clips: held.page.clips.map((clip) => (clip.id === id ? { ...clip, comments: total } : clip)) } });
     }
@@ -1040,6 +1045,7 @@ export function ClipFeed({ sections, at: first, initial, signedIn, place = null 
             setOpened={setOpened}
             onKept={onKept}
             wide={wide}
+            counted={counted}
           />
           <div className="absolute inset-y-0 left-full w-full" aria-hidden="true"><Beside section={near[3].section} /></div>
         </div>

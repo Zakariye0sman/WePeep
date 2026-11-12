@@ -53,7 +53,8 @@ export async function mapNews(take = MAP_NEWS_MAX, only: Prisma.PostWhereInput =
     },
   });
   return posts.flatMap((post): MapNews[] => {
-    const exact = post.preciseLocationOptIn && post.preciseLatitude !== null && post.preciseLongitude !== null;
+    // (an anonymous post is never exact: it sits at its place, CLAUDE.md "Safety on the map")
+    const exact = !post.anonymous && post.preciseLocationOptIn && post.preciseLatitude !== null && post.preciseLongitude !== null;
     const latitude = exact ? post.preciseLatitude : post.location?.latitude;
     const longitude = exact ? post.preciseLongitude : post.location?.longitude;
     if (latitude === null || latitude === undefined || longitude === null || longitude === undefined) return [];

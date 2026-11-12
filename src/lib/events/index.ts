@@ -76,12 +76,13 @@ export async function startEvent(userId: string, postId: string, title?: string)
   const person = await personOf(userId);
   const post = await db.post.findUnique({
     where: { id: postId },
-    select: { authorId: true, parentId: true, removedAt: true, incidentId: true, headline: true, body: true, locationId: true, placeShownAt: true, preciseLocationOptIn: true, preciseLatitude: true, preciseLongitude: true, location: { select: { latitude: true, longitude: true } } },
+    select: { authorId: true, parentId: true, removedAt: true, incidentId: true, headline: true, body: true, locationId: true, placeShownAt: true, anonymous: true, preciseLocationOptIn: true, preciseLatitude: true, preciseLongitude: true, location: { select: { latitude: true, longitude: true } } },
   });
   if (!post || post.removedAt || post.parentId) throw new EventError("Only a report that is still up can start an event.");
   if (post.authorId !== userId && !curates(person)) throw new EventError("Only its reporter or a verifier can start an event from a report.");
   if (post.incidentId) throw new EventError("That report is part of an event already.");
-  const exact = post.preciseLocationOptIn && post.preciseLatitude !== null && post.preciseLongitude !== null;
+  // (an anonymous report is never exact: the event is at its place)
+  const exact = !post.anonymous && post.preciseLocationOptIn && post.preciseLatitude !== null && post.preciseLongitude !== null;
   // (a report whose place its reporter holds back for a while gives the event no place: an event's page says where it
   // is, at once; lib/posts/anonymous.ts)
   const held = placeHeld(post);

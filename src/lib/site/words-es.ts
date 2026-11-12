@@ -777,6 +777,7 @@ export const ES: Readonly<Record<string, string>> = {
   "Show 1 reply": "Mostrar 1 respuesta",
   "Show {count} replies": "Mostrar {count} respuestas",
   "Hide replies": "Ocultar respuestas",
+  "An anonymous post never shares an exact position: it says only the town or neighbourhood.": "Una publicación anónima nunca comparte una posición exacta: solo dice la ciudad o el barrio.",
   "View 1 reply": "Ver 1 respuesta",
   "View {count} replies": "Ver {count} respuestas",
   Oldest: "Más antiguos",
