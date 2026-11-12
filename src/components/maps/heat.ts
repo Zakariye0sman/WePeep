@@ -1,7 +1,7 @@
 // How the heatmap looks on the Mapbox map (the owner, 22 October 2026: "use a Dynamic Heatmaps"): where posts are thick
 // on the ground the map glows, from the site's green through lime and amber to red. One new post is a soft green, a few
 // in one spot amber, many red; an older post adds less (news-map.tsx, heatWeight). It fades as the map is brought close,
-// where the bubbles say it better. Drawn by Mapbox's own heatmap layer (maps/mapbox-engine.ts).
+// where the marks say it better. Drawn by Mapbox's own heatmap layer (maps/mapbox-engine.ts).
 
 /** The colours, by how much the posts at a spot add up to: a little a soft green, then lime and amber, and red for
  *  many. (The first stop is above 0: Mapbox's gradient has one of its own at 0.) */
@@ -14,11 +14,11 @@ export const HEAT_COLOURS: [number, string][] = [
 ];
 /** How much one new post adds at its spot, of the whole gradient (an older one less: its weight). */
 export const ONE_POST = 0.3;
-/** How far a post's glow reaches, in pixels: well past its bubble (56 across). */
+/** How far a post's glow reaches, in pixels: well past its mark (40 to 60 across: lib/places/map-layers.ts). */
 export const HEAT_REACH = 72;
 
 /** How strongly the heat is shown: fully out to HEAT_FULL_UNTIL, fading to nothing by HEAT_GONE_AT, about the
- *  slider's closest on a phone, where the bubbles say it better. */
+ *  street level, where the marks say it better. */
 export const HEAT_OPACITY = 0.85;
 export const HEAT_FULL_UNTIL = 11;
 export const HEAT_GONE_AT = 15;

@@ -13,7 +13,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { GROUP_POSTS, marksAt, outlineOf, type MapMark } from "@/lib/places/map-clusters";
 import { before, layerOf, POST_LAYERS, spanOf, type MapLabel, type MapLayer, type MapPost, type MapTime } from "@/lib/places/map-layers";
-import type { Position } from "@/lib/places/news-map";
+import { heatWeight, type Position } from "@/lib/places/news-map";
 import { shownSpot } from "@/lib/places/shown-spot";
 import { ANONYMOUS_NAME, placeShown } from "@/lib/posts/anonymous";
 import { nameOf } from "@/lib/posts/comments-rules";
@@ -37,6 +37,8 @@ export type MapViewRequest = {
   hideUnverified?: boolean;
   /** An event's map: its reports alone, whatever the time and the box (event mode). */
   eventId?: string | null;
+  /** Every post in view besides (for a replay, which groups them as it goes). An event's map always has them. */
+  all?: boolean;
   now?: Date;
 };
 export type EventMark = Position & { id: string; title: string; reports: number; serious: boolean };
@@ -48,10 +50,17 @@ export type MapView = {
   events: EventMark[];
   /** There were more posts than MAP_VIEW_MAX in this time: the oldest are left out. */
   more: boolean;
+  /** The heat: each post in view as [latitude, longitude, how much it counts]. */
+  heat: [number, number, number][];
+  /** Every post in view (`all`, and an event's map). */
+  posts?: MapPost[];
   /** Event mode: the event's outline, and its reports in the order they came (numbered on the map). */
   outline?: [number, number][] | null;
   order?: string[];
 };
+
+const heatOf = (posts: readonly MapPost[], now: Date): [number, number, number][] =>
+  posts.map((post) => [Math.round(post.latitude * 1e5) / 1e5, Math.round(post.longitude * 1e5) / 1e5, heatWeight(now.getTime() - post.at)]);
 
 /** A box that is one: its edges in order and on the map, west east of east when it crosses the 180th meridian. */
 export function readBox(west: unknown, south: unknown, east: unknown, north: unknown): MapBox | null {
@@ -153,6 +162,8 @@ export async function mapView(request: MapViewRequest): Promise<MapView> {
       verified: posts.filter((post) => post.label === "VERIFIED").length,
       events: [],
       more: rows.length === MAP_VIEW_MAX,
+      heat: heatOf(posts, now),
+      posts,
       outline: outlineOf(posts),
       order: posts.map((post) => post.id),
     };
@@ -208,6 +219,8 @@ export async function mapView(request: MapViewRequest): Promise<MapView> {
     verified: posts.filter((post) => post.label === "VERIFIED").length,
     events,
     more: rows.length === MAP_VIEW_MAX,
+    heat: heatOf(posts, now),
+    ...(request.all ? { posts } : {}),
   };
 }
 

@@ -10,7 +10,7 @@
 //
 // The server asks, never the reader's browser, so that none of them learns who is looking. It says a place's fixed
 // position at most, rounded, and only to ask for that place's own warnings: never where anyone is. What comes back is
-// other people's text: it is shown as text, and never written into a map marker's HTML (components/maps/bubble.ts).
+// other people's text: it is shown as text, and never written into a map mark's HTML (components/maps/marks.ts).
 //
 // A feed that cannot be reached is named (`failed`), because an empty list would otherwise say there is nothing to be
 // warned of. What was last read stays, less anything that has ended.

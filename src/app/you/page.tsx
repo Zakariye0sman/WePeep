@@ -236,7 +236,7 @@ export default async function YouPage() {
         </UnsentGuard>
       ) : null}
       {others.length ? <SignOutPhone className="button button-quiet mt-3 w-full">{t("Sign out of every account on this phone")}</SignOutPhone> : null}
-      <p className="mt-6 text-center text-sm text-ink-soft">{t("Reach is earned by evidence.")}</p>
+      <p className="mt-6 text-sm text-ink-soft">{t("Reach is earned by evidence.")}</p>
     </div>
   );
 }

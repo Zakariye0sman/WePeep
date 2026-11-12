@@ -289,19 +289,33 @@ test("what is posted in the app is on the website: they are the same site, with 
   await expect(bubble).toBeVisible();
   await expect(bubble.locator("img")).toHaveJSProperty("complete", true);   // (the small picture of its photo)
   await expect(visitor.getByText("Not on the map yet:")).toBeHidden();
-  // touching the bubble shows the news from there: the place, the report and its photo
+  // touching the mark shows the news from there, in the list beside the map: the place, the report and its photo
   await bubble.click();
   const here = visitor.getByRole("region", { name: "News here" });
   await expect(here.getByRole("heading", { level: 2 }).getByRole("link", { name: "Mill Street" })).toBeVisible();
   await expect(here.getByRole("link", { name: "Bus shelter down on Mill Street" })).toBeVisible();
   await expect(here.locator("img")).toHaveCount(1);
-  // the slider is how far the map reaches: taken further out, the bubble is still there
-  const reach = visitor.locator("output");
-  const before = (await reach.textContent())!;
-  await visitor.getByRole("slider", { name: "Radius" }).fill("85");
-  await expect(reach).not.toHaveText(before);
-  await expect(bubble).toBeVisible();
   await visitor.keyboard.press("Escape");
   await expect(here).toBeHidden();
+  // (the map redesign, 12 November 2026) what is in view is said, and listed beside the map
+  await expect(visitor.locator("[data-map-summary]")).toContainText(/reports? in view/);
+  await expect(visitor.locator("[data-map-list]").getByRole("link", { name: "Bus shelter down on Mill Street" })).toBeVisible();
+  // the time the map shows: the last 24 hours to start with; the last hour still has it
+  await expect(visitor.getByRole("button", { name: "24 hours", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await visitor.getByRole("button", { name: "1 hour", exact: true }).click();
+  await expect(bubble).toBeVisible();
+  // Filters leave out a kind, and the choice is kept on this device; "Show everything" puts it back
+  const filters = visitor.getByRole("dialog", { name: "What the map shows" });
+  await visitor.getByRole("button", { name: /^Filters/ }).click();
+  await filters.getByRole("checkbox", { name: "Reports", exact: true }).uncheck();
+  await filters.getByRole("button", { name: "Done" }).click();
+  await expect(bubble).toHaveCount(0);
+  await visitor.reload();
+  await expect(visitor.getByRole("button", { name: "Filters (1 off)" })).toBeVisible();
+  await expect(visitor.getByRole("button", { name: "1 hour", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await visitor.getByRole("button", { name: /^Filters/ }).click();
+  await filters.getByRole("button", { name: "Show everything" }).click();
+  await filters.getByRole("button", { name: "Done" }).click();
+  await expect(bubble).toBeVisible();
   await elsewhere.close();
 });

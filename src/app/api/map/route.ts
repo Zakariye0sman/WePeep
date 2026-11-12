@@ -5,6 +5,7 @@
 //
 //   /api/map?w=&s=&e=&n=&z=&time=day&layers=reports,issues&unverified=hide    (a box and a zoom)
 //   /api/map?event=<id>&z=                                                   (an event's map: its reports alone)
+//   ...&all=1                                                                (every post in view besides: a replay)
 import { addressKey, allowed } from "@/lib/moderation/limits";
 import { ALL_LAYERS, DEFAULT_TIME, isMapTime, MAP_LAYERS, type MapLayer } from "@/lib/places/map-layers";
 import { mapView, readBox } from "@/lib/places/map-view";
@@ -30,6 +31,7 @@ export async function GET(request: Request) {
     layers: asked === null ? ALL_LAYERS : asked.split(",").filter(isLayer),
     hideUnverified: query.get("unverified") === "hide",
     eventId,
+    all: query.get("all") === "1",
   });
   return Response.json(view, { headers: { "Cache-Control": "public, max-age=30" } });
 }

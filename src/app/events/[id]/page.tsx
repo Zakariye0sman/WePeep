@@ -25,6 +25,7 @@ import {
 } from "@/app/actions";
 import { AnglesFold } from "@/components/events/angles-fold";
 import { NewsMap } from "@/components/maps/news-map";
+import { startView } from "@/lib/places/news-map";
 import { PostList } from "@/components/posts/post-card";
 import { ShareButton } from "@/components/posts/share-button";
 import { ActionForm } from "@/components/shell/action-form";
@@ -173,10 +174,10 @@ export default async function EventPageView({ params }: PageProps<"/events/[id]"
         </div>
       </section>
 
-      {/* its map, in replay: drag through time to watch it unfold */}
+      {/* its map, in event mode: its reports alone, numbered, inside its outline, with its timeline to drag through */}
       {page.map.length ? (
         <section aria-label="Map" className="mt-6">
-          <NewsMap label={`Map of ${incident.title}`} news={page.map} home={center} replay />
+          <NewsMap label={`Map of ${incident.title}`} start={startView(page.map, center)} event={{ id: incident.id, title: incident.title }} />
         </section>
       ) : null}
 

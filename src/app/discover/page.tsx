@@ -1,7 +1,8 @@
 // Discover: the news near a person, as a map or as a list (the owner, 6 November 2026: Home's Nearby tab and this map
 // showed the same thing twice; one screen, Map or List, ?view=list).
-//   - The map (components/maps/news-map.tsx): each post a bubble at the centre of its place, never where anyone stood,
-//     unless its reporter shared that for the post; touching a bubble shows the news from there.
+//   - The map (components/maps/news-map.tsx; the map redesign, docs/plans/map.md): each post a mark at the centre of its
+//     place, never where anyone stood, unless its reporter shared that for the post (lib/places/shown-spot.ts); marks
+//     grouped by the server for the zoom, in layers, with the list of what is in view under it.
 //   - The list: what is reported around their own place, near first (lib/posts/queries.ts, "nearby"), with the reporters
 //     most trusted there, and "What's happening?" to ask the people near it.
 import type { Metadata } from "next";
@@ -16,6 +17,7 @@ import { moreNearby } from "@/app/feed-actions";
 import { SignInOrGetApp } from "@/components/shell/app-only";
 import { db } from "@/lib/db";
 import { mapNews, placesOffTheMap } from "@/lib/places/map-news";
+import { startView } from "@/lib/places/news-map";
 import { knownPlaceNames } from "@/lib/places/home";
 import { getViewer } from "@/lib/accounts/session";
 import { feed } from "@/lib/posts/queries";
@@ -105,12 +107,15 @@ export default async function LocalPage({ searchParams }: PageProps<"/discover">
   const viewer = await getViewer();
   const t = await serverT();
   if (one(query.view) === "list") return <NearbyList viewerId={viewer?.id ?? null} page={Math.max(0, Number(one(query.page)) || 0)} />;
-  const [news, off, me] = await Promise.all([
+  const [news, off, me, follows] = await Promise.all([
     mapNews(),
     placesOffTheMap(),
     // a person's own place is where the map starts (in the app: nobody is signed in on the website)
     viewer ? db.user.findUnique({ where: { id: viewer.id }, select: { homeLocation: { select: { slug: true, name: true, latitude: true, longitude: true } } } }) : null,
+    // (the places they watch: a layer of the map, theirs alone)
+    viewer ? db.follow.findMany({ where: { followerId: viewer.id, locationId: { not: null } }, select: { location: { select: { slug: true, name: true, latitude: true, longitude: true } } }, take: 100 }) : [],
   ]);
+  const watched = follows.flatMap(({ location }) => (location && location.latitude !== null && location.longitude !== null ? [{ slug: location.slug, name: location.name, latitude: location.latitude, longitude: location.longitude }] : []));
   const mine = me?.homeLocation ?? null;
   const home = mine && mine.latitude !== null && mine.longitude !== null ? { latitude: mine.latitude, longitude: mine.longitude } : null;
   /** The person's own place, and the places that have no position on the map (yet): they are still a touch away. */
@@ -140,7 +145,7 @@ export default async function LocalPage({ searchParams }: PageProps<"/discover">
     <div>
       <h1 className="sr-only">Discover</h1>
       {drawn ? (
-        <NewsMap label="Map of the news" news={news} home={home} above={places} />
+        <NewsMap label="Map of the news" start={startView(news, home)} above={places} watched={watched} signedIn={Boolean(viewer)} />
       ) : (
         <>
           <div className="flex flex-wrap gap-2">{places}</div>

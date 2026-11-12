@@ -1,9 +1,10 @@
 // The Mapbox map (src/components/maps/mapbox-engine.ts), against a stand-in for Mapbox's own (no browser, no account).
-// The rules that must hold: the map is flat and never turned or tilted; when it cannot be had (any failure before its
+// The rules that must hold: the Discover map may be turned and tilted (and put back), a place's small one never; a
+// finger held still on it is a long press, and one that moves is not; when it cannot be had (any failure before its
 // style has come, or a style that does not come at all) the opening fails and leaves no map behind; once it is up, a
 // token Mapbox refuses tells the page, once, whether Mapbox says so by an answer (401, 403) or only in words (its own
 // check of the token); anything else (a tile that did not come) is only written down; and the heat is a layer Mapbox
-// accepts, with the free map's reach and its fading.
+// accepts, with the free map's reach and its fading, and so is an event's outline.
 import { createRequire } from "node:module";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -20,6 +21,9 @@ class StandIn {
   removed = false;
   touchZoomRotate = { disableRotation: vi.fn() };
   keyboard = { disableRotation: vi.fn() };
+  /** Where the page listens for fingers (a long press). */
+  touches = new Map<string, Handler>();
+  canvas = { addEventListener: (type: string, handler: Handler) => this.touches.set(type, handler), getBoundingClientRect: () => ({ left: 0, top: 0 }) };
   constructor(public options: Record<string, unknown>) {
     made.push(this);
   }
@@ -47,13 +51,20 @@ class StandIn {
   getSource() {
     return { setData() {} };
   }
+  getCanvasContainer() {
+    return this.canvas;
+  }
+  /** (a point on the screen, as a position: its x is the longitude and its y the latitude, for the tests) */
+  unproject([x, y]: [number, number]) {
+    return { lng: x, lat: y };
+  }
 }
 vi.mock("mapbox-gl", () => ({ default: { Map: StandIn, Marker: class {}, accessToken: "" } }));
 
-const { openMapboxMap } = await import("@/components/maps/mapbox-engine");
+const { openMapbox, openMapboxMap } = await import("@/components/maps/mapbox-engine");
 const { HEAT_GONE_AT, HEAT_REACH } = await import("@/components/maps/heat");
 
-const events = () => ({ moved: vi.fn(), pressed: vi.fn(), failed: vi.fn() });
+const events = () => ({ moved: vi.fn(), pressed: vi.fn(), held: vi.fn(), turned: vi.fn(), failed: vi.fn() });
 const box = {} as HTMLElement;
 const latest = async () => {
   // (the map is made once Mapbox's code has come)
@@ -77,11 +88,42 @@ afterEach(() => {
 });
 
 describe("the Mapbox map", () => {
-  it("is flat, with Mapbox's credit, sends no performance figures, and is never turned or tilted", async () => {
+  it("may be turned and tilted on Discover, with Mapbox's credit, and sends no performance figures", async () => {
     const { map } = await up();
-    expect(map.options).toMatchObject({ projection: "mercator", attributionControl: true, performanceMetricsCollection: false, dragRotate: false, pitchWithRotate: false, touchPitch: false });
+    expect(map.options).toMatchObject({ projection: "mercator", attributionControl: true, performanceMetricsCollection: false, dragRotate: true, pitchWithRotate: true, touchPitch: true });
+    expect(map.touchZoomRotate.disableRotation).not.toHaveBeenCalled();
+  });
+
+  it("is flat on a place's page, never turned or tilted", async () => {
+    const opening = openMapbox(box, { center: { latitude: 44.95, longitude: -93.09 }, zoom: 12, cooperative: true });
+    const map = await latest();
+    map.fire("style.load");
+    map.fire("load");
+    await opening;
+    expect(map.options).toMatchObject({ dragRotate: false, pitchWithRotate: false, touchPitch: false, cooperativeGestures: true });
     expect(map.touchZoomRotate.disableRotation).toHaveBeenCalled();
     expect(map.keyboard.disableRotation).toHaveBeenCalled();
+  });
+
+  it("tells the page of a finger held still (a long press), and not of one that moves or lets go", async () => {
+    vi.useFakeTimers();
+    const { map, told } = await up();
+    const finger = (type: string, x: number, y: number) => map.touches.get(type)?.({ touches: [{ clientX: x, clientY: y }] });
+    finger("touchstart", 40, 60);
+    await vi.advanceTimersByTimeAsync(600);
+    expect(told.held).toHaveBeenCalledWith({ latitude: 60, longitude: 40, x: 40, y: 60 });
+    finger("touchstart", 40, 60);
+    finger("touchmove", 80, 60);
+    finger("touchstart", 10, 10);
+    map.touches.get("touchend")?.({ touches: [] });
+    await vi.advanceTimersByTimeAsync(600);
+    expect(told.held).toHaveBeenCalledTimes(1);
+    // (and the other mouse button; not just after a long press, which a phone may also call "the other button")
+    map.fire("contextmenu", { lngLat: { lat: 9, lng: 9 }, point: { x: 9, y: 9 } });
+    expect(told.held).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1_000);
+    map.fire("contextmenu", { lngLat: { lat: 1, lng: 2 }, point: { x: 3, y: 4 } });
+    expect(told.held).toHaveBeenLastCalledWith({ latitude: 1, longitude: 2, x: 3, y: 4 });
   });
 
   it("fails to open, and leaves no map, when its style cannot be had, whatever went wrong", async () => {
@@ -133,5 +175,13 @@ describe("the Mapbox map", () => {
     expect((heat.paint as Record<string, unknown>)["heatmap-radius"]).toBe(HEAT_REACH);
     // (Mapbox's zooms are one less for the same view)
     expect(heat.maxzoom).toBe(HEAT_GONE_AT - 1);
+  });
+
+  it("draws an event's outline as layers Mapbox accepts, under the marks", async () => {
+    const { map } = await up();
+    const outline = map.layers.filter((layer) => layer.source === "outline");
+    expect(outline.map((layer) => layer.type)).toEqual(["fill", "line"]);
+    const style = { version: 8, sources: { outline: { type: "geojson", data: { type: "FeatureCollection", features: [] } } }, layers: outline };
+    expect(validate(style)).toEqual([]);
   });
 });

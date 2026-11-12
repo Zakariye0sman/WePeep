@@ -1,101 +1,182 @@
 "use client";
 
-// The Discover page: a map with the news on it, read the way people read the maps in the apps they know. Each bubble is
-// the newest post at that spot (its picture, or its video's first moment), with how many posts are there; touching
-// one opens the news from there, beside the map on a wide screen and over its foot on a phone. A slider sets how far
-// the map reaches from its middle, which is how it is brought closer or taken further out (two fingers, or a mouse's
-// wheel, do the same and the slider follows).
+// The Discover map (the owner's map spec, 8 November 2026; docs/plans/map.md), read the way people read the maps in
+// the apps they know:
+//   - along the top: search for a place, the time (1 hour to All, 24 hours at first) and Filters (which kinds of thing,
+//     and "hide what nobody has checked");
+//   - the marks (maps/marks.ts), in layers (lib/places/map-layers.ts): warnings, events, reports, local issues, appeals,
+//     gatherings, requests, the places the reader watches, and the heat under them; grouped by the server for the zoom
+//     the map is at (lib/places/map-view.ts), so it stays quick however much is reported;
+//   - the list under the map (beside it on a wide screen), of what is in view and kept in step with it: touching a mark
+//     opens its news there, touching a line in the list takes the map to it. How much is in view, and how much of it
+//     verified, is said as the map moves ("12 reports in view, 3 verified"), for anyone who cannot see the map;
+//   - holding a finger on the map (or the other mouse button) offers to report from there, or ask what is happening;
+//   - down the right: go to where I am (the phone's position, used for that and never sent anywhere), 3D (buildings
+//     and the lie of the land; not with less data or less motion), and north (once it has been turned).
+// An event's page opens it in event mode: its reports alone, numbered in the order they came, inside its outline, with
+// the timeline to drag through (`event`). Replay does the same for any time on Discover.
 //
-// Where a bubble sits is decided on the server (lib/places/map-news.ts): the centre of the post's place, unless its
-// reporter shared exactly where it was. The numbers are in lib/places/news-map.ts. What draws the map is one of two: Mapbox,
-// in the style the owner makes in Mapbox Studio, once the site has a Mapbox token (the owner, 22 October 2026);
-// otherwise Leaflet over OpenStreetMap served from this site (maps/engine.ts). (Google Maps was taken out on 5 November
-// 2026, the owner: Mapbox and the free map are enough.)
-//
-// Under the markers, a heatmap (the owner: "use a Dynamic Heatmaps"): where posts are thick on the ground the map
-// glows, a newer post counting for more (heatWeight), fading as the map is brought close. It can be switched off,
-// and it follows the time chosen on the map (the last day, week, month, or all), as the markers do.
-// Either way the news, when it opens, takes part of the screen and the map is made smaller beside it, never covered:
-// so the map's own credit (Mapbox's logo and terms, or OpenStreetMap's) is never laid over.
-//
-// Replay (the owner's spec, 29 October 2026, one of "the ones that would stand out most": "Map replay slider: drag
-// through time to watch an event unfold"): a slider across the time shown, the map holding only what had been posted by
-// the moment it is at, and Play to run it through by itself (about fifteen seconds; still for anyone whose device asks
-// for less motion, who drags it instead). An event's page opens its map in it (`replay`).
-
-import { useT } from "@/components/shell/language";
-import { useOnline } from "@/components/composer/outbox";
+// The list takes part of the screen and the map is made smaller above it (or beside it), never covered: so Mapbox's
+// logo and credit are never laid over. Where a post sits is decided on the server, and only ever from the position it
+// may be shown at (lib/places/shown-spot.ts). With no connection there is no map (the owner): the list view still works.
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
+import { nearestPlaceAction } from "@/app/actions";
+import { useOnline } from "@/components/composer/outbox";
 import { FeedVideos } from "@/components/feed/feed-videos";
-import type { Engine, HeatPoint, OfficialMark } from "@/components/maps/engine";
-import { OfficialList } from "@/components/maps/official-list";
+import { useLowData } from "@/components/feed/low-data";
+import type { Engine, HeatPoint } from "@/components/maps/engine";
 import { MapSearch } from "@/components/maps/map-search";
-import type { OfficialReport } from "@/lib/places/official";
-import { plural, timeAgo } from "@/lib/site/format";
+import { eventMark, officialMark, postMark, watchedMark, type Drawn } from "@/components/maps/marks";
+import { OfficialList } from "@/components/maps/official-list";
+import { watchedHere } from "@/components/posts/watched";
+import { useT } from "@/components/shell/language";
+import { marksAt, type MapMark } from "@/lib/places/map-clusters";
+import { ALL_LAYERS, DEFAULT_TIME, inViewWords, isMapTime, MAP_LAYERS, MAP_TIMES, type MapLabel, type MapLayer, type MapPost, type MapTime } from "@/lib/places/map-layers";
+import type { EventMark, MapView } from "@/lib/places/map-view";
 import { mapboxMaps } from "@/lib/places/map-provider";
-import { bubblesAt, heatWeight, MAP_TIMES, newsWithin, onePlace, radiusAt, radiusLabel, radiusShown, SLIDER_STEPS, startView, stepFor, usesMiles, zoomFor, type MapNews, type MapTime, type Position } from "@/lib/places/news-map";
+import { zoomFor, type Position } from "@/lib/places/news-map";
+import type { OfficialReport } from "@/lib/places/official";
+import { timeAgo } from "@/lib/site/format";
 
-/** From this zoom a group of posts on the map opens when tapped, instead of the map coming closer to part it. */
+/** From this zoom a group of posts opens when touched, instead of the map coming closer to part it. */
 const GROUP_OPENS_AT = 15;
+/** The zoom the map goes to for one spot (a line in the list, the reader's own position). */
+const STREET = 15;
+/** The reader's choices on the map, kept on this device alone (lib/site: other keys keep their first name). */
+const CHOICES_KEY = "wepeop.map";
+const CHOICES_CHANGED = "wepeop-map-choices";
+/** (where a browser keeps nothing, for this visit only) */
+let unkept: string | null = null;
+const readChoices = (): string | null => {
+  try {
+    return localStorage.getItem(CHOICES_KEY) ?? unkept;
+  } catch {
+    return unkept;
+  }
+};
+const watchChoices = (changed: () => void) => {
+  window.addEventListener(CHOICES_CHANGED, changed);
+  window.addEventListener("storage", changed);
+  return () => {
+    window.removeEventListener(CHOICES_CHANGED, changed);
+    window.removeEventListener("storage", changed);
+  };
+};
+type Choices = { time: MapTime; off: MapLayer[]; hideUnverified: boolean };
+const FIRST_CHOICES: Choices = { time: DEFAULT_TIME, off: [], hideUnverified: false };
+function parseChoices(raw: string | null): Choices {
+  try {
+    const kept = JSON.parse(raw ?? "null") as { time?: unknown; off?: unknown; hideUnverified?: unknown } | null;
+    if (!kept) return FIRST_CHOICES;
+    return {
+      time: isMapTime(kept.time) ? kept.time : DEFAULT_TIME,
+      off: Array.isArray(kept.off) ? ALL_LAYERS.filter((layer) => (kept.off as unknown[]).includes(layer)) : [],
+      hideUnverified: kept.hideUnverified === true,
+    };
+  } catch {
+    return FIRST_CHOICES;
+  }
+}
+function keepChoices(choices: Choices) {
+  unkept = JSON.stringify(choices);
+  try {
+    localStorage.setItem(CHOICES_KEY, unkept);
+  } catch {
+    // (kept for this visit only)
+  }
+  window.dispatchEvent(new Event(CHOICES_CHANGED));
+}
 
-const never = () => () => {};
-
-/** The time now, to the minute: the time chosen on the map, and how new a post is on the heat, are reckoned from it. It
- *  moves on by itself, so that a page left open, or read again in place (as the app does when it comes back to the
- *  front), is reckoned from the time it is. (0 while the page is first drawn, when nothing depends on it.) */
 const MINUTE = 60_000;
 const thisMinute = () => Math.floor(Date.now() / MINUTE) * MINUTE;
 const everyMinute = (changed: () => void) => {
   const timer = window.setInterval(changed, MINUTE / 4);
   return () => window.clearInterval(timer);
 };
+const watchMotion = (changed: () => void) => {
+  const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+  query.addEventListener("change", changed);
+  return () => query.removeEventListener("change", changed);
+};
+const lessMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+type Watched = { slug: string; name: string; latitude: number; longitude: number };
+type Sheet = "peek" | "half" | "full";
+/** What is open in the list: a mark's news, an event, or what official bodies say. */
+type Opened = { what: "news"; key: string; news: MapPost[]; count: number; at: Position } | { what: "event"; event: EventMark } | { what: "official" } | null;
+
+const LABEL_CLASS: Record<MapLabel, string> = { VERIFIED: "label-verified", UNVERIFIED: "label-unverified", DISPUTED: "label-disputed", FALSE: "label-false", OPINION: "label-opinion" };
+const LABEL_WORD: Record<MapLabel, string> = { VERIFIED: "Verified", UNVERIFIED: "Unverified", DISPUTED: "Disputed", FALSE: "False", OPINION: "Opinion" };
+
+const ICON = "h-5 w-5";
+const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
 /**
- * `home`: the place of the person looking, where the map then starts. `above`: what is shown along the top of the
- * map (the page's own, drawn on the server). With no news that has a position and no home, nothing is drawn.
+ * `start`: where the map opens (lib/places/news-map.ts, startView); with none, nothing is drawn. `above`: what is shown
+ * along the very top (the page's own). `event`: an event's map. `watched`: the places the reader watches. `signedIn`:
+ * whether the reader may report and ask (in the app).
  */
-export function NewsMap({ news, home, label, above, replay = false }: { news: MapNews[]; home: Position | null; label: string; above?: React.ReactNode; replay?: boolean }) {
+export function NewsMap({ label, start, above, event = null, watched = [], signedIn = false }: { label: string; start: (Position & { radiusKm: number }) | null; above?: React.ReactNode; event?: { id: string; title: string } | null; watched?: Watched[]; signedIn?: boolean }) {
+  const t = useT();
+  const router = useRouter();
   const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const held = useRef<Engine | null>(null);
-  /** Which posts are in which bubbles as they are drawn now: they are drawn again only when that changes. */
-  const drawn = useRef("");
   /** The reader has moved the map themselves: it is no longer put back where it started when its size changes. */
   const touched = useRef(false);
-  const start = startView(news, home);
+  /** (read by the map's own events, made once) */
+  const signedInNow = useRef(signedIn);
+  useEffect(() => {
+    signedInNow.current = signedIn;
+  }, [signedIn]);
   const [height, setHeight] = useState<string | undefined>(undefined);
-  const [step, setStep] = useState(() => stepFor(start?.radiusKm ?? 0));
-  /** The zoom the map came to rest at (a new one each time it does, so that the bubbles are looked at again). */
-  const [view, setView] = useState<{ zoom: number } | null>(null);
-  const [open, setOpen] = useState<{ news: MapNews[]; now: number; at: Position } | null>(null);
-  /** The map could not be shown (Mapbox refused the token, say). */
+  /** How many maps have been made here, and how many times the map has come to rest (each asks for what is in view). */
+  const [made, setMade] = useState(0);
+  const [rest, setRest] = useState(0);
+  const [zoom, setZoom] = useState<number | null>(null);
   const [broken, setBroken] = useState(false);
   const online = useOnline();
-  const t = useT();
-  /** The time the map shows (MAP_TIMES), and whether the heat is on. */
-  const [within, setWithin] = useState<MapTime>("all");
-  const [heatOn, setHeatOn] = useState(true);
-  /** What official bodies say, once "Official" has been pressed and they have answered, and the mark pressed last. */
-  const [officialOn, setOfficialOn] = useState(false);
+  const lowData = useLowData();
+  const reduced = useSyncExternalStore(watchMotion, lessMotion, () => false);
+  const now = useSyncExternalStore(everyMinute, thisMinute, () => 0);
+
+  // ---- what the reader chose (kept on this device: CHOICES_KEY; an event's map shows all its time)
+  const raw = useSyncExternalStore(watchChoices, readChoices, () => null);
+  const choices = useMemo(() => parseChoices(raw), [raw]);
+  const time: MapTime = event ? "all" : choices.time;
+  const layers: ReadonlySet<MapLayer> = useMemo(() => new Set(ALL_LAYERS.filter((layer) => !choices.off.includes(layer))), [choices]);
+  const hideUnverified = choices.hideUnverified;
+  const setTime = (next: MapTime) => keepChoices({ ...choices, time: next });
+  const setHideUnverified = (next: boolean) => keepChoices({ ...choices, hideUnverified: next });
+
+  // ---- what is shown
+  const [view, setView] = useState<MapView | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [unread, setUnread] = useState(false);
+  const [opened, setOpened] = useState<Opened>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<Sheet>("peek");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filters = useRef<HTMLDialogElement>(null);
   const [official, setOfficial] = useState<OfficialReport | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
-  const now = useSyncExternalStore(everyMinute, thisMinute, () => 0);
-  /** How many maps have been made here: a map made again (the news, or the reader's place, changed) is given the heat. */
-  const [made, setMade] = useState(0);
-  /** Replay: the moment the map is at (null: not replaying; before the first draw, its start), and whether it runs. */
-  const [replaying, setReplaying] = useState(replay);
+  const [deep, setDeep] = useState(false);
+  const [turned, setTurned] = useState(false);
+  const [press, setPress] = useState<{ x: number; y: number; latitude: number; longitude: number; place: string | null | undefined } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [locating, setLocating] = useState(false);
+  /** Replay (and an event's map): every post of the time, grouped here as the moment moves; the moment; whether it runs. */
+  const [replaying, setReplaying] = useState(Boolean(event));
+  const [everything, setEverything] = useState<MapPost[] | null>(null);
   const [replayAt, setReplayAt] = useState<number | null>(null);
   const [running, setRunning] = useState(false);
-  const span = MAP_TIMES.find((one) => one.id === within)!.span;
-  const replayFrom = span === Infinity ? Math.min(...news.map((item) => item.at), now) : now - span;
-  const replayTo = Math.max(now, ...news.map((item) => item.at));
+
+  const replayFrom = useMemo(() => (everything?.length ? Math.min(...everything.map((one) => one.at)) : now), [everything, now]);
+  const replayTo = useMemo(() => Math.max(now, ...(everything ?? []).map((one) => one.at)), [everything, now]);
   const at = replayAt ?? replayTo;
-  const shown = useMemo(
-    () => (replaying ? news.filter((item) => item.at >= replayFrom && item.at <= at) : newsWithin(news, within, now)),
-    [news, within, now, replaying, replayFrom, at],
-  );
   // (running: the moment moves on, a two-hundredth of the way at a time, and stops at the end)
   useEffect(() => {
     if (!running || !replaying || now === 0) return;
@@ -111,7 +192,6 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
     }, 75);
     return () => window.clearInterval(timer);
   }, [running, replaying, now, replayFrom, replayTo]);
-  const miles = useSyncExternalStore(never, () => usesMiles(navigator.language), () => false);
 
   // The map fills the screen from where it starts to the foot (or, in the app, to the tabs along the bottom).
   const any = start !== null;
@@ -122,11 +202,10 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
       const top = frame.current.getBoundingClientRect().top + window.scrollY;
       const tabs = document.querySelector<HTMLElement>('nav[aria-label="App"]');
       const below = tabs && getComputedStyle(tabs).display !== "none" ? tabs.getBoundingClientRect().height : 0;
-      setHeight(`${Math.max(360, window.innerHeight - top - below)}px`);
+      setHeight(`${Math.max(420, window.innerHeight - top - below)}px`);
     };
     const first = requestAnimationFrame(fit);
     window.addEventListener("resize", fit);
-    // (and when something above it comes or goes, such as the line saying a report is being published)
     const page = new ResizeObserver(fit);
     page.observe(document.body);
     return () => {
@@ -136,28 +215,37 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
     };
   }, [any]);
 
-  // The map itself, made once for a starting place.
+  // ---- the map itself, made once for a starting place
   const [latitude, longitude, radius] = start ? [start.latitude, start.longitude, start.radiusKm] : [null, null, null];
   useEffect(() => {
     const element = box.current;
     if (latitude === null || longitude === null || radius === null || !element) return;
+    // (Mapbox only, since 8 November 2026, the owner: with no token, or no connection, there is no map)
+    if (!mapboxMaps || !online) return;
     let gone = false;
     let undo = () => {};
     const engine = held;
-    const moved = () => {
-      const now = engine.current;
-      if (!now) return;
-      const { zoom, latitude: middle, across } = now.state();
-      setStep(stepFor(radiusShown(zoom, middle, across)));
-      setView({ zoom });
-    };
-    // (Mapbox only, since 8 November 2026, the owner: with no token, or no connection, there is no map)
-    if (!mapboxMaps || !online) return;
-    const opening = import("@/components/maps/mapbox-engine").then((module) => module.openMapboxMap);
-    void opening
-      // (not made at all if the page has already moved on: React, while the site is being worked on, sets things up
-      // twice, and two maps in one box is an error)
-      .then((open) => (gone ? null : open(element, { moved, pressed: () => setOpen(null), failed: () => setBroken(true) })))
+    void import("@/components/maps/mapbox-engine")
+      .then((module) =>
+        gone
+          ? null
+          : module.openMapboxMap(element, {
+              moved: () => {
+                setRest((count) => count + 1);
+                setZoom(engine.current?.state().zoom ?? null);
+                setPress(null);
+              },
+              pressed: () => {
+                setPress(null);
+                setOpened(null);
+                setChosen(null);
+              },
+              // (someone not signed in cannot report or ask: nothing is looked up for them)
+              held: (spot) => setPress({ ...spot, place: signedInNow.current ? undefined : null }),
+              turned: setTurned,
+              failed: () => setBroken(true),
+            }),
+      )
       .then((map) => {
         if (!map) return;
         if (gone) return map.destroy();
@@ -167,19 +255,19 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
         };
         const touches = ["pointerdown", "wheel", "keydown"] as const;
         for (const name of touches) element.addEventListener(name, touch, { passive: true });
-        // (the map is given its height a moment after the page is drawn, and made smaller when the news opens: it is
-        // told, and until the reader has moved it it is put back where it starts, so the radius fits the size it has)
+        // (the map is given its height a moment after the page is drawn, and made smaller when the list grows: it is
+        // told, and until the reader has moved it it is put back where it starts, so the place fits the size it has)
         const sized = new ResizeObserver(() => {
           map.resized();
           if (!touched.current) begin();
         });
         sized.observe(element);
         engine.current = map;
-        setMade((count) => count + 1);
-        drawn.current = "";
         touched.current = false;
         begin();
-        moved();
+        setMade((count) => count + 1);
+        setZoom(map.state().zoom);
+        setRest((count) => count + 1);
         undo = () => {
           sized.disconnect();
           for (const name of touches) element.removeEventListener(name, touch);
@@ -196,285 +284,488 @@ export function NewsMap({ news, home, label, above, replay = false }: { news: Ma
     };
   }, [latitude, longitude, radius, online]);
 
-  // The bubbles, for the zoom the map is at (and the time it shows).
+  // ---- what is in view, asked for each time the map comes to rest (or the choices change)
+  const wanted = [...layers].sort().join(",");
   useEffect(() => {
     const map = held.current;
-    if (!map || !view) return;
-    const bubbles = bubblesAt(shown, view.zoom);
-    const which = bubbles.map((bubble) => bubble.news.map((item) => item.id).join(",")).join(" ");
-    if (which === drawn.current) return;
-    drawn.current = which;
-    map.draw(bubbles, (bubble) => {
+    if (!map || made === 0) return;
+    const state = map.state();
+    const z = String(Math.round(state.zoom * 10) / 10);
+    const round = (value: number) => String(Math.round(value * 1000) / 1000);
+    const query = event
+      ? new URLSearchParams({ event: event.id, z, all: "1", ...(hideUnverified ? { unverified: "hide" } : {}) })
+      : new URLSearchParams({ w: round(state.box.west), s: round(state.box.south), e: round(state.box.east), n: round(state.box.north), z, time, layers: wanted, ...(hideUnverified ? { unverified: "hide" } : {}), ...(replaying ? { all: "1" } : {}) });
+    const control = new AbortController();
+    const waiting = window.setTimeout(() => {
+      setAsking(true);
+      fetch(`/api/map?${query}`, { signal: control.signal })
+        .then((answer) => (answer.ok ? (answer.json() as Promise<MapView>) : null))
+        .then((got) => {
+          setAsking(false);
+          setUnread(!got);
+          if (!got) return;
+          setView(got);
+          if (got.posts) setEverything(event && hideUnverified ? got.posts.filter((one) => one.label !== "UNVERIFIED") : got.posts);
+        })
+        .catch((error: unknown) => {
+          if ((error as Error).name === "AbortError") return;
+          setAsking(false);
+          setUnread(true);
+        });
+    }, 180);
+    return () => {
+      window.clearTimeout(waiting);
+      control.abort();
+    };
+    // (an event's map is grouped here, from its posts, as the map moves: it is asked for once)
+  }, [made, event, time, wanted, hideUnverified, replaying, event ? 0 : rest]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // What official bodies say, while their layer is on (fetched again after five minutes).
+  const warningsOn = layers.has("warnings");
+  useEffect(() => {
+    if (!warningsOn || !online) return;
+    let live = true;
+    const ask = () =>
+      fetch("/api/official")
+        .then((answer) => (answer.ok ? (answer.json() as Promise<OfficialReport>) : null))
+        .catch(() => null)
+        .then((report) => {
+          if (live) setOfficial(report ?? { items: [], failed: [t("The official sources")] });
+        });
+    void ask();
+    const timer = window.setInterval(ask, 5 * MINUTE);
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+    };
+  }, [warningsOn, online, t]);
+
+  // ---- the marks
+  const order = useMemo(() => new Map((view?.order ?? []).map((id, index) => [id, index + 1])), [view]);
+  const marks: MapMark[] = useMemo(() => {
+    if ((replaying || event) && everything && zoom !== null) {
+      const until = replaying ? at : Infinity;
+      return marksAt(everything.filter((one) => one.at <= until && layers.has(one.layer)), zoom);
+    }
+    return view?.marks ?? [];
+  }, [replaying, event, everything, zoom, at, layers, view]);
+
+  const nameOf = useCallback(
+    (mark: MapMark) => {
+      const [first] = mark.news;
+      const one = `${t(first.kind)}${first.place ? ` ${t(first.joiner)} ${first.place.name}` : ""}${first.fixed ? ` (${t("fixed")})` : ""}: ${first.title}`;
+      return mark.count === 1 ? one : t("{count} posts. On top: {post}", { count: mark.count, post: one });
+    },
+    [t],
+  );
+
+  const pressMark = useCallback(
+    (mark: MapMark, key: string) => {
+      const map = held.current;
+      if (!map) return;
       touched.current = true;
-      // (a group of posts from more than one spot, drawn as one because they would overlap at this zoom, with how many
-      // they are: a tap brings the map closer, about their middle, and they come apart, as the map apps open a group;
-      // one that cannot come apart, being so close, opens)
-      const spots = new Set(bubble.news.map((item) => `${item.latitude},${item.longitude}`));
-      const { zoom } = map.state();
-      if (spots.size > 1 && zoom < GROUP_OPENS_AT) {
-        const middle = (of: (item: MapNews) => number) => bubble.news.reduce((sum, item) => sum + of(item), 0) / bubble.news.length;
-        map.setView({ latitude: middle((item) => item.latitude), longitude: middle((item) => item.longitude) }, Math.min(GROUP_OPENS_AT, zoom + 2));
+      setPress(null);
+      // (a group from more than one spot, drawn as one because they would overlap at this zoom: a touch brings the
+      // map closer about their middle, and they come apart, as the map apps open a group; one that cannot, opens)
+      const state = map.state();
+      if (mark.spread && state.zoom < GROUP_OPENS_AT) {
+        const middle = (of: (item: MapPost) => number) => mark.news.reduce((sum, item) => sum + of(item), 0) / mark.news.length;
+        map.flyTo({ latitude: middle((item) => item.latitude), longitude: middle((item) => item.longitude) }, Math.min(GROUP_OPENS_AT, state.zoom + 2));
         return;
       }
-      setOfficialOn(false);
-      setOpen({ news: bubble.news, now: Date.now(), at: { latitude: bubble.latitude, longitude: bubble.longitude } });
-    });
-  }, [shown, view]);
+      setChosen(key);
+      setOpened({ what: "news", key, news: mark.news, count: mark.count, at: { latitude: mark.latitude, longitude: mark.longitude } });
+      setSheet((was) => (was === "peek" ? "half" : was));
+    },
+    [],
+  );
 
-  // The heat, for the posts of the time shown, on each map once it is there; none when it is switched off.
   useEffect(() => {
     const map = held.current;
     if (!map || made === 0) return;
-    const points: HeatPoint[] = heatOn ? shown.map((item) => ({ latitude: item.latitude, longitude: item.longitude, weight: heatWeight(now - item.at) })) : [];
+    const drawn: Drawn[] = [];
+    for (const mark of marks) {
+      const key = `post:${mark.news.map((one) => one.id).join(",")}`;
+      const look = postMark(mark, { now: Date.now(), seen: watchedHere(mark.news[0].id), chosen: chosen === key, number: event ? order.get(mark.news[0].id) ?? null : null });
+      drawn.push({ ...look, name: nameOf(mark), onPress: () => pressMark(mark, key) });
+    }
+    if (!event && layers.has("events")) {
+      for (const one of view?.events ?? []) {
+        const key = `event:${one.id}`;
+        drawn.push({ ...eventMark(one, chosen === key), name: t("Event: {title}, {count} reports", { title: one.title, count: one.reports }), onPress: () => {
+          setPress(null);
+          setChosen(key);
+          setOpened({ what: "event", event: one });
+          setSheet((was) => (was === "peek" ? "half" : was));
+        } });
+      }
+    }
+    if (warningsOn && official) {
+      for (const item of official.items) {
+        if (item.latitude === null || item.longitude === null) continue;
+        const key = `official:${item.id}`;
+        drawn.push({ ...officialMark({ id: item.id, kind: item.kind, latitude: item.latitude, longitude: item.longitude }, chosen === key), name: item.title, onPress: () => {
+          setPress(null);
+          setChosen(key);
+          setPicked(item.id);
+          setOpened({ what: "official" });
+          setSheet((was) => (was === "peek" ? "half" : was));
+        } });
+      }
+    }
+    if (layers.has("watched")) {
+      for (const place of watched) drawn.push({ ...watchedMark(place), name: t("A place you watch: {place}", { place: place.name }), onPress: () => router.push(`/discover/${encodeURIComponent(place.slug)}`) });
+    }
+    map.draw(drawn);
+  }, [made, marks, chosen, event, order, layers, view, warningsOn, official, watched, nameOf, pressMark, router, t]);
+
+  // The heat, for what is in view (or, in a replay, what had been posted by its moment); none when it is switched off.
+  useEffect(() => {
+    const map = held.current;
+    if (!map || made === 0) return;
+    let points: HeatPoint[] = [];
+    if (layers.has("heat")) {
+      points = (replaying || event) && everything
+        ? everything.filter((one) => one.at <= (replaying ? at : Infinity) && layers.has(one.layer)).map((one) => ({ latitude: one.latitude, longitude: one.longitude, weight: 1 }))
+        : (view?.heat ?? []).map(([latitude, longitude, weight]) => ({ latitude, longitude, weight }));
+    }
     map.heat(points);
-  }, [shown, heatOn, made, now]);
+  }, [made, layers, replaying, event, everything, at, view]);
 
-  // What is official and has a spot, on each map once it is there, while its list is open.
+  // An event's outline.
   useEffect(() => {
-    const map = held.current;
-    if (!map || made === 0) return;
-    const marks: OfficialMark[] = officialOn && official ? official.items.flatMap((item) => (item.latitude !== null && item.longitude !== null ? [{ id: item.id, kind: item.kind, latitude: item.latitude, longitude: item.longitude, name: item.title }] : [])) : [];
-    map.official(marks, setPicked);
-  }, [officialOn, official, made]);
+    if (made === 0) return;
+    held.current?.outline(event ? view?.outline ?? null : null);
+  }, [made, event, view]);
 
-  // (the list makes the map smaller, as a bubble's news does, and gives the room back when it closes)
+  // When the list grows, the map is made smaller: what was touched is kept on what is left of it.
+  const keep = useMemo(() => (opened?.what === "news" ? opened.at : opened?.what === "event" ? { latitude: opened.event.latitude, longitude: opened.event.longitude } : null), [opened]);
   useEffect(() => {
-    const waiting = requestAnimationFrame(() => held.current?.resized());
-    return () => cancelAnimationFrame(waiting);
-  }, [officialOn]);
-
-  // When the news opens the map is made smaller: the bubble that was pressed is kept on what is left of it.
-  const pressedAt = open?.at ?? null;
-  useEffect(() => {
-    if (!pressedAt) return;
+    if (!keep) return;
     let second = 0;
     const first = requestAnimationFrame(() => {
       second = requestAnimationFrame(() => {
         held.current?.resized();
-        held.current?.keepInView(pressedAt);
+        held.current?.keepInView(keep);
       });
     });
     return () => {
       cancelAnimationFrame(first);
       cancelAnimationFrame(second);
     };
-  }, [pressedAt]);
+  }, [keep, sheet]);
 
-  // (the Escape key closes the news, or the list, that is open)
-  const showing = open !== null || officialOn;
+  // (Escape closes what is open: the menu of a spot held, then the news, then the list back to its start)
   useEffect(() => {
-    if (!showing) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setOpen(null);
-      setOfficialOn(false);
+    const onKey = (key: KeyboardEvent) => {
+      if (key.key !== "Escape" || filtersOpen) return;
+      if (press) return setPress(null);
+      if (opened) {
+        setOpened(null);
+        setChosen(null);
+        return;
+      }
+      setSheet("peek");
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [showing]);
+  }, [press, opened, filtersOpen]);
+
+  // A spot held: which town or neighbourhood it is in (rounded to about a kilometre before it is asked: lib/places/geocode.ts).
+  const pressAt = press ? `${press.latitude},${press.longitude}` : "";
+  useEffect(() => {
+    if (!press || press.place !== undefined) return;
+    let live = true;
+    void nearestPlaceAction(press.latitude, press.longitude).then((found) => {
+      if (live) setPress((was) => (was && `${was.latitude},${was.longitude}` === pressAt ? { ...was, place: found.name ?? null } : was));
+    });
+    return () => {
+      live = false;
+    };
+  }, [pressAt]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The filter window.
+  useEffect(() => {
+    const dialog = filters.current;
+    if (!dialog) return;
+    if (filtersOpen && !dialog.open) dialog.showModal();
+    if (!filtersOpen && dialog.open) dialog.close();
+  }, [filtersOpen]);
 
   if (!start) return null;
 
-  const slide = (to: number) => {
+  const total = view?.total ?? 0;
+  const verified = view?.verified ?? 0;
+  const said = inViewWords(total, verified);
+  const off = ALL_LAYERS.filter((layer) => !layers.has(layer) && (layer !== "watched" || watched.length > 0)).length + (hideUnverified ? 1 : 0);
+  const listed = event ? [...(everything ?? [])].filter((one) => !replaying || one.at <= at).sort((one, other) => one.at - other.at) : view?.list ?? [];
+  const toggle = (layer: MapLayer) => keepChoices({ ...choices, off: layers.has(layer) ? [...choices.off, layer] : choices.off.filter((one) => one !== layer) });
+  const goTo = (post: MapPost) => {
     touched.current = true;
-    setStep(to);
     const map = held.current;
-    if (map) {
-      const { latitude: middle, across } = map.state();
-      map.zoomTo(zoomFor(radiusAt(to), middle, across));
-    }
+    if (!map) return;
+    map.flyTo({ latitude: post.latitude, longitude: post.longitude }, Math.max(map.state().zoom, STREET));
+    const mark = marks.find((one) => one.news.some((item) => item.id === post.id));
+    if (mark) setChosen(`post:${mark.news.map((one) => one.id).join(",")}`);
   };
-  const showOfficial = () => {
-    setOpen(null);
-    setPicked(null);
-    setOfficial(null);
-    setOfficialOn(true);
-    void fetch("/api/official")
-      .then((answer) => (answer.ok ? (answer.json() as Promise<OfficialReport>) : null))
-      .catch(() => null)
-      .then((report) => setOfficial(report ?? { items: [], failed: ["The official sources"] }));
+  const locate = () => {
+    if (!("geolocation" in navigator)) return setNotice(t("This device cannot say where it is."));
+    setLocating(true);
+    // (the phone's position: the map goes there, and it is used for nothing else. It is never sent anywhere or kept)
+    navigator.geolocation.getCurrentPosition(
+      (spot) => {
+        setLocating(false);
+        touched.current = true;
+        held.current?.flyTo({ latitude: spot.coords.latitude, longitude: spot.coords.longitude }, STREET);
+      },
+      () => {
+        setLocating(false);
+        setNotice(t("Location is off for this site. Turn it on in your browser's settings to go to where you are."));
+      },
+      { enableHighAccuracy: false, timeout: 10_000, maximumAge: MINUTE },
+    );
   };
-  const reach = radiusLabel(radiusAt(step), miles);
-  const place = open ? onePlace(open.news) : null;
+  const startReplay = () => {
+    setOpened(null);
+    setChosen(null);
+    setEverything(null);
+    setReplayAt(null);
+    setReplaying(true);
+    setRunning(!reduced);
+  };
+  const stopReplay = () => {
+    setReplaying(false);
+    setRunning(false);
+    setReplayAt(null);
+    setEverything(null);
+  };
+  const place = opened?.what === "news" && opened.news.every((one) => one.place?.slug === opened.news[0].place?.slug) ? opened.news[0].place : null;
+  const nextSheet: Record<Sheet, Sheet> = { peek: "half", half: "full", full: "peek" };
+  const sheetWords: Record<Sheet, string> = { peek: t("Show the list"), half: t("Show more of the list"), full: t("Show less") };
+  const mapBottom = { peek: "bottom-[5.5rem]", half: "bottom-1/2", full: "bottom-[82%]" }[sheet];
+  const sheetHeight = { peek: "h-[5.5rem]", half: "h-1/2", full: "h-[82%]" }[sheet];
 
   return (
-    <div ref={frame} data-no-pull className="relative z-0 h-[70dvh] overflow-hidden rounded-xl border border-rule app:-mx-4 app:-mt-6 app:rounded-none app:border-x-0 app:border-t-0" style={height ? { height } : undefined}>
-      <div className={`absolute inset-x-0 top-0 ${showing ? "bottom-[58%] md:bottom-0 md:right-96" : "bottom-0"}`}>
+    <div ref={frame} data-no-pull className="relative z-0 h-[70dvh] overflow-hidden rounded-2xl border border-rule app:-mx-4 app:-mt-6 app:rounded-none app:border-x-0 app:border-t-0" style={height ? { height } : undefined}>
+      <div className={`absolute inset-x-0 top-0 ${mapBottom} md:bottom-0 md:right-96`} data-map-area>
         <div ref={box} role="region" aria-label={label} className="h-full w-full" />
 
-        {above ? <div className="pointer-events-none absolute inset-x-0 top-0 z-[1000] flex gap-2 overflow-x-auto p-3 [&>*]:pointer-events-auto [&>*]:shrink-0">{above}</div> : null}
-        {/* (a place searched for, the map goes there, as Snap Map's does: components/maps/map-search.tsx) */}
-        <div className={`absolute inset-x-3 z-[1001] ${above ? "top-[3.75rem]" : "top-3"}`}>
-          <MapSearch
-            onPlace={(spot) => {
-              touched.current = true;
-              held.current?.setView(spot, 12);
-            }}
-          />
-        </div>
-        {!online ? <p role="status" className="absolute inset-x-3 top-16 z-[1000] rounded-2xl bg-surface bg-paper p-3 text-sm" data-map-offline>{t("The map needs a connection. The list of news still works.")}</p> : broken || !mapboxMaps ? <p role="status" className="absolute inset-x-3 top-16 z-[1000] rounded-2xl bg-surface bg-paper p-3 text-sm">{t("The map cannot be shown just now.")}</p> : null}
-
-        {/* the time the map shows, and the heat on or off: above the radius, and not while a bubble's news is open (what
-            is open is that bubble's, and on a phone the map is small then) */}
-        {showing || !replaying || now === 0 ? null : (
-          <div className="pointer-events-none absolute inset-x-0 bottom-[5.25rem] z-[1000] flex justify-center px-3" data-replay>
-            <div className="pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-full border border-rule bg-paper py-1 pl-1 pr-3 shadow-lg" role="group" aria-label="Replay">
-              <button
-                type="button"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-on-brand"
-                onClick={() => {
-                  if (!running && at >= replayTo) setReplayAt(replayFrom);
-                  setRunning((on) => !on);
+        {/* along the top: the page's own, then search and Filters, then the time */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-[1000] flex flex-col gap-2 p-3 [&>*]:pointer-events-auto">
+          {above ? <div className="flex gap-2 overflow-x-auto [&>*]:shrink-0">{above}</div> : null}
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              {/* (a place searched for, the map goes there: components/maps/map-search.tsx) */}
+              <MapSearch
+                onPlace={(spot) => {
+                  touched.current = true;
+                  held.current?.flyTo(spot, 12);
                 }}
-                aria-label={running ? "Pause the replay" : "Play the replay"}
-              >
-                <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="currentColor">{running ? <path d="M7 5h3v14H7zM14 5h3v14h-3z" /> : <path d="M8 5v14l11-7z" />}</svg>
-              </button>
-              <input
-                type="range"
-                min={replayFrom}
-                max={replayTo}
-                step={Math.max(1, Math.round((replayTo - replayFrom) / 200))}
-                value={at}
-                onChange={(event) => {
-                  setRunning(false);
-                  setReplayAt(Number(event.target.value));
-                }}
-                aria-label="When"
-                aria-valuetext={new Date(at).toLocaleString()}
-                className="h-8 min-w-0 flex-1 accent-brand"
               />
-              <output className="w-24 shrink-0 text-right text-xs font-semibold tabular-nums" suppressHydrationWarning>
-                {new Date(at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
-              </output>
-              <button type="button" className="shrink-0 text-sm font-semibold text-ink-soft hover:text-ink" onClick={() => { setReplaying(false); setRunning(false); setReplayAt(null); }} aria-label="Stop the replay">
-                Done
-              </button>
             </div>
+            <button type="button" className="button button-small shrink-0 bg-paper shadow-md" onClick={() => setFiltersOpen(true)} aria-haspopup="dialog" data-map-filters>
+              <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" {...stroke}><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4" /></svg>
+              {off ? t("Filters ({count} off)", { count: off }) : t("Filters")}
+            </button>
           </div>
-        )}
-        {showing || replaying ? null : (
-          <div className="pointer-events-none absolute inset-x-0 bottom-[5.25rem] z-[1000] flex justify-center px-3">
-            <div className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-rule bg-paper p-1 shadow-lg [scrollbar-width:none]" role="group" aria-label="What the map shows">
-              <button type="button" onClick={() => setHeatOn((on) => !on)} aria-pressed={heatOn} className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold ${heatOn ? "bg-brand text-on-brand" : "text-ink-soft hover:text-ink"}`} title="The heatmap">
-                <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.5 1 2.5 2 3 0-3 0-6 1-8.5z" /></svg>
-                Heat
-              </button>
-              <span className="mx-1 h-5 w-px shrink-0 bg-rule" aria-hidden="true" />
+          {event ? null : (
+            <div className="flex max-w-full items-center gap-1 self-start overflow-x-auto rounded-full border border-rule bg-paper p-1 shadow-md [scrollbar-width:none]" role="group" aria-label={t("The time the map shows")}>
               {MAP_TIMES.map((one) => (
-                <button key={one.id} type="button" onClick={() => setWithin(one.id)} aria-pressed={within === one.id} className={`shrink-0 rounded-full px-2 py-1 text-sm font-semibold ${within === one.id ? "bg-ink text-paper" : "text-ink-soft hover:text-ink"}`}>
-                  {one.label}
+                <button key={one.id} type="button" onClick={() => setTime(one.id)} aria-pressed={time === one.id} className={`shrink-0 rounded-full px-3 py-1 text-sm font-semibold ${time === one.id ? "bg-ink text-paper" : "text-ink-soft hover:text-ink"}`}>
+                  {t(one.label)}
                 </button>
               ))}
               <span className="mx-1 h-5 w-px shrink-0 bg-rule" aria-hidden="true" />
-              {/* (the time chosen, from its start, the map holding only what had been posted by then) */}
-              <button type="button" onClick={() => { setReplaying(true); setReplayAt(replayFrom); setRunning(!window.matchMedia("(prefers-reduced-motion: reduce)").matches); }} className="flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold text-ink-soft hover:text-ink" title="Watch it unfold">
-                <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5" /><path d="M12 8v4l3 2" /></svg>
-                Replay
-              </button>
-              <span className="mx-1 h-5 w-px shrink-0 bg-rule" aria-hidden="true" />
-              <button type="button" onClick={showOfficial} className="flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold text-ink-soft hover:text-ink" title="Warnings, closed roads and open shelters">
-                <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4 3 20h18zM12 10v5M12 17.5v.1" /></svg>
-                Official
+              <button type="button" onClick={replaying ? stopReplay : startReplay} aria-pressed={replaying} className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold ${replaying ? "bg-ink text-paper" : "text-ink-soft hover:text-ink"}`}>
+                <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" {...stroke}><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5" /><path d="M12 8v4l3 2" /></svg>
+                {t("Replay")}
               </button>
             </div>
-          </div>
-        )}
-
-        {/* (clear of the foot of the map, where its credit is) */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-9 z-[1000] flex justify-center px-3">
-        <label className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-full border border-rule bg-paper px-4 py-2 shadow-lg">
-          <span className="text-sm font-semibold">Radius</span>
-          <input type="range" min={0} max={SLIDER_STEPS} step={1} value={step} onChange={(event) => slide(Number(event.target.value))} aria-valuetext={reach} className="h-8 min-w-0 flex-1 accent-brand" />
-          <output className="w-16 shrink-0 text-right text-sm font-semibold tabular-nums">{reach}</output>
-        </label>
+          )}
         </div>
+
+        {/* down the right: where I am, 3D, north */}
+        <div className="absolute right-3 top-1/2 z-[1000] flex -translate-y-1/2 flex-col gap-2" data-map-controls>
+          <button type="button" className="flex h-11 w-11 items-center justify-center rounded-full border border-rule bg-paper text-ink shadow-md" onClick={locate} aria-label={t("Go to where I am")} title={t("Go to where I am")} aria-busy={locating}>
+            <svg viewBox="0 0 24 24" className={ICON} aria-hidden="true" {...stroke}><circle cx="12" cy="12" r="6.5" /><circle cx="12" cy="12" r="1.5" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></svg>
+          </button>
+          {lowData || reduced ? null : (
+            <button type="button" className={`flex h-11 w-11 items-center justify-center rounded-full border border-rule text-sm font-bold shadow-md ${deep ? "bg-ink text-paper" : "bg-paper text-ink"}`} onClick={() => {
+              const next = !deep;
+              setDeep(next);
+              held.current?.depth(next);
+            }} aria-pressed={deep} aria-label={deep ? t("Show the map flat") : t("Show buildings and the land in 3D")} title={deep ? t("Show the map flat") : t("Show buildings and the land in 3D")}>
+              {deep ? "2D" : "3D"}
+            </button>
+          )}
+          {turned ? (
+            <button type="button" className="flex h-11 w-11 items-center justify-center rounded-full border border-rule bg-paper text-ink shadow-md" onClick={() => held.current?.north()} aria-label={t("Turn the map back to north")} title={t("Turn the map back to north")}>
+              <svg viewBox="0 0 24 24" className={ICON} aria-hidden="true" {...stroke}><path d="M12 3l4 9h-8zM12 12v9" /></svg>
+            </button>
+          ) : null}
+        </div>
+
+        {/* what is wrong, if anything */}
+        {!online ? (
+          <p role="status" className="absolute inset-x-3 top-1/3 z-[1000] rounded-2xl border border-rule bg-paper p-3 text-sm shadow-md" data-map-offline>{t("The map needs a connection. The list of news still works.")}</p>
+        ) : broken || !mapboxMaps ? (
+          <p role="status" className="absolute inset-x-3 top-1/3 z-[1000] rounded-2xl border border-rule bg-paper p-3 text-sm shadow-md">{t("The map cannot be shown just now.")}</p>
+        ) : notice ? (
+          <p role="status" className="absolute inset-x-3 top-1/3 z-[1000] flex items-start justify-between gap-3 rounded-2xl border border-rule bg-paper p-3 text-sm shadow-md">
+            {notice}
+            <button type="button" className="button button-small button-quiet shrink-0" onClick={() => setNotice(null)}>{t("Close")}</button>
+          </p>
+        ) : null}
+
+        {/* a spot held: report from there, or ask what is happening (in the app) */}
+        {press ? (
+          <div role="dialog" aria-label={t("Here")} className="absolute z-[1050] w-64 rounded-2xl border border-rule bg-paper p-3 shadow-lg" style={{ left: `clamp(12px, ${press.x - 128}px, calc(100% - 268px))`, top: `clamp(12px, ${press.y + 12}px, calc(100% - 240px))` }} data-map-held>
+            <p className="dateline text-xs text-ink-soft">{press.place ? press.place : press.place === undefined ? t("Finding where this is…") : t("Here")}</p>
+            <div className="mt-2 flex flex-col gap-2">
+              <Link href={`/new?type=REPORT${press.place ? `&place=${encodeURIComponent(press.place)}` : ""}`} className="button button-small button-primary justify-center" data-acts>{t("Report from here")}</Link>
+              <Link href={`/requests${press.place ? `?place=${encodeURIComponent(press.place)}` : ""}#ask`} className="button button-small justify-center" data-acts>{t("Ask what's happening here")}</Link>
+              <p className="text-sm text-ink-soft app:hidden">{t("In the app you can report from here, or ask what is happening.")}</p>
+              <button type="button" className="button button-small button-quiet justify-center" onClick={() => setPress(null)}>{t("Close")}</button>
+            </div>
+          </div>
+        ) : null}
+
+        {/* replay, and an event's timeline: drag through the time to watch it unfold */}
+        {replaying && now !== 0 ? (
+          // (clear of the foot of the map, where Mapbox's logo and credit are)
+          <div className="pointer-events-none absolute inset-x-0 bottom-9 z-[1000] flex justify-center px-3" data-replay>
+            <div className="pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-full border border-rule bg-paper py-1 pl-1 pr-3 shadow-lg" role="group" aria-label={t("Replay")}>
+              <button type="button" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-on-brand" onClick={() => {
+                if (!running && at >= replayTo) setReplayAt(replayFrom);
+                setRunning((on) => !on);
+              }} aria-label={running ? t("Pause the replay") : t("Play the replay")}>
+                <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="currentColor">{running ? <path d="M7 5h3v14H7zM14 5h3v14h-3z" /> : <path d="M8 5v14l11-7z" />}</svg>
+              </button>
+              <input type="range" min={replayFrom} max={replayTo} step={Math.max(1, Math.round((replayTo - replayFrom) / 200))} value={at} onChange={(change) => {
+                setRunning(false);
+                setReplayAt(Number(change.target.value));
+              }} aria-label={t("When")} aria-valuetext={new Date(at).toLocaleString()} className="h-8 min-w-0 flex-1 accent-brand" />
+              <output className="dateline w-24 shrink-0 text-right text-xs" suppressHydrationWarning>{new Date(at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</output>
+              {event ? null : <button type="button" className="button button-small button-quiet shrink-0" onClick={stopReplay}>{t("Done")}</button>}
+            </div>
+          </div>
+        ) : null}
       </div>
 
-      {open ? (
-        <section
-          aria-label="News here"
-          className="rise-in absolute inset-x-0 bottom-0 z-[1100] flex h-[58%] flex-col border-t border-rule bg-paper md:inset-y-0 md:left-auto md:h-auto md:w-96 md:border-l md:border-t-0"
-        >
-          <div className="flex items-center justify-between gap-3 border-b border-rule py-2 pl-4 pr-2">
-            <h2 className="headline min-w-0 truncate text-xl">
-              {place ? (
-                <Link href={`/discover/${place.slug}`} className="hover:underline">
-                  {place.name}
-                </Link>
-              ) : (
-                `${plural(open.news.length, "post")} around here`
-              )}
-            </h2>
-            <button type="button" className="button button-small button-quiet shrink-0" onClick={() => setOpen(null)} aria-label="Close">
-              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            </button>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            <FeedVideos watch={open.news.map((item) => item.id).join(" ")}>
-              <ol className="space-y-6 p-4">
-                {open.news.map((item) => (
-                  <li key={item.id}>
-                    <article>
-                      {/* (the place is said once: in the heading when everything here is from it, otherwise on each) */}
-                      <p className="kicker">
-                        {item.kind}
-                        {item.place && !place ? (
-                          <>
-                            {" "}
-                            {item.joiner}{" "}
-                            <Link href={`/discover/${item.place.slug}`} className="hover:text-ink hover:underline">
-                              {item.place.name}
-                            </Link>
-                          </>
-                        ) : null}
-                      </p>
-                      <h3 className="headline mt-1 text-lg">
-                        <Link href={`/post/${item.id}`} className="hover:underline">
-                          {item.title}
-                        </Link>
-                      </h3>
-                      {item.media?.kind === "IMAGE" ? (
-                        <Link href={`/post/${item.id}`} className="mt-2 block">
-                          {/* eslint-disable-next-line @next/next/no-img-element -- an uploaded file served by this site, already sized and stripped */}
-                          <img src={`/media/${item.media.id}`} alt={item.media.altText ?? ""} loading="lazy" className="max-h-72 w-full rounded-2xl bg-surface object-cover" />
-                        </Link>
-                      ) : null}
-                      {item.media?.kind === "VIDEO" ? (
-                        <video data-feed-video src={`/media/${item.media.id}#t=0.1`} poster={`/media/${item.media.id}/small`} controls muted loop playsInline preload="metadata" className="mt-2 h-auto max-h-[50vh] w-full rounded-2xl bg-surface bg-black" aria-label={item.media.altText ?? "Video"} />
-                      ) : null}
-                      <p className="mt-2 text-sm text-ink-soft">
-                        {item.by} · {timeAgo(new Date(item.at), new Date(open.now))}
-                      </p>
-                    </article>
-                  </li>
-                ))}
-              </ol>
-            </FeedVideos>
-          </div>
-        </section>
-      ) : null}
+      {/* the list: under the map on a phone (a sheet, pulled up a step at a time), beside it on a wide screen */}
+      <section aria-label={t("What is on the map")} className={`absolute inset-x-0 bottom-0 z-[1100] flex flex-col border-t border-rule bg-paper ${sheetHeight} md:inset-y-0 md:left-auto md:right-0 md:h-auto md:w-96 md:border-l md:border-t-0`} data-map-sheet={sheet}>
+        <div className="flex items-center justify-between gap-2 border-b border-rule px-4 py-2">
+          <button type="button" className="flex min-w-0 flex-1 flex-col items-start text-left md:pointer-events-none" onClick={() => setSheet(nextSheet[sheet])} aria-expanded={sheet !== "peek"} aria-label={sheetWords[sheet]}>
+            <span className="mx-auto mb-1 h-1 w-10 rounded-full bg-rule-strong md:hidden" aria-hidden="true" />
+            <span className="truncate font-semibold" aria-live="polite" data-map-summary>
+              {view ? t(said.phrase, said.values) : asking ? t("Reading the map…") : unread ? t("The map could not be read just now. Move it to try again.") : t("Reading the map…")}
+            </span>
+            {view?.more ? <span className="text-xs text-ink-soft">{t("Only the newest are shown: choose a shorter time to see them all.")}</span> : null}
+          </button>
+          {opened ? (
+            <button type="button" className="button button-small button-quiet shrink-0" onClick={() => { setOpened(null); setChosen(null); }}>{t("Back to the list")}</button>
+          ) : null}
+        </div>
 
-      {officialOn ? (
-        <section
-          aria-label="Official"
-          className="rise-in absolute inset-x-0 bottom-0 z-[1100] flex h-[58%] flex-col border-t border-rule bg-paper md:inset-y-0 md:left-auto md:h-auto md:w-96 md:border-l md:border-t-0"
-        >
-          <div className="flex items-center justify-between gap-3 border-b border-rule py-2 pl-4 pr-2">
-            <h2 className="headline min-w-0 truncate text-xl">Official</h2>
-            <button type="button" className="button button-small button-quiet shrink-0" onClick={() => setOfficialOn(false)} aria-label="Close">
-              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            </button>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          {opened?.what === "news" ? (
+            <section aria-label={t("News here")} className="p-4">
+              <h2 className="headline text-xl">
+                {place ? <Link href={`/discover/${place.slug}`} className="hover:underline">{place.name}</Link> : t("{count} posts around here", { count: opened.count })}
+              </h2>
+              <FeedVideos watch={opened.news.map((item) => item.id).join(" ")}>
+                <ol className="mt-3 space-y-6">
+                  {opened.news.map((item) => (
+                    <li key={item.id}>
+                      <article>
+                        <p className="kicker flex flex-wrap items-center gap-2">
+                          <span className={`badge ${LABEL_CLASS[item.label]}`}>{t(LABEL_WORD[item.label])}</span>
+                          {t(item.kind)}
+                          {item.place && !place ? <> {t(item.joiner)} <Link href={`/discover/${item.place.slug}`} className="hover:text-ink hover:underline">{item.place.name}</Link></> : null}
+                        </p>
+                        <h3 className="headline mt-1 text-lg"><Link href={`/post/${item.id}`} className="hover:underline">{item.title}</Link></h3>
+                        {item.media?.kind === "IMAGE" ? (
+                          <Link href={`/post/${item.id}`} className="mt-2 block">
+                            {/* eslint-disable-next-line @next/next/no-img-element -- an uploaded file served by this site, already sized and stripped */}
+                            <img src={`/media/${item.media.id}`} alt={item.media.altText ?? ""} loading="lazy" className={`max-h-72 w-full rounded-2xl bg-surface object-cover ${item.sensitive ? "mark-blur" : ""}`} />
+                          </Link>
+                        ) : null}
+                        {item.media?.kind === "VIDEO" ? (
+                          <video data-feed-video src={`/media/${item.media.id}#t=0.1`} poster={`/media/${item.media.id}/small`} controls muted loop playsInline preload="metadata" className="mt-2 h-auto max-h-[50vh] w-full rounded-2xl bg-black" aria-label={item.media.altText ?? t("Video")} />
+                        ) : null}
+                        <p className="dateline mt-2 text-xs text-ink-soft" suppressHydrationWarning>{item.by} · {timeAgo(new Date(item.at), new Date(now))}</p>
+                      </article>
+                    </li>
+                  ))}
+                </ol>
+              </FeedVideos>
+              {opened.count > opened.news.length && place ? (
+                <p className="mt-4 text-sm"><Link href={`/discover/${place.slug}`} className="link">{t("{count} more on {place}'s page", { count: opened.count - opened.news.length, place: place.name })}</Link></p>
+              ) : null}
+            </section>
+          ) : opened?.what === "event" ? (
+            <section aria-label={t("Event")} className="p-4">
+              <p className="kicker">{t("Event")}</p>
+              <h2 className="headline mt-1 text-xl"><Link href={`/events/${opened.event.id}`} className="hover:underline">{opened.event.title}</Link></h2>
+              <p className="dateline mt-1 text-xs text-ink-soft">{t(opened.event.reports === 1 ? "1 report" : "{count} reports", { count: opened.event.reports })}</p>
+              <Link href={`/events/${opened.event.id}`} className="button button-small mt-3">{t("Open the event")}</Link>
+            </section>
+          ) : opened?.what === "official" ? (
+            <section aria-label={t("Official")}>
+              <OfficialList report={official} picked={picked} />
+            </section>
+          ) : listed.length ? (
+            <ol className="divide-y divide-rule" data-map-list>
+              {listed.map((item) => (
+                <li key={item.id} className="flex items-start gap-3 px-4 py-3">
+                  {event ? <span className="dateline mt-1 w-6 shrink-0 text-right text-xs font-bold">{order.get(item.id) ?? ""}</span> : null}
+                  <div className="min-w-0 flex-1">
+                    <p className="kicker flex flex-wrap items-center gap-2">
+                      <span className={`badge ${LABEL_CLASS[item.label]}`}>{t(LABEL_WORD[item.label])}</span>
+                      {t(item.kind)}{item.place ? <> {t(item.joiner)} {item.place.name}</> : null}
+                    </p>
+                    <h3 className="mt-1 font-semibold leading-snug"><Link href={`/post/${item.id}`} className="hover:underline">{item.title}</Link></h3>
+                    <p className="dateline mt-1 text-xs text-ink-soft" suppressHydrationWarning>{item.by} · {timeAgo(new Date(item.at), new Date(now))}</p>
+                  </div>
+                  <button type="button" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-surface hover:text-ink" onClick={() => goTo(item)} aria-label={t("Show {title} on the map", { title: item.title })}>
+                    <svg viewBox="0 0 24 24" className={ICON} aria-hidden="true" {...stroke}><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z" /><circle cx="12" cy="10" r="2" /></svg>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          ) : view ? (
+            <p className="p-4 text-sm text-ink-soft">{event ? t("Nothing of this event is on the map yet.") : t("Nothing reported here in this time. Choose a longer time, or move the map.")}</p>
+          ) : null}
+        </div>
+      </section>
+
+      {/* Filters: which kinds of thing the map shows, and whether to leave out what nobody has checked */}
+      <dialog ref={filters} aria-labelledby="map-filters-title" className="m-auto w-[min(26rem,calc(100%-2rem))] rounded-2xl border border-rule bg-paper p-0 text-ink shadow-lg backdrop:bg-black/40" onClose={() => setFiltersOpen(false)} onClick={(click) => click.target === filters.current && setFiltersOpen(false)}>
+        <div className="p-4">
+          <h2 id="map-filters-title" className="headline text-xl">{t("What the map shows")}</h2>
+          <fieldset className="mt-3">
+            <legend className="label">{t("Kinds")}</legend>
+            <ul className="divide-y divide-rule">
+              {MAP_LAYERS.filter((layer) => layer.id !== "watched" || watched.length > 0).map((layer) => (
+                <li key={layer.id}>
+                  <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 py-2">
+                    <span>{t(layer.label)}</span>
+                    <input type="checkbox" className="h-5 w-5 shrink-0 accent-[var(--brand)]" checked={layers.has(layer.id)} onChange={() => toggle(layer.id)} />
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </fieldset>
+          <label className="mt-3 flex min-h-11 cursor-pointer items-center justify-between gap-3 border-t border-rule pt-3">
+            <span>{t("Hide what nobody has checked yet")}</span>
+            <input type="checkbox" className="h-5 w-5 shrink-0 accent-[var(--brand)]" checked={hideUnverified} onChange={() => setHideUnverified(!hideUnverified)} />
+          </label>
+          <div className="mt-4 flex justify-end gap-2">
+            {off ? <button type="button" className="button button-small button-quiet" onClick={() => keepChoices({ ...choices, off: [], hideUnverified: false })}>{t("Show everything")}</button> : null}
+            <button type="button" className="button button-small button-primary" onClick={() => setFiltersOpen(false)}>{t("Done")}</button>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            <OfficialList report={official} picked={picked} />
-          </div>
-        </section>
-      ) : null}
+        </div>
+      </dialog>
     </div>
   );
 }
