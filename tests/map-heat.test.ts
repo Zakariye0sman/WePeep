@@ -147,6 +147,11 @@ describe("a mark", () => {
     expect(developing.className).toContain("mark-developing");
     expect(developing.html).toMatch(/mark-dateline">[^<]*\d{1,2}[:.]\d{2}[^<]* · 6 reports</);
     expect(eventMark({ id: "e1", latitude: 1, longitude: 1, reports: 6, serious: false, developing: false, lastAt: at }, false).className).not.toContain("mark-developing");
+    // (far out, where events lie close together: smaller, with no line under it to be written over another's)
+    const far = eventMark({ id: "e1", latitude: 1, longitude: 1, reports: 6, serious: false, developing: true, lastAt: at }, false, { reports: "reports" }, true);
+    expect(far.html).not.toContain("mark-dateline");
+    expect(far.size).toBeLessThan(developing.size);
+    expect(far.className).toContain("mark-developing");
   });
 
   it("is in the breaking red only for what official bodies say is serious", () => {

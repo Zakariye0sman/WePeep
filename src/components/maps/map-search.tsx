@@ -21,9 +21,11 @@ export function MapSearch({ onPlace }: { onPlace: (place: { latitude: number; lo
   const [at, setAt] = useState(-1);
   const [open, setOpen] = useState(false);
   const asked = useRef("");
+  /** The place just chosen: its name, written into the box, is not a new search (the list stays shut). */
+  const chosen = useRef("");
   useEffect(() => {
     const said = typed.trim();
-    if (said.length < 2) return;
+    if (said.length < 2 || said === chosen.current) return;
     const timer = setTimeout(() => {
       asked.current = said;
       void fetch(`/api/search/suggest?q=${encodeURIComponent(said)}`, { cache: "no-store" })
@@ -40,6 +42,7 @@ export function MapSearch({ onPlace }: { onPlace: (place: { latitude: number; lo
   }, [typed]);
   const go = (place: Place) => {
     setOpen(false);
+    chosen.current = place.name;
     setTyped(place.name);
     if (place.latitude !== null && place.longitude !== null) onPlace({ latitude: place.latitude, longitude: place.longitude });
     else router.push(`/discover/${place.slug}`);

@@ -525,7 +525,8 @@ export function CommentsSheet({ postId, signedIn, onClose, onCount }: PanelProps
  */
 export function ClipCommentsBeside({ postId, signedIn, onClose, onCount, height }: PanelProps & { height: string }) {
   return (
-    <aside aria-labelledby="comments-title" data-comments-beside className="panel-in w-[24rem] shrink-0 overflow-hidden rounded-xl border border-rule bg-paper text-ink" style={{ height }}>
+    // (over the screen's own bar, which runs the width of the screen: its Close is never under the feeds' names)
+    <aside aria-labelledby="comments-title" data-comments-beside className="panel-in relative z-40 w-[24rem] shrink-0 overflow-hidden rounded-xl border border-rule bg-paper text-ink" style={{ height }}>
       {/* (keyed by the clip: another clip's comments start afresh, with nothing half-written carried over) */}
       <Comments key={postId} postId={postId} signedIn={signedIn} onClose={onClose} onCount={onCount} />
     </aside>

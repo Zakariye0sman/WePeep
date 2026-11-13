@@ -115,18 +115,19 @@ export function postMark(mark: MapMark, options: { now: number; seen: boolean; c
 }
 
 /** A mark for an event: larger, its sign, how many reports it has, a thin ring that pulses while it is developing, and
- *  its last report's time with the count under it, in the news-wire's monospace. */
-export function eventMark(event: { id: string; latitude: number; longitude: number; reports: number; serious: boolean; developing?: boolean; lastAt?: number | null }, chosen: boolean, words: { reports: string } = { reports: "REPORTS" }): Omit<Drawn, "onPress" | "name"> {
+ *  its last report's time with the count under it, in the news-wire's monospace. `far`: a region's zoom, where events
+ *  lie close together: smaller, and without the line under it, so that none is written over another. */
+export function eventMark(event: { id: string; latitude: number; longitude: number; reports: number; serious: boolean; developing?: boolean; lastAt?: number | null }, chosen: boolean, words: { reports: string } = { reports: "REPORTS" }, far = false): Omit<Drawn, "onPress" | "name"> {
   const time = event.lastAt ? new Date(event.lastAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : null;
-  const line = `${time ? `${escapeHtml(time)} · ` : ""}${event.reports} ${escapeHtml(words.reports)}`;
+  const line = far ? "" : `<span class="mark-name mark-dateline">${time ? `${escapeHtml(time)} · ` : ""}${event.reports} ${escapeHtml(words.reports)}</span>`;
   return {
-    key: `event:${event.id}:${event.reports}:${event.developing ? "d" : ""}`,
+    key: `event:${event.id}:${event.reports}:${event.developing ? "d" : ""}${far ? ":far" : ""}`,
     latitude: event.latitude,
     longitude: event.longitude,
-    html: `<span class="mark-face mark-event-face${event.serious ? " mark-serious" : ""}"><span class="mark-sign">${KIND_SIGN.events}</span></span><span class="mark-count">${event.reports > 99 ? "99+" : event.reports}</span><span class="mark-name mark-dateline">${line}</span>`,
+    html: `<span class="mark-face mark-event-face${event.serious ? " mark-serious" : ""}"><span class="mark-sign">${KIND_SIGN.events}</span></span><span class="mark-count">${event.reports > 99 ? "99+" : event.reports}</span>${line}`,
     className: `map-mark mark-events${event.developing ? " mark-developing" : ""}${chosen ? " mark-chosen" : ""}`,
-    // (larger than any report's)
-    size: MARK_LARGEST + 4,
+    // (larger than any report's; far out, the size of a group's)
+    size: far ? 44 : MARK_LARGEST + 4,
     order: chosen ? 1000 : orderOf("events"),
   };
 }

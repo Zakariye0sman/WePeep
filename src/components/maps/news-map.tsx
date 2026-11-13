@@ -495,7 +495,7 @@ export function NewsMap({ label, start, above, event = null, watched = [], reach
       for (const one of view?.events ?? []) {
         const key = `event:${one.id}`;
         const name = one.developing ? t("Event, developing: {title}, {count} reports", { title: one.title, count: one.reports }) : t("Event: {title}, {count} reports", { title: one.title, count: one.reports });
-        drawn.push({ ...eventMark(one, chosen === key, { reports: t(one.reports === 1 ? "report" : "reports") }), name, onPress: () => {
+        drawn.push({ ...eventMark(one, chosen === key, { reports: t(one.reports === 1 ? "report" : "reports") }, band === "region"), name, onPress: () => {
           setPress(null);
           setChosen(key);
           setOpened({ what: "event", event: one });
