@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { ContactLink, Points, Policy, type PolicySection } from "@/components/shell/policy";
 import { OUTBOX_DB, OUTBOX_OWNER_KEY } from "@/lib/outbox/logic";
 import { AUTOPLAY_KEY, CALM_KEY, COMPACT_KEY, HIDE_COUNTS_KEY, PENDING_MESSAGES_KEY, TAB_PLACES_KEY, TAPS_KEY, SAVED_CACHE, CAMERA_TIPS_KEY, CAPTIONS_KEY, LOW_DATA_KEY, TIP_KEY, COOKIE_NOTICE_KEY, HAPTICS_KEY, LOCK_KEY, PANIC_WIPE_KEY, READING_SIZE_KEY, SEARCHES_KEY, SESSION_DAYS, TEXT_SIZE_KEY, THEME_KEY, TOO_YOUNG_COOKIE, UNLOCKED_KEY, WATCHED_KEYS, WELLBEING_KEY, WELLBEING_TODAY_KEY } from "@/lib/site";
+import { turnstileOn } from "@/lib/accounts/turnstile";
 import { mapboxMaps } from "@/lib/places/map-provider";
 import { OPENING_KEY } from "@/lib/site/app";
 
@@ -15,6 +16,7 @@ const GLANCE = [
   "If you only read, and never sign in, no cookie is set at all.",
   "Two of your own choices are remembered in your browser.",
   ...(mapboxMaps ? ["Mapbox, which draws the maps, keeps a note in your browser to count the maps it loads."] : []),
+  ...(turnstileOn ? ["On the sign-in page, Cloudflare's check that you are a person may keep what it needs in your browser while it checks."] : []),
 ];
 
 function Table({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) {

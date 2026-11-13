@@ -25,6 +25,8 @@ import { emailSignInWorks } from "@/lib/accounts/dev-mail";
 import { db } from "@/lib/db";
 import { excerpt, placeWord, postKind } from "@/lib/site/format";
 import { addressKey, allowed } from "@/lib/moderation/limits";
+import { passedTurnstile, TURNSTILE_SCRIPT, TURNSTILE_SITE_KEY, turnstileOn } from "@/lib/accounts/turnstile";
+import Script from "next/script";
 import { newsService } from "@/lib/news";
 import { safeReturnPath } from "@/lib/accounts/session";
 
@@ -36,6 +38,7 @@ const ERRORS: Record<string, string> = {
   Configuration: "Sign-in is not set up correctly on this server. Please try again later.",
   send: "The sign-in email could not be sent. Please try again in a minute.",
   many: "A lot of sign-in links have been asked for in the last hour. Use the newest one in your inbox, or try again later.",
+  person: "The check that you are a person did not pass, or could not be made just now. Try again in a moment.",
   AccessDenied: "Signing in with Google was cancelled. You can try again, or use your email instead.",
   OAuthSignin: "Google could not be reached just now. Please try again, or use your email instead.",
   OAuthCallbackError: "Signing in with Google did not work. Please try again, or use your email instead.",
@@ -86,6 +89,8 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
     // A brake on links asked for by the hundred (lib/moderation/limits.ts): so many to one address, so many from one connection.
     const from = addressKey(await headers());
     if (!allowed("signInLink", parsed.data) || (from && !allowed("signInFrom", from))) redirect(`/signin?error=many&callbackUrl=${encodeURIComponent(back)}`);
+    // (and, once it is switched on, Cloudflare's check that a person asked: lib/accounts/turnstile.ts)
+    if (!(await passedTurnstile(String(formData.get("cf-turnstile-response") ?? "")))) redirect(`/signin?error=person&callbackUrl=${encodeURIComponent(back)}`);
     try {
       await signIn("nodemailer", { email: parsed.data, redirect: false, redirectTo: viaWelcome(back) });
     } catch {
@@ -142,6 +147,13 @@ export default async function SignInPage({ searchParams }: PageProps<"/signin">)
                   <label htmlFor="email" className="sr-only">Email</label>
                   <input id="email" name="email" type="email" autoComplete="email" required maxLength={254} placeholder="Email address" className="field min-h-14 rounded-2xl px-4 text-lg" />
                 </div>
+                {/* (Cloudflare's check that a person is asking, once it is switched on: lib/accounts/turnstile.ts) */}
+                {turnstileOn ? (
+                  <>
+                    <Script src={TURNSTILE_SCRIPT} strategy="afterInteractive" />
+                    <div className="cf-turnstile" data-sitekey={TURNSTILE_SITE_KEY ?? undefined} data-theme="auto" data-size="flexible" />
+                  </>
+                ) : null}
                 <button type="submit" className="button button-primary min-h-12 w-full rounded-full text-lg">
                   {creating ? "Email me a link to get started" : "Email me a sign-in link"}
                 </button>
