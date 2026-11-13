@@ -9,8 +9,8 @@ import { addToEventAction, startEventAction, takeOutOfEventAction } from "@/app/
 import { eventsFor } from "@/lib/events";
 import { repliesOn } from "@/lib/safety/complaints";
 import { SLOW_CHOICES } from "@/lib/posts/slow-mode";
-import { NOTE_TEXT_MAX, NOTE_TEXT_MIN, notesOn } from "@/lib/posts/community-notes";
-import { addNoteAction, answerInvitationAction, approveCommentAction, slowModeAction, declineCommentAction, hidePostAction, inviteCollaboratorAction, rateNoteAction, removeCollaboratorAction, removeCommentAction, removeNoteAction, showPostAction } from "@/app/actions";
+import { notesOn } from "@/lib/posts/community-notes";
+import { answerInvitationAction, approveCommentAction, slowModeAction, declineCommentAction, hidePostAction, inviteCollaboratorAction, removeCollaboratorAction, removeCommentAction, removeNoteAction, showPostAction } from "@/app/actions";
 import { COLLABORATORS_MAX, collaboratorsOf } from "@/lib/posts/collaborators";
 import { hideWhoAndWhere, shownAuthor } from "@/lib/posts/anonymous";
 import { exactShown, shownSpot } from "@/lib/places/shown-spot";
@@ -582,8 +582,9 @@ async function Context({ post, known, viewer, spread = null }: { post: FullPost;
           )}
         </div>
 
-        {/* (context from people on WePeep, shown once others found it helpful: never the post's label) */}
-        {known.notes.shown.length || known.notes.waiting.length || (viewer && !mine) ? (
+        {/* (context from people on WePeep, shown once others found it helpful: never the post's label. None is added
+            now: what disagrees with a post goes on the claim it disputes, below. lib/posts/community-notes.ts) */}
+        {known.notes.shown.length ? (
           <div data-community-notes>
             <h3 className="kicker">{t("Notes from people on WePeep")}</h3>
             {known.notes.shown.length ? (
@@ -606,36 +607,13 @@ async function Context({ post, known, viewer, spread = null }: { post: FullPost;
                 ))}
               </ul>
             ) : null}
-            {known.notes.waiting.length && !mine ? (
-              <details className="mt-2 text-sm" data-acts>
-                <summary className="cursor-pointer font-semibold">{known.notes.waiting.length === 1 ? t("Rate a note waiting to be shown") : t("Rate {count} notes waiting to be shown", { count: known.notes.waiting.length })}</summary>
-                <ul className="mt-2 space-y-2">
-                  {known.notes.waiting.map((note) => (
-                    <li key={note.id} className="rounded-2xl bg-surface p-2">
-                      <p className="whitespace-pre-wrap">{note.text}</p>
-                      {note.sourceUrl ? <a href={note.sourceUrl} target="_blank" rel="noopener noreferrer nofollow ugc" className="link">{hostOf(note.sourceUrl) || t("Source")}</a> : null}
-                      <form action={rateNoteAction} className="mt-1 flex gap-2">
-                        <input type="hidden" name="postId" value={post.id} />
-                        <input type="hidden" name="noteId" value={note.id} />
-                        <button type="submit" name="helpful" value="yes" className="button button-small">{t("Helpful")}</button>
-                        <button type="submit" name="helpful" value="no" className="button button-small button-quiet">{t("Not helpful")}</button>
-                      </form>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            ) : null}
-            {viewer && !mine ? (
-              <details className="mt-2 text-sm" data-acts>
-                <summary className="cursor-pointer font-semibold">{known.notes.mine ? t("Change your note") : t("Add a note")}</summary>
-                <ActionForm action={addNoteAction} submitLabel={t("Send it")} submitClassName="button button-small" className="mt-2 space-y-2">
-                  <input type="hidden" name="postId" value={post.id} />
-                  <textarea name="text" required minLength={NOTE_TEXT_MIN} maxLength={NOTE_TEXT_MAX} rows={3} aria-label={t("What readers should know")} placeholder={t("What should readers know?")} className="field" />
-                  <input name="sourceUrl" inputMode="url" aria-label={t("A source")} placeholder={t("A source (a link, optional)")} className="field" />
-                </ActionForm>
-              </details>
-            ) : null}
           </div>
+        ) : null}
+
+        {viewer && !mine && !post.asking ? (
+          <p className="text-sm text-ink-soft" data-acts>
+            {t("Know something it leaves out, or gets wrong? Challenge the claim with your evidence:")} <a href="#claims-title" className="link">{t("its claims")}</a>
+          </p>
         ) : null}
 
         {/* (what someone it names asked to have said with it, published by a moderator: a right of reply) */}

@@ -43,7 +43,7 @@ import { SlowModeError, setSlowMode } from "@/lib/posts/slow-mode";
 import { watchPlace } from "@/lib/social/watch";
 import { checkIn, startCheckIn } from "@/lib/safety/check-in";
 import { resetNotInterested, setNotInterested } from "@/lib/posts/not-interested";
-import { NoteError, addNote as addCommunityNote, rateNote, removeNote as removeCommunityNote } from "@/lib/posts/community-notes";
+import { removeNote as removeCommunityNote } from "@/lib/posts/community-notes";
 import { CommunityError, joinCommunity, manageMember, startCommunity, takeOutOfCommunity } from "@/lib/social/communities";
 import { setFindable } from "@/lib/social/find";
 import { CollabError, answerInvitation, inviteCollaborator, removeCollaborator } from "@/lib/posts/collaborators";
@@ -1614,29 +1614,6 @@ export async function briefingAction(_previous: ActionResult, form: FormData): P
   await db.user.update({ where: { id: viewer.id }, data: on ? { briefingHour: hour, briefingZone: text(form, "briefingZone").slice(0, 64) || "UTC", briefingEmail: byEmail } : { briefingHour: null, briefingZone: null, briefingEmail: false } });
   refresh();
   return { ok: on ? (byEmail ? "Saved: it comes at that hour each day, here and by email." : "Saved: it comes at that hour each day.") : "No daily briefing." };
-}
-
-/** Proposes a community note on a post. */
-export async function addNoteAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
-  const postId = text(form, "postId");
-  const viewer = await viewerOrSignIn(`/post/${postId}`);
-  try {
-    await addCommunityNote(viewer.id, postId, { text: text(form, "text"), sourceUrl: text(form, "sourceUrl") });
-  } catch (error) {
-    if (error instanceof NoteError) return { error: error.message };
-    throw error;
-  }
-  refresh();
-  return { ok: "Thank you. It is shown once enough other people find it helpful." };
-}
-
-/** Rates a community note (`helpful`: "yes" or "no"). */
-export async function rateNoteAction(form: FormData): Promise<void> {
-  const viewer = await viewerOrSignIn(`/post/${text(form, "postId")}`);
-  await rateNote(viewer.id, text(form, "noteId"), text(form, "helpful") === "yes").catch((error: unknown) => {
-    if (!(error instanceof NoteError)) throw error;
-  });
-  refresh();
 }
 
 /** A moderator takes a community note away. */

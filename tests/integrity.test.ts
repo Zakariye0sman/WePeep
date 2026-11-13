@@ -13,7 +13,8 @@ const { feed, BREAKING_ACCOUNT_HOURS } = await import("@/lib/posts/queries");
 const { setNotInterested, resetNotInterested } = await import("@/lib/posts/not-interested");
 const { search } = await import("@/lib/search");
 const { startEvent } = await import("@/lib/events");
-const { addNote, noteShown, notesOn, rateNote, NoteError, NOTE_ACCOUNT_DAYS } = await import("@/lib/posts/community-notes");
+const notes = await import("@/lib/posts/community-notes");
+const { noteShown, notesOn } = notes;
 const { groupCoordinated, sameLink, sameWords } = await import("@/lib/moderation/campaigns");
 const { transparencyReport } = await import("@/lib/site/transparency");
 const { briefingFor, briefingOrder, sendBriefings } = await import("@/lib/posts/briefing");
@@ -69,35 +70,20 @@ describe("search", () => {
 });
 
 describe("community notes", () => {
-  it("are shown once enough others find them helpful, and never change a label", async () => {
+  it("are no longer added or rated (13 November 2026); those shown before stay, and never changed a label", async () => {
     resetLimits();
     const ana = await person("ana");
     const writer = await person("writer");
-    const raters = [await person("one"), await person("two"), await person("three"), await person("four")];
+    const raters = [await person("one"), await person("two"), await person("three")];
     const id = await report(ana);
-    const young = await person("young", { createdAt: new Date(Date.now() - (NOTE_ACCOUNT_DAYS - 1) * 86_400_000) });
-    await expect(addNote(ana, id, { text: "My own post needs no note." })).rejects.toBeInstanceOf(NoteError);
-    await expect(addNote(young, id, { text: "A note from a new account." })).rejects.toBeInstanceOf(NoteError);
-    await expect(addNote(writer, id, { text: "A note with a bad source.", sourceUrl: "javascript:alert(1)" })).rejects.toBeInstanceOf(NoteError);
-    await addNote(writer, id, { text: "The timetable shows the ferry runs until five.", sourceUrl: "https://ferries.example.test/timetable" });
-    const noteId = (await db.communityNote.findFirstOrThrow({ where: { postId: id } })).id;
-    await expect(rateNote(writer, noteId, true)).rejects.toBeInstanceOf(NoteError);
-    await expect(rateNote(ana, noteId, true)).rejects.toBeInstanceOf(NoteError);
-    expect((await notesOn(id, raters[0])).waiting.map((note) => note.id)).toEqual([noteId]);
-    expect((await notesOn(id, null)).shown).toEqual([]);
-    await rateNote(raters[0], noteId, true);
-    await rateNote(raters[1], noteId, true);
-    expect((await notesOn(id, raters[0])).waiting).toEqual([]);
-    expect((await notesOn(id, null)).shown).toEqual([]);
-    await rateNote(raters[2], noteId, true);
-    expect((await notesOn(id, null)).shown.map((note) => note.helpful)).toEqual([3]);
+    // (nothing adds or rates one now)
+    expect(["addNote", "rateNote"].filter((name) => name in notes)).toEqual([]);
+    // (a note shown before, as it was)
+    const note = await db.communityNote.create({ data: { postId: id, authorId: writer, text: "The timetable shows the ferry runs until five.", sourceUrl: "https://ferries.example.test/timetable" }, select: { id: true } });
+    for (const rater of raters) await db.communityNoteVote.create({ data: { noteId: note.id, userId: rater, helpful: true } });
+    expect((await notesOn(id, null)).shown.map((one) => one.helpful)).toEqual([3]);
     expect((await db.post.findUniqueOrThrow({ where: { id } })).status).toBe("UNVERIFIED");
-    await rateNote(raters[3], noteId, false);
-    expect(noteShown(3, 1)).toBe(true);
-    expect(noteShown(3, 2)).toBe(false);
-    // (written again, the ratings of the old words do not carry over)
-    await addNote(writer, id, { text: "The timetable changed last week, so this may be right." });
-    expect((await notesOn(id, null)).shown).toEqual([]);
+    expect([noteShown(3, 1), noteShown(3, 2)]).toEqual([true, false]);
   });
 });
 
