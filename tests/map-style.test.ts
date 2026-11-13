@@ -14,11 +14,13 @@ describe("the map's own credit", () => {
     expect(page).toContain('const mapBottom = { peek: "bottom-[5.5rem]", half: "bottom-1/2", full: "bottom-[82%]" }[sheet];');
     expect(page).toContain('const sheetHeight = { peek: "h-[5.5rem]", half: "h-1/2", full: "h-[82%]" }[sheet];');
     expect(page).toContain("absolute inset-x-0 bottom-9 z-[1000]");   // (the replay's bar)
-    // (Mapbox's logo and credit are on, and nothing hides them)
+    // (Mapbox's credit is on, and nothing hides it. Its logo is hidden, by the owner's choice of 13 November 2026, and
+    // nothing else of Mapbox's is: globals.css, "Maps")
     const mapbox = await readFile("src/components/maps/mapbox-engine.ts", "utf8");
     expect(mapbox).toContain("attributionControl: true");
     const styles = await readFile("src/app/globals.css", "utf8");
-    expect(styles).not.toMatch(/mapboxgl-ctrl/);
+    expect(styles.match(/\.mapboxgl-ctrl[\w-]*/g)).toEqual([".mapboxgl-ctrl-logo"]);
+    expect(styles).toContain(".mapboxgl-ctrl-logo { display: none !important; }");
     expect(mapbox).not.toMatch(/mapboxgl-ctrl/);
   });
 });

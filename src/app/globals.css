@@ -468,7 +468,13 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
 :root[data-theme="dark"] .logo-on-dark { display: block !important; }
 
 /* ---- Maps (components/maps/news-map.tsx, components/maps/places-map.tsx): Mapbox's, in the owner's style; its
-   credit and logo are its own, in their corners. */
+   credit is its own, in its corner. */
+
+/* Mapbox's logo is not shown (the owner, 13 November 2026: "i dont want the mapbox icon to be on the map at all"), the
+   owner having been told that Mapbox's terms ask for it on every map drawn from Mapbox's maps, and that Mapbox may
+   suspend the account for it, which would leave WePeep with no map. Its credit, "(i)" with Mapbox and OpenStreetMap,
+   stays. (Important: mapbox-gl sets the logo's display itself, on the element.) */
+.mapboxgl-ctrl-logo { display: none !important; }
 
 /* A place's own small map (components/maps/places-map.tsx): the place as a circle, a post with an exact position as a
    dot. */
