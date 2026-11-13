@@ -12,8 +12,11 @@ import { expect, signInAsNewPerson, test } from "./helpers";
  */
 async function openPart(page: Page, id: string) {
   const part = page.locator("[data-settings-part]", { has: page.locator(`#${id}`) });
-  if (!(await part.evaluate((element) => (element as HTMLDetailsElement).open))) await page.locator(`#${id}`).click();
-  await expect(part).toHaveJSProperty("open", true);
+  // (again if the tap went astray: the page scrolls itself to the part its address names as it starts)
+  await expect(async () => {
+    if (!(await part.evaluate((element) => (element as HTMLDetailsElement).open))) await part.locator("summary").click();
+    await expect(part).toHaveJSProperty("open", true, { timeout: 3_000 });
+  }).toPass({ timeout: 60_000 });
 }
 
 test("a person's own picture, privacy, notifications and data, and signing out everywhere", async ({ page, browser }) => {

@@ -289,7 +289,8 @@ test("what is posted in the app is on the website: they are the same site, with 
   await visitor.reload();
   await expect(bubble).toBeVisible();
   await expect(bubble.locator("img")).toHaveJSProperty("complete", true);   // (the small picture of its photo)
-  await expect(visitor.getByText("Not on the map yet:")).toBeHidden();
+  // (Mill Street is no longer among the places not on the map; other tests' places may still be)
+  await expect(visitor.locator("[data-map-unplaced]").getByRole("link", { name: "Mill Street", exact: true })).toHaveCount(0);
   // touching the mark shows the news from there, in the list beside the map: the place, the report and its photo
   await bubble.click();
   const here = visitor.getByRole("region", { name: "News here" });

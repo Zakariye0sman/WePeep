@@ -85,13 +85,60 @@ describe("a view of the map", () => {
     expect(ids(got)).toContain(id);
     expect(JSON.stringify(got)).not.toContain(String(spot.longitude));
   });
-  it("has the events in view, with how many reports each has", async () => {
+  it("has the events in view, with how many reports each has, and whether each is still developing", async () => {
     const reporter = await person("reporter");
     const first = await post(reporter);
     const event = await db.incident.create({ data: { title: "Wexmoor footbridge closure", latitude: WEXMOOR.latitude, longitude: WEXMOOR.longitude, posts: { connect: [{ id: first }] } } });
     const got = await view();
-    expect(got.events.find((one) => one.id === event.id)).toMatchObject({ title: "Wexmoor footbridge closure", reports: 1, ...WEXMOOR });
+    expect(got.events.find((one) => one.id === event.id)).toMatchObject({ title: "Wexmoor footbridge closure", reports: 1, developing: true, ...WEXMOOR });
+    expect(got.events.find((one) => one.id === event.id)!.lastAt).toBeGreaterThan(Date.now() - DAY);
+    await db.post.update({ where: { id: first }, data: { createdAt: new Date(Date.now() - 5 * 3_600_000) } });
+    expect((await view()).events.find((one) => one.id === event.id)).toMatchObject({ developing: false });
     expect((await view({ layers: ["reports"] })).events).toEqual([]);
+  });
+
+  it("shows at each zoom what the owner's map spec says: the heat far out, groups for a city, each post closer in", async () => {
+    const reporter = await person("reporter");
+    const report = await post(reporter);
+    const asked = await post(reporter, { type: "LOCAL_ISSUE", asking: true, headline: "Anyone near the Wexmoor footbridge?", body: "What is happening there?" });
+    const soon = new Date(Date.now() + DAY);
+    const gathering = await post(reporter, { event: { startsAt: soon, endsAt: new Date(soon.getTime() + 3_600_000), place: "Wexmoor green" } });
+    // (one that is over: announced before it happened, as every gathering is)
+    const over = await post(reporter, { event: { startsAt: soon, place: "Wexmoor green" } });
+    await db.event.update({ where: { postId: over }, data: { startsAt: new Date(Date.now() - 2 * DAY), endsAt: new Date(Date.now() - DAY) } });
+    const at = async (zoom: number) => view({ zoom });
+    // a region: no marks, only the heat (and the list and its counts, of everything in view)
+    const region = await at(5);
+    expect(region.band).toBe("region");
+    expect(region.marks).toEqual([]);
+    expect(region.heat.length).toBeGreaterThan(0);
+    expect(region.list.map((one) => one.id)).toContain(report);
+    // a city: groups, never the requests or the gatherings
+    const city = await at(10);
+    expect(city.band).toBe("city");
+    expect(ids(city)).toContain(report);
+    expect(ids(city)).not.toContain(gathering);
+    expect(city.requests).toEqual([]);
+    // a neighbourhood: each report, and the requests as their areas (not marks)
+    const near = await at(14);
+    expect(near.band).toBe("neighbourhood");
+    expect(ids(near)).not.toContain(asked);
+    expect(near.requests.map((one) => one.id)).toContain(asked);
+    expect(ids(near)).not.toContain(gathering);
+    // a street: the gatherings too, the upcoming ones only
+    const street = await at(17);
+    expect(street.band).toBe("street");
+    expect(ids(street)).toContain(gathering);
+    expect(ids(street)).not.toContain(over);
+    expect(street.list.map((one) => one.id)).not.toContain(over);
+  });
+
+  it("says which pictures were recorded with WePeep's camera (the On scene tick)", async () => {
+    const reporter = await person("reporter");
+    const id = await post(reporter);
+    await db.mediaAsset.create({ data: { postId: id, uploaderId: reporter, kind: "IMAGE", status: "READY", capturedInApp: true, storageKey: `test/${id}.jpg`, mimeType: "image/jpeg", bytes: 10, sha256: `sha-${id}` } });
+    const shown = (await view()).list.find((one) => one.id === id)!;
+    expect(shown.onScene).toBe(true);
   });
 });
 

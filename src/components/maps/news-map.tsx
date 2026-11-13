@@ -1,41 +1,45 @@
 "use client";
 
-// The Discover map (the owner's map spec, 8 November 2026; docs/plans/map.md), read the way people read the maps in
-// the apps they know:
-//   - along the top: search for a place, the time (1 hour to All, 24 hours at first) and Filters (which kinds of thing,
-//     and "hide what nobody has checked");
-//   - the marks (maps/marks.ts), in layers (lib/places/map-layers.ts): warnings, events, reports, local issues, appeals,
-//     gatherings, requests, the places the reader watches, and the heat under them; grouped by the server for the zoom
-//     the map is at (lib/places/map-view.ts), so it stays quick however much is reported;
+// The Discover map (the owner's map spec, 8 and 12 November 2026; docs/plans/map.md), read the way people read the maps
+// in the apps they know:
+//   - along the top: search for a place, Filters (which kinds of thing, and "hide what nobody has checked"), and the
+//     time (1 hour to All, 24 hours at first);
+//   - the marks (maps/marks.ts), in layers (lib/places/map-layers.ts), by how close the map is (zoomBand), so it never
+//     becomes a pile of pins: far out, a region, the heat with events and warnings; a city, groups with how many they
+//     hold; a neighbourhood, each report, local issue and appeal, and the areas requests ask to have covered; a street,
+//     gatherings too, and larger pictures. Grouped by the server (lib/places/map-view.ts), so it stays quick however
+//     much is reported. Warnings over areas, and closed roads, are drawn as those areas and roads;
 //   - the list under the map (beside it on a wide screen), of what is in view and kept in step with it: touching a mark
-//     opens its news there, touching a line in the list takes the map to it. How much is in view, and how much of it
-//     verified, is said as the map moves ("12 reports in view, 3 verified"), for anyone who cannot see the map;
+//     opens its news there, touching a line in the list takes the map to it; it is dragged up a step at a time. How much
+//     is in view, and how much of it verified, is said as the map moves ("12 reports in view, 3 verified"), for anyone
+//     who cannot see the map. With no connection, it shows what was last in view, and says when that was;
+//   - the places the reader watches, their own first: opened, the map goes there and rings how far it reaches;
 //   - holding a finger on the map (or the other mouse button) offers to report from there, or ask what is happening;
 //   - down the right: go to where I am (the phone's position, used for that and never sent anywhere), 3D (buildings
-//     and the lie of the land; not with less data or less motion), and north (once it has been turned).
+//     and the lie of the land; not with less data or less motion: flat is the start, to spare the battery), and north
+//     (once it has been turned).
 // An event's page opens it in event mode: its reports alone, numbered in the order they came, inside its outline, with
 // the timeline to drag through (`event`). Replay does the same for any time on Discover.
 //
 // The list takes part of the screen and the map is made smaller above it (or beside it), never covered: so Mapbox's
 // logo and credit are never laid over. Where a post sits is decided on the server, and only ever from the position it
-// may be shown at (lib/places/shown-spot.ts). With no connection there is no map (the owner): the list view still works.
+// may be shown at (lib/places/shown-spot.ts). With no connection there is no map (the owner): the list still works.
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { nearestPlaceAction } from "@/app/actions";
 import { useOnline } from "@/components/composer/outbox";
 import { FeedVideos } from "@/components/feed/feed-videos";
 import { useLowData } from "@/components/feed/low-data";
-import type { Engine, HeatPoint } from "@/components/maps/engine";
+import type { Engine, HeatPoint, OfficialShape } from "@/components/maps/engine";
 import { MapSearch } from "@/components/maps/map-search";
-import { eventMark, officialMark, postMark, watchedMark, type Drawn } from "@/components/maps/marks";
+import { eventMark, officialMark, postMark, type Drawn } from "@/components/maps/marks";
 import { OfficialList } from "@/components/maps/official-list";
 import { SensitiveCover } from "@/components/posts/sensitive-cover";
 import { watchedHere } from "@/components/posts/watched";
 import { useT } from "@/components/shell/language";
-import { marksAt, type MapMark } from "@/lib/places/map-clusters";
-import { ALL_LAYERS, DEFAULT_TIME, inViewWords, isMapTime, MAP_LAYERS, MAP_TIMES, type MapLabel, type MapLayer, type MapPost, type MapTime } from "@/lib/places/map-layers";
+import { circleRing, marksAt, type MapMark } from "@/lib/places/map-clusters";
+import { ALL_LAYERS, CITY_REACH, DEFAULT_TIME, inViewWords, isMapTime, MAP_LAYERS, MAP_TIMES, zoomBand, type MapLabel, type MapLayer, type MapPost, type MapTime, type ZoomBand } from "@/lib/places/map-layers";
 import type { EventMark, MapView } from "@/lib/places/map-view";
 import { mapboxMaps } from "@/lib/places/map-provider";
 import { zoomFor, type Position } from "@/lib/places/news-map";
@@ -91,6 +95,47 @@ function keepChoices(choices: Choices) {
   window.dispatchEvent(new Event(CHOICES_CHANGED));
 }
 
+/** What was last in view, kept on this device for when there is no connection (the owner's map spec: "offline, the last
+ *  viewed area stays readable"): the list under the map, and when it was read. */
+const LAST_KEY = "wepeep.map.last";
+type Last = { at: number; list: MapPost[]; total: number; verified: number };
+const readLast = (): string | null => {
+  try {
+    return localStorage.getItem(LAST_KEY);
+  } catch {
+    return null;
+  }
+};
+const watchLast = (changed: () => void) => {
+  window.addEventListener("storage", changed);
+  window.addEventListener("offline", changed);
+  return () => {
+    window.removeEventListener("storage", changed);
+    window.removeEventListener("offline", changed);
+  };
+};
+function parseLast(raw: string | null): Last | null {
+  try {
+    const kept = JSON.parse(raw ?? "null") as Partial<Last> | null;
+    if (!kept || typeof kept.at !== "number" || !Array.isArray(kept.list)) return null;
+    return { at: kept.at, list: kept.list, total: Number(kept.total) || kept.list.length, verified: Number(kept.verified) || 0 };
+  } catch {
+    return null;
+  }
+}
+function keepLast(view: MapView) {
+  try {
+    localStorage.setItem(LAST_KEY, JSON.stringify({ at: Date.now(), list: view.list, total: view.total, verified: view.verified }));
+  } catch {
+    // (nothing kept: offline, the list is empty)
+  }
+}
+
+/** The area a request asks to have covered, about where it is shown: a block's worth when that is its own spot, more
+ *  when it is widened or is its place's middle. */
+const REQUEST_NEAR_M = 300;
+const REQUEST_AREA_M = 800;
+
 const MINUTE = 60_000;
 const thisMinute = () => Math.floor(Date.now() / MINUTE) * MINUTE;
 const everyMinute = (changed: () => void) => {
@@ -104,7 +149,10 @@ const watchMotion = (changed: () => void) => {
 };
 const lessMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-type Watched = { slug: string; name: string; latitude: number; longitude: number };
+/** A place the reader watches (`own`: their own place); one with no spot on the map yet is a link to its page. */
+type Watched = { slug: string; name: string; latitude: number | null; longitude: number | null; own?: boolean };
+type Placed = Watched & Position;
+const placed = (place: Watched): place is Placed => place.latitude !== null && place.longitude !== null;
 type Sheet = "peek" | "half" | "full";
 /** What is open in the list: a mark's news, an event, or what official bodies say. */
 type Opened = { what: "news"; key: string; news: MapPost[]; count: number; at: Position } | { what: "event"; event: EventMark } | { what: "official" } | null;
@@ -117,12 +165,13 @@ const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLin
 
 /**
  * `start`: where the map opens (lib/places/news-map.ts, startView); with none, nothing is drawn. `above`: what is shown
- * along the very top (the page's own). `event`: an event's map. `watched`: the places the reader watches. `signedIn`:
+ * along the very top (the page's own). `event`: an event's map. `watched`: the places the reader watches, their own
+ * first, and `reachKm`, how far around them their alerts reach (5 km unless they chose: Settings). `unplaced`: places
+ * with no spot on the map yet, still a touch away. `missing`: a place asked for that could not be found. `signedIn`:
  * whether the reader may report and ask (in the app).
  */
-export function NewsMap({ label, start, above, event = null, watched = [], signedIn = false }: { label: string; start: (Position & { radiusKm: number }) | null; above?: React.ReactNode; event?: { id: string; title: string } | null; watched?: Watched[]; signedIn?: boolean }) {
+export function NewsMap({ label, start, above, event = null, watched = [], reachKm = 5, unplaced = [], missing = null, signedIn = false }: { label: string; start: (Position & { radiusKm: number }) | null; above?: React.ReactNode; event?: { id: string; title: string } | null; watched?: Watched[]; reachKm?: number; unplaced?: { slug: string; name: string }[]; missing?: string | null; signedIn?: boolean }) {
   const t = useT();
-  const router = useRouter();
   const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const held = useRef<Engine | null>(null);
@@ -167,7 +216,17 @@ export function NewsMap({ label, start, above, event = null, watched = [], signe
   const [deep, setDeep] = useState(false);
   const [turned, setTurned] = useState(false);
   const [press, setPress] = useState<{ x: number; y: number; latitude: number; longitude: number; place: string | null | undefined } | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(missing ? t("{place} is not on the map yet. This is the map around you.", { place: missing }) : null);
+  /** A place the reader watches, opened: its reach is ringed on the map. */
+  const [focus, setFocus] = useState<Placed | null>(null);
+  /** The requests drawn (read by the map's own events, which are made once). */
+  const requestsNow = useRef<MapPost[]>([]);
+  /** The list pulled by its handle: where the finger went down, and whether it moved enough to be a pull. */
+  const pullFrom = useRef<number | null>(null);
+  const pulled = useRef(false);
+  /** What was last in view on this device (LAST_KEY), for when there is no connection. */
+  const lastRaw = useSyncExternalStore(watchLast, readLast, () => null);
+  const last = useMemo(() => parseLast(lastRaw), [lastRaw]);
   const [locating, setLocating] = useState(false);
   /** Replay (and an event's map): every post of the time, grouped here as the moment moves; the moment; whether it runs. */
   const [replaying, setReplaying] = useState(Boolean(event));
@@ -240,6 +299,22 @@ export function NewsMap({ label, start, above, event = null, watched = [], signe
                 setPress(null);
                 setOpened(null);
                 setChosen(null);
+                setFocus(null);
+              },
+              // (something official drawn as an area or a road, or a request's area: opened in the list, as a mark is)
+              shape: (set, id) => {
+                setPress(null);
+                if (set === "official") {
+                  setChosen(`official:${id}`);
+                  setPicked(id);
+                  setOpened({ what: "official" });
+                } else {
+                  const post = requestsNow.current.find((one) => one.id === id);
+                  if (!post) return;
+                  setChosen(`request:${id}`);
+                  setOpened({ what: "news", key: `request:${id}`, news: [post], count: 1, at: { latitude: post.latitude, longitude: post.longitude } });
+                }
+                setSheet((was) => (was === "peek" ? "half" : was));
               },
               // (someone not signed in cannot report or ask: nothing is looked up for them)
               held: (spot) => setPress({ ...spot, place: signedInNow.current ? undefined : null }),
@@ -306,6 +381,7 @@ export function NewsMap({ label, start, above, event = null, watched = [], signe
           setUnread(!got);
           if (!got) return;
           setView(got);
+          if (!event) keepLast(got);
           if (got.posts) setEverything(event && hideUnverified ? got.posts.filter((one) => one.label !== "UNVERIFIED") : got.posts);
         })
         .catch((error: unknown) => {
@@ -343,13 +419,32 @@ export function NewsMap({ label, start, above, event = null, watched = [], signe
 
   // ---- the marks
   const order = useMemo(() => new Map((view?.order ?? []).map((id, index) => [id, index + 1])), [view]);
+  // (what the zoom shows: lib/places/map-layers.ts. A replay, and an event's map, are grouped here, as the map moves)
+  const band: ZoomBand = (replaying || event) && zoom !== null ? zoomBand(zoom) : view?.band ?? "neighbourhood";
   const marks: MapMark[] = useMemo(() => {
     if ((replaying || event) && everything && zoom !== null) {
       const until = replaying ? at : Infinity;
-      return marksAt(everything.filter((one) => one.at <= until && layers.has(one.layer)), zoom);
+      const shown = everything.filter((one) => one.at <= until && layers.has(one.layer));
+      // (an event's map: every report of it, numbered, whatever the zoom)
+      if (event) return marksAt(shown, zoom);
+      const here = zoomBand(zoom);
+      if (here === "region") return [];
+      return marksAt(shown.filter((one) => one.layer !== "requests" && (one.layer !== "gatherings" || here === "street")), zoom, here === "city" ? CITY_REACH : undefined);
     }
     return view?.marks ?? [];
   }, [replaying, event, everything, zoom, at, layers, view]);
+  // (the requests in view, drawn as the areas they ask to have covered: from a neighbourhood's zoom)
+  const requested: MapPost[] = useMemo(() => {
+    if (event || !layers.has("requests")) return [];
+    if (replaying && everything && zoom !== null) {
+      const here = zoomBand(zoom);
+      return here === "neighbourhood" || here === "street" ? everything.filter((one) => one.layer === "requests" && one.at <= at) : [];
+    }
+    return view?.requests ?? [];
+  }, [event, layers, replaying, everything, zoom, at, view]);
+  useEffect(() => {
+    requestsNow.current = requested;
+  }, [requested]);
 
   const nameOf = useCallback(
     (mark: MapMark) => {
@@ -387,13 +482,14 @@ export function NewsMap({ label, start, above, event = null, watched = [], signe
     const drawn: Drawn[] = [];
     for (const mark of marks) {
       const key = `post:${mark.news.map((one) => one.id).join(",")}`;
-      const look = postMark(mark, { now: Date.now(), seen: watchedHere(mark.news[0].id), chosen: chosen === key, number: event ? order.get(mark.news[0].id) ?? null : null });
+      const look = postMark(mark, { now: Date.now(), seen: watchedHere(mark.news[0].id), chosen: chosen === key, number: event ? order.get(mark.news[0].id) ?? null : null, compact: !event && band === "city", light: lowData, street: band === "street" });
       drawn.push({ ...look, name: nameOf(mark), onPress: () => pressMark(mark, key) });
     }
     if (!event && layers.has("events")) {
       for (const one of view?.events ?? []) {
         const key = `event:${one.id}`;
-        drawn.push({ ...eventMark(one, chosen === key), name: t("Event: {title}, {count} reports", { title: one.title, count: one.reports }), onPress: () => {
+        const name = one.developing ? t("Event, developing: {title}, {count} reports", { title: one.title, count: one.reports }) : t("Event: {title}, {count} reports", { title: one.title, count: one.reports });
+        drawn.push({ ...eventMark(one, chosen === key, { reports: t(one.reports === 1 ? "report" : "reports") }), name, onPress: () => {
           setPress(null);
           setChosen(key);
           setOpened({ what: "event", event: one });
@@ -405,7 +501,7 @@ export function NewsMap({ label, start, above, event = null, watched = [], signe
       for (const item of official.items) {
         if (item.latitude === null || item.longitude === null) continue;
         const key = `official:${item.id}`;
-        drawn.push({ ...officialMark({ id: item.id, kind: item.kind, latitude: item.latitude, longitude: item.longitude }, chosen === key), name: item.title, onPress: () => {
+        drawn.push({ ...officialMark({ id: item.id, kind: item.kind, serious: item.serious, latitude: item.latitude, longitude: item.longitude }, chosen === key), name: item.title, onPress: () => {
           setPress(null);
           setChosen(key);
           setPicked(item.id);
@@ -414,11 +510,29 @@ export function NewsMap({ label, start, above, event = null, watched = [], signe
         } });
       }
     }
-    if (layers.has("watched")) {
-      for (const place of watched) drawn.push({ ...watchedMark(place), name: t("A place you watch: {place}", { place: place.name }), onPress: () => router.push(`/discover/${encodeURIComponent(place.slug)}`) });
-    }
     map.draw(drawn);
-  }, [made, marks, chosen, event, order, layers, view, warningsOn, official, watched, nameOf, pressMark, router, t]);
+  }, [made, marks, chosen, event, order, layers, view, band, lowData, warningsOn, official, nameOf, pressMark, t]);
+
+  // What official bodies say covers an area or a road: drawn as that area or road (and its mark, above).
+  useEffect(() => {
+    if (made === 0) return;
+    const shapes: OfficialShape[] = warningsOn && official
+      ? official.items.flatMap((item) => (item.shape ? [{ id: item.id, type: item.shape.type, points: item.shape.points, tone: item.serious ? ("serious" as const) : item.kind === "closure" ? ("closed" as const) : ("notice" as const) }] : []))
+      : [];
+    held.current?.official(shapes);
+  }, [made, warningsOn, official]);
+
+  // The areas requests ask to have covered.
+  useEffect(() => {
+    if (made === 0) return;
+    held.current?.requests(requested.map((one) => ({ id: one.id, ring: circleRing(one, one.exact ? REQUEST_NEAR_M : REQUEST_AREA_M) })));
+  }, [made, requested]);
+
+  // A watched place opened: how far around it the reader's alerts reach, ringed.
+  useEffect(() => {
+    if (made === 0) return;
+    held.current?.reach(focus && layers.has("watched") ? circleRing(focus, reachKm * 1000) : null);
+  }, [made, focus, layers, reachKm]);
 
   // The heat, for what is in view (or, in a replay, what had been posted by its moment); none when it is switched off.
   useEffect(() => {
@@ -495,11 +609,13 @@ export function NewsMap({ label, start, above, event = null, watched = [], signe
 
   if (!start) return null;
 
-  const total = view?.total ?? 0;
-  const verified = view?.verified ?? 0;
+  // (with no connection, what was last in view on this device)
+  const offline = !view && !online && !event ? last : null;
+  const total = view?.total ?? offline?.total ?? 0;
+  const verified = view?.verified ?? offline?.verified ?? 0;
   const said = inViewWords(total, verified);
   const off = ALL_LAYERS.filter((layer) => !layers.has(layer) && (layer !== "watched" || watched.length > 0)).length + (hideUnverified ? 1 : 0);
-  const listed = event ? [...(everything ?? [])].filter((one) => !replaying || one.at <= at).sort((one, other) => one.at - other.at) : view?.list ?? [];
+  const listed = event ? [...(everything ?? [])].filter((one) => !replaying || one.at <= at).sort((one, other) => one.at - other.at) : view?.list ?? offline?.list ?? [];
   const toggle = (layer: MapLayer) => keepChoices({ ...choices, off: layers.has(layer) ? [...choices.off, layer] : choices.off.filter((one) => one !== layer) });
   const goTo = (post: MapPost) => {
     touched.current = true;
@@ -526,6 +642,15 @@ export function NewsMap({ label, start, above, event = null, watched = [], signe
       { enableHighAccuracy: false, timeout: 10_000, maximumAge: MINUTE },
     );
   };
+  const openPlace = (place: Placed) => {
+    if (focus?.slug === place.slug) return setFocus(null);
+    touched.current = true;
+    setFocus(place);
+    const map = held.current;
+    if (map) map.flyTo(place, zoomFor(reachKm * 1.15, place.latitude, map.state().across));
+  };
+  const bigger: Record<Sheet, Sheet> = { peek: "half", half: "full", full: "full" };
+  const smaller: Record<Sheet, Sheet> = { peek: "peek", half: "peek", full: "half" };
   const startReplay = () => {
     setOpened(null);
     setChosen(null);
@@ -550,7 +675,8 @@ export function NewsMap({ label, start, above, event = null, watched = [], signe
     // (what is happening, with warnings and breaking news on it: no Peeper here, lib/peeper.ts)
     <div ref={frame} data-no-pull data-serious className="relative z-0 h-[70dvh] overflow-hidden rounded-2xl border border-rule app:-mx-4 app:-mt-6 app:rounded-none app:border-x-0 app:border-t-0" style={height ? { height } : undefined}>
       <div className={`absolute inset-x-0 top-0 ${mapBottom} md:bottom-0 md:right-96`} data-map-area>
-        <div ref={box} role="region" aria-label={label} className="h-full w-full" />
+        {/* (data-chosen: one is picked, and the rest are quieter: globals.css) */}
+        <div ref={box} role="region" aria-label={label} className="h-full w-full" data-chosen={chosen ? "" : undefined} />
 
         {/* along the top: the page's own, then search and Filters, then the time */}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-[1000] flex flex-col gap-2 p-3 [&>*]:pointer-events-auto">
@@ -657,12 +783,46 @@ export function NewsMap({ label, start, above, event = null, watched = [], signe
       {/* the list: under the map on a phone (a sheet, pulled up a step at a time), beside it on a wide screen */}
       <section aria-label={t("What is on the map")} className={`absolute inset-x-0 bottom-0 z-[1100] flex flex-col border-t border-rule bg-paper ${sheetHeight} md:inset-y-0 md:left-auto md:right-0 md:h-auto md:w-96 md:border-l md:border-t-0`} data-map-sheet={sheet}>
         <div className="flex items-center justify-between gap-2 border-b border-rule px-4 py-2">
-          <button type="button" className="flex min-w-0 flex-1 flex-col items-start text-left md:pointer-events-none" onClick={() => setSheet(nextSheet[sheet])} aria-expanded={sheet !== "peek"} aria-label={sheetWords[sheet]}>
+          {/* (pressed, the list grows a step and then goes back; pulled up or down, a step that way) */}
+          <button
+            type="button"
+            className="flex min-w-0 flex-1 touch-none flex-col items-start text-left md:pointer-events-none"
+            onPointerDown={(down) => {
+              pullFrom.current = down.clientY;
+              pulled.current = false;
+            }}
+            onPointerUp={(up) => {
+              if (pullFrom.current === null) return;
+              const by = up.clientY - pullFrom.current;
+              pullFrom.current = null;
+              if (Math.abs(by) < 24) return;
+              pulled.current = true;
+              setSheet((was) => (by < 0 ? bigger[was] : smaller[was]));
+            }}
+            onPointerCancel={() => {
+              pullFrom.current = null;
+            }}
+            onClick={() => {
+              if (pulled.current) {
+                pulled.current = false;
+                return;
+              }
+              setSheet(nextSheet[sheet]);
+            }}
+            aria-expanded={sheet !== "peek"}
+            aria-label={sheetWords[sheet]}
+            data-map-handle
+          >
             <span className="mx-auto mb-1 h-1 w-10 rounded-full bg-rule-strong md:hidden" aria-hidden="true" />
             <span className="truncate font-semibold" aria-live="polite" data-map-summary>
-              {view ? t(said.phrase, said.values) : asking ? t("Reading the map…") : unread ? t("The map could not be read just now. Move it to try again.") : t("Reading the map…")}
+              {view || offline ? t(said.phrase, said.values) : asking ? t("Reading the map…") : unread ? t("The map could not be read just now. Move it to try again.") : t("Reading the map…")}
             </span>
             {view?.more ? <span className="text-xs text-ink-soft">{t("Only the newest are shown: choose a shorter time to see them all.")}</span> : null}
+            {offline ? (
+              <span className="dateline text-xs text-ink-soft" suppressHydrationWarning>
+                {t("Offline. What was in view at {time}", { time: new Date(offline.at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) })}
+              </span>
+            ) : null}
           </button>
           {opened ? (
             <button type="button" className="button button-small button-quiet shrink-0" onClick={() => { setOpened(null); setChosen(null); }}>{t("Back to the list")}</button>
@@ -733,6 +893,25 @@ export function NewsMap({ label, start, above, event = null, watched = [], signe
                 </span>
               </button>
             ) : null}
+            {/* (the places the reader watches, their own first: opened, the map goes there and rings their reach) */}
+            {!event && watched.length && layers.has("watched") ? (
+              <div className="flex gap-2 overflow-x-auto border-b border-rule px-4 py-3 [scrollbar-width:none]" role="group" aria-label={t("Places you watch")} data-map-watched>
+                {watched.map((place) => {
+                  const words = place.own ? t("Your place: {place}", { place: place.name }) : place.name;
+                  return placed(place) ? (
+                    <button key={place.slug} type="button" className="button button-small shrink-0" aria-pressed={focus?.slug === place.slug} onClick={() => openPlace(place)}>{words}</button>
+                  ) : (
+                    <Link key={place.slug} href={`/discover/${place.slug}`} className="button button-small shrink-0">{words}</Link>
+                  );
+                })}
+              </div>
+            ) : null}
+            {focus ? (
+              <p className="flex flex-wrap items-baseline gap-x-2 border-b border-rule px-4 py-2 text-sm" data-map-focus>
+                <Link href={`/discover/${focus.slug}`} className="link">{t("{place}'s page", { place: focus.name })}</Link>
+                <span className="dateline text-xs text-ink-soft">{t("Ringed: {count} km around it", { count: reachKm })}</span>
+              </p>
+            ) : null}
             {listed.length ? (
             <ol className="divide-y divide-rule" data-map-list>
               {listed.map((item) => (
@@ -754,7 +933,21 @@ export function NewsMap({ label, start, above, event = null, watched = [], signe
             </ol>
           ) : view ? (
             <p className="p-4 text-sm text-ink-soft">{event ? t("Nothing of this event is on the map yet.") : t("Nothing reported here in this time. Choose a longer time, or move the map.")}</p>
+          ) : !online && !event ? (
+            <p className="p-4 text-sm text-ink-soft">{t("No connection, and nothing kept from before on this device. The list comes back with the connection.")}</p>
           ) : null}
+            {/* (places with no spot on the map yet: still a touch away) */}
+            {!event && unplaced.length ? (
+              <p className="border-t border-rule px-4 py-3 text-sm text-ink-soft" data-map-unplaced>
+                {t("Not on the map yet:")}{" "}
+                {unplaced.map((place, index) => (
+                  <span key={place.slug}>
+                    {index ? ", " : ""}
+                    <Link href={`/discover/${place.slug}`} className="link">{place.name}</Link>
+                  </span>
+                ))}
+              </p>
+            ) : null}
             </>
           )}
         </div>

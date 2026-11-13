@@ -70,13 +70,16 @@ describe("the marks", () => {
 });
 
 describe("a mark's look", () => {
-  it("is larger with more evidence, never past its largest, and fades with age to a little over half", () => {
+  it("is larger with more evidence, never past its largest, and fades with age to a little over half by a week", () => {
     expect([markSize(0), markSize(1), markSize(7), markSize(Number.NaN)]).toEqual([MARK_SMALLEST, MARK_LARGEST, MARK_LARGEST, MARK_SMALLEST]);
     expect(markSize(0.25)).toBeGreaterThan(MARK_SMALLEST);
-    expect([markStrength(HOUR), markStrength(40 * 24 * HOUR)]).toEqual([1, 0.55]);
-    const week = markStrength(7 * 24 * HOUR);
-    expect(week).toBeLessThan(1);
-    expect(week).toBeGreaterThan(0.55);
+    // (the owner's map spec: "last hour at full strength, older reports lighter, so now pops")
+    expect([markStrength(HOUR / 2), markStrength(HOUR), markStrength(7 * 24 * HOUR), markStrength(40 * 24 * HOUR)]).toEqual([1, 1, 0.55, 0.55]);
+    const later = [2 * HOUR, 6 * HOUR, 24 * HOUR, 2 * 24 * HOUR].map(markStrength);
+    for (const [index, strength] of later.entries()) {
+      expect(strength).toBeLessThan(index ? later[index - 1] : 1);
+      expect(strength).toBeGreaterThan(0.55);
+    }
   });
   it("is on the layer of what the post is", () => {
     const of = (extra: Record<string, unknown>): PostLayer => layerOf({ type: "REPORT", ...extra });

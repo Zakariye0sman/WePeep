@@ -19,7 +19,10 @@ test("a new person names their place while joining, and Discover shows it first"
   await signInAsNewPerson(page, "local", { place: "Quarry Vale" });
   await page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Discover" }).click();
   await expect(page.getByText("Your place:")).toBeVisible();
-  await page.getByRole("main").getByRole("link", { name: "Quarry Vale" }).click();
+  // (a place on the map is opened there, its reach ringed, with a link to its page; one not on it yet is that link)
+  const ring = page.getByRole("button", { name: "Your place: Quarry Vale" });
+  if (await ring.count()) await ring.click();
+  await page.getByRole("main").getByRole("link", { name: "Quarry Vale" }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: "Quarry Vale" })).toBeVisible();
   // in the app Home has its two tabs (Discover has a tab of its own along the bottom, so it is not said twice), and
   // an old link to the Local tab arrives at Discover

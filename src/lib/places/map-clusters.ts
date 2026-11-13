@@ -79,6 +79,16 @@ export const OUTLINE_ROOM_M = 150;
 const across = (latitude: number) => Math.max(0.01, Math.cos((latitude * Math.PI) / 180));
 const cross = (o: Position, a: Position, b: Position) => (a.longitude - o.longitude) * (b.latitude - o.latitude) - (a.latitude - o.latitude) * (b.longitude - o.longitude);
 
+/** A circle about a spot, `metres` across from its middle, as a closed ring of [longitude, latitude]: the area a request
+ *  needs covered, or a watched place's reach. */
+export function circleRing(middle: Position, metres: number, steps = 48): [number, number][] {
+  const ring = Array.from({ length: steps }, (_, index): [number, number] => {
+    const angle = (index / steps) * 2 * Math.PI;
+    return [middle.longitude + (Math.cos(angle) * metres) / (METRES_PER_DEGREE * across(middle.latitude)), middle.latitude + (Math.sin(angle) * metres) / METRES_PER_DEGREE];
+  });
+  return [...ring, ring[0]];
+}
+
 /**
  * The outline of an event on the map (the spec's event mode): the smallest shape that holds every report of it, with
  * OUTLINE_ROOM_M around it, as a closed ring of [longitude, latitude] (the order a map's shapes take). For one spot, or

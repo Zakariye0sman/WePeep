@@ -1,12 +1,19 @@
 // What the Discover page's map needs from whatever draws the map: Mapbox, with the owner's Mapbox Studio style
 // (maps/mapbox-engine.ts), the only map since 8 November 2026 (the owner). The page itself (components/maps/news-map.tsx)
-// decides what is on it: the marks (maps/marks.ts), the heat, an event's outline. (lib/places/map-provider.ts says
-// whether the site has one.)
+// decides what is on it: the marks (maps/marks.ts), the heat, what official bodies say covers an area or a road, the
+// areas "Anyone nearby?" asks to have covered, a watched place's reach, an event's outline. (lib/places/map-provider.ts
+// says whether the site has one.)
 import type { Drawn } from "@/components/maps/marks";
 import type { Position } from "@/lib/places/news-map";
 
 /** A post on the heatmap: where it is, and how much it counts (the newer, the more: lib/places/news-map.ts). */
 export type HeatPoint = { latitude: number; longitude: number; weight: number };
+
+/** Something official that covers an area or a stretch of road (lib/places/official.ts, shape): drawn under the marks,
+ *  hatched and outlined (the owner's map spec), red only when it is serious, grey for a closure. */
+export type OfficialShape = { id: string; type: "area" | "line"; points: [number, number][]; tone: "serious" | "notice" | "closed" };
+/** An "Anyone nearby?" request: the area it asks to have covered, as a closed ring of [longitude, latitude]. */
+export type RequestArea = { id: string; ring: [number, number][] };
 
 /** Where the map is: its zoom (on 256-pixel tiles, as lib/places/news-map.ts reckons), its middle, how it is turned and
  *  tilted, the smaller of its width and height in pixels, and the box it shows. */
@@ -23,6 +30,8 @@ export type EngineEvents = {
   turned(turned: boolean): void;
   /** The map could not be shown at all (Mapbox refused the token, say). */
   failed(): void;
+  /** The reader pressed something official drawn as an area or a road, or a request's area: which. */
+  shape(set: "official" | "requests", id: string): void;
 };
 
 export type Engine = {
@@ -37,6 +46,12 @@ export type Engine = {
   heat(points: readonly HeatPoint[]): void;
   /** An event's outline ([longitude, latitude], closed), or none. */
   outline(ring: readonly [number, number][] | null): void;
+  /** What official bodies say covers an area or a road, in place of what was drawn before. */
+  official(shapes: readonly OfficialShape[]): void;
+  /** The areas requests ask to have covered, in place of the ones before. */
+  requests(areas: readonly RequestArea[]): void;
+  /** A watched place's reach (a closed ring), or none. */
+  reach(ring: readonly [number, number][] | null): void;
   /** Buildings and the lie of the land in three dimensions, tilted; or flat again. */
   depth(on: boolean): void;
   /** Turns the map back to north (and flat, unless it is in three dimensions). */

@@ -53,7 +53,7 @@ export function SourceLabels({ verifiedAs, officialAs = null, ai, context = fals
         </span>
       ) : null}
       {showStance ? <span className={`${chip} ${plain}`} title={STANCE_MEANING[stance]} data-stance={stance.toLowerCase()}>{t(STANCE_WORDS[stance])}</span> : null}
-      {capture ? <span className={`${chip} ${capture.kind === "on-scene" ? strong : plain}`} title={capture.why} data-capture={capture.kind}>{t(capture.words)}</span> : null}
+      {capture ? <span className={`${chip} ${capture.kind === "on-scene" ? strong : plain}`} title={capture.why} data-captured={capture.kind}>{t(capture.words)}</span> : null}
       {ai ? <span className={`${chip} ${tone === "dark" ? "bg-amber-300 text-black" : "text-[color:var(--unverified-ink)]"}`} title="Its pictures or videos were made or changed with AI.">{t("Made with AI")}</span> : null}
       {context ? <span className={`${chip} ${tone === "dark" ? "bg-white text-black" : "text-ink"}`} title="A moderator added context to it, after it was reported as false or misleading.">{t("Context added")}</span> : null}
     </p>

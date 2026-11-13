@@ -1,12 +1,16 @@
 // The Discover map's heat, its times and its marks (the owner, 22 October 2026: "use Mapbox Studio, and use a Dynamic
 // Heatmaps and use Custom Location Markers"; the map redesign of 8 November 2026, docs/plans/map.md). The rules that must
 // hold: the map shows the time chosen, the last 24 hours until another is; a newer post glows more than an old one, and
-// the heat gives way to the marks close in; each mark says what its post's label is, by colour and by shape, and what
-// kind of post it is, and has a play mark on what plays, a blur on what is upsetting to see, a dot until this phone has
-// opened it; and the map is Mapbox's once there is a Mapbox token.
+// the heat is the map of a region and gives way to the groups at a city's zoom; each mark says what its post's label is,
+// by colour and by shape, and what kind of post it is (a local issue an amber pin, green once fixed; an appeal and a
+// gathering pins of their own), and has a play mark on what plays, a blur on what is upsetting to see, an "On scene" tick
+// for what WePeep's camera recorded, and is quieter once this phone has opened it; far out a group is how many it holds;
+// an event is larger, with its time and count, and rings while it is developing; and the map is Mapbox's once there is a
+// Mapbox token, light or dark.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { HEAT_COLOURS, HEAT_REACH, heatOpacityAt, ONE_POST } from "@/components/maps/heat";
+import { BAND_FROM } from "@/lib/places/map-layers";
 import { eventMark, officialMark, postMark } from "@/components/maps/marks";
 import { marksAt } from "@/lib/places/map-clusters";
 import { DEFAULT_TIME, MAP_TIMES, MARK_SMALLEST, spanOf, type MapPost } from "@/lib/places/map-layers";
@@ -37,12 +41,12 @@ describe("the heat", () => {
     expect(weights.at(-1)).toBeGreaterThan(0);
   });
 
-  it("is full far out, fades as the map is brought close, and is gone at street level, where the marks say it", () => {
-    expect(heatOpacityAt(3)).toBe(heatOpacityAt(11));
-    expect(heatOpacityAt(13)).toBeLessThan(heatOpacityAt(11));
-    expect(heatOpacityAt(13)).toBeGreaterThan(0);
-    expect(heatOpacityAt(15)).toBe(0);
-    expect(heatOpacityAt(18)).toBe(0);
+  it("is full over a region, fades as the map comes to a city, and is gone early in it, where the groups say it", () => {
+    expect(heatOpacityAt(3)).toBe(heatOpacityAt(BAND_FROM.city));
+    expect(heatOpacityAt(10)).toBeLessThan(heatOpacityAt(BAND_FROM.city));
+    expect(heatOpacityAt(10)).toBeGreaterThan(0);
+    expect(heatOpacityAt(11)).toBe(0);
+    expect(heatOpacityAt(BAND_FROM.neighbourhood)).toBe(0);
   });
 
   it("reaches well past a mark, so that a place's own posts glow around it", () => {
@@ -61,8 +65,8 @@ describe("the heat", () => {
 });
 
 describe("a mark", () => {
-  const mark = (extra: Partial<MapPost> = {}, options: { seen?: boolean; chosen?: boolean; number?: number } = {}) =>
-    postMark(marksAt([item("one", 1, extra)], 12)[0], { now: NOW, seen: options.seen ?? false, chosen: options.chosen ?? false, number: options.number });
+  const mark = (extra: Partial<MapPost> = {}, options: { seen?: boolean; chosen?: boolean; number?: number; compact?: boolean; light?: boolean; street?: boolean } = {}) =>
+    postMark(marksAt([item("one", 1, extra)], 12)[0], { now: NOW, seen: options.seen ?? false, chosen: options.chosen ?? false, number: options.number, compact: options.compact, light: options.light, street: options.street });
 
   it("is ringed in its label's colour, with its label's own shape on it, as on a card", () => {
     for (const [label, look] of [["VERIFIED", "label-verified"], ["UNVERIFIED", "label-unverified"], ["DISPUTED", "label-disputed"], ["FALSE", "label-false"], ["OPINION", "label-opinion"]] as const) {
@@ -79,13 +83,41 @@ describe("a mark", () => {
     expect(mark({ layer: "appeals", appeal: "MISSING_PERSON" }).html).not.toBe(mark({ layer: "appeals", appeal: "LOST_PET" }).html);
   });
 
-  it("has a play mark on what plays, a blur on what is upsetting to see, and a dot until this phone has opened it", () => {
+  it("has a play mark on what plays, a blur on what is upsetting to see, and is quieter once this phone has opened it", () => {
     expect(mark({ sort: "clip" }).html).toContain("mark-play");
     expect(mark({ media: { id: "m1", kind: "VIDEO", altText: null } }).html).toContain("mark-play");
     expect(mark({ media: { id: "m1", kind: "IMAGE", altText: null } }).html).not.toContain("mark-play");
     expect(mark({ sensitive: true, media: { id: "m1", kind: "IMAGE", altText: null } }).html).toContain('class="mark-blur"');
-    expect(mark().html).toContain("mark-new");
-    expect(mark({}, { seen: true }).html).not.toContain("mark-new");
+    expect(mark({}, { seen: true }).className).toContain("mark-seen");
+    expect(mark({}, { seen: true }).strength!).toBeLessThan(mark().strength!);
+  });
+
+  it("has an On scene tick for what WePeep's camera recorded, and no picture with less data", () => {
+    const picture = { media: { id: "m1", kind: "IMAGE" as const, altText: null } };
+    expect(mark({ ...picture, onScene: true }).html).toContain("mark-onscene");
+    expect(mark(picture).html).not.toContain("mark-onscene");
+    expect(mark(picture).html).toContain("<img");
+    expect(mark(picture, { light: true }).html).not.toContain("<img");
+  });
+
+  it("is a pin where it is a local issue (amber, green once fixed), an appeal or a gathering; a bubble for a report", () => {
+    expect(mark({ layer: "issues" })).toMatchObject({ anchor: "bottom" });
+    expect(mark({ layer: "issues" }).className).toContain("mark-pin");
+    expect(mark({ layer: "issues" }).html).toContain("mark-issue");
+    expect(mark({ layer: "issues", fixed: true }).html).toContain("mark-issue-fixed");
+    expect(mark({ layer: "appeals", appeal: "LOST_PET" }).className).toContain("mark-pin-square");
+    expect(mark({ layer: "gatherings" }).className).toContain("mark-pin");
+    expect(mark()).toMatchObject({ anchor: "center" });
+    expect(mark().className).not.toContain("mark-pin");
+    // (and larger at a street's zoom)
+    expect(mark({}, { street: true }).size).toBeGreaterThan(mark().size);
+  });
+
+  it("far out, is a plain disc with how many a group holds", () => {
+    const group = postMark(marksAt([item("a", 1), item("b", 2), item("c", 3)], 3)[0], { now: NOW, seen: false, chosen: false, compact: true });
+    expect(group.html).toContain("mark-group-face");
+    expect(group.html).toContain(">3<");
+    expect(group.html).not.toContain("<img");
   });
 
   it("is larger with more evidence, fainter with age, over the rest once touched, and numbered on an event's map", () => {
@@ -106,6 +138,20 @@ describe("a mark", () => {
     const warning = officialMark({ id: "w1", kind: "warning", latitude: 44.9, longitude: -93 }, false);
     expect(warning.order).toBeGreaterThan(event.order);
     expect(event.order).toBeGreaterThan(mark().order);
+  });
+
+  it("is larger for an event, with its last report's time and its count, and rings while it is developing", () => {
+    const at = Date.UTC(2026, 10, 12, 14, 12);
+    const developing = eventMark({ id: "e1", latitude: 1, longitude: 1, reports: 6, serious: false, developing: true, lastAt: at }, false, { reports: "reports" });
+    expect(developing.size).toBeGreaterThan(mark({ evidence: 1 }).size);
+    expect(developing.className).toContain("mark-developing");
+    expect(developing.html).toMatch(/mark-dateline">[^<]*\d{1,2}[:.]\d{2}[^<]* · 6 reports</);
+    expect(eventMark({ id: "e1", latitude: 1, longitude: 1, reports: 6, serious: false, developing: false, lastAt: at }, false).className).not.toContain("mark-developing");
+  });
+
+  it("is in the breaking red only for what official bodies say is serious", () => {
+    expect(officialMark({ id: "w1", kind: "warning", serious: true, latitude: 1, longitude: 1 }, false).html).toContain("official-mark-serious");
+    expect(officialMark({ id: "w2", kind: "warning", serious: false, latitude: 1, longitude: 1 }, false).html).not.toContain("official-mark-serious");
   });
 });
 
@@ -131,6 +177,12 @@ describe("whose map it is", () => {
     vi.stubEnv("NEXT_PUBLIC_MAPBOX_STYLE", "mapbox://styles/prosophic/news");
     const { MAPBOX_STYLE } = await provider("pk.test");
     expect(MAPBOX_STYLE).toBe("mapbox://styles/prosophic/news");
+  });
+
+  it("is Mapbox's own dark style in the dark look, until a Studio one is set for it", async () => {
+    expect((await provider("pk.test")).MAPBOX_STYLE_DARK).toBe("mapbox://styles/mapbox/dark-v11");
+    vi.stubEnv("NEXT_PUBLIC_MAPBOX_STYLE_DARK", "mapbox://styles/prosophic/night");
+    expect((await provider("pk.test")).MAPBOX_STYLE_DARK).toBe("mapbox://styles/prosophic/night");
   });
 
   it("is none without a Mapbox token (since 8 November 2026 there is no other map)", async () => {

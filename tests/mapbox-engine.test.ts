@@ -48,6 +48,22 @@ class StandIn {
   addLayer(layer: Record<string, unknown>) {
     this.layers.push(layer);
   }
+  images = new Map<string, unknown>();
+  addImage(name: string, image: unknown) {
+    this.images.set(name, image);
+  }
+  hasImage(name: string) {
+    return this.images.has(name);
+  }
+  getStyle() {
+    return { layers: [] };
+  }
+  getLayer(id: string) {
+    return this.layers.find((layer) => layer.id === id);
+  }
+  queryRenderedFeatures() {
+    return [];
+  }
   getSource() {
     return { setData() {} };
   }
@@ -61,10 +77,10 @@ class StandIn {
 }
 vi.mock("mapbox-gl", () => ({ default: { Map: StandIn, Marker: class {}, accessToken: "" } }));
 
-const { openMapbox, openMapboxMap } = await import("@/components/maps/mapbox-engine");
+const { hatch, openMapbox, openMapboxMap } = await import("@/components/maps/mapbox-engine");
 const { HEAT_GONE_AT, HEAT_REACH } = await import("@/components/maps/heat");
 
-const events = () => ({ moved: vi.fn(), pressed: vi.fn(), held: vi.fn(), turned: vi.fn(), failed: vi.fn() });
+const events = () => ({ moved: vi.fn(), pressed: vi.fn(), held: vi.fn(), turned: vi.fn(), failed: vi.fn(), shape: vi.fn() });
 const box = {} as HTMLElement;
 const latest = async () => {
   // (the map is made once Mapbox's code has come)
@@ -183,5 +199,40 @@ describe("the Mapbox map", () => {
     expect(outline.map((layer) => layer.type)).toEqual(["fill", "line"]);
     const style = { version: 8, sources: { outline: { type: "geojson", data: { type: "FeatureCollection", features: [] } } }, layers: outline };
     expect(validate(style)).toEqual([]);
+  });
+
+  it("draws what official bodies say covers an area or a road, a request's area and a watched place's reach, as layers Mapbox accepts", async () => {
+    const { map } = await up();
+    const sources = ["official", "requests", "reach"];
+    const drawn = map.layers.filter((layer) => sources.includes(layer.source as string));
+    expect(drawn.map((layer) => layer.id)).toEqual(["official-fill-serious", "official-fill-notice", "official-fill-closed", "official-edge", "official-closed", "requests-fill", "requests-edge", "reach-edge"]);
+    const empty = { type: "geojson", data: { type: "FeatureCollection", features: [] } };
+    const style = { version: 8, sources: Object.fromEntries(sources.map((source) => [source, empty])), layers: drawn };
+    expect(validate(style)).toEqual([]);
+    // (the hatching is an image of the site's own, made here)
+    expect([...map.images.keys()].sort()).toEqual(["hatch-notice", "hatch-serious"]);
+  });
+
+  it("hatches an area lightly, in stripes that repeat without a seam", () => {
+    const { width, height, data } = hatch("#c81e1e");
+    expect([width, height, data.length]).toEqual([16, 16, 16 * 16 * 4]);
+    const seen = (x: number, y: number) => data[(y * 16 + x) * 4 + 3];
+    expect([data[0], data[1], data[2]]).toEqual([0xc8, 0x1e, 0x1e]);
+    expect(seen(0, 0)).toBeGreaterThan(0);
+    expect(seen(8, 0)).toBe(0);
+    // (a stripe that leaves one side comes in at the other)
+    expect(seen(15, 1)).toBe(seen(0, 0));
+    expect(Math.max(...Array.from({ length: 256 }, (_, at) => data[at * 4 + 3]))).toBeLessThan(255);
+  });
+
+  it("tells the page which area was pressed, and the map itself otherwise", async () => {
+    const { map, told } = await up();
+    map.queryRenderedFeatures = () => [{ source: "requests", properties: { id: "r1" } }] as never;
+    map.fire("click", { point: { x: 1, y: 1 } });
+    expect(told.shape).toHaveBeenCalledWith("requests", "r1");
+    expect(told.pressed).not.toHaveBeenCalled();
+    map.queryRenderedFeatures = () => [];
+    map.fire("click", { point: { x: 1, y: 1 } });
+    expect(told.pressed).toHaveBeenCalledTimes(1);
   });
 });

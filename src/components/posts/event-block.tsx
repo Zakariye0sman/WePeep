@@ -2,8 +2,8 @@
 
 // An event in a post (lib/posts/events.ts): when (in the reader's own time), where, how many are going and interested, and,
 // in the app, Going and Interested (pressed again, taken back); "Add to calendar", and "Directions" in the phone's own maps
-// app (the owner, 5 November 2026, as Facebook's events and Nextdoor have it). Over, it says so. Who answered what is never
-// shown.
+// app (the owner, 5 November 2026, as Facebook's events and Nextdoor have it), or, on a computer, "Show on the map": WePeep's
+// own (the owner, 12 November 2026: no other map, ever). Over, it says so. Who answered what is never shown.
 import { useT } from "@/components/shell/language";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
@@ -56,6 +56,7 @@ export function EventBlock({ event }: { event: CardEvent }) {
 
   const over = view?.over ?? false;
   const agent = useSyncExternalStore(never, () => navigator.userAgent, () => "");
+  const phone = PHONE.test(agent);
   return (
     <div className="mt-3 rounded-2xl bg-surface p-3" data-event={event.id}>
       <p className="flex items-start gap-2 font-semibold">
@@ -73,7 +74,13 @@ export function EventBlock({ event }: { event: CardEvent }) {
           </span>
         ) : null}
         <a href={`/api/events/${encodeURIComponent(event.id)}/ics`} className="button button-small button-quiet">{t("Add to calendar")}</a>
-        {!over ? <a href={directionsTo(event.place, agent)} target="_blank" rel="noopener noreferrer" className="button button-small button-quiet" data-directions>{t("Directions")}</a> : null}
+        {!over ? (
+          phone ? (
+            <a href={directionsTo(event.place, agent)} target="_blank" rel="noopener noreferrer" className="button button-small button-quiet" data-directions>{t("Directions")}</a>
+          ) : (
+            <a href={`/discover?gathering=${encodeURIComponent(event.id)}`} className="button button-small button-quiet" data-directions>{t("Show on the map")}</a>
+          )
+        ) : null}
       </div>
       {problem ? <p role="alert" className="error mt-2 text-sm">{problem}</p> : null}
     </div>
@@ -81,15 +88,16 @@ export function EventBlock({ event }: { event: CardEvent }) {
 }
 
 const never = () => () => {};
+/** A phone, which has a maps app of its own to give directions. */
+const PHONE = /iPhone|iPad|iPod|Android/;
 /**
- * The way to the place in the phone's own maps app: Apple Maps on an iPhone, whichever maps app Android was told to use,
- * and OpenStreetMap anywhere else. Only the place's name goes, as written in the post, and only when it is pressed.
+ * The way to the place in the phone's own maps app: Apple Maps on an iPhone, whichever maps app Android was told to use.
+ * Only the place's name goes, as written in the post, and only when it is pressed. (Anywhere else, WePeep's own map.)
  */
 function directionsTo(place: string, agent: string): string {
   const asked = encodeURIComponent(place);
   if (/iPhone|iPad|iPod/.test(agent)) return `https://maps.apple.com/?q=${asked}`;
-  if (/Android/.test(agent)) return `geo:0,0?q=${asked}`;
-  return `https://www.openstreetmap.org/search?query=${asked}`;
+  return `geo:0,0?q=${asked}`;
 }
 
 /** (answering is the app's: on the website the buttons are put away by data-acts; here only a guard) */

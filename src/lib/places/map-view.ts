@@ -12,7 +12,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { GROUP_POSTS, marksAt, outlineOf, type MapMark } from "@/lib/places/map-clusters";
-import { before, layerOf, POST_LAYERS, spanOf, type MapLabel, type MapLayer, type MapPost, type MapTime } from "@/lib/places/map-layers";
+import { before, CITY_REACH, EVENT_DEVELOPING_MS, layerOf, POST_LAYERS, spanOf, zoomBand, type MapLabel, type MapLayer, type MapPost, type MapTime, type ZoomBand } from "@/lib/places/map-layers";
 import { heatWeight, type Position } from "@/lib/places/news-map";
 import { shownSpot } from "@/lib/places/shown-spot";
 import { ANONYMOUS_NAME, placeShown } from "@/lib/posts/anonymous";
@@ -41,9 +41,13 @@ export type MapViewRequest = {
   all?: boolean;
   now?: Date;
 };
-export type EventMark = Position & { id: string; title: string; reports: number; serious: boolean };
+export type EventMark = Position & { id: string; title: string; reports: number; serious: boolean; lastAt: number | null; developing: boolean };
 export type MapView = {
+  /** What the zoom shows (lib/places/map-layers.ts, zoomBand). */
+  band: ZoomBand;
   marks: MapMark[];
+  /** "Anyone nearby?" requests in view, drawn as the area that needs covering (from a neighbourhood's zoom). */
+  requests: MapPost[];
   list: MapPost[];
   total: number;
   verified: number;
@@ -105,11 +109,16 @@ const SELECT = {
   preciseLongitude: true,
   spotCheckedAt: true,
   spotWidened: true,
-  event: { select: { id: true } },
+  event: { select: { id: true, startsAt: true, endsAt: true } },
   author: { select: { username: true, displayName: true } },
   location: { select: { slug: true, name: true, latitude: true, longitude: true } },
-  media: { select: { id: true, kind: true, altText: true }, where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 1 },
+  media: { select: { id: true, kind: true, altText: true, capturedInApp: true }, where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 1 },
 } as const satisfies Prisma.PostSelect;
+
+/** A gathering is on the map until it is over (its end, or six hours after it starts when no end is said). */
+const GATHERING_LASTS_MS = 6 * 3_600_000;
+const over = (event: { startsAt: Date; endsAt: Date | null } | null, now: Date) =>
+  event !== null && (event.endsAt ?? new Date(event.startsAt.getTime() + GATHERING_LASTS_MS)).getTime() < now.getTime();
 type Row = Prisma.PostGetPayload<{ select: typeof SELECT }>;
 
 /** A post as the map shows it, or null when it has no position to be shown at. */
@@ -140,6 +149,7 @@ export function toMapPost(post: Row): MapPost | null {
     sensitive: post.sensitive,
     incidentId: post.incidentId,
     appeal: post.appeal,
+    onScene: Boolean(file?.capturedInApp),
   };
 }
 
@@ -156,7 +166,9 @@ export async function mapView(request: MapViewRequest): Promise<MapView> {
     const rows = await db.post.findMany({ where: { AND: [{ ...live, incidentId: request.eventId }, placeShown(now)] }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], take: MAP_VIEW_MAX, select: SELECT });
     const posts = rows.flatMap((row) => toMapPost(row) ?? []);
     return {
+      band: zoomBand(request.zoom),
       marks: marksAt(posts, request.zoom),
+      requests: [],
       list: [...posts].sort(before).slice(0, LIST_MAX),
       total: posts.length,
       verified: posts.filter((post) => post.label === "VERIFIED").length,
@@ -192,9 +204,14 @@ export async function mapView(request: MapViewRequest): Promise<MapView> {
         select: SELECT,
       })
     : [];
+  // (a gathering only until it is over: the owner's map spec, "upcoming only, gone once over")
   const posts = rows
+    .filter((row) => !over(row.event, now))
     .flatMap((row) => toMapPost(row) ?? [])
     .filter((post) => inBox(box, post) && wanted.has(post.layer) && !(request.hideUnverified && post.label === "UNVERIFIED"));
+  // (what this zoom shows: lib/places/map-layers.ts. The list and the counts are of everything in view, whatever the zoom)
+  const band = zoomBand(request.zoom);
+  const marked = band === "region" ? [] : posts.filter((post) => post.layer !== "requests" && (post.layer !== "gatherings" || band === "street"));
 
   const events = wanted.has("events")
     ? (
@@ -207,13 +224,19 @@ export async function mapView(request: MapViewRequest): Promise<MapView> {
           },
           orderBy: { updatedAt: "desc" },
           take: 50,
-          select: { id: true, title: true, latitude: true, longitude: true, serious: true, _count: { select: { posts: { where: live } } } },
+          select: { id: true, title: true, latitude: true, longitude: true, serious: true, _count: { select: { posts: { where: live } } }, posts: { where: live, orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } } },
         })
-      ).flatMap((incident) => (incident.latitude === null || incident.longitude === null ? [] : [{ id: incident.id, title: incident.title, latitude: incident.latitude, longitude: incident.longitude, reports: incident._count.posts, serious: incident.serious }]))
+      ).flatMap((incident) => {
+        if (incident.latitude === null || incident.longitude === null) return [];
+        const lastAt = incident.posts[0]?.createdAt.getTime() ?? null;
+        return [{ id: incident.id, title: incident.title, latitude: incident.latitude, longitude: incident.longitude, reports: incident._count.posts, serious: incident.serious, lastAt, developing: lastAt !== null && now.getTime() - lastAt <= EVENT_DEVELOPING_MS }];
+      })
     : [];
 
   return {
-    marks: marksAt(posts, request.zoom),
+    band,
+    marks: marksAt(marked, request.zoom, band === "city" ? CITY_REACH : undefined),
+    requests: band === "neighbourhood" || band === "street" ? posts.filter((post) => post.layer === "requests") : [],
     list: [...posts].sort(before).slice(0, LIST_MAX),
     total: posts.length,
     verified: posts.filter((post) => post.label === "VERIFIED").length,

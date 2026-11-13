@@ -7,7 +7,12 @@
 //   that moving the map does not draw every picture again. Their order (warnings over events over reports...) is the
 //   order of the layers (lib/places/map-layers.ts).
 // - The heatmap is Mapbox's own layer, in the colours and reach set in maps/heat.ts, under the marks.
-// - An event's outline (event mode) is a shape under the marks.
+// - What official bodies say covers an area is that area, outlined and lightly hatched; a closed road is a grey line along
+//   it; the area a request asks to have covered is a dashed circle; a watched place's reach is a thin green ring; an
+//   event's outline (event mode) a dashed shape. All under the marks and under the map's own place names, in the
+//   colours of the page's theme (globals.css): red only for what is serious.
+// - Light or dark, as the page is (the owner's map spec: "base map light/dark"), and it follows the page when that
+//   changes: what is drawn on it is drawn again on the new style.
 // - It can be turned and tilted (two fingers, or the right mouse button), and put back with "north"; in three dimensions
 //   (the owner's spec: "3D buildings and terrain at street zoom") it shows buildings from street level and the lie of
 //   the land. A long press, or the other mouse button, is told to the page (to report or ask about that spot).
@@ -17,9 +22,9 @@
 import "mapbox-gl/dist/mapbox-gl.css";
 
 import type { Drawn } from "@/components/maps/marks";
-import { CLEAR, nudgeFor, type HeatPoint, type OpenEngine } from "@/components/maps/engine";
+import { CLEAR, nudgeFor, type HeatPoint, type OfficialShape, type OpenEngine, type RequestArea } from "@/components/maps/engine";
 import { HEAT_COLOURS, HEAT_FULL_UNTIL, HEAT_GONE_AT, HEAT_OPACITY, HEAT_REACH, ONE_POST } from "@/components/maps/heat";
-import { MAPBOX_STYLE, MAPBOX_TOKEN } from "@/lib/places/map-provider";
+import { MAPBOX_STYLE, MAPBOX_STYLE_DARK, MAPBOX_TOKEN } from "@/lib/places/map-provider";
 import type { Position } from "@/lib/places/news-map";
 
 /** Mapbox's zoom for the same view as the others' (its tiles are twice as large). */
@@ -38,6 +43,39 @@ const TILT = 55;
 const BUILDINGS_FROM = 14;
 /** The site's green, for what Mapbox draws (its paint takes colours, not the page's tokens). */
 const GREEN = "#08753a";
+/** How much taller than wide a pin is: its point, under its disc (globals.css, .mark-pin). */
+export const PIN_POINT = 10;
+
+/** A colour of the page's theme (globals.css), for what Mapbox paints; this one where there is no page (a test). */
+const token = (name: string, fallback: string) => {
+  if (typeof document === "undefined") return fallback;
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
+};
+/** Whether the page is in its dark look (chosen, or the phone's own: globals.css), by how dark its paper is. */
+export function darkLook(): boolean {
+  const paper = parseInt(token("--paper", "#ffffff").slice(1), 16);
+  return 0.2126 * ((paper >> 16) & 255) + 0.7152 * ((paper >> 8) & 255) + 0.0722 * (paper & 255) < 128;
+}
+const styleFor = (dark: boolean) => (dark ? MAPBOX_STYLE_DARK : MAPBOX_STYLE);
+
+/** A light diagonal hatching in a colour, for an official area (the owner's map spec: "outlined area with light
+ *  hatching"), as an image Mapbox can repeat: 16 pixels square, drawn at twice the screen's density. */
+export function hatch(colour: string): { width: number; height: number; data: Uint8Array } {
+  const size = 16;
+  const value = parseInt(colour.slice(1), 16);
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const at = (y * size + x) * 4;
+      data[at] = (value >> 16) & 255;
+      data[at + 1] = (value >> 8) & 255;
+      data[at + 2] = value & 255;
+      data[at + 3] = (x + y) % size < 3 ? 120 : 0;
+    }
+  }
+  return { width: size, height: size, data };
+}
 
 /** Something of the site's own drawn on the map at a spot, for a place's small map (components/maps/places-map.tsx). */
 export type HtmlMarker = Position & { html: string; className: string; size: number; name: string; onPress?: () => void };
@@ -56,7 +94,7 @@ export async function openMapbox(element: HTMLElement, options: { center: Positi
   const flat = options.flat ?? true;
   const map = new mapboxgl.Map({
     container: element,
-    style: MAPBOX_STYLE,
+    style: styleFor(darkLook()),
     projection: "mercator",
     center: [options.center.longitude, options.center.latitude],
     zoom: options.zoom + ITS_ZOOM,
@@ -114,11 +152,13 @@ export async function openMapbox(element: HTMLElement, options: { center: Positi
   }
 
   /** The face of a marker: its HTML, look, size and name, and what pressing it does (kept up to date: `press`). */
-  const faceOf = (marker: HtmlMarker & { order?: number; strength?: number }, press: { current?: () => void }) => {
+  const faceOf = (marker: HtmlMarker & { order?: number; strength?: number; anchor?: "center" | "bottom" }, press: { current?: () => void }) => {
     const face = document.createElement("div");
     face.className = marker.className;
     face.innerHTML = marker.html;
-    face.style.width = face.style.height = `${marker.size}px`;
+    face.style.width = `${marker.size}px`;
+    // (a pin is taller than it is wide: its point is under its disc, where it is)
+    face.style.height = `${marker.size + (marker.anchor === "bottom" ? PIN_POINT : 0)}px`;
     if (marker.strength !== undefined && marker.strength < 1) face.style.opacity = String(marker.strength);
     if (marker.name) {
       face.title = marker.name;
@@ -158,7 +198,7 @@ export async function openMapbox(element: HTMLElement, options: { center: Positi
       const wanted = new Set<string>();
       for (const one of marks) {
         wanted.add(one.key);
-        const look = `${one.html}|${one.className}|${one.size}|${one.order}|${one.strength ?? 1}|${one.name}|${one.latitude},${one.longitude}`;
+        const look = `${one.html}|${one.className}|${one.size}|${one.order}|${one.strength ?? 1}|${one.anchor ?? "center"}|${one.name}|${one.latitude},${one.longitude}`;
         const had = shown.get(one.key);
         if (had && had.look === look) {
           had.press.current = one.onPress;
@@ -167,7 +207,7 @@ export async function openMapbox(element: HTMLElement, options: { center: Positi
         had?.marker.remove();
         const press = { current: one.onPress };
         const face = faceOf(one, press);
-        const marker = new mapboxgl.Marker({ element: face, anchor: "center" }).setLngLat([one.longitude, one.latitude]).addTo(map);
+        const marker = new mapboxgl.Marker({ element: face, anchor: one.anchor ?? "center" }).setLngLat([one.longitude, one.latitude]).addTo(map);
         marker.getElement().style.zIndex = String(one.order);
         shown.set(one.key, { marker, look, press });
       }
@@ -202,33 +242,87 @@ const shapeOf = (ring: readonly [number, number][] | null) => ({
   features: ring ? [{ type: "Feature" as const, properties: {}, geometry: { type: "Polygon" as const, coordinates: [ring.map(([longitude, latitude]) => [longitude, latitude])] } }] : [],
 });
 
+const officialOf = (shapes: readonly OfficialShape[]) => ({
+  type: "FeatureCollection" as const,
+  features: shapes.map((shape) => ({
+    type: "Feature" as const,
+    properties: { id: shape.id, tone: shape.tone },
+    geometry: shape.type === "area" ? { type: "Polygon" as const, coordinates: [[...shape.points, shape.points[0]]] } : { type: "LineString" as const, coordinates: shape.points },
+  })),
+});
+
+const requestsOf = (areas: readonly RequestArea[]) => ({
+  type: "FeatureCollection" as const,
+  features: areas.map((area) => ({ type: "Feature" as const, properties: { id: area.id }, geometry: { type: "Polygon" as const, coordinates: [area.ring] } })),
+});
+
+/** What can be pressed among the shapes drawn (the rest is the map itself). */
+const PRESSABLE = ["official-fill-serious", "official-fill-notice", "official-fill-closed", "official-edge", "official-closed", "requests-fill"];
+
 /** The Discover page's map, on Mapbox (what the page needs of it: maps/engine.ts). */
 export const openMapboxMap: OpenEngine = async (element, events) => {
   const opened = await openMapbox(element, { center: { latitude: 20, longitude: 0 }, zoom: 2, flat: false, failed: () => events.failed() });
   const { map } = opened;
   const draw = opened.keyed();
 
-  // the heat, under the marks (which are not layers: they sit over the map)
-  map.addSource("heat", { type: "geojson", data: pointsOf([]) });
-  const colours: unknown[] = ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(8, 117, 58, 0)"];
-  for (const [at, colour] of HEAT_COLOURS) colours.push(at, colour);
-  map.addLayer({
-    id: "heat",
-    type: "heatmap",
-    source: "heat",
-    maxzoom: HEAT_GONE_AT + ITS_ZOOM,
-    paint: {
-      "heatmap-weight": ["get", "weight"],
-      "heatmap-intensity": INTENSITY,
-      "heatmap-color": colours as never,
-      "heatmap-radius": HEAT_REACH,
-      "heatmap-opacity": ["interpolate", ["linear"], ["zoom"], HEAT_FULL_UNTIL + ITS_ZOOM, HEAT_OPACITY, HEAT_GONE_AT + ITS_ZOOM, 0],
-    },
-  });
-  // an event's outline: a light fill and a dashed edge in the site's green
-  map.addSource("outline", { type: "geojson", data: shapeOf(null) });
-  map.addLayer({ id: "outline-fill", type: "fill", source: "outline", paint: { "fill-color": GREEN, "fill-opacity": 0.08 } });
-  map.addLayer({ id: "outline-edge", type: "line", source: "outline", paint: { "line-color": GREEN, "line-width": 2, "line-dasharray": [2, 1.5] } });
+  // What is drawn on the map (as Mapbox's own shapes, under the marks), kept so that it can be drawn again on a new style.
+  const data: Record<"official" | "requests" | "reach" | "outline" | "heat", unknown> = {
+    official: officialOf([]),
+    requests: requestsOf([]),
+    reach: shapeOf(null),
+    outline: shapeOf(null),
+    heat: pointsOf([]),
+  };
+  const set = (source: keyof typeof data, value: unknown) => {
+    data[source] = value;
+    (map.getSource(source) as { setData(data: unknown): void } | undefined)?.setData(value);
+  };
+  const dress = () => {
+    const red = token("--breaking", "#c81e1e");
+    const amber = token("--notice", "#b45309");
+    const grey = token("--closed", "#57534e");
+    const ink = token("--ink-soft", "#5c635f");
+    for (const [name, colour] of [["hatch-serious", red], ["hatch-notice", amber]] as const) {
+      if (!map.hasImage?.(name)) map.addImage(name, hatch(colour), { pixelRatio: 2 });
+    }
+    for (const [source, value] of Object.entries(data)) map.addSource(source, { type: "geojson", data: value as never });
+    // (all under the map's own place names, so those stay readable: the first layer of words in the style)
+    const words = map.getStyle()?.layers?.find((layer) => layer.type === "symbol" && Boolean((layer.layout as Record<string, unknown> | undefined)?.["text-field"]))?.id;
+    const add = (layer: Record<string, unknown>) => map.addLayer(layer as never, words);
+    const areas = ["==", ["geometry-type"], "Polygon"];
+    const roads = ["==", ["geometry-type"], "LineString"];
+    // what official bodies say covers an area: hatched, and outlined; a closure grey, and its road a grey dashed line
+    add({ id: "official-fill-serious", type: "fill", source: "official", filter: ["all", areas, ["==", ["get", "tone"], "serious"]], paint: { "fill-pattern": "hatch-serious" } });
+    add({ id: "official-fill-notice", type: "fill", source: "official", filter: ["all", areas, ["==", ["get", "tone"], "notice"]], paint: { "fill-pattern": "hatch-notice" } });
+    add({ id: "official-fill-closed", type: "fill", source: "official", filter: ["all", areas, ["==", ["get", "tone"], "closed"]], paint: { "fill-color": grey, "fill-opacity": 0.06 } });
+    add({ id: "official-edge", type: "line", source: "official", filter: ["any", areas, ["!=", ["get", "tone"], "closed"]], layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": ["match", ["get", "tone"], "serious", red, "notice", amber, grey], "line-width": ["case", roads, 4, 2] } });
+    add({ id: "official-closed", type: "line", source: "official", filter: ["all", roads, ["==", ["get", "tone"], "closed"]], layout: { "line-join": "round" }, paint: { "line-color": grey, "line-width": 4, "line-dasharray": [1.5, 1] } });
+    // the area a request asks to have covered: a dashed circle, barely filled
+    add({ id: "requests-fill", type: "fill", source: "requests", paint: { "fill-color": ink, "fill-opacity": 0.05 } });
+    add({ id: "requests-edge", type: "line", source: "requests", paint: { "line-color": ink, "line-width": 1.5, "line-dasharray": [2, 2] } });
+    // a watched place's reach: a thin ring in the site's green
+    add({ id: "reach-edge", type: "line", source: "reach", paint: { "line-color": GREEN, "line-width": 1.5 } });
+    // an event's outline: a light fill and a dashed edge
+    add({ id: "outline-fill", type: "fill", source: "outline", paint: { "fill-color": ink, "fill-opacity": 0.06 } });
+    add({ id: "outline-edge", type: "line", source: "outline", paint: { "line-color": ink, "line-width": 2, "line-dasharray": [2, 1.5] } });
+    // the heat, over the shapes
+    const colours: unknown[] = ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(8, 117, 58, 0)"];
+    for (const [at, colour] of HEAT_COLOURS) colours.push(at, colour);
+    add({
+      id: "heat",
+      type: "heatmap",
+      source: "heat",
+      maxzoom: HEAT_GONE_AT + ITS_ZOOM,
+      paint: {
+        "heatmap-weight": ["get", "weight"],
+        "heatmap-intensity": INTENSITY,
+        "heatmap-color": colours,
+        "heatmap-radius": HEAT_REACH,
+        "heatmap-opacity": ["interpolate", ["linear"], ["zoom"], HEAT_FULL_UNTIL + ITS_ZOOM, HEAT_OPACITY, HEAT_GONE_AT + ITS_ZOOM, 0],
+      },
+    });
+  };
+  dress();
 
   // three dimensions: the lie of the land (Mapbox's elevation), and the buildings of the style's own streets, where it has them
   let deep = false;
@@ -306,10 +400,35 @@ export const openMapboxMap: OpenEngine = async (element, events) => {
   });
 
   map.on("moveend", () => events.moved());   // (the end of a zoom, a turn or a tilt is one too)
-  map.on("click", () => events.pressed());
+  map.on("click", (event) => {
+    // (something official drawn as an area or a road, or a request's area, is told as itself; anything else is the map)
+    const layers = PRESSABLE.filter((id) => map.getLayer(id));
+    const [hit] = layers.length ? map.queryRenderedFeatures(event.point, { layers }) : [];
+    const id = hit?.properties?.id;
+    if (typeof id === "string") return events.shape(hit.source === "requests" ? "requests" : "official", id);
+    events.pressed();
+  });
   const turned = () => events.turned(Math.abs(map.getBearing()) > 0.5 || (!deep && map.getPitch() > 0.5));
   map.on("rotateend", turned);
   map.on("pitchend", turned);
+
+  // Light or dark, as the page is: when it changes, the other style, and what was drawn drawn again on it.
+  let dark = darkLook();
+  const restyle = () => {
+    const now = darkLook();
+    if (now === dark) return;
+    dark = now;
+    map.once("style.load", () => {
+      dress();
+      if (deep) depth(true);
+    });
+    // (whole, so that the style's load is told and what is drawn goes back on: Mapbox's types ask for fonts it never needs)
+    map.setStyle(styleFor(dark), { diff: false } as never);
+  };
+  const look = typeof MutationObserver === "undefined" ? null : new MutationObserver(restyle);
+  if (typeof document !== "undefined") look?.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  const phone = typeof window === "undefined" || !window.matchMedia ? null : window.matchMedia("(prefers-color-scheme: dark)");
+  phone?.addEventListener("change", restyle);
 
   return {
     setView: (center, zoom) => void map.jumpTo({ center: [center.longitude, center.latitude], zoom: zoom + ITS_ZOOM }),
@@ -332,12 +451,11 @@ export const openMapboxMap: OpenEngine = async (element, events) => {
       };
     },
     draw,
-    heat(points) {
-      (map.getSource("heat") as { setData(data: unknown): void } | undefined)?.setData(pointsOf(points));
-    },
-    outline(ring) {
-      (map.getSource("outline") as { setData(data: unknown): void } | undefined)?.setData(shapeOf(ring));
-    },
+    heat: (points) => set("heat", pointsOf(points)),
+    outline: (ring) => set("outline", shapeOf(ring)),
+    official: (shapes) => set("official", officialOf(shapes)),
+    requests: (areas) => set("requests", requestsOf(areas)),
+    reach: (ring) => set("reach", shapeOf(ring)),
     depth,
     north() {
       const back = { bearing: 0, ...(deep ? {} : { pitch: 0 }), duration: reducedMotion() ? 0 : 400 };
@@ -351,6 +469,8 @@ export const openMapboxMap: OpenEngine = async (element, events) => {
     resized: () => map.resize(),
     destroy() {
       letGo();
+      look?.disconnect();
+      phone?.removeEventListener("change", restyle);
       draw([]);
       opened.destroy();
     },

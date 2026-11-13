@@ -2,7 +2,7 @@
 // on 1 November 2026). Nothing here goes to the network.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { closuresFrom, earthquakesFrom, forgetOfficial, officialReport, sheltersFrom, warningsFor, warningsFrom } from "@/lib/places/official";
+import { closuresFrom, earthquakesFrom, forgetOfficial, officialReport, shapeOf, sheltersFrom, warningsFor, warningsFrom } from "@/lib/places/official";
 
 const NOW = new Date("2026-11-01T12:00:00Z");
 const LATER = "2026-11-02T00:00:00Z";
@@ -35,6 +35,9 @@ describe("warnings", () => {
     expect(warningsFrom({ features: [warning()] }, NOW)[0].latitude).toBeNull();
     const shaped = warningsFrom({ features: [warning({}, { type: "Polygon", coordinates: [[[-94, 45], [-92, 45], [-92, 47], [-94, 47]]] })] }, NOW)[0];
     expect([shaped.latitude, shaped.longitude]).toEqual([46, -93]);
+    // (and the area itself, to draw: the owner's map spec, "outlined area with light hatching")
+    expect(shaped.shape).toEqual({ type: "area", points: [[-94, 45], [-92, 45], [-92, 47], [-94, 47]] });
+    expect(warningsFrom({ features: [warning()] }, NOW)[0].shape).toBeNull();
   });
 });
 
@@ -147,5 +150,23 @@ describe("reading the feeds", () => {
   it("takes a place the weather service does not cover as having no warnings, not as a failure", async () => {
     answer = () => new Response("outside", { status: 400 });
     expect(await warningsFor({ latitude: 51.5, longitude: -0.12 }, NOW)).toEqual({ items: [], failed: [] });
+  });
+});
+
+describe("what is drawn of an area or a road", () => {
+  it("is a warning's area, or a closed road's line; never a spot, nor anything that is not a shape", () => {
+    expect(shapeOf({ type: "LineString", coordinates: [[-93.1, 45], [-93, 45.1]] })).toEqual({ type: "line", points: [[-93.1, 45], [-93, 45.1]] });
+    expect(shapeOf({ type: "MultiLineString", coordinates: [[[-93.1, 45], [-93, 45.1]], [[-92, 44], [-92.1, 44.1]]] })).toEqual({ type: "line", points: [[-93.1, 45], [-93, 45.1]] });
+    for (const odd of [null, "Polygon", { type: "Point", coordinates: [-93, 45] }, { type: "MultiPoint", coordinates: [[-93, 45], [-92, 45]] }, { type: "Polygon", coordinates: [[[-93, 45], [-92, 45]]] }, { type: "LineString", coordinates: [["a", "b"], [500, 45]] }]) {
+      expect(shapeOf(odd), JSON.stringify(odd)).toBeNull();
+    }
+  });
+
+  it("keeps a long one to a few hundred points, its ends among them", () => {
+    const long = Array.from({ length: 1000 }, (_, index) => [-93 + index / 10_000, 45]);
+    const drawn = shapeOf({ type: "LineString", coordinates: long })!;
+    expect(drawn.points.length).toBeLessThanOrEqual(200);
+    expect(drawn.points[0]).toEqual(long[0]);
+    expect(drawn.points.at(-1)).toEqual(long.at(-1));
   });
 });

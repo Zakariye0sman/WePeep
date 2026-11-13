@@ -32,6 +32,9 @@ export type OfficialItem = {
   longitude: number | null;
   /** When it ends, as an ISO date (none: not said). */
   until: string | null;
+  /** What it covers, to draw on the map (the owner's map spec: "outlined area with light hatching"): a warning's area,
+   *  or a closed stretch of road, as [longitude, latitude] pairs; none for what is only a spot. */
+  shape?: { type: "area" | "line"; points: [number, number][] } | null;
 };
 
 export type OfficialReport = { items: OfficialItem[]; failed: string[] };
@@ -72,6 +75,33 @@ function firstSpot(geometry: unknown) {
   return spot(coordinates) ?? spot(coordinates[0]);
 }
 
+/** The most points a shape keeps (a long one keeps every so many): enough to draw, not a feed's whole weight. */
+const SHAPE_POINTS = 160;
+const thinned = (points: [number, number][]): [number, number][] => {
+  if (points.length <= SHAPE_POINTS) return points;
+  const every = Math.ceil(points.length / SHAPE_POINTS);
+  return points.filter((_, index) => index % every === 0 || index === points.length - 1);
+};
+
+/** A warning's area (a polygon's outer ring) or a closure's road (a line, or the first of several), to draw. */
+export function shapeOf(geometry: unknown): OfficialItem["shape"] {
+  const shape = geometry as { type?: unknown; coordinates?: unknown } | null;
+  const pairs = (list: unknown): [number, number][] => (Array.isArray(list) ? list.flatMap((pair) => { const at = spot(pair); return at ? [[at.longitude, at.latitude] as [number, number]] : []; }) : []);
+  if (shape?.type === "Polygon" && Array.isArray(shape.coordinates)) {
+    const ring = pairs(shape.coordinates[0]);
+    return ring.length >= 3 ? { type: "area", points: thinned(ring) } : null;
+  }
+  if (shape?.type === "LineString") {
+    const line = pairs(shape.coordinates);
+    return line.length >= 2 ? { type: "line", points: thinned(line) } : null;
+  }
+  if (shape?.type === "MultiLineString" && Array.isArray(shape.coordinates)) {
+    const line = pairs(shape.coordinates[0]);
+    return line.length >= 2 ? { type: "line", points: thinned(line) } : null;
+  }
+  return null;
+}
+
 /** The middle of a warning's shape. Most warnings have none: they are for named areas, and are shown as a list. */
 function middleOf(geometry: unknown) {
   const shape = geometry as { type?: unknown; coordinates?: unknown } | null;
@@ -90,7 +120,7 @@ export function warningsFrom(feed: unknown, now = new Date()): OfficialItem[] {
     const until = text(about.ends) ?? text(about.expires);
     if (about.status !== "Actual" || about.messageType === "Cancel" || !id || !title || ended(until, now)) return [];
     const middle = middleOf(feature.geometry);
-    return [{ id: `warning:${id}`, kind: "warning" as const, title, detail: text(about.areaDesc), source: WEATHER, url: "https://www.weather.gov/", serious: about.severity === "Extreme" || about.severity === "Severe", latitude: middle?.latitude ?? null, longitude: middle?.longitude ?? null, until }];
+    return [{ id: `warning:${id}`, kind: "warning" as const, title, detail: text(about.areaDesc), source: WEATHER, url: "https://www.weather.gov/", serious: about.severity === "Extreme" || about.severity === "Severe", latitude: middle?.latitude ?? null, longitude: middle?.longitude ?? null, until, shape: shapeOf(feature.geometry) }];
   });
 }
 
@@ -118,6 +148,8 @@ export function closuresFrom(feed: unknown, now = new Date()): OfficialItem[] {
       latitude: where?.latitude ?? null,
       longitude: where?.longitude ?? null,
       until,
+      // (the closed stretch of road, drawn as a grey line: the owner's map spec)
+      shape: shapeOf(feature.geometry),
     }];
   });
 }

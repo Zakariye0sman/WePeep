@@ -119,6 +119,8 @@ test("the app's camera icon opens the camera: a clip is recorded, posted in the 
   // it plays by itself, without sound, and the space bar pauses it and plays it again
   const onCard = visitor.locator("main article video");
   await expect(onCard).toHaveCount(1);
+  // (in front of the reader: other tests' posts may be above it)
+  await onCard.scrollIntoViewIfNeeded();
   const cardPlaying = () => onCard.evaluate((video: HTMLVideoElement) => !video.paused);
   await expect.poll(cardPlaying, { timeout: 60_000 }).toBe(true);
   expect(await onCard.evaluate((video: HTMLVideoElement) => video.muted)).toBe(true);

@@ -71,12 +71,33 @@ export function markSize(evidence: number): number {
   return Math.round(MARK_SMALLEST + (MARK_LARGEST - MARK_SMALLEST) * Math.sqrt(share));
 }
 
-/** How strongly a mark is drawn by how old its post is: in full for a day, fading to a little over half by a month. */
+/** How strongly a mark is drawn by how old its post is (the owner's map spec: "last hour at full strength, older
+ *  reports lighter, so now pops"): in full for an hour, fading to a little over half by a week. */
 export function markStrength(ageMs: number): number {
-  if (ageMs <= DAY) return 1;
-  if (ageMs >= 30 * DAY) return 0.55;
-  return Math.round((1 - (0.45 * Math.log(ageMs / DAY)) / Math.log(30)) * 100) / 100;
+  if (ageMs <= HOUR) return 1;
+  if (ageMs >= 7 * DAY) return 0.55;
+  return Math.round((1 - (0.45 * Math.log(ageMs / HOUR)) / Math.log(7 * 24)) * 100) / 100;
 }
+
+// ---------------------------------------------------------------- what each zoom shows
+
+/**
+ * The owner's map spec, "so the map never turns into a cluttered pile of pins": far out, a region shows the heat,
+ * events and warnings only; a city, groups with how many they hold; a neighbourhood, each report, local issue, appeal
+ * and request; a street, everything, gatherings too. In this site's zoom (one more than Mapbox's for the same view).
+ */
+export type ZoomBand = "region" | "city" | "neighbourhood" | "street";
+export const BAND_FROM = { city: 9, neighbourhood: 13, street: 16 } as const;
+export function zoomBand(zoom: number): ZoomBand {
+  if (zoom >= BAND_FROM.street) return "street";
+  if (zoom >= BAND_FROM.neighbourhood) return "neighbourhood";
+  if (zoom >= BAND_FROM.city) return "city";
+  return "region";
+}
+/** A city's groups gather from this far apart on the screen, in pixels (a neighbourhood's: GROUP_REACH). */
+export const CITY_REACH = 84;
+/** An event is developing while a report of it came in this recently (as a post is: lib/posts/developing.ts). */
+export const EVENT_DEVELOPING_MS = 2 * HOUR;
 
 /** A post on the map, with what its mark shows besides where it is (lib/places/map-view.ts). */
 export type MapPost = MapNews & {
@@ -90,6 +111,8 @@ export type MapPost = MapNews & {
   incidentId: string | null;
   /** An appeal's kind: a lost or found pet, or a missing person. */
   appeal?: "LOST_PET" | "FOUND_PET" | "MISSING_PERSON" | null;
+  /** Its picture or video was recorded with WePeep's camera (the map's "On scene" tick). */
+  onScene?: boolean;
 };
 
 /** The order things are taken in when they share a mark: the higher layer first, then the newest. */
