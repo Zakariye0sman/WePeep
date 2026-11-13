@@ -532,7 +532,7 @@ export function ClipCommentsBeside({ postId, signedIn, onClose, onCount, height 
   );
 }
 
-/** Reporting a clip: the same form, the same four rules, as on its own page. */
+/** Reporting a clip: the same form, the same five rules, as on its own page. */
 export function ClipReport({ postId, onClose }: { postId: string; onClose: () => void }) {
   const t = useT();
   const dialog = useOpened();

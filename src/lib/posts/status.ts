@@ -11,6 +11,10 @@
 //    corroborated by independent sources, Verified; anything else, or no claim marked, Unverified.
 // An opinion is not reporting: it says "Opinion" where a report would say Unverified, but it can still be Disputed or
 // False, by a verifier or by the evidence against a claim in it.
+//
+// Every change is kept with why (LabelChange: the owner, 12 November 2026, "a visible history of every score change"),
+// and shown on the post's page. A label the post had shown (Verified, Disputed, False) and then lost was a mistake
+// corrected: the post says "Corrected" from then on (Post.correctedAt), as it does when its author corrects it.
 import { db } from "@/lib/db";
 import { postLabel, worsened, type PostStatus } from "@/lib/posts/labels";
 
@@ -20,7 +24,13 @@ export * from "@/lib/posts/labels";
  * Works a post's label out again and keeps it. Returns the label before and after (equal when nothing changed). When it
  * got worse (now Disputed or False), the people who saw or shared the post are told.
  */
-export async function refreshPostStatus(postId: string): Promise<{ before: PostStatus; after: PostStatus } | null> {
+/** Why a label changed, as LabelChange keeps it. */
+export type LabelWhy = "verifier" | "evidence" | "context" | "review";
+
+/** The labels a post can show that say something was decided: losing one of these is a correction. */
+const DECIDED: readonly PostStatus[] = ["VERIFIED", "DISPUTED", "FALSE"];
+
+export async function refreshPostStatus(postId: string, review: { note: string } | null = null): Promise<{ before: PostStatus; after: PostStatus } | null> {
   const post = await db.post.findUnique({
     where: { id: postId },
     select: {
@@ -28,13 +38,20 @@ export async function refreshPostStatus(postId: string): Promise<{ before: PostS
       status: true,
       contextNote: true,
       claims: { select: { status: true } },
-      verifications: { where: { withdrawnAt: null }, orderBy: { createdAt: "desc" }, take: 1, select: { verdict: true } },
+      verifications: { where: { withdrawnAt: null }, orderBy: { createdAt: "desc" }, take: 1, select: { verdict: true, note: true } },
     },
   });
   if (!post) return null;
   const after = postLabel({ verdict: post.verifications[0]?.verdict ?? null, claims: post.claims, contextNote: post.contextNote });
   if (after === post.status) return { before: post.status, after };
-  await db.post.update({ where: { id: postId }, data: { status: after, statusAt: new Date() } });
+  // (why: a review upheld, a verifier's decision standing, a moderator's context, or else the evidence on its claims)
+  const standing = post.verifications[0];
+  const why: LabelWhy = review ? "review" : standing ? "verifier" : post.contextNote && after === "DISPUTED" ? "context" : "evidence";
+  const now = new Date();
+  await db.$transaction([
+    db.post.update({ where: { id: postId }, data: { status: after, statusAt: now, ...(DECIDED.includes(post.status) ? { correctedAt: now } : {}) } }),
+    db.labelChange.create({ data: { postId, from: post.status, to: after, why, note: (review?.note ?? (why === "verifier" ? standing?.note : null))?.slice(0, 600) ?? null, createdAt: now } }),
+  ]);
   if (worsened(post.status, after)) {
     const { tellWhoShared } = await import("@/lib/posts/corrections");
     await tellWhoShared(postId, after === "FALSE" ? "rated false" : "disputed");

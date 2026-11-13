@@ -7,8 +7,9 @@
 // recording then, or else at its start, and says so. The strip along the foot shows when each angle was recording,
 // with where the moment is; a tap on it goes there.
 import { useEffect, useRef, useState } from "react";
+import { SensitiveCover } from "@/components/posts/sensitive-cover";
 
-export type Angle = { id: string; postId: string; by: string; startsAt: number; seconds: number; estimated: boolean };
+export type Angle = { id: string; postId: string; by: string; startsAt: number; seconds: number; estimated: boolean; sensitive?: boolean };
 
 const clockTime = (ms: number) => new Date(ms).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
@@ -66,19 +67,23 @@ export function AngleViewer({ angles }: { angles: Angle[] }) {
           if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(event.clientY - start.y)) go(at + (dx < 0 ? 1 : -1));
         }}
       >
-        <video
-          key={angle.id}
-          ref={video}
-          src={`/media/${angle.id}`}
-          poster={`/media/${angle.id}/small`}
-          controls
-          playsInline
-          muted
-          autoPlay
-          className="max-h-[65vh] w-full bg-black"
-          aria-label={`Angle ${at + 1} of ${angles.length}, by ${angle.by}`}
-          onTimeUpdate={(event) => setMoment(angle.startsAt + event.currentTarget.currentTime * 1000)}
-        />
+        {/* (an upsetting angle covered until the watcher chooses to see it, and never playing by itself meanwhile:
+            components/posts/sensitive-cover.tsx) */}
+        <SensitiveCover key={angle.id} sensitive={Boolean(angle.sensitive)}>
+          <video
+            key={angle.id}
+            ref={video}
+            src={`/media/${angle.id}`}
+            poster={`/media/${angle.id}/small`}
+            controls
+            playsInline
+            muted
+            autoPlay={!angle.sensitive}
+            className="max-h-[65vh] w-full bg-black"
+            aria-label={`Angle ${at + 1} of ${angles.length}, by ${angle.by}`}
+            onTimeUpdate={(event) => setMoment(angle.startsAt + event.currentTarget.currentTime * 1000)}
+          />
+        </SensitiveCover>
         <button type="button" className="absolute left-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white" onClick={() => go(at - 1)} aria-label="The angle before">‹</button>
         <button type="button" className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white" onClick={() => go(at + 1)} aria-label="The next angle">›</button>
       </div>

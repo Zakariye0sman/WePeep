@@ -37,6 +37,8 @@ export const RULES = {
   // (the Discover map, asked for each time it comes to rest: a reader moving it about asks a few hundred times an hour,
   // app/api/map/route.ts)
   mapView: { max: 1200, perMs: HOUR, say: "" },
+  // (a label challenged by a reader: lib/posts/verification.ts)
+  challenge: { max: 5, perMs: DAY, say: "You have challenged five labels today. Please try again tomorrow." },
   // (a tip to a newsroom, from one account or one connection: lib/accounts/tips.ts)
   tip: { max: 5, perMs: HOUR, say: `Several tips have been sent from here in the last hour. ${soon}` },
   helpful: { max: 200, perMs: HOUR, say: `You have marked a lot of evidence in the last hour. ${soon}` },

@@ -450,8 +450,10 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
                   <Link href={`/post/${clip.id}`} className="relative block aspect-[9/16] overflow-hidden bg-black" aria-label={`Clip: ${clip.caption.slice(0, 80)}${clip.views ? `, ${viewsWord(clip.views)}` : ""}`}>
                     {clip.media ? (
                       // eslint-disable-next-line @next/next/no-img-element -- the small picture the site makes of an upload (a video's first moment)
-                      <img src={`/media/${clip.media.id}/small`} alt="" loading="lazy" className="h-full w-full object-cover" />
+                      <img src={`/media/${clip.media.id}/small`} alt="" loading="lazy" className={`h-full w-full object-cover ${clip.sensitive ? "scale-110 blur-xl" : ""}`} />
                     ) : null}
+                    {/* (an upsetting clip: blurred here, and covered on its own page until the watcher chooses to see it) */}
+                    {clip.sensitive ? <span className="absolute inset-0 grid place-items-center p-2 text-center text-xs font-semibold text-white">{t("Graphic content")}</span> : null}
                     <span className="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-black/60 p-2 text-xs font-semibold text-white" aria-hidden="true">
                       {clip.media?.kind === "VIDEO" ? <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor"><path d="M8 5v14l11-7z" /></svg> : null}
                       {clip.views ? viewsWord(clip.views).replace(/ views?$/, "") : null}

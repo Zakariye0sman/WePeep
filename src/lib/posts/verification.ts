@@ -7,6 +7,7 @@
 // another decision or a withdrawal: the post's label follows it (lib/posts/status.ts). Nobody decides on their own post.
 // The author can appeal a Disputed or False label once at a time; another verifier decides the appeal.
 import { db } from "@/lib/db";
+import { take } from "@/lib/moderation/limits";
 import { hideWhoAndWhere } from "@/lib/posts/anonymous";
 import { notify } from "@/lib/notifications";
 import { refreshPostStatus, STATUS_WORDS } from "@/lib/posts/status";
@@ -103,16 +104,24 @@ export async function withdraw(userId: string, postId: string): Promise<PostStat
   return changed?.after ?? null;
 }
 
-/** The author asks for a Disputed or False label to be looked at again (one appeal open at a time). */
+/**
+ * A label looked at again (one at a time for a post): its author appeals a Disputed or False one; anyone else signed in
+ * may challenge a Verified, Disputed or False one (the owner, 12 November 2026: "a way for anyone to challenge a
+ * label"). A verifier who made neither the decision nor the post decides, and the one who asked is told.
+ */
 export async function appeal(userId: string, postId: string, reason: string): Promise<string> {
   const post = await db.post.findUnique({ where: { id: postId }, select: { authorId: true, status: true, removedAt: true } });
   if (!post || post.removedAt) throw new VerificationError("That post is no longer there.");
-  if (post.authorId !== userId) throw new VerificationError("Only the person who posted it can appeal its label.");
-  if (post.status !== "DISPUTED" && post.status !== "FALSE") throw new VerificationError("Only a Disputed or False label can be appealed.");
+  if (post.authorId === userId) {
+    if (post.status !== "DISPUTED" && post.status !== "FALSE") throw new VerificationError("Only a Disputed or False label can be appealed.");
+  } else {
+    if (post.status !== "VERIFIED" && post.status !== "DISPUTED" && post.status !== "FALSE") throw new VerificationError("Only a Verified, Disputed or False label can be challenged: add your evidence to its claims instead.");
+    take("challenge", userId);
+  }
   const words = reason.replace(/\s+/g, " ").trim();
   if (words.length < NOTE_MIN) throw new VerificationError("Say why the label is wrong, and what shows it.");
   if (words.length > REASON_MAX) throw new VerificationError(`Keep it under ${REASON_MAX} characters.`);
-  if (await db.appeal.count({ where: { postId, status: "OPEN" } })) throw new VerificationError("This post already has an appeal waiting.");
+  if (await db.appeal.count({ where: { postId, status: "OPEN" } })) throw new VerificationError("This label is being looked at again already. You will see what is decided on the post.");
   const made = await db.appeal.create({ data: { postId, authorId: userId, reason: words }, select: { id: true } });
   return made.id;
 }
@@ -123,9 +132,9 @@ export async function appeal(userId: string, postId: string, reason: string): Pr
  */
 export async function decideAppeal(userId: string, appealId: string, upheld: boolean, note: string, verdict: Verdict | null = null): Promise<void> {
   await verifier(userId);
-  const open = await db.appeal.findUnique({ where: { id: appealId }, select: { id: true, postId: true, authorId: true, status: true } });
+  const open = await db.appeal.findUnique({ where: { id: appealId }, select: { id: true, postId: true, authorId: true, status: true, post: { select: { authorId: true } } } });
   if (!open || open.status !== "OPEN") throw new VerificationError("That appeal has been decided already.");
-  if (open.authorId === userId) throw new VerificationError("Nobody decides an appeal about their own post.");
+  if (open.authorId === userId || open.post.authorId === userId) throw new VerificationError("Nobody decides an appeal about their own post, or their own challenge.");
   // (an appeal is looked at by someone else than whoever made the decision appealed)
   const standing = await db.verification.findFirst({ where: { postId: open.postId, withdrawnAt: null }, select: { verifierId: true } });
   if (standing?.verifierId === userId) throw new VerificationError("An appeal is decided by a verifier who did not make the decision appealed.");
@@ -135,7 +144,8 @@ export async function decideAppeal(userId: string, appealId: string, upheld: boo
   if (upheld) {
     if (verdict) await decide(userId, open.postId, verdict, words);
     else await db.verification.updateMany({ where: { postId: open.postId, withdrawnAt: null }, data: { withdrawnAt: new Date() } });
-    await refreshPostStatus(open.postId);
+    // (kept in the label's history as a review upheld, with what the verifier said)
+    await refreshPostStatus(open.postId, { note: words });
   }
   await notify({ userId: open.authorId, kind: "APPEAL_DECIDED", actorId: userId, postId: open.postId, detail: upheld ? "upheld" : "not upheld" });
 }

@@ -191,6 +191,8 @@ export async function PostCard({ post, now, saved = false, liked = false, pinned
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
             {/* (a question to people nearby is not a report: it has no label, /ask) */}
             {post.asking ? <span className="kicker" data-asking>{t("Someone asks")}</span> : <StatusLabel status={post.status} stance={post.stance} href={`/post/${post.id}#context`} />}
+            {/* (corrected: its author corrected it, or a label it had shown was overturned; its history is on its page) */}
+            {post.correctedAt && !post.asking ? <span className="badge label-unverified" data-corrected>{t("Corrected")}</span> : null}
             <AppealMark appeal={post.appeal} closedAt={post.appealClosedAt} />
             {post.fixedAt ? <span className="badge label-verified" data-fixed>{t("Fixed")}</span> : null}
             {post.example ? <span className="badge" data-example>{t("Example")}</span> : null}

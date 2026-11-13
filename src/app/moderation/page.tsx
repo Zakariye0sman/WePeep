@@ -221,7 +221,7 @@ export default async function ModerationPage() {
                     <input type="checkbox" name="publishReply" /> Show their reply with the post
                   </label>
                 ) : null}
-                <p className="hint mt-1">To take the post down under one of the four rules, report it (or decide its open report) as any other.</p>
+                <p className="hint mt-1">To take the post down under one of the five rules, report it (or decide its open report) as any other.</p>
               </fieldset>
               <label htmlFor={`decision-${complaint.id}`} className="label mt-3">What was done (they read it)</label>
               <textarea id={`decision-${complaint.id}`} name="decision" required minLength={5} maxLength={1000} rows={2} className="field" />

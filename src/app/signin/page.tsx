@@ -50,7 +50,8 @@ async function realContent() {
   const [news, photos] = await Promise.all([
     newsService().headlines(3).catch(() => ({ headlines: [], scoring: false })),
     db.mediaAsset.findMany({
-      where: { kind: "IMAGE", status: "READY", post: { removedAt: null, parentId: null } },
+      // (never a picture marked upsetting: Post.sensitive)
+      where: { kind: "IMAGE", status: "READY", post: { removedAt: null, parentId: null, sensitive: false } },
       orderBy: { createdAt: "desc" },
       take: 2,
       select: { id: true, altText: true, post: { select: { id: true, type: true, clip: true, headline: true, body: true, location: { select: { name: true } } } } },

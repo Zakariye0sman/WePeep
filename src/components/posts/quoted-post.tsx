@@ -15,6 +15,8 @@ export type QuotedCard = {
   body: string;
   removedAt: Date | null;
   clip: boolean;
+  /** Marked upsetting to see: its picture is blurred here (its own page covers it, tap to view). */
+  sensitive?: boolean;
   author: { id: string; username: string | null; displayName: string | null; avatarId: string | null };
   media: { id: string; kind: string; altText: string | null }[];
 };
@@ -38,7 +40,7 @@ export function QuotedPost({ post, quoted }: { post: QuotedCard | null; quoted: 
       </span>
       {picture ? (
         // eslint-disable-next-line @next/next/no-img-element -- an uploaded picture served by this site, already small and stripped
-        <img src={`/media/${picture.id}/small`} alt={picture.altText ?? ""} loading="lazy" className="h-16 w-16 shrink-0 rounded-md border border-rule object-cover" />
+        <img src={`/media/${picture.id}/small`} alt={post.sensitive ? "" : picture.altText ?? ""} loading="lazy" className={`h-16 w-16 shrink-0 rounded-md border border-rule object-cover ${post.sensitive ? "blur-md" : ""}`} data-covered={post.sensitive ? "" : undefined} />
       ) : null}
     </Link>
   );

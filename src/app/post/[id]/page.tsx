@@ -276,7 +276,7 @@ async function Removed({ post }: { post: FullPost }) {
         {t("Reason: {reason}.", { reason: post.removalReason ? t(REMOVAL_LABEL[post.removalReason as RemovalReason]) : t("not recorded") })}{post.removalNote ? ` ${post.removalNote}` : ""}
       </p>
       <p className="mt-1 text-sm text-ink-soft">
-        {t("Posts are removed only for the four reasons on the")} <Link href="/help#rules" className="link">{t("rules page")}</Link>{t(", never for the view they take.")}
+        {t("Posts are removed only for the five reasons on the")} <Link href="/help#rules" className="link">{t("rules page")}</Link>{t(", never for the view they take.")}
       </p>
     </div>
   );
@@ -474,9 +474,17 @@ type CommentOrder = keyof typeof COMMENT_ORDERS;
 /** What the Context section shows (`contextOf`). */
 type Known = Awaited<ReturnType<typeof contextOf>>;
 
+/** Why a label changed, in words (LabelChange.why: lib/posts/status.ts). */
+const LABEL_WHY = {
+  verifier: "by a verifier's decision",
+  evidence: "by the evidence on its claims",
+  context: "by a moderator's context",
+  review: "after a review was upheld",
+} as const;
+
 /** What is known about a post, for its Context section. */
 async function contextOf(post: FullPost, viewer: Viewer | null) {
-  const [confidence, decisions, witnesses, said, openAppeal, lastAppeal, verifies, replies, notes] = await Promise.all([
+  const [confidence, decisions, witnesses, said, openAppeal, lastAppeal, verifies, replies, notes, labelHistory, reviews] = await Promise.all([
     confidenceOf(post.id),
     decisionsOn(post.id),
     witnessesOf(post.id),
@@ -488,6 +496,10 @@ async function contextOf(post: FullPost, viewer: Viewer | null) {
     repliesOn(post.id),
     // (notes from people on WePeep: lib/posts/community-notes.ts)
     notesOn(post.id, viewer?.id ?? null),
+    // (every change of its label, and why: lib/posts/status.ts)
+    db.labelChange.findMany({ where: { postId: post.id }, orderBy: { createdAt: "asc" }, select: { id: true, from: true, to: true, why: true, note: true, createdAt: true } }),
+    // (every review of its label decided, appeals and challenges: lib/posts/verification.ts)
+    db.appeal.findMany({ where: { postId: post.id, status: { not: "OPEN" } }, orderBy: { decidedAt: "asc" }, select: { id: true, status: true, decisionNote: true, decidedAt: true, authorId: true } }),
   ]);
   // (its reporter, or a verifier: the events it could be added to, if it is in none)
   const mayEvent = Boolean(viewer) && (viewer?.id === post.authorId || Boolean(verifies));
@@ -500,7 +512,7 @@ async function contextOf(post: FullPost, viewer: Viewer | null) {
     : post.location?.latitude != null && post.location.longitude != null
       ? { latitude: post.location.latitude, longitude: post.location.longitude }
       : null;
-  return { confidence, decisions, witnesses, said: said > 0, openAppeal, lastAppeal, verifies, point, mayEvent, events, replies, notes };
+  return { confidence, decisions, witnesses, said: said > 0, openAppeal, lastAppeal, verifies, point, mayEvent, events, replies, notes, labelHistory, reviews };
 }
 
 /**
@@ -522,6 +534,7 @@ async function Context({ post, known, viewer, spread = null }: { post: FullPost;
         <div>
           <p className="flex flex-wrap items-center gap-2">
             <StatusLabel status={post.status} stance={post.stance} />
+            {post.correctedAt ? <a href="#label-history" className="badge label-unverified" data-corrected>{t("Corrected")}</a> : null}
             <span className="text-sm">{t(opinion ? STANCE_MEANING.OPINION : STATUS_MEANING[post.status])}</span>
           </p>
           {/* (how well supported it is, under the label it explains: the label is the one verdict, shown at the top; the
@@ -691,7 +704,7 @@ async function Context({ post, known, viewer, spread = null }: { post: FullPost;
           <div data-appeal>
             <h3 className="kicker">{t("Think the label is wrong?")}</h3>
             {known.openAppeal ? (
-              <p className="mt-1 text-sm">{t("You appealed {when}. A verifier who did not make the decision will look at it, and you will be told what they decide.", { when: fullDate(known.openAppeal.createdAt) })}</p>
+              <p className="mt-1 text-sm">{known.openAppeal.authorId === viewer?.id ? t("You appealed {when}. A verifier who did not make the decision will look at it, and you will be told what they decide.", { when: fullDate(known.openAppeal.createdAt) }) : t("Someone asked for this label to be looked at again, {when}. A verifier who did not make the decision will look at it.", { when: fullDate(known.openAppeal.createdAt) })}</p>
             ) : (
               <>
                 {known.lastAppeal ? (
@@ -713,6 +726,51 @@ async function Context({ post, known, viewer, spread = null }: { post: FullPost;
             )}
           </div>
         ) : null}
+
+        {/* (anyone else signed in may challenge a decided label: the owner, 12 November 2026, "a way for anyone to
+            challenge a label". A verifier who made neither the decision nor the post decides: lib/posts/verification.ts) */}
+        {viewer && !mine && !post.removedAt && (post.status === "VERIFIED" || post.status === "DISPUTED" || post.status === "FALSE") ? (
+          <div data-challenge-label data-acts>
+            <h3 className="kicker">{t("Think the label is wrong?")}</h3>
+            {known.openAppeal ? (
+              <p className="mt-1 text-sm">{t("Someone asked for this label to be looked at again, {when}. A verifier who did not make the decision will look at it.", { when: fullDate(known.openAppeal.createdAt) })}</p>
+            ) : (
+              <details className="mt-2">
+                <summary className="button button-small list-none">{t("Challenge this label")}</summary>
+                <ActionForm action={appealAction} submitLabel={t("Send the challenge")} className="mt-3 space-y-3">
+                  <input type="hidden" name="postId" value={post.id} />
+                  <div>
+                    <label htmlFor="challenge-reason" className="label">{t("Why is it wrong, and what shows it? Give links if you have them.")}</label>
+                    <textarea id="challenge-reason" name="reason" required minLength={NOTE_MIN} maxLength={REASON_MAX} rows={4} className="field" />
+                  </div>
+                  <p className="hint">{t("A verifier who did not make the decision looks at it. If they agree, the label changes, the post says Corrected, and the change is in its history for everyone to see.")}</p>
+                </ActionForm>
+              </details>
+            )}
+          </div>
+        ) : null}
+
+        {/* (every change of its label, and every review of it, oldest first: "a visible history of every score change") */}
+        <div id="label-history" className="scroll-mt-20" data-label-history>
+          <h3 className="kicker">{t("Label history")}</h3>
+          {known.labelHistory.length || known.reviews.length ? (
+            <ol className="mt-2 space-y-2 text-sm">
+              {[
+                ...known.labelHistory.map((change) => ({ key: change.id, at: change.createdAt, words: t("{from} to {to}", { from: t(STATUS_WORDS[change.from]), to: t(STATUS_WORDS[change.to]) }), why: t(LABEL_WHY[change.why as keyof typeof LABEL_WHY] ?? "by the evidence on its claims"), note: change.note })),
+                ...known.reviews.map((review) => ({ key: review.id, at: review.decidedAt ?? new Date(0), words: review.status === "UPHELD" ? (review.authorId === post.authorId ? t("Its reporter's appeal was upheld") : t("A challenge was upheld")) : review.authorId === post.authorId ? t("Its reporter's appeal was not upheld") : t("A challenge was not upheld"), why: "", note: review.decisionNote })),
+              ]
+                .sort((one, other) => one.at.getTime() - other.at.getTime())
+                .map((entry) => (
+                  <li key={entry.key}>
+                    <span className="dateline text-ink-soft">{fullDate(entry.at)}</span> <span className="font-semibold">{entry.words}</span>{entry.why ? <span className="text-ink-soft"> · {entry.why}</span> : null}
+                    {entry.note ? <span className="block text-ink-soft">{entry.note}</span> : null}
+                  </li>
+                ))}
+            </ol>
+          ) : (
+            <p className="mt-1 text-sm text-ink-soft">{t("Its label has not changed since it was posted.")}</p>
+          )}
+        </div>
 
         {known.verifies ? (
           <details className="rounded-2xl bg-surface p-3" data-verifier-tools>
@@ -958,6 +1016,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
         )}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {post.removedAt || post.asking ? null : <StatusLabel status={post.status} stance={post.stance} href={known ? "#context" : undefined} />}
+          {post.correctedAt && !post.removedAt ? <a href="#label-history" className="badge label-unverified" data-corrected>{t("Corrected")}</a> : null}
           {post.removedAt ? null : <AppealMark appeal={post.appeal} closedAt={post.appealClosedAt} />}
           {!post.removedAt && post.fixedAt ? <span className="badge label-verified" data-fixed>{t("Fixed")}</span> : null}
           {post.example ? <span className="badge" data-example>{t("Example")}</span> : null}

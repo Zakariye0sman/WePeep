@@ -32,6 +32,8 @@ export const cardSelect = {
   appeal: true,
   // (a local issue its reporter said is fixed: lib/posts/fixed.ts)
   fixedAt: true,
+  // (corrected: its cards say so, lib/posts/status.ts)
+  correctedAt: true,
   // (demo data, marked "Example": prisma/seed.ts)
   example: true,
   appealClosedAt: true,
@@ -83,7 +85,7 @@ export const cardSelect = {
   sensitive: true,
   event: { select: { id: true, startsAt: true, endsAt: true, place: true } },
   quoted: true,
-  quoteOf: { select: { id: true, headline: true, body: true, removedAt: true, clip: true, createdAt: true, anonymous: true, author: { select: { id: true, username: true, displayName: true, avatarId: true } }, media: { where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, altText: true } } } },
+  quoteOf: { select: { id: true, headline: true, body: true, removedAt: true, clip: true, sensitive: true, createdAt: true, anonymous: true, author: { select: { id: true, username: true, displayName: true, avatarId: true } }, media: { where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, altText: true } } } },
   // (the whole discussion under it, and the parts of its thread among them: lib/posts/threads.ts)
   threadParts: true,
   _count: { select: { replies: { where: { removedAt: null } }, thread: { where: { removedAt: null } }, votes: { where: { kind: "LIKE" } } } },
@@ -334,7 +336,7 @@ const postInclude = {
   incident: { select: { id: true, title: true, mergedIntoId: true, serious: true, memorial: true } },
   poll: { select: { id: true, closesAt: true, options: { orderBy: { position: "asc" }, select: { id: true, text: true, _count: { select: { votes: true } } } } } },
   event: { select: { id: true, startsAt: true, endsAt: true, place: true } },
-  quoteOf: { select: { id: true, headline: true, body: true, removedAt: true, clip: true, createdAt: true, anonymous: true, author: { select: { id: true, username: true, displayName: true, avatarId: true } }, media: { where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, altText: true } } } },
+  quoteOf: { select: { id: true, headline: true, body: true, removedAt: true, clip: true, sensitive: true, createdAt: true, anonymous: true, author: { select: { id: true, username: true, displayName: true, avatarId: true } }, media: { where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true, altText: true } } } },
   _count: { select: { votes: { where: { kind: "LIKE" } } } },
 } satisfies Prisma.PostInclude;
 
@@ -426,7 +428,7 @@ export async function profilePosts(userId: string, page = 0, mine = false): Prom
 /** Posts someone is a co-author of (they accepted): on their profile as their own are. */
 const coAuthoredBy = (userId: string): Prisma.PostWhereInput => ({ collaborators: { some: { userId, acceptedAt: { not: null } } } });
 
-export type ProfileClip = { id: string; caption: string; views: number; media: { id: string; kind: string } | null };
+export type ProfileClip = { id: string; caption: string; views: number; sensitive: boolean; media: { id: string; kind: string } | null };
 
 /** A person's clips, newest first, as the Clips tab's grid shows them: what each shows first, and how often it was watched. */
 export async function profileClips(userId: string, page = 0, mine = false): Promise<ProfileClip[]> {
@@ -435,9 +437,9 @@ export async function profileClips(userId: string, page = 0, mine = false): Prom
     orderBy: { createdAt: "desc" },
     skip: Math.max(0, page) * CLIP_GRID,
     take: CLIP_GRID + 1,
-    select: { id: true, body: true, views: true, media: { where: { status: "READY", kind: { in: ["IMAGE", "VIDEO"] } }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true } } },
+    select: { id: true, body: true, views: true, sensitive: true, media: { where: { status: "READY", kind: { in: ["IMAGE", "VIDEO"] } }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, kind: true } } },
   });
-  return rows.map((row) => ({ id: row.id, caption: row.body, views: row.views, media: row.media[0] ?? null }));
+  return rows.map((row) => ({ id: row.id, caption: row.body, views: row.views, sensitive: row.sensitive, media: row.media[0] ?? null }));
 }
 
 /** What a person reposted, the latest repost first, each saying so. */

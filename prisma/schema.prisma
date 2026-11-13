@@ -604,6 +604,8 @@ enum RemovalReason {
   ILLEGAL_CONTENT
   DOXXING
   CREDIBLE_THREAT
+  /// Naming, picturing or hunting someone as a suspect (the owner, 12 November 2026: community guidelines).
+  NAMING_SUSPECTS
   SPAM
   /// Not a moderator's: its author hid it, and can show it again (lib/posts/hidden.ts).
   HIDDEN
@@ -736,6 +738,9 @@ model Post {
   /// its claims' badges, a verifier's decision or a moderator's context change. `statusAt`: when it last changed.
   status      PostStatus @default(UNVERIFIED)
   statusAt    DateTime?
+  /// When it was last corrected: its author published a correction, or a label it had shown (Verified, Disputed,
+  /// False) was overturned (lib/posts/status.ts). Its cards and its page say "Corrected".
+  correctedAt DateTime?
   /// Context a moderator added after it was reported as false or misleading (a MISLEADING flag upheld): shown with
   /// it. A post is never removed for being wrong; it is checked again, and may carry this.
   contextNote String?
@@ -769,6 +774,7 @@ model Post {
   saves              Save[]
   verifications      Verification[]
   appeals            Appeal[]
+  labelChanges       LabelChange[]
 
   @@unique([authorId, clientId])
   @@index([type, createdAt])
@@ -1224,6 +1230,7 @@ enum FlagKind {
   ILLEGAL_CONTENT
   DOXXING
   CREDIBLE_THREAT
+  NAMING_SUSPECTS
   SPAM
 }
 
@@ -1832,6 +1839,25 @@ model Verification {
 }
 
 /// An author asking for the label on their post to be looked at again (lib/posts/verification.ts).
+/// Each change of a post's label, and why (the owner, 12 November 2026: "a visible history of every score change"):
+/// shown on its page, oldest first (lib/posts/status.ts).
+model LabelChange {
+  id        String     @id @default(cuid())
+  postId    String
+  from      PostStatus
+  to        PostStatus
+  /// "verifier" (a verifier's decision), "evidence" (its claims' evidence), "context" (a moderator's context after an
+  /// upheld report), or "review" (a challenge or an appeal upheld).
+  why       String
+  /// What the verifier, or the review, said.
+  note      String?
+  createdAt DateTime   @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId, createdAt])
+}
+
 model Appeal {
   id           String       @id @default(cuid())
   postId       String

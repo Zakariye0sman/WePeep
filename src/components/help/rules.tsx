@@ -1,5 +1,7 @@
 // (On the Help page since 5 November 2026, the owner: "One Help page"; it was a page of its own until then.)
-// The rules: the whole of what can get a post removed, published in full.
+// The community guidelines (the owner, 12 November 2026: "clear rules against naming or hunting suspects and posting
+// private people's details"): how to report without hurting anyone, and the whole of what can get a post removed,
+// published in full.
 import Link from "next/link";
 
 import { REMOVAL_LABEL, REMOVAL_REASONS, type RemovalReason } from "@/lib/moderation";
@@ -9,6 +11,7 @@ const MEANING: Record<RemovalReason, string> = {
   ILLEGAL_CONTENT: "Material that is against the law to publish, such as child sexual abuse material or content a court has ordered removed.",
   DOXXING: "Publishing a private person's home address, phone number, identity documents or similar details so that they can be found or harassed. Reporting what a public official did in their public role is not doxxing.",
   CREDIBLE_THREAT: "A statement that someone intends to hurt a person or a group, or that urges others to, where it could reasonably be acted on.",
+  NAMING_SUSPECTS: "Saying or showing who you think did something wrong (a name, a face, a car's plate, a home, a school or a workplace) before the police have named them, or calling on people to find, follow or confront them. Report what happened, and leave who did it to the police: a wrong name can ruin an innocent person's life, and a right one can wreck a trial.",
   SPAM: "Advertising, scams, or the same thing posted over and over to flood a feed.",
 };
 
@@ -16,9 +19,18 @@ export function Rules() {
   return (
     <article className="max-w-3xl space-y-8">
       <header>
-        <h2 className="headline text-3xl">Rules</h2>
-        <p className="mt-3 text-lg text-ink-soft">This is the complete list of reasons a post can be removed. There are four. There is no fifth, and the software has no way to record one.</p>
+        <h2 className="headline text-3xl">Community guidelines</h2>
+        <p className="mt-3 text-lg text-ink-soft">How to report without hurting anyone, and the complete list of reasons a post can be removed. There are five. There is no sixth, and the software has no way to record one.</p>
       </header>
+      <section aria-labelledby="report-well">
+        <h3 id="report-well" className="headline text-2xl">Report what happened, not who you think did it</h3>
+        <ul className="mt-3 list-disc space-y-2 pl-6">
+          <li><strong>Never name or hunt a suspect.</strong> Do not say, show or hint who you think did it: no names, faces, car plates, homes, schools or workplaces, and no calls to find, follow or confront anyone. Tell the police what you know. A post that does is taken down.</li>
+          <li><strong>Never post a private person&apos;s details.</strong> Their home address, phone number, identity documents, car plate, or where they or their children can be found. Reporting what a public official did in their public role is not this. A post that does is taken down.</li>
+          <li><strong>Protect the people in your pictures.</strong> Blur the faces of bystanders, children and people who are hurt (the editor&apos;s <em>Blur faces</em> does it on your phone), and mark anything that shows injury, violence or death as upsetting, so that it is covered until someone chooses to see it.</li>
+          <li><strong>Say what you saw, and how you know.</strong> Mark what you claim as claims and attach your evidence. A wrong post is not removed: it is answered with evidence.</li>
+        </ul>
+      </section>
 
       <section aria-labelledby="removed">
         <h3 id="removed" className="headline text-2xl">What is removed</h3>
@@ -46,7 +58,7 @@ export function Rules() {
       <section aria-labelledby="process">
         <h3 id="process" className="headline text-2xl">How a decision is made</h3>
         <ul className="mt-3 list-disc space-y-2 pl-6">
-          <li>Anyone signed in can report a post, naming which of the four rules it breaks and why.</li>
+          <li>Anyone signed in can report a post, naming which of the five rules it breaks and why.</li>
           <li>A moderator decides. The decision and its reason are recorded.</li>
           <li>A removed post leaves a notice in its place saying that it was removed, and under which rule.</li>
           <li>Flags on a fact-check Breakdown (“this breakdown is wrong”) are handled the same way, and both the flag and the decision are public.</li>

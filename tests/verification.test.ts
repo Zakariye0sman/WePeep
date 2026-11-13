@@ -195,7 +195,7 @@ describe("verifiers", () => {
 });
 
 describe("appeals", () => {
-  it("are the reporter's, against Disputed or False only, one at a time; another verifier decides, and the reporter is told", async () => {
+  it("are the reporter's against Disputed or False, one at a time with anyone's; another verifier decides, and the reporter is told", async () => {
     const author = await person("appealing");
     const first = await person("first", { verifierAs: "REVIEWER" });
     const second = await person("second", { verifierAs: "COMMUNITY" });
@@ -203,14 +203,54 @@ describe("appeals", () => {
     const postId = await report(author);
     await expect(appeal(author, postId, "It is right, and here is why it is right.")).rejects.toThrow(/Disputed or False/);
     await decide(first, postId, "DISPUTED", "The closure was lifted before the time given.");
-    await expect(appeal(stranger, postId, "This label is wrong, I know the area.")).rejects.toThrow(/Only the person who posted it/);
     const appealId = await appeal(author, postId, "The closure notice says it lasts until noon: link attached in the post.");
-    await expect(appeal(author, postId, "And again, the label is still wrong.")).rejects.toThrow(/already has an appeal/);
+    await expect(appeal(author, postId, "And again, the label is still wrong.")).rejects.toThrow(/looked at again already/);
+    // (someone else may challenge it too, but not while it is being looked at)
+    await expect(appeal(stranger, postId, "This label is wrong, I know the area.")).rejects.toThrow(/looked at again already/);
     await expect(decideAppeal(first, appealId, true, "Looked again and I was right the first time.")).rejects.toThrow(/did not make the decision/);
     await decideAppeal(second, appealId, true, "The notice does say noon: the label was wrong.", "VERIFIED");
     expect(await labelOf(postId)).toBe("VERIFIED");
     expect(await told(author, "APPEAL_DECIDED", postId)).toBe(1);
     await expect(decideAppeal(second, appealId, false, "Deciding it a second time.")).rejects.toThrow(/decided already/);
+    // (and its history says how it went, oldest first: the verifier's decision, then the review that overturned it)
+    const history = await db.labelChange.findMany({ where: { postId }, orderBy: { createdAt: "asc" }, select: { from: true, to: true, why: true } });
+    expect(history).toEqual([
+      { from: "UNVERIFIED", to: "DISPUTED", why: "verifier" },
+      { from: "DISPUTED", to: "VERIFIED", why: "verifier" },
+    ]);
+    // (a decided label overturned: the post says Corrected)
+    expect((await db.post.findUniqueOrThrow({ where: { id: postId } })).correctedAt).not.toBeNull();
+  });
+
+  it("can be asked by anyone else against a decided label (a challenge), never decided by its reporter or the one who asked", async () => {
+    resetLimits();
+    const author = await person("challenged");
+    const reader = await person("reader");
+    const first = await person("first", { verifierAs: "REVIEWER" });
+    const second = await person("second", { verifierAs: "REVIEWER" });
+    const postId = await report(author);
+    // (an Unverified label is answered with evidence, not a challenge; the reporter cannot appeal a Verified one)
+    await expect(appeal(reader, postId, "I do not think this is right at all.")).rejects.toThrow(/Verified, Disputed or False/);
+    await decide(first, postId, "VERIFIED", "Two newsrooms confirm the closure this morning.");
+    await expect(appeal(author, postId, "It is right, I am only checking.")).rejects.toThrow(/Disputed or False/);
+    const challengeId = await appeal(reader, postId, "The council reopened it at nine: their notice is at the link.");
+    await expect(decideAppeal(first, challengeId, true, "Looking at my own decision.")).rejects.toThrow(/did not make the decision/);
+    await decideAppeal(second, challengeId, true, "The council's notice says it reopened at nine.", "DISPUTED");
+    expect(await labelOf(postId)).toBe("DISPUTED");
+    expect(await told(reader, "APPEAL_DECIDED", postId)).toBe(1);
+    expect((await db.post.findUniqueOrThrow({ where: { id: postId } })).correctedAt).not.toBeNull();
+  });
+});
+
+describe("a correction", () => {
+  it("of a label is kept in its history with why, and only the overturning of a decided one makes the post Corrected", async () => {
+    const author = await person("history");
+    const first = await person("first", { verifierAs: "REVIEWER" });
+    const postId = await report(author);
+    await decide(first, postId, "VERIFIED", "A council notice confirms it.");
+    expect((await db.post.findUniqueOrThrow({ where: { id: postId } })).correctedAt).toBeNull();   // (Unverified to Verified: not a correction)
+    const change = await db.labelChange.findFirstOrThrow({ where: { postId } });
+    expect(change).toMatchObject({ from: "UNVERIFIED", to: "VERIFIED", why: "verifier", note: "A council notice confirms it." });
   });
 
   it("not upheld leave the label as it was", async () => {

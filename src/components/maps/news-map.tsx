@@ -31,6 +31,7 @@ import type { Engine, HeatPoint } from "@/components/maps/engine";
 import { MapSearch } from "@/components/maps/map-search";
 import { eventMark, officialMark, postMark, watchedMark, type Drawn } from "@/components/maps/marks";
 import { OfficialList } from "@/components/maps/official-list";
+import { SensitiveCover } from "@/components/posts/sensitive-cover";
 import { watchedHere } from "@/components/posts/watched";
 import { useT } from "@/components/shell/language";
 import { marksAt, type MapMark } from "@/lib/places/map-clusters";
@@ -685,14 +686,18 @@ export function NewsMap({ label, start, above, event = null, watched = [], signe
                           {item.place && !place ? <> {t(item.joiner)} <Link href={`/discover/${item.place.slug}`} className="hover:text-ink hover:underline">{item.place.name}</Link></> : null}
                         </p>
                         <h3 className="headline mt-1 text-lg"><Link href={`/post/${item.id}`} className="hover:underline">{item.title}</Link></h3>
-                        {item.media?.kind === "IMAGE" ? (
-                          <Link href={`/post/${item.id}`} className="mt-2 block">
-                            {/* eslint-disable-next-line @next/next/no-img-element -- an uploaded file served by this site, already sized and stripped */}
-                            <img src={`/media/${item.media.id}`} alt={item.media.altText ?? ""} loading="lazy" className={`max-h-72 w-full rounded-2xl bg-surface object-cover ${item.sensitive ? "mark-blur" : ""}`} />
-                          </Link>
-                        ) : null}
-                        {item.media?.kind === "VIDEO" ? (
-                          <video data-feed-video src={`/media/${item.media.id}#t=0.1`} poster={`/media/${item.media.id}/small`} controls muted loop playsInline preload="metadata" className="mt-2 h-auto max-h-[50vh] w-full rounded-2xl bg-black" aria-label={item.media.altText ?? t("Video")} />
+                        {/* (an upsetting picture or video covered, tap to view: components/posts/sensitive-cover.tsx) */}
+                        {item.media ? (
+                          <SensitiveCover sensitive={item.sensitive} className="mt-2">
+                            {item.media.kind === "IMAGE" ? (
+                              <Link href={`/post/${item.id}`} className="mt-2 block">
+                                {/* eslint-disable-next-line @next/next/no-img-element -- an uploaded file served by this site, already sized and stripped */}
+                                <img src={`/media/${item.media.id}`} alt={item.media.altText ?? ""} loading="lazy" className="max-h-72 w-full rounded-2xl bg-surface object-cover" />
+                              </Link>
+                            ) : (
+                              <video data-feed-video src={`/media/${item.media.id}#t=0.1`} poster={`/media/${item.media.id}/small`} controls muted loop playsInline preload="metadata" className="mt-2 h-auto max-h-[50vh] w-full rounded-2xl bg-black" aria-label={item.media.altText ?? t("Video")} />
+                            )}
+                          </SensitiveCover>
                         ) : null}
                         <p className="dateline mt-2 text-xs text-ink-soft" suppressHydrationWarning>{item.by} · {timeAgo(new Date(item.at), new Date(now))}</p>
                       </article>

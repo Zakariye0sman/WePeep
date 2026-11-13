@@ -110,7 +110,8 @@ export async function editPost(userId: string, postId: string, raw: unknown): Pr
     for (const [index, claim] of kept.entries()) await tx.claim.update({ where: { id: claim.id }, data: { position: index, startOffset: claim.start, endOffset: claim.end } });
     // (its translations were of the old words, and its language is told again)
     await tx.postTranslation.deleteMany({ where: { postId } });
-    await tx.post.update({ where: { id: postId }, data: { headline, body, editedAt: new Date(), language: null } });
+    // (a correction: its cards and its page say "Corrected", lib/posts/status.ts)
+    await tx.post.update({ where: { id: postId }, data: { headline, body, editedAt: new Date(), language: null, ...(correction ? { correctedAt: new Date() } : {}) } });
   });
   await refreshPostScore(postId);
   await queueLanguage(postId);
