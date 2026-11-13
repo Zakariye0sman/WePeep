@@ -194,6 +194,8 @@ test("the app's camera icon opens the camera: a clip is recorded, posted in the 
   const theirs = page.locator("[data-clip]").filter({ hasText: "The bus shelter on Mill Street is down." });
   await theirs.getByRole("button", { name: "More" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Repost" }).click();
+  // (it is not confirmed yet: passing it on is asked about first, as anything unconfirmed is)
+  await page.getByRole("button", { name: "Repost anyway" }).click();
   await expect(page.getByText("Reposted: it is on your profile now")).toBeVisible();
   await theirs.getByRole("button", { name: "Comments", exact: true }).click();
   const others = page.getByRole("dialog", { name: /^Comments/ });

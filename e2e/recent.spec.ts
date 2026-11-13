@@ -298,7 +298,8 @@ test("asking the people nearby, and the check-in timer", async ({ page, browser 
   await page.getByLabel("Your question").fill("Why are there so many sirens on the high street?");
   await page.getByRole("button", { name: "Ask" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Why are there so many sirens on the high street?" })).toBeVisible();
-  await page.goto("/?tab=nearby");
+  // (on its place's own page, with everything from there: Discover's separate list is gone, 13 November 2026)
+  await page.getByRole("main").getByRole("link", { name: "Harbour Row" }).first().click();
   await expect(page.locator("[data-asking]").first()).toHaveText("Someone asks");
   await page.goto("/?tab=breaking");
   await expect(page.getByRole("main").getByText("Why are there so many sirens")).toHaveCount(0);
