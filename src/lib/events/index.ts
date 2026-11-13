@@ -245,6 +245,23 @@ async function wasThere(userId: string, incidentId: string): Promise<boolean> {
   return reported + saw > 0;
 }
 
+/**
+ * Asking about an event, one way (the owner, 13 November 2026, from the review of the app: "Three ways to ask people
+ * nearby ... Merge them into one"): a question, answered in public by people who were there; and, if the asker wants,
+ * the same words to the people near it who asked to be told, to go and report it (`requestCoverage`: never for a serious
+ * event). Gives back the question.
+ */
+export async function askAboutEvent(userId: string, incidentId: string, text: string, options: { nearby?: boolean } = {}, now = new Date()): Promise<string> {
+  // (asking people nearby is checked first: nothing is asked at all if it cannot be)
+  if (options.nearby) {
+    const incident = await liveEvent(incidentId);
+    if (incident.serious) throw new EventError("Nobody is asked to go to a serious event: people may be in danger there. Ask without asking people nearby to go.");
+  }
+  const question = await askQuestion(userId, incidentId, text);
+  if (options.nearby) await requestCoverage(userId, incidentId, text, now);
+  return question;
+}
+
 /** "Ask a witness": a question about the event, to be answered in public. */
 export async function askQuestion(userId: string, incidentId: string, text: string): Promise<string> {
   await liveEvent(incidentId);

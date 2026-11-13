@@ -213,6 +213,25 @@ describe("'Anyone nearby?'", () => {
     expect((await events.openRequests()).map((one) => one.id)).not.toContain(request);
   });
 
+  it("is asked with a question, one way (askAboutEvent): the question alone, or the people nearby too, never for a serious event", async () => {
+    resetLimits();
+    const place = await db.location.create({ data: { slug: "kelby-quay-test", name: "Kelby Quay Test", latitude: 54.0, longitude: -2.1 }, select: { id: true } });
+    const asker = await person("asker_one");
+    const willing = await person("willing_one", { coverageAlerts: true, homeLocationId: place.id });
+    const id = await events.startEvent(asker, await report(asker, "Kelby Quay Test"));
+    await events.askAboutEvent(asker, id, "Is the quay road open again?");
+    expect(await told(willing, "COVERAGE_REQUEST")).toBe(0);
+    await events.askAboutEvent(asker, id, "Could someone near the quay film the road, if it is safe?", { nearby: true });
+    expect(await told(willing, "COVERAGE_REQUEST")).toBe(1);
+    expect(await db.incidentQuestion.count({ where: { incidentId: id } })).toBe(2);
+    expect(await db.coverageRequest.count({ where: { incidentId: id } })).toBe(1);
+    // (a serious one: nothing is asked at all, so that nothing is half done)
+    const moderator = await person("moderator_one", { role: "MODERATOR" });
+    await events.setSerious(moderator, id, true);
+    await expect(events.askAboutEvent(asker, id, "Anyone there?", { nearby: true })).rejects.toThrow(/serious/);
+    expect(await db.incidentQuestion.count({ where: { incidentId: id } })).toBe(2);
+  });
+
   it("is not for a new account", async () => {
     const newcomer = await db.user.create({ data: { email: "newcomer@example.test", username: "newcomer" }, select: { id: true } });
     const id = await events.startEvent(newcomer.id, (await createPost(newcomer.id, { type: "REPORT", headline: "Smoke at the docks", body: "Smoke over the docks just now.", place: "Kelby Docks" })).id);

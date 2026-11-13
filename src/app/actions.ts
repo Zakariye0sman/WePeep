@@ -51,7 +51,7 @@ import { CollabError, answerInvitation, inviteCollaborator, removeCollaborator }
 import { SafetyError, addContact, panic, removeContact } from "@/lib/safety/panic";
 import { ComplaintError, decideComplaint, fileComplaint, fileCounterNotice } from "@/lib/safety/complaints";
 import { ChildSafetyError, recordReportNumber } from "@/lib/safety/child-safety";
-import { EventError, addNote, addToEvent, answerQuestion, approveNote, askQuestion, claimCoverage, closeRequest, mergeEvents, removeNote, requestCoverage, setMemorial, setSerious, startEvent, takeOutOfEvent, toggleFollowEvent, toggleSafe } from "@/lib/events";
+import { EventError, addNote, addToEvent, answerQuestion, approveNote, askAboutEvent, claimCoverage, closeRequest, mergeEvents, removeNote, requestCoverage, setMemorial, setSerious, startEvent, takeOutOfEvent, toggleFollowEvent, toggleSafe } from "@/lib/events";
 import { ProfileError, linksFrom, pinPost, removeAvatar, removeCover, setAvatar, setCover, setPrivacy, websiteFrom } from "@/lib/accounts/profile";
 import { getViewer, safeReturnPath, type Viewer } from "@/lib/accounts/session";
 import { ownPostId } from "@/lib/site/text";
@@ -1217,7 +1217,12 @@ export async function followEventAction(form: FormData): Promise<void> {
 
 export async function askQuestionAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
   const id = text(form, "incidentId");
-  return onEvent(`/events/${id}#questions`, (viewerId) => askQuestion(viewerId, id, text(form, "text")), "Asked. You will be told when someone who was there answers.");
+  const nearby = form.has("nearby");
+  return onEvent(
+    `/events/${id}#questions`,
+    (viewerId) => askAboutEvent(viewerId, id, text(form, "text"), { nearby }),
+    nearby ? "Asked. You will be told when someone who was there answers, and people near it who asked to be told have been asked to go." : "Asked. You will be told when someone who was there answers.",
+  );
 }
 
 export async function answerQuestionAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {

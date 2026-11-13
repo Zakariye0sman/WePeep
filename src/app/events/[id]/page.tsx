@@ -18,7 +18,6 @@ import {
   followEventAction,
   mergeEventsAction,
   removeEventNoteAction,
-  requestCoverageAction,
   safeAction,
   seriousAction,
   memorialAction,
@@ -249,15 +248,25 @@ export default async function EventPageView({ params }: PageProps<"/events/[id]"
         </section>
       ) : null}
 
-      {/* "Ask a witness": answered in public by the people who reported it or saw it */}
+      {/* Asking about it, one way (the owner, 13 November 2026: "Merge them into one"): a question, answered in public by
+          the people who were there; and, if it is not serious, the same words to the people near it who asked to be told,
+          to go and report it (lib/events/index.ts, askAboutEvent). The offers to cover it are with the questions. */}
       <section id="questions" aria-labelledby="questions-title" className="mt-8 scroll-mt-20">
-        <h2 id="questions-title" className="headline text-2xl">Ask a witness</h2>
-        <p className="hint mt-1">Questions anyone may ask, answered by people who were there: who reported it, or said they saw it.</p>
+        <h2 id="questions-title" className="headline text-2xl">Ask</h2>
+        <p className="hint mt-1">Questions anyone may ask, answered by people who were there: who reported it, or said they saw it.{incident.serious || incident.memorial ? "" : " You can also ask the people near it to go and report it."}</p>
         {viewer ? (
           <ActionForm action={askQuestionAction} submitLabel="Ask" className="mt-3 space-y-2" submitClassName="button button-small button-primary">
             <input type="hidden" name="incidentId" value={incident.id} />
             <label htmlFor="question" className="sr-only">Your question</label>
-            <textarea id="question" name="text" required maxLength={QUESTION_MAX} rows={2} className="field" placeholder="What would you like to ask the people who were there?" />
+            <textarea id="question" name="text" required maxLength={Math.min(QUESTION_MAX, REQUEST_MAX)} rows={2} className="field" placeholder="What would you like to know, or to have covered?" />
+            {incident.serious || incident.memorial ? (
+              <p className="hint">Nobody is asked to go to it: people may be in danger there.</p>
+            ) : (
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" name="nearby" className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--brand)]" />
+                <span>Also ask the people near it who asked to be told to go and report it (it goes on <Link href="/requests#coverage" className="link">Ask nearby</Link> too). Never go towards danger.</span>
+              </label>
+            )}
           </ActionForm>
         ) : (
           <p className="mt-2 text-sm" data-acts><SignInOrGetApp returnTo={`${here}#questions`} /> to ask.</p>
@@ -292,27 +301,10 @@ export default async function EventPageView({ params }: PageProps<"/events/[id]"
             ))}
           </ol>
         ) : null}
-      </section>
-
-      {incident.serious ? (
-        <section aria-labelledby="safe-title" className="mt-8 rounded-lg border-2 border-[color:var(--breaking)] p-4">
-          <h2 id="safe-title" className="headline text-2xl">Are you safe?</h2>
-          <p className="mt-1 text-sm">If you were near this, you can tell the people you know. The people who follow you see it, and those you follow back are told.</p>
-          {viewer ? (
-            <form action={safeAction} className="mt-3" data-acts>
-              <input type="hidden" name="incidentId" value={incident.id} />
-              <button type="submit" className={`button ${page.safe.mine ? "" : "button-primary"}`} aria-pressed={page.safe.mine}>{page.safe.mine ? "You marked yourself safe: take it back" : "Mark yourself safe"}</button>
-            </form>
-          ) : null}
-          {page.safe.friends.length ? <p className="mt-3 text-sm">Marked safe, among people you follow: {page.safe.friends.map(name).join(", ")}.</p> : null}
-          {page.safe.count ? <p className="hint mt-1">{plural(page.safe.count, "person has", "people have")} marked themselves safe.</p> : null}
-        </section>
-      ) : incident.memorial ? null : (
-        <section aria-labelledby="nearby-title" className="mt-8">
-          <h2 id="nearby-title" className="headline text-2xl">Anyone nearby?</h2>
-          <p className="hint mt-1">Ask for it to be covered: the request goes on <Link href="/requests#coverage" className="link">Ask nearby</Link>, and to people near it who asked to be told. Never go towards danger for a report.</p>
-          {page.requests.length ? (
-            <ul className="mt-3 space-y-3">
+        {page.requests.length ? (
+          <>
+            <h3 className="kicker mt-6">Asked to be covered</h3>
+            <ul className="mt-2 space-y-3">
               {page.requests.map((request) => (
                 <li key={request.id} className="rounded-2xl bg-surface p-3 text-sm">
                   <p>{request.text}</p>
@@ -334,18 +326,24 @@ export default async function EventPageView({ params }: PageProps<"/events/[id]"
                 </li>
               ))}
             </ul>
-          ) : null}
+          </>
+        ) : null}
+      </section>
+
+      {incident.serious ? (
+        <section aria-labelledby="safe-title" className="mt-8 rounded-lg border-2 border-[color:var(--breaking)] p-4">
+          <h2 id="safe-title" className="headline text-2xl">Are you safe?</h2>
+          <p className="mt-1 text-sm">If you were near this, you can tell the people you know. The people who follow you see it, and those you follow back are told.</p>
           {viewer ? (
-            <details className="mt-3" data-acts>
-              <summary className="cursor-pointer text-sm font-semibold text-brand-ink">Ask for it to be covered</summary>
-              <ActionForm action={requestCoverageAction} submitLabel="Ask people nearby" className="mt-2 space-y-2" submitClassName="button button-small button-primary">
-                <input type="hidden" name="incidentId" value={incident.id} />
-                <textarea name="text" required maxLength={REQUEST_MAX} rows={2} className="field text-sm" aria-label="What would you like covered?" placeholder="What would you like covered?" />
-              </ActionForm>
-            </details>
+            <form action={safeAction} className="mt-3" data-acts>
+              <input type="hidden" name="incidentId" value={incident.id} />
+              <button type="submit" className={`button ${page.safe.mine ? "" : "button-primary"}`} aria-pressed={page.safe.mine}>{page.safe.mine ? "You marked yourself safe: take it back" : "Mark yourself safe"}</button>
+            </form>
           ) : null}
+          {page.safe.friends.length ? <p className="mt-3 text-sm">Marked safe, among people you follow: {page.safe.friends.map(name).join(", ")}.</p> : null}
+          {page.safe.count ? <p className="hint mt-1">{plural(page.safe.count, "person has", "people have")} marked themselves safe.</p> : null}
         </section>
-      )}
+      ) : null}
 
       {verifies ? (
         <details className="mt-8 rounded-2xl bg-surface p-3" data-acts>
