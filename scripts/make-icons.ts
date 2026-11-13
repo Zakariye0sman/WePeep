@@ -66,6 +66,30 @@ async function lettering(source: Buffer, colour: string): Promise<Buffer> {
 const name = await lettering(wordmark, GREEN);
 const nameOnDark = await lettering(wordmark, LIGHTER_GREEN);
 
+/**
+ * The logo whole (the owner, 13 November 2026: "our logo is also Peeper beside the plain green logo"), `width` across:
+ * Peeper as tall as the name's capitals, its bar on the letters' line, then the name; drawn as components/shell/logo.tsx
+ * draws it (the same measures), on nothing.
+ */
+async function lockup(width: number): Promise<Buffer> {
+  const [baseline, caps, gap] = [0.74, 0.075, 26];
+  const tall = 86 / (baseline - caps);
+  const { width: nameW = 1, height: nameH = 1 } = await sharp(name).metadata();
+  const wide = (tall * nameW) / nameH;
+  const across = 218 + gap + wide;
+  const picture = (await sizedIn(name, Math.round((width * wide) / across) * 2, GREEN)).toString("base64");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${across.toFixed(1)} ${tall.toFixed(1)}" width="${width}" height="${Math.round((width * tall) / across)}">
+    <g transform="translate(0 ${(caps * tall).toFixed(1)})">
+      <g fill="none" stroke="${GREEN}" stroke-width="13"><circle cx="69" cy="40" r="33"/><circle cx="147" cy="40" r="33"/></g>
+      <circle cx="82" cy="31" r="16" fill="${GREEN}"/><circle cx="160" cy="31" r="16" fill="${GREEN}"/>
+      <circle cx="84" cy="24.6" r="3.2" fill="#ffffff"/><circle cx="162" cy="24.6" r="3.2" fill="#ffffff"/>
+      <rect x="0" y="42" width="218" height="44" rx="22" fill="${GREEN}"/>
+    </g>
+    <image x="${218 + gap}" y="0" width="${wide.toFixed(1)}" height="${tall.toFixed(1)}" xlink:href="data:image/png;base64,${picture}"/>
+  </svg>`;
+  return sharp(Buffer.from(svg), { density: 288 }).resize({ width, kernel: "lanczos3" }).png().toBuffer();
+}
+
 /** The lettering made smaller: its edges softened as they should be, its colour put back exactly (making a picture
  *  smaller shifts a colour a little where it meets see-through). */
 async function sizedIn(source: Buffer, width: number, colour: string): Promise<Buffer> {
@@ -134,7 +158,8 @@ await mkdir(path.join(root, "assets", "app-icons"), { recursive: true });
 // look; and for the coming-soon page (logo-512.png)
 await write(["public", "logo.png"], await sizedIn(name, 192, GREEN));
 await write(["public", "logo-dark.png"], await sizedIn(nameOnDark, 192, LIGHTER_GREEN));
-await write(["public", "logo-512.png"], await sizedIn(name, 512, GREEN));
+// (the coming-soon page's: the logo whole, Peeper beside the name, as components/shell/logo.tsx draws it)
+await write(["public", "logo-512.png"], await lockup(512));
 await write(["public", "wordmark.png"], await sizedIn(name, 1200, GREEN));
 await write(["public", "wordmark-dark.png"], await sizedIn(nameOnDark, 1200, LIGHTER_GREEN));
 const { width: nameWidth, height: nameHeight } = await sharp(name).metadata();

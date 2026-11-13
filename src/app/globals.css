@@ -456,11 +456,11 @@ main[data-loading] > :not([data-skeleton]) { display: none !important; }
 @keyframes opening-away { to { opacity: 0; visibility: hidden; } }
 
 /* ---- The logo and the name (components/shell/logo.tsx) ----
-   "WePeep" in the owner's own lettering, its green alone (public/logo.png, public/wordmark.png), and the lighter green
+   Peeper beside "WePeep" in the owner's own lettering, its green alone (public/logo.png, public/wordmark.png), and the lighter green
    on the dark look (public/logo-dark.png, public/wordmark-dark.png). The logo is as tall as it is made; the name as
    tall as the font size it is given. */
-.logo { display: inline-flex; align-items: center; }
-.logo > img { display: block; height: 100%; width: auto; }
+/* the logo is one drawing: Peeper, in its own green (lighter on the dark look: --peeper), and the name's picture */
+.logo { display: inline-block; color: var(--peeper); }
 .wordmark { display: inline-block; line-height: 1; }
 .wordmark-picture { display: block; height: 1em; width: auto; }
 .logo-on-dark { display: none !important; }

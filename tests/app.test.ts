@@ -37,21 +37,22 @@ describe("the manifest", () => {
     const [small, large, tab, home] = await Promise.all([at("public", "logo.png"), at("public", "logo-512.png"), at("src", "app", "icon.png"), at("src", "app", "apple-icon.png")].map((file) => sharp(file).metadata()));
     expect([small.width, small.hasAlpha, large.width, large.hasAlpha, tab.hasAlpha]).toEqual([192, true, 512, true, true]);
     expect([home.width, home.height, home.hasAlpha]).toEqual([180, 180, false]);
-    // the corners of the cut-out logo really are see-through, and its letters really are not: the W's first stroke and
-    // the P's stem; nor the gaps between its letters, nor the W's middle (the owner's "WePeep", 13 November 2026: its
-    // green alone, with no white or black outline)
+    // the logo whole (the owner, 13 November 2026: Peeper beside the plain green name): see-through at its corners, solid
+    // in Peeper's bar and in the name, and one green with nothing else but the shine in Peeper's eyes: no outline
     const { data, info } = await sharp(at("public", "logo-512.png")).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     const alpha = (x: number, y: number) => data[(Math.round(y) * info.width + Math.round(x)) * 4 + 3];
-    expect(info.width).toBeGreaterThan(info.height * 3);
+    expect(info.width).toBeGreaterThan(info.height * 4);
     for (const [x, y] of [[2, 2], [info.width - 3, 2], [2, info.height - 3], [info.width - 3, info.height - 3]]) expect(alpha(x, y), `corner ${x},${y}`).toBe(0);
-    expect([alpha(info.width * 0.05, info.height * 0.3), alpha(info.width * 0.42, info.height * 0.6)]).toEqual([255, 255]);
-    expect([alpha(info.width * 0.1, info.height * 0.3), alpha(info.width * 0.62, info.height * 0.45)]).toEqual([0, 0]);
-    // one green and nothing else: no white or black outline anywhere in it (within a step or two, where the picture
-    // was made smaller)
+    expect(alpha(info.width * 0.15, info.height * 0.6)).toBe(255);
+    let inName = 0;
+    for (let x = Math.round(info.width * 0.45); x < info.width; x += 2) for (let y = 0; y < info.height; y += 2) if (alpha(x, y) === 255) inName += 1;
+    expect(inName).toBeGreaterThan(200);
     for (let at = 0; at < data.length; at += 4) {
-      if (data[at + 3] < 128) continue;
-      const off = Math.max(Math.abs(data[at] - 0x08), Math.abs(data[at + 1] - 0x75), Math.abs(data[at + 2] - 0x3a));
-      expect(off, `the pixel ${at / 4}: ${data[at]},${data[at + 1]},${data[at + 2]}`).toBeLessThanOrEqual(3);
+      if (data[at + 3] < 200) continue;
+      // (the green, the white of the shine, or the two blended at the shine's edge: never black, never another colour)
+      const toWhite = (data[at] - 0x08) / (255 - 0x08);
+      const between = toWhite >= -0.02 && Math.abs(data[at + 1] - (0x75 + toWhite * (255 - 0x75))) <= 8 && Math.abs(data[at + 2] - (0x3a + toWhite * (255 - 0x3a))) <= 8;
+      expect(between, `the pixel ${at / 4}: ${data[at]},${data[at + 1]},${data[at + 2]}`).toBe(true);
     }
     // and the lighter green on the dark look (globals.css: --brand-ink there)
     const dark = await sharp(at("public", "logo-dark.png")).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -177,8 +178,8 @@ describe("the name, WePeep in the owner's lettering", () => {
     const logo = await readFile(at("src", "components", "shell", "logo.tsx"), "utf8");
     expect(logo).toContain('<span className={`wordmark ${className}`} role="img" aria-label={APP_NAME}>');
     expect(logo).toContain('src="/wordmark.png"');
-    expect(logo).toContain('src="/logo.png"');
-    expect(logo).toContain('src="/logo-dark.png"');
+    expect(logo).toContain('href="/logo.png"');
+    expect(logo).toContain('href="/logo-dark.png"');
     expect(logo).toContain('src="/wordmark-dark.png"');
   });
 

@@ -1,5 +1,10 @@
 # Peeper, WePeep's character
 
+**The logo is Peeper beside the name** (the owner, 13 November 2026: "our logo is also Peeper beside the plain green logo";
+`components/shell/logo.tsx`): a still drawing, on every page's header like the app's icon, never blinking or moving. It is
+the brand mark, not one of Peeper's appearances, so the rules below (never on serious screens) are for the character's
+appearances, not the logo.
+
 The owner, 12 November 2026: "incorporate Peeper, our app icon, as well as our character, similar to Snoo for Reddit or
 the owl for Duolingo". Peeper is green eyes peeking over a rounded green bar. It is the app's icon and a guide that
 shows up in the friendly, in-between moments.
