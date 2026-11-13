@@ -2,6 +2,7 @@
 // site's own promises (the Privacy Policy): no private message is ever shown, except one that someone in its
 // conversation reported (and then only that message), and no file is shown that belongs only to unreported messages.
 
+import { keptForChildSafety } from "@/lib/safety/child-safety";
 import type { Prisma } from "@/generated/prisma/client";
 import { databaseAddress, db } from "@/lib/db";
 
@@ -252,6 +253,8 @@ export async function shownMedia(id: string): Promise<{ storageKey: string; mime
     },
   });
   if (!asset) return null;
+  // (never a file kept for a child-safety report: lib/safety/child-safety.ts)
+  if ((await keptForChildSafety([asset.storageKey])).size > 0) return null;
   const shown = asset.postId !== null || asset.avatarOf !== null || asset._count.evidence > 0 || asset._count.counterEvidence > 0 || asset.messages.length > 0;
   return shown ? { storageKey: asset.storageKey, mimeType: asset.mimeType } : null;
 }

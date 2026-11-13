@@ -1,7 +1,8 @@
 // A complaint about a post from someone it concerns (lib/safety/complaints.ts): apart from reporting a rule broken,
 // and open to anyone, with an account or not. They say who they are, how to answer them (an email address, which only
-// WePeep's moderators see), and what is wrong; for a right of reply, the reply they want shown with the post. What
-// becomes of it is at the complaint's own address, given to them when they send it.
+// WePeep's moderators see), and what is wrong; for a right of reply, the reply they want shown with the post; for a
+// copyright notice, the statements the law asks for (lib/safety/complaints.ts). An intimate image is dealt with within
+// 48 hours. What becomes of it is at the complaint's own address, given to them when they send it.
 import { serverT } from "@/lib/site/i18n-server";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -64,8 +65,32 @@ export default async function ComplaintPage({ params }: PageProps<"/post/[id]/co
           <textarea id="complaint-reply" name="replyText" maxLength={REPLY_MAX} rows={4} className="field" />
           <p className="hint mt-1">{t("If a moderator accepts it, it is shown with the post, under its Context, with your name.")}</p>
         </div>
+        <fieldset className="space-y-3 border-t border-rule pt-4" data-copyright-notice>
+          <legend className="label">{t("For a copyright notice only")}</legend>
+          <p className="hint">{t("The law asks a notice to say all of this. Anything untrue in it can make you liable for the harm it does.")}</p>
+          <div>
+            <label htmlFor="notice-work" className="label">{t("Your work: what it is, or where the original is")}</label>
+            <textarea id="notice-work" name="work" maxLength={1000} rows={2} className="field" />
+          </div>
+          <div>
+            <label htmlFor="notice-address" className="label">{t("A postal address or phone number")}</label>
+            <input id="notice-address" name="address" maxLength={300} autoComplete="street-address" className="field" />
+          </div>
+          <label className="flex items-start gap-3">
+            <input type="checkbox" name="goodFaith" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" />
+            <span>{t("I believe in good faith that this use is not allowed by me, my agent or the law.")}</span>
+          </label>
+          <label className="flex items-start gap-3">
+            <input type="checkbox" name="accurate" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" />
+            <span>{t("Under penalty of perjury, what this notice says is accurate, and I own the right or may act for whoever does.")}</span>
+          </label>
+          <div>
+            <label htmlFor="notice-signature" className="label">{t("Your signature: type your full name")}</label>
+            <input id="notice-signature" name="signature" maxLength={120} autoComplete="name" className="field" />
+          </div>
+        </fieldset>
         <p className="hint">
-          {t("A moderator decides each complaint and says what was done. A post is taken down only under the")} <Link href="/help#rules" className="link">{t("four rules")}</Link>{t("; showing where someone lives or how to reach them is one of them.")} <Link href="/privacy" className="link">{t("Privacy Policy")}</Link>
+          {t("A moderator decides each complaint and says what was done. A post is taken down only under the")} <Link href="/help#rules" className="link">{t("community guidelines")}</Link>{t("; showing where someone lives or how to reach them is against them, and an intimate image shared without consent is taken down within 48 hours.")} <Link href="/privacy" className="link">{t("Privacy Policy")}</Link>
         </p>
       </ActionForm>
     </div>

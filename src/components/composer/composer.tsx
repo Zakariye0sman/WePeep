@@ -16,6 +16,8 @@
 // With no connection (lib/outbox): a file that cannot be sent is kept on the device, and so is the post when it is
 // published; both are sent as soon as there is a connection. A report written on the "You're offline" page, or one
 // the site would not take, is opened here again by /new?draft=<its id>.
+import { CrisisHelp } from "@/components/safety/crisis-help";
+import { mayNeedHelp } from "@/lib/safety/crisis";
 import { CrossMark } from "@/components/shell/marks";
 import { AskingPeeper } from "@/components/peeper/asking-peeper";
 import { useT } from "@/components/shell/language";
@@ -680,6 +682,8 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
               <textarea id="body" className="field-plain text-lg leading-snug" rows={6} placeholder={isReply ? (replyTo?.thread ? t("What comes next?") : t("Write your reply")) : type === "FOOTAGE" ? t("What does it show? Write in full sentences.") : t("What happened? Write in full sentences.")} maxLength={LIMITS.body} value={body} {...mention.field} aria-invalid={result.field === "body" || undefined} />
               {mention.list}
             </div>
+            {/* (what is being written may be about thinking of suicide or of hurting oneself: the help line, plainly) */}
+            {mayNeedHelp(`${headline} ${body}`) ? <div className="mt-3"><CrisisHelp t={t} /></div> : null}
           </div>
 
           {challenge ? (

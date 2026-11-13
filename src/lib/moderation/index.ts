@@ -12,6 +12,7 @@
 // A moderator can also take a post down that nobody flagged (the admin portal, admin/), for the same four reasons:
 // it goes on the record as a flag raised and upheld by that moderator. And a post taken down by mistake can be put
 // back up, with the reason added to the moderators' record (the public list shows only what is down now).
+import { CHILD_SAFETY_NOTE, keepForChildSafety } from "@/lib/safety/child-safety";
 import { z } from "zod";
 
 import { refreshClaimAndPost } from "@/lib/claims/refresh";
@@ -162,14 +163,19 @@ export async function takeDown(moderator: { id: string; role: string }, raw: unk
   const open = await db.flag.findMany({ where: { postId, status: "OPEN" }, select: { id: true, raisedById: true } });
 
   const now = new Date();
+  // (child safety: the files kept and the report waiting, in the same step; and nothing said in public but that it was
+  // taken down for it: lib/safety/child-safety.ts)
+  const childSafety = kind === "CHILD_SAFETY";
+  const said = childSafety ? CHILD_SAFETY_NOTE : resolution;
   await db.$transaction(async (tx) => {
-    await tx.flag.create({ data: { kind, reason: resolution, postId, raisedById: moderator.id, status: "UPHELD", resolution, resolvedById: moderator.id, resolvedAt: now } });
-    if (open.length > 0) await tx.flag.updateMany({ where: { id: { in: open.map((flag) => flag.id) } }, data: { status: "UPHELD", resolution, resolvedById: moderator.id, resolvedAt: now } });
-    await tx.post.update({ where: { id: postId }, data: { removedAt: now, removalReason: kind, removalNote: resolution, removedById: moderator.id } });
+    await tx.flag.create({ data: { kind, reason: said, postId, raisedById: moderator.id, status: "UPHELD", resolution: said, resolvedById: moderator.id, resolvedAt: now } });
+    if (open.length > 0) await tx.flag.updateMany({ where: { id: { in: open.map((flag) => flag.id) } }, data: { status: "UPHELD", resolution: said, resolvedById: moderator.id, resolvedAt: now } });
+    await tx.post.update({ where: { id: postId }, data: { removedAt: now, removalReason: kind, removalNote: said, removedById: moderator.id } });
+    if (childSafety) await keepForChildSafety(tx, postId, moderator.id, now);
   });
   await recountThreadOf(postId);
-  for (const flag of open) await notify({ userId: flag.raisedById, kind: "FLAG_DECIDED", actorId: moderator.id, postId, detail: `Upheld: ${resolution}` });
-  await notify({ userId: post.authorId, kind: "POST_REMOVED", actorId: moderator.id, postId, detail: resolution });
+  for (const flag of open) await notify({ userId: flag.raisedById, kind: "FLAG_DECIDED", actorId: moderator.id, postId, detail: `Upheld: ${said}` });
+  await notify({ userId: post.authorId, kind: "POST_REMOVED", actorId: moderator.id, postId, detail: said });
 }
 
 const restoreInput = z.object({
@@ -189,6 +195,7 @@ export async function restorePost(moderator: { id: string; role: string }, raw: 
   const { postId, resolution } = parsed.data;
   const post = await db.post.findUnique({ where: { id: postId }, select: { authorId: true, removedAt: true, removalReason: true } });
   if (!post || !post.removedAt || !post.removalReason || byOwnChoice(post.removalReason)) throw new FlagError("That post was not taken down by a moderator.");
+  if (post.removalReason === "CHILD_SAFETY") throw new FlagError("A post taken down for child safety is never put back up.");
   const upheld = await db.flag.findMany({ where: { postId, status: "UPHELD" }, select: { id: true, resolution: true } });
 
   const day = new Date().toISOString().slice(0, 10);

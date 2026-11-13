@@ -4,6 +4,8 @@
 // never by likes), and people to follow. A search can be narrowed to posts, people or places, and posts to the past
 // day, week or month. "#tag" goes to the tag's page. Words searched for can be saved, to be told of new posts they find
 // (lib/search/saved.ts).
+import { CrisisHelp } from "@/components/safety/crisis-help";
+import { mayNeedHelp } from "@/lib/safety/crisis";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -73,6 +75,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
         {/* (Enter, or the keyboard's own Search key, searches: no button beside the box) */}
         <button type="submit" className="sr-only">{t("Search")}</button>
       </form>
+      {/* (words that may be about thinking of suicide or of hurting oneself: the help line, plainly; lib/safety/crisis.ts) */}
+      {results.query && mayNeedHelp(results.query) ? <div className="mt-4"><CrisisHelp t={t} /></div> : null}
 
       {/* (looking among one fromName's posts: said, with the way back to all of WePeep) */}
       {fromName ? (

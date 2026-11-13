@@ -247,7 +247,7 @@ async function OwnerTools({ post, pinned = false, asked = [] }: { post: FullPost
   );
 }
 
-async function Removed({ post }: { post: FullPost }) {
+async function Removed({ post, viewerId = null }: { post: FullPost; viewerId?: string | null }) {
   const t = await serverT();
   // (out of view by its author's own choice, or the reporter's: lib/posts/hidden.ts)
   // (a comment waiting for approval is not there for anyone else yet: lib/safety/comments.ts)
@@ -276,8 +276,12 @@ async function Removed({ post }: { post: FullPost }) {
         {t("Reason: {reason}.", { reason: post.removalReason ? t(REMOVAL_LABEL[post.removalReason as RemovalReason]) : t("not recorded") })}{post.removalNote ? ` ${post.removalNote}` : ""}
       </p>
       <p className="mt-1 text-sm text-ink-soft">
-        {t("Posts are removed only for the five reasons on the")} <Link href="/help#rules" className="link">{t("rules page")}</Link>{t(", never for the view they take.")}
+        {t("Posts are removed only for the reasons in the")} <Link href="/help#rules" className="link">{t("community guidelines")}</Link>{t(", never for the view they take.")}
       </p>
+      {/* (its reporter's answer to a copyright notice: lib/safety/complaints.ts) */}
+      {post.removalReason === "COPYRIGHT" && viewerId === post.authorId ? (
+        <p className="mt-3"><Link href={`/post/${post.id}/counter-notice`} className="button button-small">{t("Send a counter-notice")}</Link></p>
+      ) : null}
     </div>
   );
 }
@@ -1024,7 +1028,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
           <Kicker post={post} t={t} lang={lang} />
         </div>
         {post.removedAt ? (
-          <div className="mt-3"><Removed post={post} /></div>
+          <div className="mt-3"><Removed post={post} viewerId={viewer?.id ?? null} /></div>
         ) : (
           <>
             {post.incident && !post.incident.mergedIntoId ? (

@@ -83,7 +83,7 @@ test("the pages that explain the site say what the code does", async ({ page }) 
   await page.goto("/help");
   await expect(page.getByRole("heading", { name: /Reach is earned by evidence/ })).toBeVisible();
   await expect(page.getByText("Likes, replies, reposts, shares and views do not move a post.")).toBeVisible();
-  await expect(page.locator("#rules ol > li")).toHaveCount(5);
+  await expect(page.locator("#rules ol > li")).toHaveCount(8);
   await page.goto("/new");
   await expect(page).toHaveURL(/\/signin/);   // writing needs an account; reading does not
 });

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { db } from "@/lib/db";
-import { COMPLAINT_KINDS } from "@/lib/safety/complaints";
+import { COMPLAINT_KINDS, COUNTER_NOTICE_WORDS } from "@/lib/safety/complaints";
 import { excerpt, fullDate } from "@/lib/site/format";
 
 export const metadata: Metadata = { title: "Your complaint", robots: { index: false } };
@@ -18,7 +18,7 @@ export default async function ComplaintStatusPage({ params }: PageProps<"/compla
     select: { kind: true, status: true, decision: true, decidedAt: true, createdAt: true, replyText: true, post: { select: { id: true, headline: true, body: true, removedAt: true } } },
   });
   if (!complaint) notFound();
-  const kind = COMPLAINT_KINDS.find((one) => one.kind === complaint.kind);
+  const kind = complaint.kind === "COUNTER_NOTICE" ? { words: COUNTER_NOTICE_WORDS } : COMPLAINT_KINDS.find((one) => one.kind === complaint.kind);
 
   return (
     <div className="mx-auto max-w-xl" data-complaint={complaint.status.toLowerCase()}>

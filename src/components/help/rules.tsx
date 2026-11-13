@@ -8,10 +8,13 @@ import { REMOVAL_LABEL, REMOVAL_REASONS, type RemovalReason } from "@/lib/modera
 
 
 const MEANING: Record<RemovalReason, string> = {
-  ILLEGAL_CONTENT: "Material that is against the law to publish, such as child sexual abuse material or content a court has ordered removed.",
+  ILLEGAL_CONTENT: "Material that is against the law to publish, such as content a court has ordered removed.",
   DOXXING: "Publishing a private person's home address, phone number, identity documents or similar details so that they can be found or harassed. Reporting what a public official did in their public role is not doxxing.",
   CREDIBLE_THREAT: "A statement that someone intends to hurt a person or a group, or that urges others to, where it could reasonably be acted on.",
   NAMING_SUSPECTS: "Saying or showing who you think did something wrong (a name, a face, a car's plate, a home, a school or a workplace) before the police have named them, or calling on people to find, follow or confront them. Report what happened, and leave who did it to the police: a wrong name can ruin an innocent person's life, and a right one can wreck a trial.",
+  INTIMATE_IMAGE: "A nude, sexual or intimate picture or video of someone, real or made with AI, posted without their consent. It is taken down within 48 hours of their asking (Is it about you?, on the post).",
+  COPYRIGHT: "Someone else's photo, video or writing, used without their permission, once whoever owns it sends a copyright notice. The reporter can answer it with a counter-notice.",
+  CHILD_SAFETY: "Anything that sexually abuses or exploits a child. It is taken down at once, kept out of everyone's reach, and reported to the National Center for Missing & Exploited Children, as the law requires.",
   SPAM: "Advertising, scams, or the same thing posted over and over to flood a feed.",
 };
 
@@ -20,7 +23,7 @@ export function Rules() {
     <article className="max-w-3xl space-y-8">
       <header>
         <h2 className="headline text-3xl">Community guidelines</h2>
-        <p className="mt-3 text-lg text-ink-soft">How to report without hurting anyone, and the complete list of reasons a post can be removed. There are five. There is no sixth, and the software has no way to record one.</p>
+        <p className="mt-3 text-lg text-ink-soft">How to report without hurting anyone, and the complete list of reasons a post can be removed. There is no other, and the software has no way to record one.</p>
       </header>
       <section aria-labelledby="report-well">
         <h3 id="report-well" className="headline text-2xl">Report what happened, not who you think did it</h3>

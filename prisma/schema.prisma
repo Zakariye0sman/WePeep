@@ -28,34 +28,34 @@ enum Role {
 /// a pseudonym -- nothing requires a real name. (`name` and `image` are what a sign-in provider sends: kept for
 /// Auth.js, not displayed unless the person chooses a display name or picture themselves.)
 model User {
-  id                 String       @id @default(cuid())
-  email              String       @unique
+  id                 String        @id @default(cuid())
+  email              String        @unique
   emailVerified      DateTime?
   name               String?
   image              String?
-  username           String?      @unique
+  username           String?       @unique
   displayName        String?
   bio                String?
-  role               Role         @default(USER)
+  role               Role          @default(USER)
   homeLocationId     String?
-  homeLocation       Location?    @relation("HomeLocation", fields: [homeLocationId], references: [id])
+  homeLocation       Location?     @relation("HomeLocation", fields: [homeLocationId], references: [id])
   /// Which version of the Terms of Service and Privacy Policy the person agreed to (its date), and when.
   termsVersion       String?
   termsAcceptedAt    DateTime?
   /// When they finished (or skipped the rest of) setting up: the steps after choosing a username. Null: not yet.
   onboardedAt        DateTime?
   /// Who may start a conversation with this person.
-  messagesFrom       MessagesFrom @default(EVERYONE)
+  messagesFrom       MessagesFrom  @default(EVERYONE)
   /// A picture the person chose for their profile: an upload of theirs, stripped of its hidden details like any other.
-  avatarId           String?      @unique
-  avatar             MediaAsset?  @relation("Avatar", fields: [avatarId], references: [id], onDelete: SetNull)
+  avatarId           String?       @unique
+  avatar             MediaAsset?   @relation("Avatar", fields: [avatarId], references: [id], onDelete: SetNull)
   /// A wide picture across the top of their profile: an upload of theirs, stripped of its hidden details like any other.
-  coverId            String?      @unique
-  cover              MediaAsset?  @relation("Cover", fields: [coverId], references: [id], onDelete: SetNull)
+  coverId            String?       @unique
+  cover              MediaAsset?   @relation("Cover", fields: [coverId], references: [id], onDelete: SetNull)
   /// A link of their own, shown on their profile (an https address).
   website            String?
   /// Their other links, after the website, up to four (LINKS_MAX in all: lib/accounts/profile.ts linksFrom).
-  links              String[]     @default([])
+  links              String[]      @default([])
   /// The website's own name proved theirs by a DNS record holding `domainToken` (lib/accounts/domain.ts): shown as
   /// "example.org" with a check mark once checked, and cleared when the website changes.
   domainVerified     String?
@@ -69,7 +69,7 @@ model User {
   language           String?
   /// How many times their display name changed, and when last: "About this account" on their profile, as X and
   /// Instagram show a username's changes (a username here is chosen once and never changes).
-  nameChanges        Int          @default(0)
+  nameChanges        Int           @default(0)
   nameChangedAt      DateTime?
   /// What WePeep confirmed this account to be ("Reporter at the Star Tribune"; lib/verified.ts): a check mark beside
   /// the name. Given and taken only by an administrator; changing one's display name takes it away. Null: not verified.
@@ -84,166 +84,166 @@ model User {
   /// posts; who may mention them (and so have them told); whether others see that they have read a message, and
   /// when they were last here (each of those two works both ways: someone who hides theirs does not see others');
   /// whether others may see the lists of who follows them and whom they follow (how many is always shown).
-  showPlace          Boolean      @default(true)
-  searchable         Boolean      @default(true)
-  repliesFrom        Audience     @default(EVERYONE)
-  mentionsFrom       Audience     @default(EVERYONE)
+  showPlace          Boolean       @default(true)
+  searchable         Boolean       @default(true)
+  repliesFrom        Audience      @default(EVERYONE)
+  mentionsFrom       Audience      @default(EVERYONE)
   /// Who may respond to their posts with footage of their own ("Respond with footage": a clip or footage quoting it).
-  footageFrom        Audience     @default(EVERYONE)
+  footageFrom        Audience      @default(EVERYONE)
   /// May be found by someone who has their email address in their contacts ("Find friends through contacts"): off
   /// unless they switch it on. `emailHash`: a fingerprint of the address, kept only while it is on (lib/social/find.ts).
-  findableByEmail    Boolean      @default(false)
+  findableByEmail    Boolean       @default(false)
   /// Others may save a copy of their footage, carrying a credit and a link back: off unless they choose it, as what
   /// they post stays theirs (lib/media/credit-copy.tsx). They can always save their own.
-  allowCopies        Boolean      @default(false)
-  emailHash          String?      @unique
+  allowCopies        Boolean       @default(false)
+  emailHash          String?       @unique
   /// The hour of the day their daily briefing comes, in `briefingZone` (lib/posts/briefing.ts); null: it does not.
   briefingHour       Int?
   briefingZone       String?
   /// That the briefing also comes by email, to their address, each with a link that stops it (lib/posts/briefing.ts).
-  briefingEmail      Boolean      @default(false)
+  briefingEmail      Boolean       @default(false)
   /// When they were last sent one, so it comes once a day; and their weekly impact recap.
   briefedAt          DateTime?
   recappedAt         DateTime?
-  readReceipts       Boolean      @default(true)
-  showActive         Boolean      @default(true)
-  showFollows        Boolean      @default(true)
+  readReceipts       Boolean       @default(true)
+  showActive         Boolean       @default(true)
+  showFollows        Boolean       @default(true)
   /// When they were last using WePeep, to the minute. Shown (to people they are talking with) only if they allow it.
   lastActiveAt       DateTime?
   /// The kinds of notification they have switched off, by name, separated by commas (lib/notifications.ts).
-  mutedNotifications String       @default("")
+  mutedNotifications String        @default("")
   /// The month and year they were born, asked once as they join (lib/accounts/teens.ts): no day, which nothing needs.
   birthYear          Int?
   birthMonth         Int?
   /// Under 17: stricter settings, which stay on, and a parent's supervision (lib/accounts/teens.ts).
-  teen               Boolean      @default(false)
+  teen               Boolean       @default(false)
   /// A teen no parent has agreed for: the account can do nothing until one does.
-  awaitingParent     Boolean      @default(false)
-  createdAt          DateTime     @default(now())
-  updatedAt          DateTime     @updatedAt
+  awaitingParent     Boolean       @default(false)
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
 
-  accounts             Account[]
-  sessions             Session[]
-  supervision          Supervision?  @relation("Teen")
-  supervising          Supervision[] @relation("Parent")
-  teenTime             TeenTime[]
-  posts                Post[]
-  media                MediaAsset[]
-  evidence             Evidence[]
-  counterEvidence      CounterEvidence[]
-  votes                Vote[]
-  flagsRaised          Flag[]               @relation("FlagRaisedBy")
-  flagsResolved        Flag[]               @relation("FlagResolvedBy")
-  postsRemoved         Post[]               @relation("RemovedBy")
-  following            Follow[]             @relation("Follower")
-  followers            Follow[]             @relation("FollowedUser")
+  accounts              Account[]
+  sessions              Session[]
+  supervision           Supervision?         @relation("Teen")
+  supervising           Supervision[]        @relation("Parent")
+  teenTime              TeenTime[]
+  posts                 Post[]
+  media                 MediaAsset[]
+  evidence              Evidence[]
+  counterEvidence       CounterEvidence[]
+  votes                 Vote[]
+  flagsRaised           Flag[]               @relation("FlagRaisedBy")
+  flagsResolved         Flag[]               @relation("FlagResolvedBy")
+  postsRemoved          Post[]               @relation("RemovedBy")
+  following             Follow[]             @relation("Follower")
+  followers             Follow[]             @relation("FollowedUser")
   /// This person as a source of evidence (their own footage, a document they uploaded).
-  reporterSource       Source?
-  conversations        ConversationMember[]
-  conversationsStarted Conversation[]       @relation("ConversationStarter")
-  messagesSent         Message[]
-  notifications        Notification[]       @relation("NotificationFor")
-  notificationsCaused  Notification[]       @relation("NotificationBy")
-  feedback             Feedback[]
-  blocking             Block[]              @relation("Blocker")
-  blockedBy            Block[]              @relation("Blocked")
-  saves                Save[]
-  pollVotes            PollVote[]
-  eventAnswers         EventAnswer[]
-  scheduledPosts       ScheduledPost[]
+  reporterSource        Source?
+  conversations         ConversationMember[]
+  conversationsStarted  Conversation[]       @relation("ConversationStarter")
+  messagesSent          Message[]
+  notifications         Notification[]       @relation("NotificationFor")
+  notificationsCaused   Notification[]       @relation("NotificationBy")
+  feedback              Feedback[]
+  blocking              Block[]              @relation("Blocker")
+  blockedBy             Block[]              @relation("Blocked")
+  saves                 Save[]
+  pollVotes             PollVote[]
+  eventAnswers          EventAnswer[]
+  scheduledPosts        ScheduledPost[]
   /// Whether pictures and videos that show injury, violence or death are covered for this person until they choose to
   /// see each one (Settings; on unless they switch it off).
-  coverSensitive       Boolean              @default(true)
+  coverSensitive        Boolean              @default(true)
   /// Whether to be told of reports from the place they set as theirs (lib/nearby.ts; Settings; off unless they ask).
-  nearbyAlerts         Boolean              @default(false)
+  nearbyAlerts          Boolean              @default(false)
   /// How far around their place those reports may be from, in kilometres (null: their place only). The owner's spec,
   /// 29 October 2026: "Nearby alerts with a distance radius".
-  nearbyRadiusKm       Int?
+  nearbyRadiusKm        Int?
   /// Whether to be asked "Anyone nearby?" when someone asks for an event near their place to be covered (lib/events;
   /// Settings; off unless they ask).
-  coverageAlerts       Boolean              @default(false)
+  coverageAlerts        Boolean              @default(false)
   /// An official account (police, fire service, council: "Ashby Vale Fire Service"), given from the server
   /// (scripts/set-official.ts): its posts on an event are its "Official responses", above the reports.
-  officialAs           String?
+  officialAs            String?
   /// What kind of reporter they say they are (Settings: the owner's spec, 29 October 2026, "a separate label for the
   /// reporter's type"): shown on their profile beside, never instead of, whether WePeep confirmed who they are.
-  reporterType         ReporterType?
+  reporterType          ReporterType?
   // ---- Safety and source protection (the owner's spec, 29 October 2026; lib/safety)
   /// New posts start anonymous ("Anonymous posting mode"): the composer's choice is on until switched off.
-  anonymousByDefault   Boolean              @default(false)
+  anonymousByDefault    Boolean              @default(false)
   /// New posts show their place only this many minutes after they are posted ("Location delay"): 0, 30, 60 or 180.
-  placeDelayMinutes    Int                  @default(0)
+  placeDelayMinutes     Int                  @default(0)
   /// What the panic button does (Settings, Safety): hide their posts of the last day, tell their emergency contacts,
   /// sign them out everywhere.
-  panicHide            Boolean              @default(true)
-  panicTell            Boolean              @default(true)
-  panicSignOut         Boolean              @default(true)
+  panicHide             Boolean              @default(true)
+  panicTell             Boolean              @default(true)
+  panicSignOut          Boolean              @default(true)
   /// "Limits" (during a wave of harassment): until then, comments on their posts from people who do not follow them wait
   /// for their approval, and people who do not follow them cannot start a conversation with them.
-  limitsUntil          DateTime?
+  limitsUntil           DateTime?
   /// Every comment on their posts waits for their approval before anyone else sees it.
-  approveComments      Boolean              @default(false)
+  approveComments       Boolean              @default(false)
   /// Words that hide a comment on their posts from everyone but its writer and them (commas between).
-  hiddenCommentWords   String?
+  hiddenCommentWords    String?
   /// Feeds show only reports labelled Verified ("Show unverified reports in feed": off).
-  hideUnverified       Boolean              @default(false)
+  hideUnverified        Boolean              @default(false)
   /// The tab Home opens on: "following", "nearby" or "breaking" (null: Breaking).
-  defaultFeed          String?
+  defaultFeed           String?
   /// Quiet hours: no notification on the phone from this hour to that one (0-23), in their own time zone.
-  quietFrom            Int?
-  quietTo              Int?
-  quietZone            String?
-  messageReactions     MessageReaction[]
-  muting               Mute[]               @relation("Muter")
-  mutedBy              Mute[]               @relation("Muted")
-  mutedWords           MutedWord[]
-  phones               PushSubscription[]
-  verifications        Verification[]       @relation("Verifier")
-  appeals              Appeal[]             @relation("Appellant")
-  appealsDecided       Appeal[]             @relation("AppealDecider")
-  incidentsStarted     Incident[]           @relation("IncidentStarter")
-  incidentNotes        IncidentNote[]       @relation("IncidentNoteAuthor")
-  incidentNotesApproved IncidentNote[]      @relation("IncidentNoteApprover")
-  incidentFollows      IncidentFollow[]
-  questionsAsked       IncidentQuestion[]
-  questionsAnswered    IncidentAnswer[]
-  safeChecks           SafeCheck[]
-  coverageRequests     CoverageRequest[]
-  coverageClaims       CoverageClaim[]
-  emergencyContacts    EmergencyContact[]   @relation("ContactOf")
-  emergencyContactFor  EmergencyContact[]   @relation("ContactFor")
-  restricting          Restrict[]           @relation("Restricter")
-  restrictedBy         Restrict[]           @relation("Restricted")
-  complaintsDecided    Complaint[]          @relation("ComplaintDecider")
-  coAuthored           PostCollaborator[]
-  communitiesStarted   Community[]          @relation("CommunityStarter")
-  communities          CommunityMember[]
-  notInterested        NotInterested[]
-  communityNotes       CommunityNote[]
-  communityNoteVotes   CommunityNoteVote[]
-  checkIns             CheckIn[]
-  passkeys             Passkey[]
-  passkeyChallenges    PasskeyChallenge[]
-  nearCopiesDecided    NearCopy[]
-  partialUploads       PartialUpload[]
+  quietFrom             Int?
+  quietTo               Int?
+  quietZone             String?
+  messageReactions      MessageReaction[]
+  muting                Mute[]               @relation("Muter")
+  mutedBy               Mute[]               @relation("Muted")
+  mutedWords            MutedWord[]
+  phones                PushSubscription[]
+  verifications         Verification[]       @relation("Verifier")
+  appeals               Appeal[]             @relation("Appellant")
+  appealsDecided        Appeal[]             @relation("AppealDecider")
+  incidentsStarted      Incident[]           @relation("IncidentStarter")
+  incidentNotes         IncidentNote[]       @relation("IncidentNoteAuthor")
+  incidentNotesApproved IncidentNote[]       @relation("IncidentNoteApprover")
+  incidentFollows       IncidentFollow[]
+  questionsAsked        IncidentQuestion[]
+  questionsAnswered     IncidentAnswer[]
+  safeChecks            SafeCheck[]
+  coverageRequests      CoverageRequest[]
+  coverageClaims        CoverageClaim[]
+  emergencyContacts     EmergencyContact[]   @relation("ContactOf")
+  emergencyContactFor   EmergencyContact[]   @relation("ContactFor")
+  restricting           Restrict[]           @relation("Restricter")
+  restrictedBy          Restrict[]           @relation("Restricted")
+  complaintsDecided     Complaint[]          @relation("ComplaintDecider")
+  coAuthored            PostCollaborator[]
+  communitiesStarted    Community[]          @relation("CommunityStarter")
+  communities           CommunityMember[]
+  notInterested         NotInterested[]
+  communityNotes        CommunityNote[]
+  communityNoteVotes    CommunityNoteVote[]
+  checkIns              CheckIn[]
+  passkeys              Passkey[]
+  passkeyChallenges     PasskeyChallenge[]
+  nearCopiesDecided     NearCopy[]
+  partialUploads        PartialUpload[]
   /// The words they asked to be told of (lib/search/saved.ts).
-  savedSearches        SavedSearch[]
+  savedSearches         SavedSearch[]
   /// The posts they turned notifications off for (lib/notifications/post-mutes.ts).
-  postMutes            PostMute[]
+  postMutes             PostMute[]
   /// Their lists of accounts, and the lists they are on (lib/social/lists.ts).
-  lists                List[]               @relation("ListOwner")
-  onLists              ListMember[]
+  lists                 List[]               @relation("ListOwner")
+  onLists               ListMember[]
   /// As a news outlet: the tips sent to it (lib/accounts/tips.ts).
-  tipsReceived         Tip[]
+  tipsReceived          Tip[]
   /// As a news outlet: its team, what its reporters sent it, and what was done in its name (lib/accounts/teams.ts).
-  team                 TeamMember[]         @relation("OutletTeam")
-  teamSubmissions      TeamSubmission[]     @relation("OutletSubmissions")
-  teamLog              TeamLog[]            @relation("OutletLog")
+  team                  TeamMember[]         @relation("OutletTeam")
+  teamSubmissions       TeamSubmission[]     @relation("OutletSubmissions")
+  teamLog               TeamLog[]            @relation("OutletLog")
   /// As someone on an outlet's team.
-  teamsJoined          TeamMember[]         @relation("TeamMember")
-  reportsForOutlets    TeamSubmission[]     @relation("ReporterSubmissions")
-  deskDecisions        TeamSubmission[]     @relation("DeskDecisions")
-  doneForOutlets       TeamLog[]            @relation("MemberLog")
+  teamsJoined           TeamMember[]         @relation("TeamMember")
+  reportsForOutlets     TeamSubmission[]     @relation("ReporterSubmissions")
+  deskDecisions         TeamSubmission[]     @relation("DeskDecisions")
+  doneForOutlets        TeamLog[]            @relation("MemberLog")
 }
 
 /// What kind of reporter someone says they are (lib/accounts/record.ts).
@@ -492,27 +492,27 @@ model VerificationToken {
 /// the map on /local/[place]) -- never where a reporter stood.
 model Location {
   savedSearches SavedSearch[]
-  id         String    @id @default(cuid())
-  slug       String    @unique
-  name       String
-  region     String?
-  country    String?
-  latitude   Float?
-  longitude  Float?
+  id            String        @id @default(cuid())
+  slug          String        @unique
+  name          String
+  region        String?
+  country       String?
+  latitude      Float?
+  longitude     Float?
   /// When the place's name was last looked up on the map (with no coordinates found, it is not looked up again soon).
-  geocodedAt DateTime?
-  parentId   String?
-  createdAt  DateTime  @default(now())
+  geocodedAt    DateTime?
+  parentId      String?
+  createdAt     DateTime      @default(now())
 
-  parent    Location?  @relation("Within", fields: [parentId], references: [id])
-  children  Location[] @relation("Within")
-  posts     Post[]
-  residents User[]     @relation("HomeLocation")
-  followers Follow[]
-  incidents Incident[]
+  parent      Location?   @relation("Within", fields: [parentId], references: [id])
+  children    Location[]  @relation("Within")
+  posts       Post[]
+  residents   User[]      @relation("HomeLocation")
+  followers   Follow[]
+  incidents   Incident[]
+  communities Community[]
 
   @@index([parentId])
-  communities Community[]
 }
 
 /// An area whose protected places have been fetched from OpenStreetMap (lib/places/protect.ts): a tenth of a degree
@@ -606,6 +606,14 @@ enum RemovalReason {
   CREDIBLE_THREAT
   /// Naming, picturing or hunting someone as a suspect (the owner, 12 November 2026: community guidelines).
   NAMING_SUSPECTS
+  /// An intimate picture or video of someone posted without their consent, real or made (the owner, 13 November 2026;
+  /// the TAKE IT DOWN Act: down within 48 hours of their request, lib/safety/complaints.ts).
+  INTIMATE_IMAGE
+  /// Someone else's work used without their permission, on their notice (the owner, 13 November 2026: DMCA notices).
+  COPYRIGHT
+  /// The sexual abuse or exploitation of a child: taken down, its files kept out of everyone's reach and reported to
+  /// NCMEC as the law requires (lib/safety/child-safety.ts).
+  CHILD_SAFETY
   SPAM
   /// Not a moderator's: its author hid it, and can show it again (lib/posts/hidden.ts).
   HIDDEN
@@ -624,26 +632,26 @@ model Post {
   /// official account. `appealClosedAt`: found, home, or no longer needed, as its author said.
   appeal         PostAppeal?
   appealClosedAt DateTime?
-  id        String    @id @default(cuid())
-  type      PostType
-  authorId  String
+  id             String      @id @default(cuid())
+  type           PostType
+  authorId       String
   /// Made up by the author's device for a post sent from its outbox, so that sending it twice (the answer to the
   /// first try was lost with the connection) publishes it once.
-  clientId  String?
-  headline  String?
-  body      String
+  clientId       String?
+  headline       String?
+  body           String
   /// A clip: a short video (a minute at most) with a line saying what it shows, made with the app's camera and shown
   /// in the feed of clips (lib/clips.ts). It is a post like any other, with claims, evidence and replies.
-  clip      Boolean   @default(false)
+  clip           Boolean     @default(false)
   /// When it happened, as the reporter says. `createdAt` is when it was posted; both are shown.
-  eventAt   DateTime?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  eventAt        DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
 
   /// City level by default.
   locationId           String?
   /// An exact position is kept only when the reporter opted in for this post.
-  preciseLocationOptIn Boolean @default(false)
+  preciseLocationOptIn Boolean   @default(false)
   preciseLatitude      Float?
   preciseLongitude     Float?
   /// The exact position in words: the street, the neighbourhood, the town (lib/places/spot.ts). Pages show these,
@@ -680,47 +688,48 @@ model Post {
 
   /// The post this one quotes (the owner's list, 15 October 2026: "Quote posts"), shown inside it as a card. Null when
   /// it quotes nothing, or when the post it quoted was deleted (`quoted` then says it did).
-  quoteOfId   String?
-  quoted      Boolean   @default(false)
+  quoteOfId       String?
+  quoted          Boolean            @default(false)
   /// It shows injury, violence or death (said by its author, or by a moderator): its pictures and videos are covered
   /// until the reader chooses to see them, unless the reader chose otherwise (User.coverSensitive).
-  sensitive   Boolean   @default(false)
+  sensitive       Boolean            @default(false)
   /// The language its words are in (ISO 639-1, as the AI told it; "und" when it could not be told): a reader whose
   /// device is in another language is offered "Translate" (lib/translation.ts). Null until it is told.
-  language    String?
+  language        String?
   /// How many posts its author added to it as a thread, still up (lib/posts/threads.ts): kept here so a card can say
   /// "Thread of 4" in the same query. 0 for a reply.
-  threadParts Int       @default(0)
+  threadParts     Int                @default(0)
   /// How many times its card was seen in a feed by someone other than its author (a second on the screen; lib/insights.ts):
   /// a number, never who. Shown to its author only, under Insights.
-  seen        Int       @default(0)
+  seen            Int                @default(0)
   /// Its pictures or videos were made or changed with AI, as its author said (or a moderator): it says so wherever it is
   /// shown, as it does when a file's own Content Credentials say it (lib/credibility.ts).
-  aiMade      Boolean   @default(false)
+  aiMade          Boolean            @default(false)
   /// The comment its author pinned above the others (lib/posts/comments.ts): one written on it, still up.
   pinnedCommentId String?
-  pinnedComment   Post?   @relation("PinnedComment", fields: [pinnedCommentId], references: [id], onDelete: SetNull)
-  pinnedOn        Post[]  @relation("PinnedComment")
+  pinnedComment   Post?              @relation("PinnedComment", fields: [pinnedCommentId], references: [id], onDelete: SetNull)
+  pinnedOn        Post[]             @relation("PinnedComment")
   /// When its author pinned it to the top of their profile: up to three at a time (lib/accounts/profile.ts pinPost).
   pinnedAt        DateTime?
   /// A local issue its reporter said is fixed, and when (lib/posts/fixed.ts): "Fixed" on it and on the map.
   fixedAt         DateTime?
   /// Made by the demo data (prisma/seed.ts): marked "Example" on its card, so it is never taken for a real report.
-  example         Boolean   @default(false)
+  example         Boolean            @default(false)
   /// The event it is part of (lib/events): every report of one incident, together on its page.
   /// Posted anonymously: shown as "Anonymous source" to everyone but its author (and WePeep's moderators, who can see
   /// who posted it; the law can require it too). lib/posts/anonymous.ts.
-  anonymous       Boolean   @default(false)
+  anonymous       Boolean            @default(false)
   /// Its place is shown from then on, not before ("Location delay"); null: at once.
   placeShownAt    DateTime?
   incidentId      String?
-  incident        Incident? @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+  incident        Incident?          @relation(fields: [incidentId], references: [id], onDelete: SetNull)
   complaints      Complaint[]
+  childSafety     ChildSafetyReport?
   /// Its co-authors ("Collaborative posts that appear on multiple creators' profiles"): asked by its author, there
   /// once they accept (lib/posts/collaborators.ts).
   collaborators   PostCollaborator[]
   /// A question to the people near a place ("What's happening?": /ask), not a report: never labelled.
-  asking          Boolean   @default(false)
+  asking          Boolean            @default(false)
   /// Slow mode on its discussion: each person may comment once in this many seconds (lib/posts/slow-mode.ts).
   slowSeconds     Int?
   notInterested   NotInterested[]
@@ -730,21 +739,21 @@ model Post {
   fromSubmission  TeamSubmission[]
   /// The community it was posted in, if any (lib/social/communities.ts): shown on that community's page too.
   communityId     String?
-  community       Community? @relation(fields: [communityId], references: [id], onDelete: SetNull)
+  community       Community?         @relation(fields: [communityId], references: [id], onDelete: SetNull)
   /// Firsthand, analysis or opinion, as its author said (lib/posts/labels.ts). Null: a reply, or a post from before it
   /// was asked, which says none (it is not guessed).
-  stance      Stance?
+  stance          Stance?
   /// Its label (lib/posts/status.ts), kept here so that a feed can choose by it in one query: worked out again whenever
   /// its claims' badges, a verifier's decision or a moderator's context change. `statusAt`: when it last changed.
-  status      PostStatus @default(UNVERIFIED)
-  statusAt    DateTime?
+  status          PostStatus         @default(UNVERIFIED)
+  statusAt        DateTime?
   /// When it was last corrected: its author published a correction, or a label it had shown (Verified, Disputed,
   /// False) was overturned (lib/posts/status.ts). Its cards and its page say "Corrected".
-  correctedAt DateTime?
+  correctedAt     DateTime?
   /// Context a moderator added after it was reported as false or misleading (a MISLEADING flag upheld): shown with
   /// it. A post is never removed for being wrong; it is checked again, and may carry this.
-  contextNote String?
-  contextAt   DateTime?
+  contextNote     String?
+  contextAt       DateTime?
 
   author          User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
   location        Location? @relation(fields: [locationId], references: [id])
@@ -1234,6 +1243,9 @@ enum FlagKind {
   DOXXING
   CREDIBLE_THREAT
   NAMING_SUSPECTS
+  INTIMATE_IMAGE
+  COPYRIGHT
+  CHILD_SAFETY
   SPAM
 }
 
@@ -1710,22 +1722,24 @@ enum NotificationKind {
   FOLLOWED_POSTED
   /// A local issue they saw too, or saved, was marked fixed by its reporter (lib/posts/fixed.ts).
   ISSUE_FIXED
+  /// The live site had an error (lib/site/errors.ts): told to administrators, at most once an hour for each kind of error.
+  SITE_ERROR
 }
 
 /// Something a person is told about. Private to them.
 model Notification {
-  id        String           @id @default(cuid())
-  userId    String
-  kind      NotificationKind
-  actorId   String?
-  postId    String?
-  claimId   String?
+  id         String           @id @default(cuid())
+  userId     String
+  kind       NotificationKind
+  actorId    String?
+  postId     String?
+  claimId    String?
   /// The event it is about, for the kinds that are (EVENT_UPDATE, QUESTION_ANSWERED, MARKED_SAFE, COVERAGE_*): it opens there.
   incidentId String?
   /// A short line of extra context (the claim's words, a moderator's reason).
-  detail    String?
-  createdAt DateTime         @default(now())
-  readAt    DateTime?
+  detail     String?
+  createdAt  DateTime         @default(now())
+  readAt     DateTime?
 
   user     User      @relation("NotificationFor", fields: [userId], references: [id], onDelete: Cascade)
   actor    User?     @relation("NotificationBy", fields: [actorId], references: [id], onDelete: SetNull)
@@ -1885,34 +1899,34 @@ model Appeal {
 /// to the people there, and the people who marked themselves safe (lib/events). (A post's own "event", a time and place
 /// people can say they are going to, is the model Event.)
 model Incident {
-  id           String    @id @default(cuid())
+  id           String   @id @default(cuid())
   title        String
   locationId   String?
   /// Where it is, as far as is public: its first report's exact spot, if its reporter shared it, or its place's centre.
   latitude     Float?
   longitude    Float?
   /// People may be hurt or in danger: its page offers "Mark yourself safe", and nobody is asked to go there.
-  serious      Boolean   @default(false)
+  serious      Boolean  @default(false)
   /// About deaths: a quieter page, with no requests and no coverage asked for (a curator's choice: lib/events).
-  memorial     Boolean   @default(false)
+  memorial     Boolean  @default(false)
   /// Who started it (null once their account is deleted: the event stays, with everyone else's reports).
   startedById  String?
-  createdAt    DateTime  @default(now())
+  createdAt    DateTime @default(now())
   /// When something was last added to it: a report, or a note of what is known.
-  updatedAt    DateTime  @default(now())
+  updatedAt    DateTime @default(now())
   /// Merged into another event: its page leads there.
   mergedIntoId String?
 
-  location   Location?          @relation(fields: [locationId], references: [id], onDelete: SetNull)
-  startedBy  User?              @relation("IncidentStarter", fields: [startedById], references: [id], onDelete: SetNull)
-  mergedInto Incident?          @relation("IncidentMerged", fields: [mergedIntoId], references: [id], onDelete: SetNull)
-  merged     Incident[]         @relation("IncidentMerged")
-  posts      Post[]
-  notes      IncidentNote[]
-  follows    IncidentFollow[]
-  questions  IncidentQuestion[]
-  safe       SafeCheck[]
-  requests   CoverageRequest[]
+  location      Location?          @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  startedBy     User?              @relation("IncidentStarter", fields: [startedById], references: [id], onDelete: SetNull)
+  mergedInto    Incident?          @relation("IncidentMerged", fields: [mergedIntoId], references: [id], onDelete: SetNull)
+  merged        Incident[]         @relation("IncidentMerged")
+  posts         Post[]
+  notes         IncidentNote[]
+  follows       IncidentFollow[]
+  questions     IncidentQuestion[]
+  safe          SafeCheck[]
+  requests      CoverageRequest[]
   notifications Notification[]
 
   @@index([updatedAt])
@@ -2073,6 +2087,14 @@ enum ComplaintKind {
   PRIVACY
   DEFAMATION
   RIGHT_OF_REPLY
+  /// An intimate picture or video of them, posted without their consent: taken down within 48 hours (`dueAt`).
+  INTIMATE_IMAGE
+  /// A notice from whoever owns the rights to a work used in the post (DMCA, 17 U.S.C. 512(c)(3)): its statements in
+  /// `statements`.
+  COPYRIGHT
+  /// The answer of a post's reporter to a copyright notice that took it down (512(g)): it goes back up after ten to
+  /// fourteen working days unless the notice's sender says they have gone to court (`dueAt`).
+  COUNTER_NOTICE
 }
 
 enum ComplaintStatus {
@@ -2084,27 +2106,55 @@ enum ComplaintStatus {
 /// A complaint about a post by someone it concerns, decided by a moderator (lib/safety/complaints.ts). Whoever complains
 /// need not have an account: a name and a way to answer them are kept, and shown to moderators only.
 model Complaint {
-  id           String          @id @default(cuid())
-  postId       String
-  kind         ComplaintKind
-  name         String
+  id          String          @id @default(cuid())
+  postId      String
+  kind        ComplaintKind
+  name        String
   /// How to answer them (an email address): moderators only.
-  contact      String
-  details      String
+  contact     String
+  details     String
   /// A right of reply: what they want said, shown on the post under its Context once a moderator accepts it.
-  replyText    String?
-  status       ComplaintStatus @default(OPEN)
+  replyText   String?
+  status      ComplaintStatus @default(OPEN)
   /// What was done (shown to them, and for a reply the reply is then shown on the post).
-  decision     String?
-  decidedById  String?
-  decidedAt    DateTime?
-  createdAt    DateTime        @default(now())
+  decision    String?
+  decidedById String?
+  decidedAt   DateTime?
+  /// By when it must be dealt with: an intimate image, 48 hours after it was asked; a counter-notice, the day the post
+  /// may go back up.
+  dueAt       DateTime?
+  /// A copyright notice's or a counter-notice's statements, as the law asks for them (lib/safety/complaints.ts).
+  statements  Json?
+  createdAt   DateTime        @default(now())
 
   post      Post  @relation(fields: [postId], references: [id], onDelete: Cascade)
   decidedBy User? @relation("ComplaintDecider", fields: [decidedById], references: [id], onDelete: SetNull)
 
   @@index([status, createdAt])
   @@index([postId])
+}
+
+/// A post taken down for the sexual abuse or exploitation of a child (lib/safety/child-safety.ts): reported to NCMEC's
+/// CyberTipline, as US law requires of a service that learns of it (18 U.S.C. 2258A), and its files kept, out of
+/// everyone's reach, for a year (the REPORT Act, 2024): never served, never deleted with the account, until `keepUntil`.
+model ChildSafetyReport {
+  id            String    @id @default(cuid())
+  /// The post (none once it is gone: what was in it is in `storageKeys`).
+  postId        String?   @unique
+  /// Who posted it, at the time (kept if their account is deleted, for the report).
+  authorId      String?
+  /// Its files in storage, kept as they were.
+  storageKeys   String[]
+  takenDownById String?
+  /// The CyberTipline's number for the report, once a moderator has made it, and when.
+  reportNumber  String?
+  reportedAt    DateTime?
+  keepUntil     DateTime
+  createdAt     DateTime  @default(now())
+
+  post Post? @relation(fields: [postId], references: [id], onDelete: SetNull)
+
+  @@index([reportedAt])
 }
 
 /// A co-author of a post: asked by its author, shown with it and on their own profile once they accept. At most
@@ -2202,9 +2252,9 @@ model CommunityNote {
   createdAt DateTime  @default(now())
   removedAt DateTime?
 
-  post  Post                @relation(fields: [postId], references: [id], onDelete: Cascade)
-  author User               @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  votes CommunityNoteVote[]
+  post   Post                @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author User                @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  votes  CommunityNoteVote[]
 
   @@unique([postId, authorId])
   @@index([postId])
@@ -2307,4 +2357,26 @@ model Tip {
   outlet User @relation(fields: [outletId], references: [id], onDelete: Cascade)
 
   @@index([outletId, createdAt])
+}
+
+/// An error the live site had while answering someone (lib/site/errors.ts; the owner, 13 November 2026, from the review of
+/// the app: "nothing tells you when the live site breaks"). One row for each kind of error (the same message on the same
+/// page), counted; administrators are told of a new one. Nothing of who it happened to: the page's path without its
+/// query, the method, and the message.
+model SiteError {
+  id      String    @id @default(cuid())
+  /// The message and the page, as one key.
+  key     String    @unique
+  message String
+  path    String
+  method  String
+  /// Where it happened: "render", "route", "action", "proxy".
+  kind    String
+  count   Int       @default(1)
+  firstAt DateTime  @default(now())
+  lastAt  DateTime  @default(now())
+  /// When administrators were last told of it.
+  toldAt  DateTime?
+
+  @@index([lastAt])
 }

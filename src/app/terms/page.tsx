@@ -5,7 +5,7 @@ import Link from "next/link";
 
 import { ContactLink, Points, Policy, type PolicySection } from "@/components/shell/policy";
 import { REMOVAL_LABEL, REMOVAL_REASONS } from "@/lib/moderation";
-import { governingLaw } from "@/lib/site";
+import { CONTACT_EMAIL, governingLaw } from "@/lib/site";
 import { mapboxMaps } from "@/lib/places/map-provider";
 
 export const metadata: Metadata = { title: "Terms of Service", description: "The agreement between you and WePeep." };
@@ -77,7 +77,7 @@ const sections: PolicySection[] = [
     title: "What is not allowed",
     body: (
       <>
-        <p>Four things are removed, and they are set out in full on the <Link href="/help#rules" className="link">Rules</Link> page:</p>
+        <p>These things are removed, and they are set out in full in the <Link href="/help#rules" className="link">community guidelines</Link>:</p>
         <Points>
           {REMOVAL_REASONS.map((reason) => (
             <li key={reason}>{REMOVAL_LABEL[reason]}</li>
@@ -92,6 +92,38 @@ const sections: PolicySection[] = [
           <li>use a program to post, reply, like, follow or send messages for you, post or send the same thing over and over, or get round the limits the site sets on how much one account may do.</li>
         </Points>
       </>
+    ),
+  },
+  {
+    id: "copyright",
+    title: "Copyright",
+    body: (
+      <>
+        <p>
+          If something posted on WePeep uses a photo, a video or writing you own without your permission, send a copyright notice: open the post, choose
+          &ldquo;Is it about you?&rdquo;, then &ldquo;It uses my work without my permission&rdquo;, or write to <a href={`mailto:${CONTACT_EMAIL}`} className="link">{CONTACT_EMAIL}</a>. A notice
+          says what the work is, where it is used, how to reach you (a postal address or a phone number, and an email address), that you believe in good
+          faith the use is not allowed by you, your agent or the law, and, under penalty of perjury, that what it says is accurate and that you own the
+          right or may act for whoever does; and it is signed (your full name, typed). A notice that has all of this takes the post down.
+        </p>
+        <p>
+          Its reporter is told, and may answer with a counter-notice: that they believe, under penalty of perjury, it was taken down by mistake or because
+          it was misidentified, with their name, address and signature, and that they accept the jurisdiction of the federal court for their address (or,
+          outside the United States, any court where WePeep may be found) and service from whoever sent the notice. The post then goes back up ten to
+          fourteen working days later, unless the notice&apos;s sender tells us they have gone to court.
+        </p>
+        <p>An account whose posts are taken down on copyright notices again and again may be closed.</p>
+      </>
+    ),
+  },
+  {
+    id: "intimate-images-and-children",
+    title: "Intimate images, and children",
+    body: (
+      <Points>
+        <li>A nude, sexual or intimate picture or video of someone, real or made with AI, posted without their consent, is taken down within 48 hours of their asking, with any copy of it we know of. Anyone it shows can ask, with no account: &ldquo;Is it about you?&rdquo;, on the post.</li>
+        <li>Anything that sexually abuses or exploits a child is taken down at once and reported to the National Center for Missing &amp; Exploited Children, as the law requires; what was posted is kept, out of everyone&apos;s reach, for as long as the law requires, and the account is closed.</li>
+      </Points>
     ),
   },
   {

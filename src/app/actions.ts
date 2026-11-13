@@ -48,7 +48,8 @@ import { CommunityError, joinCommunity, manageMember, startCommunity, takeOutOfC
 import { setFindable } from "@/lib/social/find";
 import { CollabError, answerInvitation, inviteCollaborator, removeCollaborator } from "@/lib/posts/collaborators";
 import { SafetyError, addContact, panic, removeContact } from "@/lib/safety/panic";
-import { ComplaintError, decideComplaint, fileComplaint } from "@/lib/safety/complaints";
+import { ComplaintError, decideComplaint, fileComplaint, fileCounterNotice } from "@/lib/safety/complaints";
+import { ChildSafetyError, recordReportNumber } from "@/lib/safety/child-safety";
 import { EventError, addNote, addToEvent, answerQuestion, approveNote, askQuestion, claimCoverage, closeRequest, mergeEvents, removeNote, requestCoverage, setMemorial, setSerious, startEvent, takeOutOfEvent, toggleFollowEvent, toggleSafe } from "@/lib/events";
 import { ProfileError, linksFrom, pinPost, removeAvatar, removeCover, setAvatar, setCover, setPrivacy, websiteFrom } from "@/lib/accounts/profile";
 import { getViewer, safeReturnPath, type Viewer } from "@/lib/accounts/session";
@@ -1405,12 +1406,55 @@ export async function complaintAction(_previous: ActionResult, form: FormData): 
   if (who && !allowed("complaint", who)) return { error: RULES.complaint.say };
   let id: string;
   try {
-    id = await fileComplaint({ postId: text(form, "postId"), kind: text(form, "kind"), name: text(form, "name"), contact: text(form, "contact"), details: text(form, "details"), replyText: text(form, "replyText") || null });
+    id = await fileComplaint({
+      postId: text(form, "postId"),
+      kind: text(form, "kind"),
+      name: text(form, "name"),
+      contact: text(form, "contact"),
+      details: text(form, "details"),
+      replyText: text(form, "replyText") || null,
+      // (a copyright notice's statements: lib/safety/complaints.ts)
+      statements: { work: text(form, "work"), address: text(form, "address"), goodFaith: form.has("goodFaith"), accurate: form.has("accurate"), signature: text(form, "signature") },
+    });
   } catch (error) {
     if (error instanceof ComplaintError) return { error: error.message };
     throw error;
   }
   redirect(`/complaints/${id}`);
+}
+
+/** A reporter's counter-notice, on their own post taken down on a copyright notice (lib/safety/complaints.ts). */
+export async function counterNoticeAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (!viewer) return { error: "Sign in to send a counter-notice." };
+  if (!allowed("complaint", viewer.id)) return { error: RULES.complaint.say };
+  let id: string;
+  try {
+    id = await fileCounterNotice(viewer.id, {
+      postId: text(form, "postId"),
+      name: text(form, "name"),
+      details: text(form, "details"),
+      statements: { address: text(form, "address"), goodFaith: form.has("goodFaith"), accurate: form.has("accurate"), consent: form.has("consent"), signature: text(form, "signature") },
+    });
+  } catch (error) {
+    if (error instanceof ComplaintError) return { error: error.message };
+    throw error;
+  }
+  redirect(`/complaints/${id}`);
+}
+
+/** A moderator writes down the CyberTipline's number for a child-safety report they made (lib/safety/child-safety.ts). */
+export async function childSafetyReportAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (!viewer) return { error: "Sign in first." };
+  try {
+    await recordReportNumber({ id: viewer.id, role: viewer.role }, text(form, "reportId"), text(form, "number"));
+  } catch (error) {
+    if (error instanceof ChildSafetyError) return { error: error.message };
+    throw error;
+  }
+  refresh();
+  return { ok: "Recorded." };
 }
 
 /** A moderator decides a complaint. */

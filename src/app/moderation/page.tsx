@@ -5,8 +5,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { decideComplaintAction, decideNearCopyAction, resolveFlagAction } from "@/app/actions";
-import { COMPLAINT_KINDS } from "@/lib/safety/complaints";
+import { childSafetyReportAction, decideComplaintAction, decideNearCopyAction, resolveFlagAction } from "@/app/actions";
+import { COMPLAINT_KINDS, copyrightStrikes, COUNTER_NOTICE_WORDS, type Statements } from "@/lib/safety/complaints";
+import { CYBERTIPLINE, reportsToMake } from "@/lib/safety/child-safety";
+import { recentErrors } from "@/lib/site/errors";
 import { CAMPAIGN_HOURS, CAMPAIGN_PEOPLE, coordinatedGroups } from "@/lib/moderation/campaigns";
 import { confirmingTogether, LOOK_DAYS, SHARED_POSTS, WINDOW_MINUTES } from "@/lib/moderation/coordination";
 import { nearCopiesCredited, nearCopiesToDecide } from "@/lib/media/near-copies";
@@ -55,12 +57,18 @@ export default async function ModerationPage() {
   // (accounts that say "I saw this too" on the same reports, minutes apart, again and again: lib/moderation/coordination.ts)
   const confirming = await confirmingTogether();
   const [nearCopies, creditedCopies] = await Promise.all([nearCopiesToDecide(viewer.id), nearCopiesCredited(viewer.id)]);
+  // (those the law puts a clock on first, soonest due: an intimate image's 48 hours, a counter-notice's days)
   const complaints = await db.complaint.findMany({
     where: { status: "OPEN" },
-    orderBy: { createdAt: "asc" },
+    orderBy: [{ dueAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
     take: 100,
-    select: { id: true, kind: true, name: true, contact: true, details: true, replyText: true, createdAt: true, post: { select: { id: true, headline: true, body: true, anonymous: true, sensitive: true, author: { select: { username: true } } } } },
+    select: { id: true, kind: true, name: true, contact: true, details: true, replyText: true, statements: true, dueAt: true, createdAt: true, post: { select: { id: true, headline: true, body: true, anonymous: true, sensitive: true, authorId: true, author: { select: { username: true } } } } },
   });
+  const strikes = new Map(await Promise.all([...new Set(complaints.filter((one) => one.kind === "COPYRIGHT" || one.kind === "COUNTER_NOTICE").map((one) => one.post.authorId))].map(async (authorId) => [authorId, await copyrightStrikes(authorId)] as const)));
+  const toReport = await reportsToMake();
+  // (the site's own errors: for administrators, who are told of each new kind)
+  const errors = viewer.role === "ADMIN" ? await recentErrors() : [];
+  const now = new Date();
 
   return (
     <div className="max-w-3xl">
@@ -201,12 +209,33 @@ export default async function ModerationPage() {
       <ol className="mt-6 space-y-4">
         {complaints.map((complaint) => (
           <li key={complaint.id} className="card p-4" data-complaint-id={complaint.id}>
-            <p className="kicker">{COMPLAINT_KINDS.find((one) => one.kind === complaint.kind)?.words ?? complaint.kind}</p>
+            <p className="kicker">{complaint.kind === "COUNTER_NOTICE" ? COUNTER_NOTICE_WORDS : COMPLAINT_KINDS.find((one) => one.kind === complaint.kind)?.words ?? complaint.kind}</p>
+            {complaint.dueAt ? (
+              <p className={`dateline mt-1 text-xs ${complaint.kind === "INTIMATE_IMAGE" ? "font-bold text-danger" : "text-ink-soft"}`} data-due>
+                {complaint.kind === "COUNTER_NOTICE"
+                  ? complaint.dueAt > now ? `May go back up from ${fullDate(complaint.dueAt)}, unless the notice's sender has gone to court` : "May go back up now, unless the notice's sender has gone to court"
+                  : complaint.dueAt > now ? `Due within ${Math.max(1, Math.ceil((complaint.dueAt.getTime() - now.getTime()) / 3_600_000))} h (${fullDate(complaint.dueAt)})` : `Overdue since ${fullDate(complaint.dueAt)}`}
+              </p>
+            ) : null}
             <p className="mt-2">
               <Link href={`/post/${complaint.post.id}`} className="link">{complaint.post.headline || excerpt(complaint.post.body, 140)}</Link>
               <span className="block text-sm text-ink-soft">{complaint.post.anonymous ? `Posted anonymously by @${complaint.post.author.username ?? "someone"} (moderators only)` : `By @${complaint.post.author.username ?? "someone"}`}</span>
             </p>
             <p className="mt-2 whitespace-pre-wrap">&ldquo;{complaint.details}&rdquo;</p>
+            {complaint.statements ? (() => {
+              const said = complaint.statements as Statements;
+              return (
+                <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-2xl bg-surface p-3 text-sm">
+                  {said.work ? <><dt className="text-ink-soft">The work</dt><dd className="whitespace-pre-wrap">{said.work}</dd></> : null}
+                  <dt className="text-ink-soft">Address or phone</dt><dd>{said.address}</dd>
+                  <dt className="text-ink-soft">Statements</dt><dd>{said.consent ? "Good faith, accuracy under penalty of perjury, and the court and service accepted." : "Good faith, and accuracy and authority under penalty of perjury."}</dd>
+                  <dt className="text-ink-soft">Signed</dt><dd>{said.signature}</dd>
+                </dl>
+              );
+            })() : null}
+            {strikes.has(complaint.post.authorId) ? (
+              <p className="mt-1 text-sm text-ink-soft">This reporter&apos;s posts taken down on copyright notices in the last year: {strikes.get(complaint.post.authorId)}. The Terms let an account that does this again and again be closed (the admin portal closes accounts).</p>
+            ) : null}
             {complaint.replyText ? (
               <div className="mt-2 rounded-2xl bg-surface p-3">
                 <p className="text-xs text-ink-soft">The reply they want shown with the post</p>
@@ -240,10 +269,52 @@ export default async function ModerationPage() {
                     <input type="checkbox" name="publishReply" /> Show their reply with the post
                   </label>
                 ) : null}
-                <p className="hint mt-1">To take the post down under one of the five rules, report it (or decide its open report) as any other.</p>
+                <p className="hint mt-1">
+                  {complaint.kind === "INTIMATE_IMAGE" || complaint.kind === "COPYRIGHT"
+                    ? "Upheld takes the post down for this reason, and your words are its public reason: say why without repeating what it shows."
+                    : complaint.kind === "COUNTER_NOTICE"
+                      ? "Upheld puts the post back up (from the date above): first tell the notice's sender, by email, what the counter-notice says."
+                      : "To take the post down under one of the rules, report it (or decide its open report) as any other."}
+                </p>
               </fieldset>
               <label htmlFor={`decision-${complaint.id}`} className="label mt-3">What was done (they read it)</label>
               <textarea id={`decision-${complaint.id}`} name="decision" required minLength={5} maxLength={1000} rows={2} className="field" />
+            </ActionForm>
+          </li>
+        ))}
+      </ol>
+
+      {viewer.role === "ADMIN" ? (
+        <>
+          <h2 id="site-errors" className="headline mt-8 scroll-mt-20 text-2xl">The site&apos;s errors</h2>
+          <p className="mt-2 text-ink-soft">{errors.length ? "Each kind of error the live site had while answering someone, the latest first. You are told of a new kind in the app." : "None so far."}</p>
+          <ol className="mt-4 divide-y divide-rule">
+            {errors.map((error) => (
+              <li key={error.id} className="py-3" data-site-error={error.id}>
+                <p className="font-semibold">{error.message}</p>
+                <p className="dateline mt-1 text-xs text-ink-soft">{error.method} {error.path} · {error.kind} · {error.count} time{error.count === 1 ? "" : "s"} · last {fullDate(error.lastAt)}</p>
+              </li>
+            ))}
+          </ol>
+        </>
+      ) : null}
+
+      {/* child safety: each post taken down for it waits here until it has been reported to NCMEC (lib/safety/child-safety.ts) */}
+      <h2 id="child-safety" className="headline mt-8 scroll-mt-20 text-2xl">Child safety reports</h2>
+      <p className="mt-2 text-ink-soft">
+        {toReport.length ? `${toReport.length} to report, oldest first.` : "None waiting."} A post taken down for the sexual abuse or exploitation of a child must be reported to NCMEC&apos;s CyberTipline. Make the report at{" "}
+        <a href={CYBERTIPLINE} className="link" rel="noopener noreferrer" target="_blank">report.cybertip.org</a>, then write its number here. Its files are kept, served to nobody and never deleted, for a year. Do not download or copy them anywhere.
+      </p>
+      <ol className="mt-4 space-y-3">
+        {toReport.map((report) => (
+          <li key={report.id} className="card p-4" data-child-safety={report.id}>
+            <p className="text-sm">Post {report.postId ?? "(deleted)"} · taken down {fullDate(report.createdAt)} · {report.storageKeys.length} file{report.storageKeys.length === 1 ? "" : "s"} kept until {fullDate(report.keepUntil)}</p>
+            <ActionForm action={childSafetyReportAction} submitLabel="Record the report number" className="mt-2 flex flex-wrap items-end gap-2" submitClassName="button button-small button-primary">
+              <input type="hidden" name="reportId" value={report.id} />
+              <label className="flex flex-col text-sm">
+                <span className="label">CyberTipline report number</span>
+                <input name="number" required maxLength={40} className="field w-48" />
+              </label>
             </ActionForm>
           </li>
         ))}

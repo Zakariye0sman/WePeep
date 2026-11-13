@@ -9,6 +9,7 @@
 import { claimChanged } from "@/lib/claims/changed";
 import { db } from "@/lib/db";
 import { discardPartsOf } from "@/lib/media/parts";
+import { keptForChildSafety } from "@/lib/safety/child-safety";
 import { getStorage } from "@/lib/storage";
 
 export async function deleteAccount(userId: string): Promise<boolean> {
@@ -30,10 +31,14 @@ export async function deleteAccount(userId: string): Promise<boolean> {
   // (what is known of them goes with the person below, so the files of what was still on its way go first)
   await discardPartsOf(userId).catch((error: unknown) => console.error("a deleted account's parts could not be removed from storage", error));
 
+  // (files kept for a child-safety report stay, out of everyone's reach, until the law lets them go: lib/safety/child-safety.ts)
+  const kept = await keptForChildSafety(files.map((file) => file.storageKey));
+
   // (the database removes everything that belongs to the person along with them: see `onDelete: Cascade` in the schema)
   await db.user.delete({ where: { id: userId } });
 
   for (const file of files) {
+    if (kept.has(file.storageKey)) continue;
     try {
       await getStorage().delete(file.storageKey);
     } catch (error) {

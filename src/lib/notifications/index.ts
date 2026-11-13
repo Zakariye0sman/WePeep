@@ -292,6 +292,8 @@ export function notificationSentence(kind: NotificationKind, who: string, detail
       return t("A tip came for @{outlet}", { outlet: detail ?? "your outlet" });
     case "BRIEFING":
       return t("Your daily briefing is ready");
+    case "SITE_ERROR":
+      return t("The site had an error: {detail}", { detail: detail ?? t("see the moderation page") });
     case "IMPACT_RECAP":
       return t("Your week: {detail}", { detail: detail ?? t("see how your reports did") });
     // (retired on 5 November 2026, with thanks and helpful votes on comments: never made now)

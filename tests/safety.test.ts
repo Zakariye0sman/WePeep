@@ -17,7 +17,9 @@ const { reporterRecord } = await import("@/lib/accounts/record");
 const { mapNews } = await import("@/lib/places/map-news");
 const { approveComment, declineComment, holdFor, mayStartConversation, removeComment, setLimits, toggleRestrict } = await import("@/lib/safety/comments");
 const { addContact, panic, panicDoes, SafetyError } = await import("@/lib/safety/panic");
-const { decideComplaint, fileComplaint, repliesOn, ComplaintError } = await import("@/lib/safety/complaints");
+const { copyrightStrikes, decideComplaint, fileComplaint, fileCounterNotice, repliesOn, ComplaintError } = await import("@/lib/safety/complaints");
+const { CHILD_SAFETY_NOTE, keptForChildSafety, recordReportNumber, reportsToMake } = await import("@/lib/safety/child-safety");
+const { restorePost, takeDown } = await import("@/lib/moderation");
 const { evidenceFile } = await import("@/lib/safety/evidence");
 const { endSignIn, sessionMark, signInsOf } = await import("@/lib/safety/sessions");
 const { inQuietHours } = await import("@/lib/notifications/quiet");
@@ -239,6 +241,69 @@ describe("complaints and the right of reply", () => {
     const blur = await fileComplaint({ postId: id, kind: "SHOWN_IN_IT", name: "Pat", contact: "pat@example.test", details: "I am the cyclist in the second picture." });
     await decideComplaint(moderator, blur, { done: true, decision: "The reporter was asked to blur you.", askBlur: true });
     expect(await db.notification.count({ where: { userId: ana, kind: "BLUR_ASKED", postId: id } })).toBe(1);
+  });
+});
+
+describe("what the law sets the rules of (the owner, 13 November 2026)", () => {
+  const notice = { work: "My photo of the Wexmoor footbridge, on my own site.", address: "1 Mill Lane, Wexmoor", goodFaith: true, accurate: true, signature: "Pat Example" };
+
+  it("an intimate image is due within 48 hours, first for moderators, and upheld it is taken down for that reason", async () => {
+    resetLimits();
+    const ana = await person("ana");
+    const moderator = await person("moderator", { role: "MODERATOR" });
+    const id = await report(ana);
+    const now = new Date();
+    const asked = await fileComplaint({ postId: id, kind: "INTIMATE_IMAGE", name: "Sam", contact: "sam@example.test", details: "The second picture shows me without my consent." }, now);
+    const saved = await db.complaint.findUniqueOrThrow({ where: { id: asked } });
+    expect(saved.dueAt!.getTime() - now.getTime()).toBe(48 * 3_600_000);
+    await decideComplaint(moderator, asked, { done: true, decision: "Taken down: it was shared without consent." });
+    expect(await db.post.findUniqueOrThrow({ where: { id }, select: { removalReason: true, removedAt: true } })).toMatchObject({ removalReason: "INTIMATE_IMAGE", removedAt: expect.any(Date) });
+  });
+
+  it("a copyright notice counts only with its statements; upheld it takes the post down, and a counter-notice puts it back after its days", async () => {
+    resetLimits();
+    const ana = await person("ana");
+    const moderator = await person("moderator", { role: "MODERATOR" });
+    const id = await report(ana);
+    const base = { postId: id, kind: "COPYRIGHT", name: "Pat Example", contact: "pat@example.test", details: "The photo in this post is mine, taken from my site." };
+    await expect(fileComplaint(base)).rejects.toBeInstanceOf(ComplaintError);
+    await expect(fileComplaint({ ...base, statements: { ...notice, accurate: false } })).rejects.toThrow(/penalty of perjury/);
+    const sent = await fileComplaint({ ...base, statements: notice });
+    await decideComplaint(moderator, sent, { done: true, decision: "Taken down on the photographer's notice." });
+    expect((await db.post.findUniqueOrThrow({ where: { id }, select: { removalReason: true } })).removalReason).toBe("COPYRIGHT");
+    expect(await copyrightStrikes(ana)).toBe(1);
+    // (its reporter answers; someone else cannot)
+    const counter = { postId: id, name: "Ana Example", details: "I took this photo myself, from the bridge.", statements: { address: "2 Mill Lane, Wexmoor", goodFaith: true, accurate: true, consent: true, signature: "Ana Example" } };
+    await expect(fileCounterNotice(moderator, counter)).rejects.toBeInstanceOf(ComplaintError);
+    await expect(fileCounterNotice(ana, { ...counter, statements: { ...counter.statements, consent: false } })).rejects.toThrow(/court/);
+    const answered = new Date();
+    const counterId = await fileCounterNotice(ana, counter, answered);
+    // (not before its days are over; then back up)
+    await expect(decideComplaint(moderator, counterId, { done: true, decision: "Back up after the counter-notice." }, answered)).rejects.toThrow(/go back up from/);
+    await decideComplaint(moderator, counterId, { done: true, decision: "Back up after the counter-notice." }, new Date(answered.getTime() + 15 * 86_400_000));
+    expect((await db.post.findUniqueOrThrow({ where: { id }, select: { removedAt: true } })).removedAt).toBeNull();
+  });
+
+  it("child sexual abuse material is taken down for good, its files kept and served to nobody, and waits to be reported", async () => {
+    resetLimits();
+    const ana = await person("ana");
+    const moderator = await person("moderator", { role: "MODERATOR" });
+    const file = await db.mediaAsset.create({ data: { uploaderId: ana, kind: "IMAGE", status: "READY", storageKey: `test/child-safety-${Date.now()}.jpg`, mimeType: "image/jpeg", bytes: 10, sha256: "0".repeat(64) }, select: { id: true, storageKey: true } });
+    const id = await report(ana, { mediaIds: [file.id] });
+    await takeDown({ id: moderator, role: "MODERATOR" }, { postId: id, kind: "CHILD_SAFETY", resolution: "It shows the abuse of a child, described here in detail." });
+    const post = await db.post.findUniqueOrThrow({ where: { id }, select: { removalReason: true, removalNote: true } });
+    // (the public record says nothing more than that)
+    expect(post).toEqual({ removalReason: "CHILD_SAFETY", removalNote: CHILD_SAFETY_NOTE });
+    const [waiting] = (await reportsToMake()).filter((one) => one.postId === id);
+    expect(waiting.storageKeys).toEqual([file.storageKey]);
+    expect(waiting.keepUntil.getTime() - Date.now()).toBeGreaterThan(364 * 86_400_000);
+    expect([...(await keptForChildSafety([file.storageKey, "test/another.jpg"]))]).toEqual([file.storageKey]);
+    await expect(restorePost({ id: moderator, role: "MODERATOR" }, { postId: id, resolution: "A mistake, put it back up." })).rejects.toThrow(/never put back up/);
+    // (a moderator writes down the CyberTipline's number; nobody else)
+    await expect(recordReportNumber({ id: ana, role: "MEMBER" }, waiting.id, "123456789")).rejects.toThrow();
+    await expect(recordReportNumber({ id: moderator, role: "MODERATOR" }, waiting.id, "not a number!")).rejects.toThrow();
+    await recordReportNumber({ id: moderator, role: "MODERATOR" }, waiting.id, "123456789");
+    expect((await reportsToMake()).some((one) => one.id === waiting.id)).toBe(false);
   });
 });
 
