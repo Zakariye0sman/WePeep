@@ -2,6 +2,7 @@
 //
 // Everything is written in one transaction, so a post is never half there. Afterwards each claim gets its badge, the
 // post gets its visibility, and a fact-check is queued for every claim whose evidence changed.
+import { usPlaceByLabel } from "@/lib/places/us-places";
 import { Prisma } from "@/generated/prisma/client";
 import { claimChanged } from "@/lib/claims/changed";
 import { PAUSED_SAY } from "@/lib/accounts/pause";
@@ -74,7 +75,11 @@ async function genreTopic(tx: Tx, id: string): Promise<string | null> {
 async function placeFor(tx: Tx, name: string): Promise<string> {
   const slug = slugify(name);
   if (!slug) throw new PostError("That place name could not be used.", "place");
-  const place = await tx.location.upsert({ where: { slug }, update: {}, create: { slug, name: name.trim() }, select: { id: true } });
+  // (one of the country's cities or towns, chosen as the place autofill writes it, "St. Paul, MN": on the map at once,
+  // at the Census Bureau's point for it, with nothing to look up: lib/places/us-places.ts)
+  const census = usPlaceByLabel(name.trim());
+  const where = census ? { latitude: census.latitude, longitude: census.longitude, geocodedAt: new Date() } : {};
+  const place = await tx.location.upsert({ where: { slug }, update: {}, create: { slug, name: name.trim(), ...where }, select: { id: true } });
   return place.id;
 }
 

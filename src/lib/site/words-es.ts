@@ -1710,4 +1710,9 @@ export const ES: Readonly<Record<string, string>> = {
   "Write the code from the text message.": "Escribe el código del mensaje de texto.",
   "That code is not right, or it has run out. Ask for a new one.": "Ese código no es correcto o ha caducado. Pide uno nuevo.",
   "That number confirms another account already.": "Ese número ya confirma otra cuenta.",
+  "Filled in from where you are now. Change it if that is not where it happened.": "Rellenado con el lugar donde estás ahora. Cámbialo si no es donde ocurrió.",
+  "Where you are now": "Donde estás ahora",
+  "You posted from here": "Publicaste desde aquí",
+  "Under 1 km away": "A menos de 1 km",
+  "{km} km away": "A {km} km",
 };

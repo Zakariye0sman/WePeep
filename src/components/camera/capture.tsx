@@ -43,6 +43,7 @@
 // The whole of what the camera sees is on the screen, nothing cut off, so what is seen is what is recorded. Two
 // fingers, or the two buttons, zoom: with the camera's own zoom where the phone gives the page one, and otherwise by
 // enlarging the picture (lib/media/camera.ts has the numbers).
+import { GuessedHint, PlaceInput, useGuessedPlace } from "@/components/places/place-input";
 import { headingNow, startHeading } from "@/components/camera/heading";
 import Link from "next/link";
 import { AskingPeeper } from "@/components/peeper/asking-peeper";
@@ -268,6 +269,8 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
   /** What it is about (lib/clips/genres.ts): the feed of the clips it goes in. None: For you only. */
   const [genre, setGenre] = useState<string | null>(null);
   const [place, setPlace] = useState(homePlace ?? "");
+  // (where it was filmed, guessed from where the phone is now: components/places/place-input.tsx)
+  const { guessed, keep: keepPlace } = useGuessedPlace(setPlace, homePlace);
   const [blurring, setBlurring] = useState(false);
   const [areas, setAreas] = useState<BlurArea[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -335,6 +338,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
         const layers = file.editLayers as Edits | undefined;
         setDraftId(item.id);
         setCaption(item.draft.body);
+        keepPlace();
         setPlace(item.draft.place);
         setAnswer(item.draft.answering ?? null);
         setGenre(item.draft.genre ?? null);
@@ -353,7 +357,7 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
     return () => {
       live = false;
     };
-  }, [viewerId]);
+  }, [viewerId, keepPlace]);
 
   // The camera is on while this screen is the camera (not while a clip is being looked over), and off when it is left.
   useEffect(() => {
@@ -998,12 +1002,8 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
               </div>
               <div>
                 <label htmlFor="clip-place" className="label">Where? (town, city or neighbourhood, optional)</label>
-                <input id="clip-place" className="field" list="clip-places" maxLength={80} value={place} onChange={(event) => setPlace(event.target.value)} autoComplete="address-level2" />
-                <datalist id="clip-places">
-                  {places.map((name) => (
-                    <option key={name} value={name} />
-                  ))}
-                </datalist>
+                <PlaceInput id="clip-place" value={place} onChange={(next) => { keepPlace(); setPlace(next); }} fallback={places} />
+                {guessed ? <GuessedHint /> : null}
               </div>
               {/* (something chosen from the phone may have happened well before it is posted: when, as the reporter says,
                   starting from when the phone says it was made. Something just recorded happened now, and is not asked.) */}

@@ -76,6 +76,7 @@ export default async function NewPostPage({ searchParams }: PageProps<"/new">) {
         challenge={challenge}
         places={places.map((place) => place.name)}
         homePlace={asked?.name ?? incident?.location?.name ?? me?.homeLocation?.name ?? null}
+        placeGiven={Boolean(asked?.name ?? incident?.location?.name)}
         incident={incident && !incident.mergedIntoId ? { id: incident.id, title: incident.title } : null}
         about={about}
         quote={quote}

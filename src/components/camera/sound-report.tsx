@@ -5,6 +5,7 @@
 // What was recorded is listened to, said in a line, and posted as footage is, through the outbox (sent in the
 // background, now or once there is a connection). As with every file, its hidden details are removed on the server
 // before it is stored (lib/media/process.ts). Opened from the camera ("Sound only").
+import { GuessedHint, PlaceInput, useGuessedPlace } from "@/components/places/place-input";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -34,6 +35,8 @@ export function SoundReport({ viewerId, homePlace, places, safety }: { viewerId:
   const [taken, setTaken] = useState<Taken | null>(null);
   const [words, setWords] = useState("");
   const [place, setPlace] = useState(homePlace ?? "");
+  // (where it was heard, guessed from where the phone is now: components/places/place-input.tsx)
+  const { guessed, keep: keepPlace } = useGuessedPlace(setPlace, homePlace);
   const [anonymous, setAnonymous] = useState(safety.anonymous);
   const [placeDelay, setPlaceDelay] = useState<PlaceDelay>(safety.placeDelay);
   const [problem, setProblem] = useState<string | null>(null);
@@ -159,10 +162,8 @@ export function SoundReport({ viewerId, homePlace, places, safety }: { viewerId:
           </div>
           <div>
             <label htmlFor="sound-place" className="mb-1 block text-sm font-semibold">Where? (town, city or neighbourhood, optional)</label>
-            <input id="sound-place" list="sound-places" maxLength={80} value={place} onChange={(event) => setPlace(event.target.value)} className="w-full rounded-lg bg-white/10 p-3 text-white" />
-            <datalist id="sound-places">
-              {places.map((name) => <option key={name} value={name} />)}
-            </datalist>
+            <PlaceInput id="sound-place" value={place} onChange={(next) => { keepPlace(); setPlace(next); }} fallback={places} className="w-full rounded-lg bg-white/10 p-3 text-white" />
+            {guessed ? <GuessedHint className="mt-1 text-sm text-white/70" /> : null}
           </div>
           <label className="flex items-start gap-3">
             <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" checked={anonymous} onChange={(event) => setAnonymous(event.target.checked)} />

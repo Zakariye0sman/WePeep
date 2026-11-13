@@ -16,6 +16,7 @@
 // With no connection (lib/outbox): a file that cannot be sent is kept on the device, and so is the post when it is
 // published; both are sent as soon as there is a connection. A report written on the "You're offline" page, or one
 // the site would not take, is opened here again by /new?draft=<its id>.
+import { GuessedHint, PlaceInput, useGuessedPlace } from "@/components/places/place-input";
 import { CrisisHelp } from "@/components/safety/crisis-help";
 import { mayNeedHelp } from "@/lib/safety/crisis";
 import { CrossMark } from "@/components/shell/marks";
@@ -139,6 +140,9 @@ export type ComposerProps = {
   challenge: { claimId: string; text: string } | null;
   places: string[];
   homePlace: string | null;
+  /** The place was given by the page (a spot held on the map, an event's place), not the person's own: it is not guessed
+   *  over with the town the phone is in. */
+  placeGiven?: boolean;
   /** A news article the post is about (a link shared into the app from another one): offered as evidence for each claim. */
   about: { url: string; title: string } | null;
   /** Who is writing: what they keep on this device is kept under their name, and sent only by them. */
@@ -191,7 +195,7 @@ function kindOf(post: { type?: string; stance?: Stance; appeal?: PostAppeal }): 
   return post.type === "LOCAL_ISSUE" ? "issue" : "report";
 }
 
-export function Composer({ initialType, replyTo, challenge, places, homePlace, about: aboutStory, viewerId, quote: quoting = null, incident = null, safety = { anonymous: false, placeDelay: 0 }, communities = [], community = null, teams = [], official = false }: ComposerProps) {
+export function Composer({ initialType, replyTo, challenge, places, homePlace, placeGiven = false, about: aboutStory, viewerId, quote: quoting = null, incident = null, safety = { anonymous: false, placeDelay: 0 }, communities = [], community = null, teams = [], official = false }: ComposerProps) {
   const t = useT();
   const router = useRouter();
   const isReply = Boolean(replyTo);
@@ -206,6 +210,8 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
   /** Marked claims, by the sentence's own words; each with its evidence. */
   const [marked, setMarked] = useState<Record<string, EvidenceRow[]>>({});
   const [place, setPlace] = useState(homePlace ?? "");
+  // (where it happened, guessed from where the phone is now: components/places/place-input.tsx)
+  const { guessed, keep: keepPlace } = useGuessedPlace(setPlace, homePlace, isReply || placeGiven);
   const [eventAt, setEventAt] = useState("");
   const [exact, setExact] = useState<{ latitude: number; longitude: number } | null>(null);
   const [exactProblem, setExactProblem] = useState<string | null>(null);
@@ -289,7 +295,10 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
         if (item.kind === "draft" && item.draft && !item.post) {
           setHeadline(item.draft.headline);
           setBody(item.draft.body);
-          if (item.draft.place) setPlace(item.draft.place);
+          if (item.draft.place) {
+            keepPlace();
+            setPlace(item.draft.place);
+          }
           // (written where there is no face-blur step: each file is offered it now)
           setIncoming(item.files.map((file) => new File([file.blob], file.name, { type: file.blob.type })));
           return;
@@ -299,6 +308,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
         setKind(kindOf({ type: post.type, stance: post.stance, appeal: post.appeal && (post.appeal !== "MISSING_PERSON" || mayAppealForPeople.current) ? post.appeal : undefined }));
         setHeadline(post.headline ?? "");
         setBody(post.body);
+        keepPlace();
         setPlace(post.place ?? "");
         setEventAt(post.eventAt ? asLocalInput(post.eventAt) : "");
         setExact(post.precise ?? null);
@@ -348,7 +358,7 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
     return () => {
       live = false;
     };
-  }, [viewerId]);
+  }, [viewerId, keepPlace]);
 
   const text = body.trim();
   const sentences = useMemo(() => splitSentences(text), [text]);
@@ -862,12 +872,8 @@ export function Composer({ initialType, replyTo, challenge, places, homePlace, a
           {!isReply ? (
             <div>
               <label htmlFor="place" className="label">{type === "LOCAL_ISSUE" ? t("Where? (town, city or neighbourhood)") : t("Where? (town, city or neighbourhood, optional)")}</label>
-              <input id="place" className="field" list="known-places" maxLength={80} value={place} onChange={(event) => setPlace(event.target.value)} autoComplete="address-level2" aria-invalid={result.field === "place" || undefined} />
-              <datalist id="known-places">
-                {places.map((name) => (
-                  <option key={name} value={name} />
-                ))}
-              </datalist>
+              <PlaceInput id="place" value={place} onChange={(next) => { keepPlace(); setPlace(next); }} fallback={places} invalid={result.field === "place"} />
+              {guessed ? <GuessedHint /> : null}
             </div>
           ) : null}
 
