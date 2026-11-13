@@ -220,8 +220,8 @@ test("the app's camera icon opens the camera: a clip is recorded, posted in the 
   await report.getByRole("button", { name: "Close", exact: true }).click();
   await expect(report).toBeHidden();
   await expect(theirs).toBeVisible();   // (still in the feed, at the same place)
-  // what they reposted is on their profile, saying so
-  await page.goto(`/u/${passer.username}`);
+  // what they reposted is on their profile, under Reposts (the profile's third tab since 6 November 2026), saying so
+  await page.goto(`/u/${passer.username}?tab=reposts`);
   await expect(page.getByText("Reposted by")).toBeVisible();
   await expect(page.getByRole("link", { name: "The bus shelter on Mill Street is down." })).toBeVisible();
 
