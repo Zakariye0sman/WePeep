@@ -63,6 +63,7 @@ export function joiningAs(born: Born, now = new Date()): "too-young" | "teen" | 
 /** What stays as it is on a teen's account, whatever is sent. */
 export const TEEN_PINNED = {
   showPlace: false,
+  livesHere: false,
   searchable: false,
   showFollows: false,
   readReceipts: false,

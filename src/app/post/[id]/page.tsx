@@ -64,6 +64,7 @@ import { linkOf } from "@/lib/posts/link-rules";
 import { editsSentence } from "@/lib/media/picture-edits";
 import { videoEditsSentence } from "@/lib/media/video-edits";
 import { hasMutedWord, quietFor } from "@/lib/moderation/mutes";
+import { livesHere } from "@/lib/posts/lives-here";
 import { getPost, viewerMarks, type FullPost } from "@/lib/posts/queries";
 import { partsOf, placeInThread } from "@/lib/posts/threads";
 import { getViewer, type Viewer } from "@/lib/accounts/session";
@@ -1015,7 +1016,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
             {post.headline ? <h1 className="headline mt-2 text-2xl sm:text-3xl">{post.headline}</h1> : <h1 className="sr-only">{excerpt(post.body, 80)}</h1>}
             <FirstPosted media={post.media} className="mt-1" />
             {/* (who reported it, firsthand or not, where its footage was made, whether with AI: lib/posts/credibility.ts) */}
-            <SourceLabels className="mt-2" verifiedAs={post.author.verifiedAs} officialAs={post.author.officialAs} ai={madeWithAi(post)} status={post.status} capture={captureLabel(post.media)} />
+            <SourceLabels className="mt-2" verifiedAs={post.author.verifiedAs} officialAs={post.author.officialAs} ai={madeWithAi(post)} status={post.status} capture={captureLabel(post.media)} local={livesHere(post)} />
             {/* (context a moderator added, after it was reported as false or misleading and the report was upheld) */}
             {post.contextNote ? (
               <aside className="mt-3 rounded-2xl border border-rule p-3" aria-label={t("Context")} data-context>

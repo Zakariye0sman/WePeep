@@ -21,7 +21,7 @@ import type { Capture } from "@/lib/posts/capture";
  * post's own page and the clips, yes. `stance`: given where nothing else says it (the clips): a card and a post's page
  * say it in the line of what it is (lib/site/format.ts kindWord).
  */
-export function SourceLabels({ verifiedAs, officialAs = null, ai, context = false, status, stance = null, capture = null, reporter: sayReporter = true, tone = "light", className = "" }: {
+export function SourceLabels({ verifiedAs, officialAs = null, ai, context = false, status, stance = null, capture = null, reporter: sayReporter = true, local = false, tone = "light", className = "" }: {
   verifiedAs: string | null | undefined;
   /** An official account (police, a fire service, a council: scripts/set-official.ts): said first. */
   officialAs?: string | null;
@@ -32,6 +32,8 @@ export function SourceLabels({ verifiedAs, officialAs = null, ai, context = fals
   stance?: Stance | null;
   capture?: Capture | null;
   reporter?: boolean;
+  /** Its reporter lives in its place, and chose to say so (lib/posts/lives-here.ts). */
+  local?: boolean;
   tone?: "light" | "dark";
   className?: string;
 }) {
@@ -42,7 +44,7 @@ export function SourceLabels({ verifiedAs, officialAs = null, ai, context = fals
   const strong = tone === "dark" ? "bg-brand text-white" : "text-brand-ink";
   const showStance = stance !== null && !(status && labelWords(status, stance) === "Opinion");
   // (nothing to say: no line at all)
-  if (!officialAs && !sayReporter && !showStance && !capture && !ai && !context) return null;
+  if (!officialAs && !sayReporter && !showStance && !capture && !ai && !context && !local) return null;
   return (
     <p className={`flex flex-wrap items-center gap-2 text-xs ${tone === "dark" ? "font-semibold" : "font-medium"} ${className}`} data-source-labels={tone}>
       {officialAs ? <span className={`${chip} ${strong}`} title="An official account: the public body itself, confirmed by WePeep." data-official>{t("Official: {name}", { name: officialAs })}</span> : null}
@@ -54,6 +56,7 @@ export function SourceLabels({ verifiedAs, officialAs = null, ai, context = fals
       ) : null}
       {showStance ? <span className={`${chip} ${plain}`} title={STANCE_MEANING[stance]} data-stance={stance.toLowerCase()}>{t(STANCE_WORDS[stance])}</span> : null}
       {capture ? <span className={`${chip} ${capture.kind === "on-scene" ? strong : plain}`} title={capture.why} data-captured={capture.kind}>{t(capture.words)}</span> : null}
+      {local ? <span className={`${chip} ${plain}`} title={t("Its reporter lives in this place, and chose to say so. Their own word.")} data-lives-here>{t("Lives here")}</span> : null}
       {ai ? <span className={`${chip} ${tone === "dark" ? "bg-amber-300 text-black" : "text-[color:var(--unverified-ink)]"}`} title="Its pictures or videos were made or changed with AI.">{t("Made with AI")}</span> : null}
       {context ? <span className={`${chip} ${tone === "dark" ? "bg-white text-black" : "text-ink"}`} title="A moderator added context to it, after it was reported as false or misleading.">{t("Context added")}</span> : null}
     </p>

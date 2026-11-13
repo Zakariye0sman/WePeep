@@ -2,6 +2,7 @@
 // screen with a fine line under it, not a box; the author's picture and name first; then its label (Verified, Unverified,
 // Disputed or False: components/posts/status-label.tsx), what it says, and a row of icons. Likes and replies are counted
 // there, and play no part in where the post sits.
+import { livesHere } from "@/lib/posts/lives-here";
 import Link from "next/link";
 import { Fragment } from "react";
 
@@ -239,7 +240,7 @@ export async function PostCard({ post, now, saved = false, liked = false, pinned
           <FirstPosted media={post.media} className="mt-1" />
           {/* (who reported it, firsthand or not, where its footage was made, whether with AI, and context a moderator added:
               lib/posts/credibility.ts) */}
-          <SourceLabels className="mt-2" verifiedAs={post.author.verifiedAs} officialAs={post.author.officialAs} ai={madeWithAi(post)} context={Boolean(post.contextNote)} status={post.status} capture={captureLabel(post.media)} reporter={false} />
+          <SourceLabels className="mt-2" verifiedAs={post.author.verifiedAs} officialAs={post.author.officialAs} ai={madeWithAi(post)} context={Boolean(post.contextNote)} status={post.status} capture={captureLabel(post.media)} reporter={false} local={livesHere(post)} />
           {post.threadParts ? <p className="mt-2 text-sm"><Link href={`/post/${post.id}#thread`} className="font-semibold hover:underline">{t("Thread of {count}", { count: post.threadParts + 1 })}</Link></p> : null}
           {/* The row every feed has. (a tragedy has no like, on its page; a heated thread says no count, to take the heat out of it) */}
           <div className="-ml-3 mt-1 flex items-center justify-between sm:justify-start sm:gap-8">

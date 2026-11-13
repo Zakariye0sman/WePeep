@@ -448,6 +448,10 @@ export default async function SettingsPage() {
           <fieldset>
             <legend className="label">{t("Your profile")}</legend>
             <Tick name="showPlace" on={me.showPlace}>{t("Show my place on my profile")}</Tick>
+            {/* (only with a place of their own, and never for a teen: lib/posts/lives-here.ts) */}
+            {me.homeLocation && !me.teen ? (
+              <Tick name="livesHere" on={me.livesHere}>{t("Say on my reports from {place} that I live there", { place: me.homeLocation.name })}</Tick>
+            ) : null}
             <Tick name="searchable" on={me.searchable}>{t("Let people find me by searching for my name")}</Tick>
             <Tick name="showFollows" on={me.showFollows}>{t("Show who I follow and who follows me")}</Tick>
           </fieldset>

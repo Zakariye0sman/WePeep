@@ -213,6 +213,7 @@ export const AUDIENCE_LABEL: Record<Audience, string> = { EVERYONE: "Anyone", FO
 
 const privacyInput = z.object({
   showPlace: z.boolean(),
+  livesHere: z.boolean().optional(),
   searchable: z.boolean(),
   repliesFrom: z.enum(AUDIENCES),
   mentionsFrom: z.enum(AUDIENCES),
@@ -226,7 +227,7 @@ const privacyInput = z.object({
 });
 export type Privacy = z.infer<typeof privacyInput>;
 
-export const privacySelect = { showPlace: true, searchable: true, repliesFrom: true, mentionsFrom: true, readReceipts: true, showActive: true, showFollows: true, coverSensitive: true, allowCopies: true, footageFrom: true } as const;
+export const privacySelect = { showPlace: true, livesHere: true, searchable: true, repliesFrom: true, mentionsFrom: true, readReceipts: true, showActive: true, showFollows: true, coverSensitive: true, allowCopies: true, footageFrom: true } as const;
 
 /** Saves a person's privacy choices: all of them at once, as the Settings screen sends them. */
 export async function setPrivacy(userId: string, raw: unknown): Promise<void> {

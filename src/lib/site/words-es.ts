@@ -1690,4 +1690,7 @@ export const ES: Readonly<Record<string, string>> = {
   "Change it": "Cambiarlo",
   "New username": "Nuevo nombre de usuario",
   "Once every {days} days. Your old username stays yours for {held} days, and links to it lead to your profile; \"About this account\" says it changed.": "Una vez cada {days} días. Tu nombre de usuario anterior sigue siendo tuyo durante {held} días, y los enlaces a él llevan a tu perfil; «Sobre esta cuenta» dice que cambió.",
+  "Say on my reports from {place} that I live there": "Decir en mis reportes de {place} que vivo allí",
+  "Its reporter lives in this place, and chose to say so. Their own word.": "Quien lo reporta vive en este lugar y decidió decirlo. Es su propia palabra.",
+  "Lives here": "Vive aquí",
 };

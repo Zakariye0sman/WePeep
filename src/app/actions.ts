@@ -475,6 +475,7 @@ export async function privacyAction(_previous: ActionResult, form: FormData): Pr
     take("settings", viewer.id);
     await setPrivacy(viewer.id, {
       showPlace: form.has("showPlace"),
+      livesHere: form.has("livesHere"),
       searchable: form.has("searchable"),
       repliesFrom: text(form, "repliesFrom"),
       mentionsFrom: text(form, "mentionsFrom"),

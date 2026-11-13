@@ -89,6 +89,10 @@ model User {
   /// when they were last here (each of those two works both ways: someone who hides theirs does not see others');
   /// whether others may see the lists of who follows them and whom they follow (how many is always shown).
   showPlace          Boolean       @default(true)
+  /// "Lives here" (the owner, 13 November 2026, as Nextdoor has it; only by choice, never closer than their place): their
+  /// reports from the place they set as theirs say that they live there (lib/posts/lives-here.ts). Never on an anonymous
+  /// post, never for a teen. Off unless they choose it.
+  livesHere          Boolean       @default(false)
   searchable         Boolean       @default(true)
   repliesFrom        Audience      @default(EVERYONE)
   mentionsFrom       Audience      @default(EVERYONE)
