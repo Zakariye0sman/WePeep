@@ -170,6 +170,8 @@ test("the app's camera icon opens the camera: a clip is recorded, posted in the 
   await expect(read).toBeVisible();
   await visitor.keyboard.press("Space");
   await expect.poll(playing).toBe(true);
+  // (a reply waits under its comment until asked for, as in the apps people know)
+  await read.getByRole("button", { name: "View 1 reply" }).click();
   await expect(read.getByText("It is, on foot.")).toBeVisible();
   await expect(read.getByText("1 like", { exact: true })).toBeVisible();
   await expect(read.getByLabel("Your comment")).toBeHidden();
@@ -204,7 +206,7 @@ test("the app's camera icon opens the camera: a clip is recorded, posted in the 
   await expect(others.locator("[data-comment]").filter({ hasText: "Thanks for filming it." })).toBeVisible();
   await expect(others.getByRole("heading", { name: "Comments (3)" })).toBeVisible();
   await others.getByRole("button", { name: "Close", exact: true }).click();
-  // anyone else signed in can report it, under the same four rules as any post
+  // anyone else signed in can report it, under the same five rules as any post
   await theirs.getByRole("button", { name: "More" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Report this clip" }).click();
   const report = page.getByRole("dialog", { name: "Report this clip" });

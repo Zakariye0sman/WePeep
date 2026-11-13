@@ -14,7 +14,8 @@ async function openPart(page: Page, id: string) {
   const part = page.locator("[data-settings-part]", { has: page.locator(`#${id}`) });
   // (again if the tap went astray: the page scrolls itself to the part its address names as it starts)
   await expect(async () => {
-    if (!(await part.evaluate((element) => (element as HTMLDetailsElement).open))) await part.locator("summary").click();
+    // (its own line: the first summary in it; some parts have smaller ones of their own inside)
+    if (!(await part.evaluate((element) => (element as HTMLDetailsElement).open))) await part.locator("summary").first().click();
     await expect(part).toHaveJSProperty("open", true, { timeout: 3_000 });
   }).toPass({ timeout: 60_000 });
 }

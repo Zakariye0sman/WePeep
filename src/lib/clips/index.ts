@@ -255,11 +255,13 @@ async function cardsOf(shown: ClipRow[], viewerId: string | null | undefined): P
  * A clip watched (two seconds or more on the screen: the feed asks once a clip a page, components/clips/clip-feed.tsx), or
  * a post opened (two seconds on its page, components/posts/count-view.tsx; since 17 October 2026, for its author's Insights,
  * lib/posts/insights.ts): one more on its count. Only the number is kept, never who; its author's own looking is not counted;
- * a post taken down (or gone) counts nothing. Someone signed in is held to the brake on views (lib/moderation/limits.ts). Returns
- * the count as it is now, or null.
+ * a post taken down (or gone) counts nothing. Each account, and each connection of someone not signed in (`from`, a key
+ * that stands for its address: lib/moderation/limits.ts, addressKey), is held to the brake on views, so that a count can
+ * not be run up by asking again and again. Returns the count as it is now, or null.
  */
-export async function countView(postId: string, viewerId?: string | null): Promise<number | null> {
-  if (viewerId) brake("view", viewerId);
+export async function countView(postId: string, viewerId?: string | null, from?: string | null): Promise<number | null> {
+  const who = viewerId ?? from;
+  if (who) brake("view", who);
   const post = await db.post.findUnique({ where: { id: postId }, select: { authorId: true, removedAt: true, views: true } });
   if (!post || post.removedAt) return null;
   if (viewerId && post.authorId === viewerId) return post.views;

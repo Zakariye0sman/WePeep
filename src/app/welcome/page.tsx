@@ -104,7 +104,7 @@ export default async function WelcomePage({ searchParams }: PageProps<"/welcome"
         <label className="flex items-start gap-3">
           <input type="checkbox" name="agree" value="yes" required className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" />
           <span>
-            I agree to the <Link href="/terms" target="_blank" className="link">Terms of Service</Link> and the <Link href="/privacy" target="_blank" className="link">Privacy Policy</Link>.
+            I agree to the <Link href="/terms" target="_blank" rel="noopener" className="link">Terms of Service</Link> and the <Link href="/privacy" target="_blank" rel="noopener" className="link">Privacy Policy</Link>.
           </span>
         </label>
         <button type="submit" className="button button-primary w-full">Continue</button>

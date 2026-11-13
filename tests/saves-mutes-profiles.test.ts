@@ -71,6 +71,18 @@ describe("muting", () => {
     expect(await toggleMute(ana, ana)).toBe(false);   // (nobody mutes themselves)
   });
 
+  it("keeps a blocked person's posts out of the blocker's feeds too, as a mute does, and theirs alone", async () => {
+    const rude = await person("rude");
+    const theirs = await report(rude, "Rude report");
+    await db.block.create({ data: { blockerId: ana, blockedId: rude } });
+    expect((await quietFor(ana)).people).toContain(rude);
+    expect(await breaking(ana)).not.toContain(theirs);
+    expect(await breaking(ben)).toContain(theirs);
+    // (never an anonymous post for who wrote it: keeping it out would say whose it is)
+    const unsigned = await createPost(rude, { type: "REPORT", headline: "Unsigned report", body: "Posted without a name, on Kelso Street.", place: "Kelso Street", anonymous: true } as never);
+    expect(await breaking(ana)).toContain(unsigned.id);
+  });
+
   it("keeps out what has a muted word or phrase in it, capitals or not, and only for the person who muted it", async () => {
     const id = await report(ben, "Roadworks again", "The ROADWORKS on Kelso Street started at six.");
     await addMutedWord(ana, "  RoadWorks ");
@@ -184,5 +196,15 @@ describe("how often a post was opened, or a clip watched", () => {
     expect(await countView(clip.id, ana)).toBe(2);
     await db.post.update({ where: { id: clip.id }, data: { removedAt: new Date(), removalReason: "SPAM" } });
     expect(await countView(clip.id)).toBeNull();
+  });
+
+  it("can not be run up by someone not signed in asking again and again from one connection", async () => {
+    const { countView } = await import("@/lib/clips");
+    const { LimitError, take } = await import("@/lib/moderation/limits");
+    const clip = await db.post.create({ data: { type: "FOOTAGE", clip: true, authorId: cara, body: "Another clip." }, select: { id: true } });
+    // (a connection that has already watched as much as an hour allows: lib/moderation/limits.ts, "view")
+    for (let at = 0; at < 600; at++) take("view", "connection-runs-it-up");
+    await expect(countView(clip.id, null, "connection-runs-it-up")).rejects.toBeInstanceOf(LimitError);
+    expect(await countView(clip.id, null, "another-connection")).toBe(1);
   });
 });

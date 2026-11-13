@@ -1,8 +1,10 @@
 // A clip watched, two seconds or more on the screen (components/clips/clip-feed.tsx asks once a clip a page), or a post
 // opened, two seconds on its page (components/posts/count-view.tsx): one more on its count (lib/clips/index.ts, countView). Anyone
 // may look; only the number is kept, never who, and its author's own looking is not counted.
+import { headers } from "next/headers";
+
 import { countView } from "@/lib/clips";
-import { LimitError } from "@/lib/moderation/limits";
+import { addressKey, LimitError } from "@/lib/moderation/limits";
 import { getViewer } from "@/lib/accounts/session";
 
 export async function POST(request: Request, { params }: RouteContext<"/api/posts/[id]/view">) {
@@ -11,7 +13,8 @@ export async function POST(request: Request, { params }: RouteContext<"/api/post
   const viewer = await getViewer();
   const { id } = await params;
   try {
-    const views = await countView(id, viewer?.id);
+    // (someone not signed in is counted by their connection: a view can not be asked for again and again unchecked)
+    const views = await countView(id, viewer?.id, viewer ? null : addressKey(await headers()));
     return views === null ? Response.json({ error: "There is no such post." }, { status: 404 }) : Response.json({ views });
   } catch (error) {
     if (error instanceof LimitError) return Response.json({ error: error.message }, { status: 429 });

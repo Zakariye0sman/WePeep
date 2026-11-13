@@ -2,7 +2,9 @@
 // word or phrase. What a muted person posts, comments and reposts, and whatever has a muted word in it, stays out of
 // the muter's feeds and clips, folds away in comments (one tap shows it), and a muted person's doings notify nobody
 // who muted them. Nobody is told they were muted, and they can still see and write to the person who muted them: a
-// block is the stronger thing (lib/messages/index.ts). Only the person who muted sees their lists (Settings).
+// block is the stronger thing (lib/messages/index.ts), and keeps out of the blocker's feeds all a mute does (12 November
+// 2026, from the review of the app: blocking someone had left their posts in the blocker's feeds, as no other app does).
+// Only the person who muted sees their lists (Settings).
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { take } from "@/lib/moderation/limits";
@@ -51,11 +53,12 @@ export const NOTHING_MUTED: Quiet = { people: [], words: [] };
 
 export async function quietFor(userId: string | null | undefined): Promise<Quiet> {
   if (!userId) return NOTHING_MUTED;
-  const [people, words] = await Promise.all([
+  const [people, blocked, words] = await Promise.all([
     db.mute.findMany({ where: { muterId: userId }, select: { mutedId: true } }),
+    db.block.findMany({ where: { blockerId: userId }, select: { blockedId: true } }),
     db.mutedWord.findMany({ where: { userId }, select: { word: true } }),
   ]);
-  return { people: people.map((mute) => mute.mutedId), words: words.map((one) => one.word) };
+  return { people: [...new Set([...people.map((mute) => mute.mutedId), ...blocked.map((block) => block.blockedId)])], words: words.map((one) => one.word) };
 }
 
 /** The posts left out for someone who muted these people and words (an empty condition when nothing is muted). */

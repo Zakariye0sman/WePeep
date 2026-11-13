@@ -63,8 +63,6 @@ export function useConnection(): State {
   return useSyncExternalStore(subscribe, () => state, () => "online");
 }
 
-/** Whether there is no connection just now (for code that runs outside React). */
-export const offlineNow = () => typeof navigator !== "undefined" && navigator.onLine === false;
 
 /** The bar along the top, in every page (app/layout.tsx). */
 export function ConnectionBar() {

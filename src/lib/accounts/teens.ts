@@ -95,10 +95,6 @@ export async function keptOn<T extends object>(userId: string, data: T): Promise
   return me?.teen ? { ...data, ...TEEN_PINNED } : data;
 }
 
-export async function isTeen(userId: string): Promise<boolean> {
-  return Boolean((await db.user.findUnique({ where: { id: userId }, select: { teen: true } }))?.teen);
-}
-
 /** The code a teen gives their parent, renewed once it has run out. None if a parent has already agreed. */
 export async function parentCodeFor(teenId: string, now = new Date()): Promise<string | null> {
   const row = await db.supervision.findUnique({ where: { teenId }, select: { code: true, codeAt: true, parentId: true } });

@@ -39,7 +39,7 @@ import { SensitiveCover } from "@/components/posts/sensitive-cover";
 import { watchedHere } from "@/components/posts/watched";
 import { useT } from "@/components/shell/language";
 import { circleRing, marksAt, type MapMark } from "@/lib/places/map-clusters";
-import { ALL_LAYERS, CITY_REACH, DEFAULT_TIME, inViewWords, isMapTime, MAP_LAYERS, MAP_TIMES, zoomBand, type MapLabel, type MapLayer, type MapPost, type MapTime, type ZoomBand } from "@/lib/places/map-layers";
+import { ALL_LAYERS, BAND_FROM, CITY_REACH, DEFAULT_TIME, inViewWords, isMapTime, MAP_LAYERS, MAP_TIMES, zoomBand, type MapLabel, type MapLayer, type MapPost, type MapTime, type ZoomBand } from "@/lib/places/map-layers";
 import type { EventMark, MapView } from "@/lib/places/map-view";
 import { mapboxMaps } from "@/lib/places/map-provider";
 import { zoomFor, type Position } from "@/lib/places/news-map";
@@ -462,18 +462,24 @@ export function NewsMap({ label, start, above, event = null, watched = [], reach
       touched.current = true;
       setPress(null);
       // (a group from more than one spot, drawn as one because they would overlap at this zoom: a touch brings the
-      // map closer about their middle, and they come apart, as the map apps open a group; one that cannot, opens)
+      // map closer about their middle, and they come apart, as the map apps open a group; one that cannot, opens.
+      // At a city's zoom, where a group is only how many it holds, a touch always brings the map to the neighbourhood)
       const state = map.state();
+      const middle = (of: (item: MapPost) => number) => mark.news.reduce((sum, item) => sum + of(item), 0) / mark.news.length;
+      const centre = () => ({ latitude: middle((item) => item.latitude), longitude: middle((item) => item.longitude) });
+      if (!event && zoomBand(state.zoom) === "city") {
+        map.flyTo(centre(), Math.max(BAND_FROM.neighbourhood + 0.5, state.zoom + 2));
+        return;
+      }
       if (mark.spread && state.zoom < GROUP_OPENS_AT) {
-        const middle = (of: (item: MapPost) => number) => mark.news.reduce((sum, item) => sum + of(item), 0) / mark.news.length;
-        map.flyTo({ latitude: middle((item) => item.latitude), longitude: middle((item) => item.longitude) }, Math.min(GROUP_OPENS_AT, state.zoom + 2));
+        map.flyTo(centre(), Math.min(GROUP_OPENS_AT, state.zoom + 2));
         return;
       }
       setChosen(key);
       setOpened({ what: "news", key, news: mark.news, count: mark.count, at: { latitude: mark.latitude, longitude: mark.longitude } });
       setSheet((was) => (was === "peek" ? "half" : was));
     },
-    [],
+    [event],
   );
 
   useEffect(() => {

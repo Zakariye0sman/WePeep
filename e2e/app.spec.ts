@@ -288,6 +288,9 @@ test("what is posted in the app is on the website: they are the same site, with 
   expect(placed.rowCount).toBe(1);
   await visitor.reload();
   await expect(bubble).toBeVisible();
+  // (opened as far out as a city, it is a group with how many it holds: a touch brings the map to the neighbourhood,
+  // where it is its own bubble, with its photo)
+  if ((await bubble.locator("img").count()) === 0) await bubble.click();
   await expect(bubble.locator("img")).toHaveJSProperty("complete", true);   // (the small picture of its photo)
   // (Mill Street is no longer among the places not on the map; other tests' places may still be)
   await expect(visitor.locator("[data-map-unplaced]").getByRole("link", { name: "Mill Street", exact: true })).toHaveCount(0);
