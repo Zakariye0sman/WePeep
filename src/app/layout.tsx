@@ -144,7 +144,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-ink">Contact</a>
             </nav>
             <p className="mt-3">Reach is earned by evidence.</p>
-            {/* (the name, at the very foot: the logo's "We", then the rest of it typed) */}
+            {/* (the name, at the very foot) */}
             <Wordmark className="mt-8 text-5xl sm:text-6xl" />
           </div>
         </footer>

@@ -13,6 +13,7 @@ export const MAP_LAYERS = [
   { id: "warnings", label: "Warnings" },
   { id: "events", label: "Events" },
   { id: "reports", label: "Reports" },
+  { id: "news", label: "Newsroom stories" },
   { id: "issues", label: "Local issues" },
   { id: "appeals", label: "Appeals" },
   { id: "gatherings", label: "Gatherings" },
@@ -113,7 +114,13 @@ export type MapPost = MapNews & {
   appeal?: "LOST_PET" | "FOUND_PET" | "MISSING_PERSON" | null;
   /** Its picture or video was recorded with WePeep's camera (the map's "On scene" tick). */
   onScene?: boolean;
+  /** Which way WePeep's camera faced as it was recorded, in degrees from north (an event's map draws it as a cone). */
+  heading?: number | null;
 };
+
+/** A newsroom's story that names a place on the map, at that place (lib/places/map-stories.ts; the owner, 13 November
+ *  2026: "newsroom stories can be on the map"). */
+export type MapStory = { id: string; title: string; source: string; at: number; place: { slug: string; name: string }; latitude: number; longitude: number };
 
 /** The order things are taken in when they share a mark: the higher layer first, then the newest. */
 export function before(one: MapPost, other: MapPost): number {

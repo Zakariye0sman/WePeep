@@ -43,6 +43,7 @@
 // The whole of what the camera sees is on the screen, nothing cut off, so what is seen is what is recorded. Two
 // fingers, or the two buttons, zoom: with the camera's own zoom where the phone gives the page one, and otherwise by
 // enlarging the picture (lib/media/camera.ts has the numbers).
+import { headingNow, startHeading } from "@/components/camera/heading";
 import Link from "next/link";
 import { AskingPeeper } from "@/components/peeper/asking-peeper";
 import { useRouter } from "next/navigation";
@@ -85,8 +86,9 @@ const CHOOSABLE = "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/web
  *  whether its sound goes (the site makes that copy; the whole recording stays here until then). */
 /** `chosenAt`: when the phone says a file chosen from it ("Upload") was made: it may be long before it is posted. */
 /** What was taken. `inApp`: recorded with this camera (not chosen from the phone), at `recordedAt` (only just now: a
- *  draft opened again does not say when). `sha256` and `position`: its proof, taken as it was recorded (prove()). */
-type Clip = { blob: Blob; url: string; name: string; kind: "IMAGE" | "VIDEO"; blurred?: boolean; base?: Blob; edits?: Edits; video?: VideoEdits; words?: VideoWord[]; chosenAt?: number; inApp?: boolean; recordedAt?: number; seconds?: number; sha256?: string; position?: Position | null };
+ *  draft opened again does not say when). `sha256` and `position`: its proof, taken as it was recorded (prove()), and
+ *  `heading`, which way the camera faced, by the phone's compass (components/camera/heading.ts). */
+type Clip = { blob: Blob; url: string; name: string; kind: "IMAGE" | "VIDEO"; blurred?: boolean; base?: Blob; edits?: Edits; video?: VideoEdits; words?: VideoWord[]; chosenAt?: number; inApp?: boolean; recordedAt?: number; seconds?: number; heading?: number; sha256?: string; position?: Position | null };
 
 /** A file's fingerprint (SHA-256, as hex), or null where the browser cannot make one. */
 async function fingerprintOf(blob: Blob): Promise<string | null> {
@@ -103,9 +105,11 @@ async function fingerprintOf(blob: Blob): Promise<string | null> {
  * is asked here), where the phone was. Both stay with the take on this phone: only the fingerprint, and the distance
  * from the post's place worked out from that position, are ever sent (components/camera/near.ts).
  */
-async function proofOf(blob: Blob): Promise<Pick<Clip, "sha256" | "position">> {
+async function proofOf(blob: Blob): Promise<Pick<Clip, "sha256" | "position" | "heading">> {
+  // (the compass as it is now, as the picture is taken or the recording ends: before anything is waited for)
+  const heading = headingNow();
   const [sha256, position] = await Promise.all([fingerprintOf(blob), positionAllowed().then((allowed) => (allowed ? positionNow(60_000) : null))]);
-  return { ...(sha256 ? { sha256 } : {}), position };
+  return { ...(sha256 ? { sha256 } : {}), position, ...(heading !== null ? { heading } : {}) };
 }
 /** A take recorded before the one being looked over, to be joined to it (`seconds`: how long, as the camera timed it). */
 type Take = { blob: Blob; name: string; seconds: number; recordedAt?: number };
@@ -551,6 +555,8 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
     }
     if (countdown.current) return stopCountdown();   // (a tap while the timer counts: no picture)
     if (keeping.current) return;
+    // (the compass, from the first press: an iPhone asks for it only in answer to one)
+    void startHeading();
     const now = press.current;
     if (now.wait) clearTimeout(now.wait);
     const shot = preview.current ? frameOf(preview.current, range.native ? 1 : zoom) : null;
@@ -738,11 +744,11 @@ export function Capture({ viewerId, homePlace, places, answering = null, safety 
       // (the first take, with the others after it: joined into one video on the server)
       const [first, ...rest] = takes;
       const at = first.recordedAt ? { at: new Date(first.recordedAt).toISOString() } : {};
-      return { key: newClientId(), blob: first.blob, name: first.name, blurred: false, takes: [...rest.map((take) => take.blob), taken.blob], takeSeconds: [...takes.map((take) => take.seconds), taken.seconds ?? 0], capture: { inApp: true, distance, ...at }, ...(altText.trim() ? { altText: altText.trim() } : {}) };
+      return { key: newClientId(), blob: first.blob, name: first.name, blurred: false, takes: [...rest.map((take) => take.blob), taken.blob], takeSeconds: [...takes.map((take) => take.seconds), taken.seconds ?? 0], capture: { inApp: true, distance, ...at, ...(typeof taken.heading === "number" ? { heading: taken.heading } : {}) }, ...(altText.trim() ? { altText: altText.trim() } : {}) };
     }
     const kinds = taken.edits ? editKinds(taken.edits) : [];
     // (and when it was recorded, by this phone's clock: the angles of an event are put on one clock by it)
-    const capture = taken.inApp ? { capture: { inApp: true, distance, ...(taken.recordedAt ? { at: new Date(taken.recordedAt).toISOString() } : {}), ...(taken.sha256 ? { sha256: taken.sha256 } : {}) } } : {};
+    const capture = taken.inApp ? { capture: { inApp: true, distance, ...(taken.recordedAt ? { at: new Date(taken.recordedAt).toISOString() } : {}), ...(taken.sha256 ? { sha256: taken.sha256 } : {}), ...(typeof taken.heading === "number" ? { heading: taken.heading } : {}) } } : {};
     const described = altText.trim() ? { altText: altText.trim() } : {};
     return taken.kind === "IMAGE"
       ? { key: newClientId(), blob: taken.blob, name: taken.name, blurred: Boolean(taken.blurred), edits: kinds.length ? kinds : undefined, ...(withEdits && taken.edits ? { editBase: taken.base, editLayers: taken.edits } : {}), ...capture, ...described }

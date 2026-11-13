@@ -52,6 +52,8 @@ export type Engine = {
   requests(areas: readonly RequestArea[]): void;
   /** A watched place's reach (a closed ring), or none. */
   reach(ring: readonly [number, number][] | null): void;
+  /** On an event's map, which way each report was filmed: cones (closed rings), in place of the ones before. */
+  cones(rings: readonly [number, number][][]): void;
   /** Buildings and the lie of the land in three dimensions, tilted; or flat again. */
   depth(on: boolean): void;
   /** Turns the map back to north (and flat, unless it is in three dimensions). */

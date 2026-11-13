@@ -33,13 +33,13 @@ import { FeedVideos } from "@/components/feed/feed-videos";
 import { useLowData } from "@/components/feed/low-data";
 import type { Engine, HeatPoint, OfficialShape } from "@/components/maps/engine";
 import { MapSearch } from "@/components/maps/map-search";
-import { eventMark, officialMark, postMark, type Drawn } from "@/components/maps/marks";
+import { eventMark, officialMark, postMark, storyMark, type Drawn } from "@/components/maps/marks";
 import { OfficialList } from "@/components/maps/official-list";
 import { SensitiveCover } from "@/components/posts/sensitive-cover";
 import { watchedHere } from "@/components/posts/watched";
 import { useT } from "@/components/shell/language";
-import { circleRing, marksAt, type MapMark } from "@/lib/places/map-clusters";
-import { ALL_LAYERS, BAND_FROM, CITY_REACH, DEFAULT_TIME, inViewWords, isMapTime, MAP_LAYERS, MAP_TIMES, zoomBand, type MapLabel, type MapLayer, type MapPost, type MapTime, type ZoomBand } from "@/lib/places/map-layers";
+import { circleRing, coneOf, marksAt, type MapMark } from "@/lib/places/map-clusters";
+import { ALL_LAYERS, BAND_FROM, CITY_REACH, DEFAULT_TIME, inViewWords, isMapTime, MAP_LAYERS, MAP_TIMES, zoomBand, type MapLabel, type MapLayer, type MapPost, type MapStory, type MapTime, type ZoomBand } from "@/lib/places/map-layers";
 import type { EventMark, MapView } from "@/lib/places/map-view";
 import { mapboxMaps } from "@/lib/places/map-provider";
 import { zoomFor, type Position } from "@/lib/places/news-map";
@@ -154,8 +154,8 @@ type Watched = { slug: string; name: string; latitude: number | null; longitude:
 type Placed = Watched & Position;
 const placed = (place: Watched): place is Placed => place.latitude !== null && place.longitude !== null;
 type Sheet = "peek" | "half" | "full";
-/** What is open in the list: a mark's news, an event, or what official bodies say. */
-type Opened = { what: "news"; key: string; news: MapPost[]; count: number; at: Position } | { what: "event"; event: EventMark } | { what: "official" } | null;
+/** What is open in the list: a mark's news, an event, newsroom stories about a place, or what official bodies say. */
+type Opened = { what: "news"; key: string; news: MapPost[]; count: number; at: Position } | { what: "event"; event: EventMark } | { what: "stories"; place: { slug: string; name: string }; stories: MapStory[]; at: Position } | { what: "official" } | null;
 
 const LABEL_CLASS: Record<MapLabel, string> = { VERIFIED: "label-verified", UNVERIFIED: "label-unverified", DISPUTED: "label-disputed", FALSE: "label-false", OPINION: "label-opinion" };
 const LABEL_WORD: Record<MapLabel, string> = { VERIFIED: "Verified", UNVERIFIED: "Unverified", DISPUTED: "Disputed", FALSE: "False", OPINION: "Opinion" };
@@ -179,6 +179,8 @@ export function NewsMap({ label, start, above, event = null, watched = [], reach
   const touched = useRef(false);
   /** (read by the map's own events, made once) */
   const signedInNow = useRef(signedIn);
+  /** Less data, as the map is made (it then starts flat). */
+  const lowDataNow = useRef(false);
   useEffect(() => {
     signedInNow.current = signedIn;
   }, [signedIn]);
@@ -191,6 +193,9 @@ export function NewsMap({ label, start, above, event = null, watched = [], reach
   const online = useOnline();
   const lowData = useLowData();
   const reduced = useSyncExternalStore(watchMotion, lessMotion, () => false);
+  useEffect(() => {
+    lowDataNow.current = lowData;
+  }, [lowData]);
   const now = useSyncExternalStore(everyMinute, thisMinute, () => 0);
 
   // ---- what the reader chose (kept on this device: CHOICES_KEY; an event's map shows all its time)
@@ -341,6 +346,11 @@ export function NewsMap({ label, start, above, event = null, watched = [], reach
         engine.current = map;
         touched.current = false;
         begin();
+        // (in three dimensions at first: the owner, 13 November 2026, "3D by default"; flat with less data or less motion)
+        if (!lowDataNow.current && !lessMotion()) {
+          map.depth(true);
+          setDeep(true);
+        }
         setMade((count) => count + 1);
         setZoom(map.state().zoom);
         setRest((count) => count + 1);
@@ -503,6 +513,22 @@ export function NewsMap({ label, start, above, event = null, watched = [], reach
         } });
       }
     }
+    // (newsroom stories, one mark for each place they name)
+    if (!event && layers.has("news")) {
+      const byPlace = new Map<string, MapStory[]>();
+      for (const story of view?.stories ?? []) byPlace.set(story.place.slug, [...(byPlace.get(story.place.slug) ?? []), story]);
+      for (const [slug, stories] of byPlace) {
+        const [first] = stories;
+        const key = `news:${slug}`;
+        const name = stories.length === 1 ? t("Newsroom story about {place}: {title}", { place: first.place.name, title: first.title }) : t("{count} newsroom stories about {place}", { count: stories.length, place: first.place.name });
+        drawn.push({ ...storyMark({ slug, latitude: first.latitude, longitude: first.longitude, count: stories.length }, chosen === key), name, onPress: () => {
+          setPress(null);
+          setChosen(key);
+          setOpened({ what: "stories", place: first.place, stories, at: { latitude: first.latitude, longitude: first.longitude } });
+          setSheet((was) => (was === "peek" ? "half" : was));
+        } });
+      }
+    }
     if (warningsOn && official) {
       for (const item of official.items) {
         if (item.latitude === null || item.longitude === null) continue;
@@ -534,6 +560,13 @@ export function NewsMap({ label, start, above, event = null, watched = [], reach
     held.current?.requests(requested.map((one) => ({ id: one.id, ring: circleRing(one, one.exact ? REQUEST_NEAR_M : REQUEST_AREA_M) })));
   }, [made, requested]);
 
+  // On an event's map, which way each report was filmed, where WePeep's camera recorded its compass (to the moment, in a replay).
+  useEffect(() => {
+    if (made === 0) return;
+    const filmed = event && everything ? everything.filter((one) => typeof one.heading === "number" && (!replaying || one.at <= at) && layers.has(one.layer)) : [];
+    held.current?.cones(filmed.map((one) => coneOf(one, one.heading as number)));
+  }, [made, event, everything, replaying, at, layers]);
+
   // A watched place opened: how far around it the reader's alerts reach, ringed.
   useEffect(() => {
     if (made === 0) return;
@@ -560,7 +593,7 @@ export function NewsMap({ label, start, above, event = null, watched = [], reach
   }, [made, event, view]);
 
   // When the list grows, the map is made smaller: what was touched is kept on what is left of it.
-  const keep = useMemo(() => (opened?.what === "news" ? opened.at : opened?.what === "event" ? { latitude: opened.event.latitude, longitude: opened.event.longitude } : null), [opened]);
+  const keep = useMemo(() => (opened?.what === "news" || opened?.what === "stories" ? opened.at : opened?.what === "event" ? { latitude: opened.event.latitude, longitude: opened.event.longitude } : null), [opened]);
   useEffect(() => {
     if (!keep) return;
     let second = 0;
@@ -881,6 +914,19 @@ export function NewsMap({ label, start, above, event = null, watched = [], reach
               <h2 className="headline mt-1 text-xl"><Link href={`/events/${opened.event.id}`} className="hover:underline">{opened.event.title}</Link></h2>
               <p className="dateline mt-1 text-xs text-ink-soft">{t(opened.event.reports === 1 ? "1 report" : "{count} reports", { count: opened.event.reports })}</p>
               <Link href={`/events/${opened.event.id}`} className="button button-small mt-3">{t("Open the event")}</Link>
+            </section>
+          ) : opened?.what === "stories" ? (
+            <section aria-label={t("Newsroom stories")} className="p-4">
+              <h2 className="headline text-xl">{t("Newsroom stories about {place}", { place: opened.place.name })}</h2>
+              <ol className="mt-3 divide-y divide-rule">
+                {opened.stories.map((story) => (
+                  <li key={story.id} className="py-3">
+                    <p className="kicker">{story.source || t("A newsroom")}</p>
+                    <h3 className="mt-1 font-semibold leading-snug"><Link href={`/news/${story.id}`} className="hover:underline">{story.title}</Link></h3>
+                    <p className="dateline mt-1 text-xs text-ink-soft" suppressHydrationWarning>{timeAgo(new Date(story.at), new Date(now))}</p>
+                  </li>
+                ))}
+              </ol>
             </section>
           ) : opened?.what === "official" ? (
             <section aria-label={t("Official")}>

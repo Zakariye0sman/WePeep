@@ -124,7 +124,7 @@ export const postInput = z
      * from the post's place it was recorded, in metres, worked out on the phone (the position itself is never sent).
      */
     capture: z
-      .record(z.string().min(1).max(64), z.object({ inApp: z.boolean(), distance: z.number().int().min(0).max(200_000).nullable().optional(), at: z.iso.datetime().optional(), sha256: z.string().regex(/^[0-9a-f]{64}$/).optional() }))
+      .record(z.string().min(1).max(64), z.object({ inApp: z.boolean(), distance: z.number().int().min(0).max(200_000).nullable().optional(), at: z.iso.datetime().optional(), sha256: z.string().regex(/^[0-9a-f]{64}$/).optional(), heading: z.number().int().min(0).max(359).optional() }))
       .optional(),
     /** An event it announces: when, until when, where (lib/posts/events.ts). */
     event: eventInput.optional(),

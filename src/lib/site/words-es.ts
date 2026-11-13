@@ -1630,4 +1630,9 @@ export const ES: Readonly<Record<string, string>> = {
   "{place}'s page": "La página de {place}",
   "Ringed: {count} km around it": "Marcado: {count} km a su alrededor",
   "No connection, and nothing kept from before on this device. The list comes back with the connection.": "Sin conexión, y no hay nada guardado de antes en este dispositivo. La lista vuelve con la conexión.",
+  "Newsroom stories": "Historias de las redacciones",
+  "Newsroom story about {place}: {title}": "Historia de una redacción sobre {place}: {title}",
+  "{count} newsroom stories about {place}": "{count} historias de las redacciones sobre {place}",
+  "Newsroom stories about {place}": "Historias de las redacciones sobre {place}",
+  "A newsroom": "Una redacción",
 };

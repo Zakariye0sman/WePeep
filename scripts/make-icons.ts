@@ -1,9 +1,11 @@
 // Makes every picture of the logo and the icon from the owner's own artwork (12 November 2026, the name WePeep):
 //   - assets/peeper.svg, Peeper, WePeep's character, which is the app's icon (the owner, 12 November 2026: "Peeper our
 //     app icon as well as our character"): green eyes peeking over a rounded green bar, drawn on cream at each size;
-//   - assets/logo.png, the green "We" with its white and black outline, its cream taken away (the logo on the pages, on
-//     white and dark alike; assets/app-icon-master.jpg is the icon it was until Peeper);
-//   - assets/wordmark.png, the whole name "WePeep" in the same lettering, its cream taken away.
+//   - assets/wordmark.png, the whole name "WePeep" in the owner's lettering, its cream taken away: the logo on the pages,
+//     its green alone, with no white or black outline (the owner, 13 November 2026), and in the lighter green on the
+//     dark look (`lettering`);
+//   - assets/logo.png, the green "We" with its outlines: the logo until 13 November 2026, kept with the artwork (and
+//     assets/app-icon-master.jpg, the icon until Peeper).
 // (The "We" and the name were made from the owner's PDFs: their pictures taken out, and the cream around the drawing
 // made see-through by a fill from the edges.) Run again if the artwork changes:
 //   node scripts/make-icons.ts
@@ -12,7 +14,7 @@
 //   - the ICON, wherever a device shows the app or the site as a tile (a browser tab, a bookmark, a phone's home
 //     screen, the app's own icon): Peeper on cream. A phone rounds the corners of a square one itself; a tile shown as
 //     it is has its corners rounded here;
-//   - the LOGO on the pages themselves: the "We", or the whole name, with nothing behind it.
+//   - the LOGO on the pages themselves: the whole name, green, with nothing behind it.
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -32,7 +34,6 @@ const IN_SQUARE = 0.76;
 
 const root = process.cwd();
 const art = (name: string) => readFile(path.join(root, "assets", name));
-const logo = await art("logo.png");
 const wordmark = await art("wordmark.png");
 const peeper = (await art("peeper.svg")).toString("utf8");
 /** Peeper's drawing is this many units across (its viewBox). */
@@ -42,8 +43,37 @@ const PEEPER_ACROSS = 218;
 const peeperAt = (width: number, colour = GREEN) =>
   sharp(Buffer.from(peeper.replaceAll(GREEN, colour)), { density: Math.max(1, (4 * 72 * width) / PEEPER_ACROSS) }).resize({ width, kernel: "lanczos3" }).png().toBuffer();
 
-/** A picture of `source`, `width` across (its height follows), sharp at that size. */
-const sized = (source: Buffer, width: number) => sharp(source).resize({ width, kernel: "lanczos3" }).png().toBuffer();
+/**
+ * The lettering alone, in one colour: the owner's drawing is green letters inside a white and then a black outline; each
+ * of its pixels is kept as much as it is that green (how far its green stands above its red and blue: the fill's is
+ * about 58, white's and black's none, and an edge's between), in `colour`, and the rest made see-through. Then cut to
+ * the letters.
+ */
+async function lettering(source: Buffer, colour: string): Promise<Buffer> {
+  const { data, info } = await sharp(source).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const [red, green, blue] = [1, 3, 5].map((at) => parseInt(colour.slice(at, at + 2), 16));
+  const out = Buffer.alloc(info.width * info.height * 4);
+  for (let at = 0; at < data.length; at += 4) {
+    const share = Math.max(0, Math.min(1, (data[at + 1] - Math.max(data[at], data[at + 2])) / 50)) * (data[at + 3] / 255);
+    if (share <= 0) continue;
+    out[at] = red;
+    out[at + 1] = green;
+    out[at + 2] = blue;
+    out[at + 3] = Math.round(share * 255);
+  }
+  return sharp(out, { raw: { width: info.width, height: info.height, channels: 4 } }).trim({ threshold: 1 }).png().toBuffer();
+}
+const name = await lettering(wordmark, GREEN);
+const nameOnDark = await lettering(wordmark, LIGHTER_GREEN);
+
+/** The lettering made smaller: its edges softened as they should be, its colour put back exactly (making a picture
+ *  smaller shifts a colour a little where it meets see-through). */
+async function sizedIn(source: Buffer, width: number, colour: string): Promise<Buffer> {
+  const { data, info } = await sharp(source).resize({ width, kernel: "lanczos3" }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const [red, green, blue] = [1, 3, 5].map((at) => parseInt(colour.slice(at, at + 2), 16));
+  for (let at = 0; at < data.length; at += 4) [data[at], data[at + 1], data[at + 2]] = [red, green, blue];
+  return sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).png().toBuffer();
+}
 
 /** Peeper in one colour (white, for a phone that colours every icon itself): its shape, filled. */
 async function silhouette(width: number, colour: string): Promise<Buffer> {
@@ -99,10 +129,16 @@ const write = (to: string[], data: Buffer | string) => writeFile(path.join(root,
 await mkdir(path.join(root, "public", "icons"), { recursive: true });
 await mkdir(path.join(root, "assets", "app-icons"), { recursive: true });
 
-// the logo on the pages: the "We", and the whole name (sharp at twice and three times the size they are shown)
-await write(["public", "logo.png"], await sized(logo, 192));
-await write(["public", "logo-512.png"], await sized(logo, 512));
-await write(["public", "wordmark.png"], await sized(wordmark, 1200));
+// the logo on the pages: the name, green, at the top of a page (logo.png) and as large as it is shown anywhere
+// (wordmark.png), sharp at twice and three times the size they are shown; the same in the lighter green, for the dark
+// look; and for the coming-soon page (logo-512.png)
+await write(["public", "logo.png"], await sizedIn(name, 192, GREEN));
+await write(["public", "logo-dark.png"], await sizedIn(nameOnDark, 192, LIGHTER_GREEN));
+await write(["public", "logo-512.png"], await sizedIn(name, 512, GREEN));
+await write(["public", "wordmark.png"], await sizedIn(name, 1200, GREEN));
+await write(["public", "wordmark-dark.png"], await sizedIn(nameOnDark, 1200, LIGHTER_GREEN));
+const { width: nameWidth, height: nameHeight } = await sharp(name).metadata();
+console.log(`the name is ${nameWidth} by ${nameHeight} (components/shell/logo.tsx, NAME_WIDTH and NAME_HEIGHT)`);
 
 // the browser tab and bookmarks: the tile, rounded, Peeper a little larger
 await write(["src", "app", "icon.png"], await icon(96, { fill: 0.82, plate: "rounded" }));

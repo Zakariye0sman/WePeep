@@ -9,6 +9,7 @@ await withTestDatabase();
 const { db } = await import("@/lib/db");
 const { createPost } = await import("@/lib/posts/create");
 const { mapView, readBox, MAP_VIEW_MAX } = await import("@/lib/places/map-view");
+const { forgetMapStories, placeNamed } = await import("@/lib/places/map-stories");
 const { ALL_LAYERS } = await import("@/lib/places/map-layers");
 const { widened } = await import("@/lib/places/shown-spot");
 const { GET } = await import("@/app/api/map/route");
@@ -133,12 +134,33 @@ describe("a view of the map", () => {
     expect(street.list.map((one) => one.id)).not.toContain(over);
   });
 
+  it("has the newsroom stories that name a place in view, at that place, from a city's zoom (the owner, 13 November 2026)", async () => {
+    const reporter = await person("reporter");
+    await post(reporter);
+    const story = { title: "Wexmoor council votes to rebuild the footbridge", description: "The council met on Tuesday.", url: "https://news.example/wexmoor-bridge", publishedAt: new Date().toISOString(), sourceName: "The Example Gazette" };
+    const elsewhere = { title: "Rates held steady", description: "Nothing about any place here.", url: "https://news.example/rates", publishedAt: new Date().toISOString(), sourceName: "Example Wire" };
+    await db.newsSource.upsert({ where: { key: "test:stories" }, create: { key: "test:stories", fetchedAt: new Date(), articles: [story, elsewhere] }, update: { articles: [story, elsewhere] } });
+    forgetMapStories();
+    const city = await view({ zoom: 11 });
+    expect(city.stories.map((one) => [one.title, one.place.name, one.source])).toEqual([["Wexmoor council votes to rebuild the footbridge", "Wexmoor", "The Example Gazette"]]);
+    expect(city.stories[0]).toMatchObject(WEXMOOR);
+    // (never far out, where the heat says it; never when the layer is off; never on an event's map)
+    expect((await view({ zoom: 5 })).stories).toEqual([]);
+    expect((await view({ layers: ["reports"] })).stories).toEqual([]);
+    // (a name is found whole, as written: never inside another word)
+    const places = [{ slug: "port-merrin", name: "Port Merrin", latitude: 1, longitude: 1 }, { slug: "merrin", name: "Merrin", latitude: 2, longitude: 2 }];
+    expect(placeNamed("Ferries stop at Port Merrin tonight", places)?.slug).toBe("port-merrin");
+    expect(placeNamed("Merrinsville fair opens", places)).toBeNull();
+  });
+
   it("says which pictures were recorded with WePeep's camera (the On scene tick)", async () => {
     const reporter = await person("reporter");
     const id = await post(reporter);
-    await db.mediaAsset.create({ data: { postId: id, uploaderId: reporter, kind: "IMAGE", status: "READY", capturedInApp: true, storageKey: `test/${id}.jpg`, mimeType: "image/jpeg", bytes: 10, sha256: `sha-${id}` } });
+    await db.mediaAsset.create({ data: { postId: id, uploaderId: reporter, kind: "IMAGE", status: "READY", capturedInApp: true, captureHeading: 270, storageKey: `test/${id}.jpg`, mimeType: "image/jpeg", bytes: 10, sha256: `sha-${id}` } });
     const shown = (await view()).list.find((one) => one.id === id)!;
     expect(shown.onScene).toBe(true);
+    // (and which way the camera faced, for an event's cones)
+    expect(shown.heading).toBe(270);
   });
 });
 

@@ -89,6 +89,25 @@ export function circleRing(middle: Position, metres: number, steps = 48): [numbe
   return [...ring, ring[0]];
 }
 
+/** How far a camera's cone reaches on an event's map, in metres, and how wide it opens either side of its bearing. */
+export const CONE_REACH_M = 110;
+export const CONE_HALF_ANGLE = 28;
+
+/**
+ * Which way a report was filmed, as a cone from where it is shown (an event's map; the owner, 13 November 2026): its
+ * point there, opening CONE_HALF_ANGLE either side of `heading` (degrees clockwise from north), CONE_REACH_M long; a
+ * closed ring of [longitude, latitude].
+ */
+export function coneOf(apex: Position, heading: number, metres = CONE_REACH_M, half = CONE_HALF_ANGLE, steps = 10): [number, number][] {
+  const ring: [number, number][] = [[apex.longitude, apex.latitude]];
+  for (let index = 0; index <= steps; index += 1) {
+    const bearing = (((heading - half + (2 * half * index) / steps) % 360) + 360) % 360;
+    const angle = (bearing * Math.PI) / 180;
+    ring.push([apex.longitude + (Math.sin(angle) * metres) / (METRES_PER_DEGREE * across(apex.latitude)), apex.latitude + (Math.cos(angle) * metres) / METRES_PER_DEGREE]);
+  }
+  return [...ring, ring[0]];
+}
+
 /**
  * The outline of an event on the map (the spec's event mode): the smallest shape that holds every report of it, with
  * OUTLINE_ROOM_M around it, as a closed ring of [longitude, latitude] (the order a map's shapes take). For one spot, or

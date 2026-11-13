@@ -106,7 +106,3 @@ export async function whyShownAction(postId: string, feed: string): Promise<stri
   return whyShown(postId, viewer?.id ?? null, feed as WhyFeed, new Date(), await serverT());
 }
 
-/** The next page of Discover's list: what is reported around one's own place. */
-export async function moreNearby(page: number, shown: string[]): Promise<MorePage> {
-  return morePosts("nearby", page, shown);
-}

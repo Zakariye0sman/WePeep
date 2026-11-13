@@ -70,7 +70,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   if (asked === "local") redirect("/discover");
   // (and one to the tab Nearby took the place of; and to Nearby, which is Discover's list)
   if (asked === "corroborated") redirect("/?tab=breaking");
-  if (asked === "nearby") redirect("/discover?view=list");
+  if (asked === "nearby") redirect("/discover");
   const page = Math.max(0, Number(Array.isArray(query.page) ? query.page[0] : query.page) || 0);
   const viewer = await getViewer();
   const now = new Date();

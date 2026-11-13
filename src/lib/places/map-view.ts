@@ -12,7 +12,8 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { GROUP_POSTS, marksAt, outlineOf, type MapMark } from "@/lib/places/map-clusters";
-import { before, CITY_REACH, EVENT_DEVELOPING_MS, layerOf, POST_LAYERS, spanOf, zoomBand, type MapLabel, type MapLayer, type MapPost, type MapTime, type ZoomBand } from "@/lib/places/map-layers";
+import { before, CITY_REACH, EVENT_DEVELOPING_MS, layerOf, POST_LAYERS, spanOf, zoomBand, type MapLabel, type MapLayer, type MapPost, type MapStory, type MapTime, type ZoomBand } from "@/lib/places/map-layers";
+import { storiesOnTheMap } from "@/lib/places/map-stories";
 import { heatWeight, type Position } from "@/lib/places/news-map";
 import { shownSpot } from "@/lib/places/shown-spot";
 import { ANONYMOUS_NAME, placeShown } from "@/lib/posts/anonymous";
@@ -24,6 +25,8 @@ import { excerpt, placeWord, postKind } from "@/lib/site/format";
 export const MAP_VIEW_MAX = 3000;
 /** The list under the map holds this many at most. */
 export const LIST_MAX = 30;
+/** The newsroom stories sent with a view, at most (the newest). */
+export const STORIES_MAX = 60;
 /** The box is read this much wider, in degrees (about a kilometre), so that no post shown inside it is missed. */
 const MARGIN = 0.01;
 
@@ -48,6 +51,8 @@ export type MapView = {
   marks: MapMark[];
   /** "Anyone nearby?" requests in view, drawn as the area that needs covering (from a neighbourhood's zoom). */
   requests: MapPost[];
+  /** Newsroom stories that name a place in view (from a city's zoom; never on an event's map). */
+  stories: MapStory[];
   list: MapPost[];
   total: number;
   verified: number;
@@ -112,7 +117,7 @@ const SELECT = {
   event: { select: { id: true, startsAt: true, endsAt: true } },
   author: { select: { username: true, displayName: true } },
   location: { select: { slug: true, name: true, latitude: true, longitude: true } },
-  media: { select: { id: true, kind: true, altText: true, capturedInApp: true }, where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 1 },
+  media: { select: { id: true, kind: true, altText: true, capturedInApp: true, captureHeading: true }, where: { status: "READY" }, orderBy: { createdAt: "asc" }, take: 1 },
 } as const satisfies Prisma.PostSelect;
 
 /** A gathering is on the map until it is over (its end, or six hours after it starts when no end is said). */
@@ -150,6 +155,7 @@ export function toMapPost(post: Row): MapPost | null {
     incidentId: post.incidentId,
     appeal: post.appeal,
     onScene: Boolean(file?.capturedInApp),
+    heading: file?.capturedInApp && file.captureHeading !== null ? file.captureHeading : null,
   };
 }
 
@@ -169,6 +175,7 @@ export async function mapView(request: MapViewRequest): Promise<MapView> {
       band: zoomBand(request.zoom),
       marks: marksAt(posts, request.zoom),
       requests: [],
+      stories: [],
       list: [...posts].sort(before).slice(0, LIST_MAX),
       total: posts.length,
       verified: posts.filter((post) => post.label === "VERIFIED").length,
@@ -237,6 +244,7 @@ export async function mapView(request: MapViewRequest): Promise<MapView> {
     band,
     marks: marksAt(marked, request.zoom, band === "city" ? CITY_REACH : undefined),
     requests: band === "neighbourhood" || band === "street" ? posts.filter((post) => post.layer === "requests") : [],
+    stories: wanted.has("news") && band !== "region" ? (await storiesOnTheMap(now)).filter((story) => inBox(box, story) && (!since || story.at >= since.getTime())).slice(0, STORIES_MAX) : [],
     list: [...posts].sort(before).slice(0, LIST_MAX),
     total: posts.length,
     verified: posts.filter((post) => post.label === "VERIFIED").length,

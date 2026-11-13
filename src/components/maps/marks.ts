@@ -46,6 +46,8 @@ export const KIND_SIGN: Record<"reports" | "issues" | "pet" | "person" | "gather
   requests: svg('<path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7v.5M12 17.5v.1"/><circle cx="12" cy="12" r="9"/>'),
   events: svg('<path d="M4 7h16M4 12h16M4 17h10"/>'),
 };
+/** A newsroom's story: a folded newspaper. */
+const NEWSPAPER = svg('<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5M8 16h3"/>');
 const ON_SCENE = svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>');
 
 const OFFICIAL_SHAPES: Record<OfficialKind, string> = {
@@ -129,6 +131,20 @@ export function eventMark(event: { id: string; latitude: number; longitude: numb
     // (larger than any report's; far out, the size of a group's)
     size: far ? 44 : MARK_LARGEST + 4,
     order: chosen ? 1000 : orderOf("events"),
+  };
+}
+
+/** A mark for the newsroom stories that name one place: a newspaper, and how many there are. What a story says never
+ *  goes into this HTML (its name for a screen reader is set where it is drawn). */
+export function storyMark(group: { slug: string; latitude: number; longitude: number; count: number }, chosen: boolean): Omit<Drawn, "onPress" | "name"> {
+  return {
+    key: `news:${group.slug}:${group.count}`,
+    latitude: group.latitude,
+    longitude: group.longitude,
+    html: `<span class="mark-face mark-story-face"><span class="mark-sign">${NEWSPAPER}</span></span>${group.count > 1 ? `<span class="mark-count">${group.count > 99 ? "99+" : group.count}</span>` : ""}`,
+    className: `map-mark mark-news${chosen ? " mark-chosen" : ""}`,
+    size: 40,
+    order: chosen ? 1000 : orderOf("news"),
   };
 }
 

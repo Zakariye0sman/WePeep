@@ -929,6 +929,9 @@ model MediaAsset {
   /// Its fingerprint (SHA-256) as the app's camera made it, taken on the phone at that moment and sent with it (the owner,
   /// 7 November 2026: "Proof at capture"): when it is `sourceSha256`, the file received is the one the camera made.
   captureSha256     String?
+  /// Which way the camera faced as it was recorded, by the phone's compass, in degrees from north (the owner, 13 November
+  /// 2026: an event's map shows each report's direction as a cone; components/camera/heading.ts). Never where it was.
+  captureHeading    Int?
   /// The same file, posted earlier by someone else: this is a copy of it, and its post credits the original
   /// (lib/media/originals.ts).
   originalAssetId   String?

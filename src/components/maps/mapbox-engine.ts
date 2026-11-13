@@ -45,6 +45,9 @@ const BUILDINGS_FROM = 14;
 const GREEN = "#08753a";
 /** How much taller than wide a pin is: its point, under its disc (globals.css, .mark-pin). */
 export const PIN_POINT = 10;
+/** The map's own words (place and road names) in the site's own font (the owner's map spec: "Figtree place names"),
+ *  drawn by the browser from the font the page has loaded (Mapbox's localFontFamily) in place of the style's fonts. */
+export const MAP_FONT = "Figtree";
 
 /** A colour of the page's theme (globals.css), for what Mapbox paints; this one where there is no page (a test). */
 const token = (name: string, fallback: string) => {
@@ -90,11 +93,14 @@ const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("
  */
 export async function openMapbox(element: HTMLElement, options: { center: Position; zoom: number; cooperative?: boolean; flat?: boolean; failed?: () => void }) {
   const mapboxgl = (await import("mapbox-gl")).default;
+  // (the font first: the map draws its words with it from the start; a font that does not come in two seconds is not waited for)
+  if (typeof document !== "undefined" && document.fonts) await Promise.race([document.fonts.load(`500 16px "${MAP_FONT}"`), new Promise((done) => setTimeout(done, 2000))]).catch(() => undefined);
   mapboxgl.accessToken = MAPBOX_TOKEN ?? "";
   const flat = options.flat ?? true;
   const map = new mapboxgl.Map({
     container: element,
     style: styleFor(darkLook()),
+    localFontFamily: MAP_FONT,
     projection: "mercator",
     center: [options.center.longitude, options.center.latitude],
     zoom: options.zoom + ITS_ZOOM,
@@ -251,6 +257,11 @@ const officialOf = (shapes: readonly OfficialShape[]) => ({
   })),
 });
 
+const conesOf = (rings: readonly [number, number][][]) => ({
+  type: "FeatureCollection" as const,
+  features: rings.map((ring) => ({ type: "Feature" as const, properties: {}, geometry: { type: "Polygon" as const, coordinates: [ring] } })),
+});
+
 const requestsOf = (areas: readonly RequestArea[]) => ({
   type: "FeatureCollection" as const,
   features: areas.map((area) => ({ type: "Feature" as const, properties: { id: area.id }, geometry: { type: "Polygon" as const, coordinates: [area.ring] } })),
@@ -266,11 +277,12 @@ export const openMapboxMap: OpenEngine = async (element, events) => {
   const draw = opened.keyed();
 
   // What is drawn on the map (as Mapbox's own shapes, under the marks), kept so that it can be drawn again on a new style.
-  const data: Record<"official" | "requests" | "reach" | "outline" | "heat", unknown> = {
+  const data: Record<"official" | "requests" | "reach" | "outline" | "cones" | "heat", unknown> = {
     official: officialOf([]),
     requests: requestsOf([]),
     reach: shapeOf(null),
     outline: shapeOf(null),
+    cones: conesOf([]),
     heat: pointsOf([]),
   };
   const set = (source: keyof typeof data, value: unknown) => {
@@ -305,6 +317,9 @@ export const openMapboxMap: OpenEngine = async (element, events) => {
     // an event's outline: a light fill and a dashed edge
     add({ id: "outline-fill", type: "fill", source: "outline", paint: { "fill-color": ink, "fill-opacity": 0.06 } });
     add({ id: "outline-edge", type: "line", source: "outline", paint: { "line-color": ink, "line-width": 2, "line-dasharray": [2, 1.5] } });
+    // which way each report of an event was filmed: a light cone from where it is shown
+    add({ id: "cones-fill", type: "fill", source: "cones", paint: { "fill-color": ink, "fill-opacity": 0.14 } });
+    add({ id: "cones-edge", type: "line", source: "cones", paint: { "line-color": ink, "line-width": 1, "line-opacity": 0.6 } });
     // the heat, over the shapes
     const colours: unknown[] = ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(8, 117, 58, 0)"];
     for (const [at, colour] of HEAT_COLOURS) colours.push(at, colour);
@@ -423,7 +438,7 @@ export const openMapboxMap: OpenEngine = async (element, events) => {
       if (deep) depth(true);
     });
     // (whole, so that the style's load is told and what is drawn goes back on: Mapbox's types ask for fonts it never needs)
-    map.setStyle(styleFor(dark), { diff: false } as never);
+    map.setStyle(styleFor(dark), { diff: false, localFontFamily: MAP_FONT } as never);
   };
   const look = typeof MutationObserver === "undefined" ? null : new MutationObserver(restyle);
   if (typeof document !== "undefined") look?.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -456,6 +471,7 @@ export const openMapboxMap: OpenEngine = async (element, events) => {
     official: (shapes) => set("official", officialOf(shapes)),
     requests: (areas) => set("requests", requestsOf(areas)),
     reach: (ring) => set("reach", shapeOf(ring)),
+    cones: (rings) => set("cones", conesOf(rings)),
     depth,
     north() {
       const back = { bearing: 0, ...(deep ? {} : { pitch: 0 }), duration: reducedMotion() ? 0 : 400 };

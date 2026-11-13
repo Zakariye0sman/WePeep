@@ -38,12 +38,25 @@ describe("the manifest", () => {
     expect([small.width, small.hasAlpha, large.width, large.hasAlpha, tab.hasAlpha]).toEqual([192, true, 512, true, true]);
     expect([home.width, home.height, home.hasAlpha]).toEqual([180, 180, false]);
     // the corners of the cut-out logo really are see-through, and its letters really are not: the W's first stroke and
-    // the e's bowl (the owner's "We", wider than tall)
+    // the P's stem; nor the gaps between its letters, nor the W's middle (the owner's "WePeep", 13 November 2026: its
+    // green alone, with no white or black outline)
     const { data, info } = await sharp(at("public", "logo-512.png")).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     const alpha = (x: number, y: number) => data[(Math.round(y) * info.width + Math.round(x)) * 4 + 3];
-    expect(info.width).toBeGreaterThan(info.height * 1.6);
+    expect(info.width).toBeGreaterThan(info.height * 3);
     for (const [x, y] of [[2, 2], [info.width - 3, 2], [2, info.height - 3], [info.width - 3, info.height - 3]]) expect(alpha(x, y), `corner ${x},${y}`).toBe(0);
-    expect([alpha(info.width * 0.1, info.height * 0.3), alpha(info.width * 0.83, info.height * 0.85)]).toEqual([255, 255]);
+    expect([alpha(info.width * 0.05, info.height * 0.3), alpha(info.width * 0.42, info.height * 0.6)]).toEqual([255, 255]);
+    expect([alpha(info.width * 0.1, info.height * 0.3), alpha(info.width * 0.62, info.height * 0.45)]).toEqual([0, 0]);
+    // one green and nothing else: no white or black outline anywhere in it (within a step or two, where the picture
+    // was made smaller)
+    for (let at = 0; at < data.length; at += 4) {
+      if (data[at + 3] < 128) continue;
+      const off = Math.max(Math.abs(data[at] - 0x08), Math.abs(data[at + 1] - 0x75), Math.abs(data[at + 2] - 0x3a));
+      expect(off, `the pixel ${at / 4}: ${data[at]},${data[at + 1]},${data[at + 2]}`).toBeLessThanOrEqual(3);
+    }
+    // and the lighter green on the dark look (globals.css: --brand-ink there)
+    const dark = await sharp(at("public", "logo-dark.png")).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const solid = dark.data.findIndex((value, index) => index % 4 === 3 && value === 255);
+    expect([dark.data[solid - 3], dark.data[solid - 2], dark.data[solid - 1]]).toEqual([0x5c, 0xd6, 0x9b]);
     // and the whole name the pages show (the owner's "WePeep", 12 November 2026): see-through around it, wide and low
     const name = await sharp(at("public", "wordmark.png")).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     expect(name.info.width).toBeGreaterThan(name.info.height * 3);
@@ -165,6 +178,8 @@ describe("the name, WePeep in the owner's lettering", () => {
     expect(logo).toContain('<span className={`wordmark ${className}`} role="img" aria-label={APP_NAME}>');
     expect(logo).toContain('src="/wordmark.png"');
     expect(logo).toContain('src="/logo.png"');
+    expect(logo).toContain('src="/logo-dark.png"');
+    expect(logo).toContain('src="/wordmark-dark.png"');
   });
 
   it("fades in under Peeper as the app opens, Peeper peeking up and blinking once, and is fetched only then", async () => {
@@ -246,7 +261,7 @@ describe("the website leads to the app", () => {
   it("says each thing once on Home: no Local tab beside the menu's, nothing of the closed Debate section, and no line explaining the tabs", async () => {
     const home = await readFile(path.join(process.cwd(), "src", "app", "page.tsx"), "utf8");
     expect(home).toContain('const HOME_TABS = ["following", "breaking"] as const;');   // (what is near is Discover's list)
-    expect(home).toMatch(/if \(asked === "nearby"\) redirect\("\/discover\?view=list"\);/);
+    expect(home).toMatch(/if \(asked === "nearby"\) redirect\("\/discover"\);/);
     expect(home).toMatch(/if \(asked === "local"\) redirect\("\/discover"\);/);   // (an old link still arrives)
     expect(home).not.toMatch(/debate/i);
     expect(home).not.toMatch(/How ranking works|href="\/app"/);
