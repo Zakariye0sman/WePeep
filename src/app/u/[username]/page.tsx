@@ -15,11 +15,12 @@
 // Their own profile has their dashboard and their drafts.
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import QRCode from "qrcode";
 
 import { bellAction, blockAction, restrictAction, sendTipAction, showPostAction, unpauseAccountAction } from "@/app/actions";
 import { aboutLines, checkMarkOf } from "@/lib/accounts/about";
+import { handleNow } from "@/lib/accounts/handle";
 import { ActionForm } from "@/components/shell/action-form";
 import { TIP_CONTACT_MAX, TIP_MAX, TIP_MIN, takesTips } from "@/lib/accounts/tips";
 import { Avatar } from "@/components/people/avatar";
@@ -98,9 +99,14 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   const asked = TABS.find((option) => option.key === one(query.tab));
   const person = await db.user.findUnique({
     where: { username: decodeURIComponent(username).toLowerCase() },
-    select: { id: true, username: true, displayName: true, bio: true, role: true, createdAt: true, pausedAt: true, domainVerified: true, pronouns: true, verifiedAt: true, nameChanges: true, nameChangedAt: true, avatarId: true, coverId: true, website: true, links: true, showPlace: true, showFollows: true, verifiedAs: true, officialAs: true, reporterType: true, homeLocation: { select: { slug: true, name: true } } },
+    select: { id: true, username: true, displayName: true, bio: true, role: true, createdAt: true, pausedAt: true, domainVerified: true, pronouns: true, verifiedAt: true, nameChanges: true, handleChanges: true, handleChangedAt: true, nameChangedAt: true, avatarId: true, coverId: true, website: true, links: true, showPlace: true, showFollows: true, verifiedAs: true, officialAs: true, reporterType: true, homeLocation: { select: { slug: true, name: true } } },
   });
-  if (!person || !person.username) notFound();
+  if (!person || !person.username) {
+    // (a handle given up lately leads to the one taken in its place: lib/accounts/handle.ts)
+    const now = await handleNow(decodeURIComponent(username));
+    if (now) redirect(`/u/${now}`);
+    notFound();
+  }
   const viewer = await getViewer();
   const now = new Date();
   const own = viewer?.id === person.id;

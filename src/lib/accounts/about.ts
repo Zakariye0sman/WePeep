@@ -1,7 +1,7 @@
 // "About this account" (the owner, 5 November 2026, as X and Instagram have it): on a profile, folded away, what can be
 // known about who is behind an account, each thing saying who vouches for it: when it joined; WePeep's check mark and
 // since when (lib/accounts/verified.ts); an official account; a website proved its own (lib/accounts/domain.ts); what it
-// says it is; and how often its display name changed (a username here is chosen once and never changes). And pronouns,
+// says it is; and how often its display name and its username changed (lib/accounts/handle.ts). And pronouns,
 // as a person writes them, beside their name.
 import { db } from "@/lib/db";
 import { domainProved } from "@/lib/accounts/domain";
@@ -30,6 +30,8 @@ type Account = {
   reporterType: string | null;
   nameChanges: number;
   nameChangedAt: Date | null;
+  handleChanges?: number;
+  handleChangedAt?: Date | null;
 };
 
 const month = (date: Date) => date.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -48,10 +50,8 @@ export function aboutLines(account: Account): string[] {
   if (account.officialAs) lines.push(`An official account: ${account.officialAs}.`);
   if (domainProved(account)) lines.push(`Its website, ${account.domainVerified}, names this account in its own records.`);
   if (account.reporterType && account.reporterType in REPORTER_TYPE_WORDS) lines.push(`Says it is: ${REPORTER_TYPE_WORDS[account.reporterType as keyof typeof REPORTER_TYPE_WORDS]} (its own word, not checked).`);
-  lines.push(
-    account.nameChanges
-      ? `Its display name changed ${account.nameChanges === 1 ? "once" : `${account.nameChanges} times`}${account.nameChangedAt ? `, last on ${day(account.nameChangedAt)}` : ""}. Its username has never changed: on WePeep it cannot.`
-      : "Its display name has never changed, and its username cannot.",
-  );
+  const times = (count: number) => (count === 1 ? "once" : `${count} times`);
+  lines.push(account.nameChanges ? `Its display name changed ${times(account.nameChanges)}${account.nameChangedAt ? `, last on ${day(account.nameChangedAt)}` : ""}.` : "Its display name has never changed.");
+  lines.push(account.handleChanges ? `Its username changed ${times(account.handleChanges)}${account.handleChangedAt ? `, last on ${day(account.handleChangedAt)}` : ""}.` : "Its username has never changed.");
   return lines;
 }

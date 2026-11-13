@@ -71,6 +71,10 @@ model User {
   /// Instagram show a username's changes (a username here is chosen once and never changes).
   nameChanges        Int           @default(0)
   nameChangedAt      DateTime?
+  /// How often the username (the @handle) changed, and when last (lib/accounts/handle.ts; the owner, 13 November 2026:
+  /// "changing your @handle, with limits"): said in "About this account".
+  handleChanges      Int           @default(0)
+  handleChangedAt    DateTime?
   /// What WePeep confirmed this account to be ("Reporter at the Star Tribune"; lib/verified.ts): a check mark beside
   /// the name. Given and taken only by an administrator; changing one's display name takes it away. Null: not verified.
   verifiedAs         String?
@@ -128,6 +132,7 @@ model User {
   supervising           Supervision[]        @relation("Parent")
   teenTime              TeenTime[]
   posts                 Post[]
+  handleHistory         HandleChange[]
   media                 MediaAsset[]
   evidence              Evidence[]
   counterEvidence       CounterEvidence[]
@@ -2379,4 +2384,19 @@ model SiteError {
   toldAt  DateTime?
 
   @@index([lastAt])
+}
+
+/// A username given up for another (lib/accounts/handle.ts): the old one is kept from everyone else, and its links lead
+/// to the new one, for HANDLE_HELD_DAYS; and "About this account" says it changed.
+model HandleChange {
+  id        String   @id @default(cuid())
+  userId    String
+  oldName   String
+  newName   String
+  changedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([oldName, changedAt])
+  @@index([userId, changedAt])
 }

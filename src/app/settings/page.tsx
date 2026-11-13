@@ -7,11 +7,12 @@
 // their feeds show; their privacy; notifications; who may message them; whom they blocked, restricted or muted;
 // wellbeing (Calm mode, less data, quiet hours, time in the app); how the app looks; and their account (a copy of their data, deleting it). Every control here does
 // something: there are no switches for things the site does not do.
+import { HANDLE_EVERY_DAYS, HANDLE_HELD_DAYS } from "@/lib/accounts/handle";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 
-import { askCheckMarkAction, blockAction, briefingAction, findableAction, deleteAccountAction, pauseAccountAction, proveWebsiteAction, removeSavedSearchAction, unpauseAccountAction, emergencyContactAction, endSignInAction, feedSettingsAction, genresAction, messagesFromAction, muteAction, mutedWordAction, notificationChoicesAction, privacyAction, quietHoursAction, resetNotInterestedAction, restrictAction, safetySettingsAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
+import { askCheckMarkAction, blockAction, changeHandleAction, briefingAction, findableAction, deleteAccountAction, pauseAccountAction, proveWebsiteAction, removeSavedSearchAction, unpauseAccountAction, emergencyContactAction, endSignInAction, feedSettingsAction, genresAction, messagesFromAction, muteAction, mutedWordAction, notificationChoicesAction, privacyAction, quietHoursAction, resetNotInterestedAction, restrictAction, safetySettingsAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
 import { AppLockSetup } from "@/components/safety/app-lock";
 import { PanicButton, PanicWipeChoice } from "@/components/safety/panic-button";
 import { WellbeingSettings } from "@/components/safety/wellbeing";
@@ -301,6 +302,15 @@ export default async function SettingsPage() {
         <p>
           {t("You are")} <span className="font-semibold">@{viewer.username}</span>. <Link href={`/u/${viewer.username}`} className="link">{t("See your profile")}</Link>
         </p>
+        {/* (the username itself, with its guards: once a month, the old one held for a month: lib/accounts/handle.ts) */}
+        <details className="mt-2" data-change-handle>
+          <summary className="cursor-pointer text-sm font-semibold">{t("Change your username")}</summary>
+          <ActionForm action={changeHandleAction} submitLabel={t("Change it")} className="mt-2 space-y-2" submitClassName="button button-small" resetOnSuccess={false}>
+            <label htmlFor="settings-username" className="label">{t("New username")}</label>
+            <input id="settings-username" name="username" required minLength={3} maxLength={30} pattern="[a-z0-9_]{3,30}" autoCapitalize="none" autoComplete="off" spellCheck={false} className="field" />
+            <p className="hint">{t("Once every {days} days. Your old username stays yours for {held} days, and links to it lead to your profile; \"About this account\" says it changed.", { days: HANDLE_EVERY_DAYS, held: HANDLE_HELD_DAYS })}</p>
+          </ActionForm>
+        </details>
         <div className="mt-3">
           <AvatarPicker person={{ avatarId: me.avatarId, username: me.username, displayName: me.displayName }} />
         </div>

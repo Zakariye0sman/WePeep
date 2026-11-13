@@ -1686,4 +1686,8 @@ export const ES: Readonly<Record<string, string>> = {
   "All but the last are the only reasons a post is removed. A post said to be false or misleading stays up: its claims are checked again at once, and a moderator may add context to it. You can also challenge a claim with evidence.": "Todos menos el último son los únicos motivos por los que se retira una publicación. Una publicación denunciada como falsa o engañosa sigue publicada: sus afirmaciones se vuelven a comprobar enseguida, y un moderador puede añadirle contexto. También puedes cuestionar una afirmación con pruebas.",
   "Know something it leaves out, or gets wrong? Challenge the claim with your evidence:": "¿Sabes algo que omite o que no es correcto? Cuestiona la afirmación con tus pruebas:",
   "its claims": "sus afirmaciones",
+  "Change your username": "Cambiar tu nombre de usuario",
+  "Change it": "Cambiarlo",
+  "New username": "Nuevo nombre de usuario",
+  "Once every {days} days. Your old username stays yours for {held} days, and links to it lead to your profile; \"About this account\" says it changed.": "Una vez cada {days} días. Tu nombre de usuario anterior sigue siendo tuyo durante {held} días, y los enlaces a él llevan a tu perfil; «Sobre esta cuenta» dice que cambió.",
 };

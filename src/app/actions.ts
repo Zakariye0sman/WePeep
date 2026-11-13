@@ -14,6 +14,7 @@ import { SavedSearchError, removeSavedSearch, saveSearch } from "@/lib/search/sa
 import { setBell } from "@/lib/notifications/followed";
 import { mutePost } from "@/lib/notifications/post-mutes";
 import { nameChange, pronounsFrom } from "@/lib/accounts/about";
+import { changeHandle, HANDLE_HELD_DAYS, HandleError } from "@/lib/accounts/handle";
 import { CheckMarkError, askForCheckMark, giveAskedCheckMark } from "@/lib/accounts/verified";
 import { ListError, addToList, createList, deleteList, followAll, removeFromList, updateList } from "@/lib/social/lists";
 import { TipError, sendTip } from "@/lib/accounts/tips";
@@ -228,6 +229,20 @@ export async function handleFeedbackAction(_previous: ActionResult, form: FormDa
 }
 
 /** A person's own display name and bio. */
+/** Changes one's username, with its guards (lib/accounts/handle.ts). */
+export async function changeHandleAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/settings#settings-profile");
+  let name: string;
+  try {
+    name = await changeHandle(viewer.id, text(form, "username"));
+  } catch (error) {
+    if (error instanceof HandleError) return { error: error.message, field: "username" };
+    throw error;
+  }
+  refresh();
+  return { ok: `You are @${name} now. Links to your old username lead here for ${HANDLE_HELD_DAYS} days.` };
+}
+
 export async function updateProfileAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
   const viewer = await viewerOrSignIn("/");
   let website: string | null;
