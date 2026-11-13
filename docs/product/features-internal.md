@@ -1,6 +1,6 @@
 # WePeep: every feature, with its status (internal)
 
-As of 12 November 2026 (the map; the rest as of 8 November). Each feature appears once. Tags:
+As of 13 November 2026 (the map, safety and accounts; the rest as of 8 November). Each feature appears once. Tags:
 **[Working]** built and working in the app (which is not yet public: see Status) ·
 **[Needs setup]** built, switched off until something is supplied ·
 **[Planned]** agreed or proposed, not built.
@@ -171,6 +171,17 @@ As of 12 November 2026 (the map; the rest as of 8 November). Each feature appear
 - **Tip line:** WePeep keeps nothing about who sent a tip. The host's and Cloudflare's logs are outside WePeep's code:
   check them before launch, and keep the form's warning that it is not end-to-end encrypted. [Working; wording to check]
 - Embeds; feeds for reader apps. [Working]
+
+## ADDED 13 NOVEMBER 2026
+
+- Intimate images down within 48 hours of the request; copyright notices, counter-notices and repeat infringers;
+  child abuse material kept a year out of reach and waiting to be reported at NCMEC's CyberTipline. [Working; NCMEC
+  and DMCA agent registration are the owner's]
+- The 988 help line in search and the composer; error alerts to administrators. [Working]
+- Cloudflare Turnstile on sign-in; a verified person by phone (Twilio). [Needs setup: keys]
+- Changing one's @handle (once a month); "Lives here" by choice; one "Something wrong?" on a post. [Working]
+- Discover's separate list, new place communities and new community notes retired; asking about an event is one form.
+- Live video, calls, end-to-end encrypted messages. [Planned: docs/plans/live-calls-encryption.md, waiting on the owner]
 
 ## MODERATION AND TRANSPARENCY
 

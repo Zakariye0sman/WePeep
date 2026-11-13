@@ -52,7 +52,7 @@ import { CollabError, answerInvitation, inviteCollaborator, removeCollaborator }
 import { SafetyError, addContact, panic, removeContact } from "@/lib/safety/panic";
 import { ComplaintError, decideComplaint, fileComplaint, fileCounterNotice } from "@/lib/safety/complaints";
 import { ChildSafetyError, recordReportNumber } from "@/lib/safety/child-safety";
-import { EventError, addNote, addToEvent, answerQuestion, approveNote, askAboutEvent, claimCoverage, closeRequest, mergeEvents, removeNote, requestCoverage, setMemorial, setSerious, startEvent, takeOutOfEvent, toggleFollowEvent, toggleSafe } from "@/lib/events";
+import { EventError, addNote, addToEvent, answerQuestion, approveNote, askAboutEvent, claimCoverage, closeRequest, mergeEvents, removeNote, setMemorial, setSerious, startEvent, takeOutOfEvent, toggleFollowEvent, toggleSafe } from "@/lib/events";
 import { ProfileError, linksFrom, pinPost, removeAvatar, removeCover, setAvatar, setCover, setPrivacy, websiteFrom } from "@/lib/accounts/profile";
 import { getViewer, safeReturnPath, type Viewer } from "@/lib/accounts/session";
 import { ownPostId } from "@/lib/site/text";
@@ -1266,11 +1266,6 @@ export async function answerQuestionAction(_previous: ActionResult, form: FormDa
 export async function safeAction(form: FormData): Promise<void> {
   const id = text(form, "incidentId");
   await onEvent(`/events/${id}`, (viewerId) => toggleSafe(viewerId, id), "");
-}
-
-export async function requestCoverageAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
-  const id = text(form, "incidentId");
-  return onEvent(`/events/${id}`, (viewerId) => requestCoverage(viewerId, id, text(form, "text")), "Asked. It is on the board, and people near it who asked to be told have been.");
 }
 
 export async function claimCoverageAction(form: FormData): Promise<void> {
