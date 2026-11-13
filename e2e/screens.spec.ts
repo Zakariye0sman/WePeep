@@ -123,7 +123,7 @@ test("every screen opens, at phone width, without anything breaking", async ({ p
     await page.goto(`/post/${shown?.id ?? own}`);
     await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);
     await page.getByRole("main").getByRole("button", { name: "More", exact: true }).first().click();
-    await expect(page.getByRole("link", { name: "Report this post" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Something wrong?" })).toBeVisible();
     await page.waitForTimeout(400);
     await page.screenshot({ path: path.join(SHOTS, `${addresses.length + 2}-post-menu.png`), timeout: 60_000 });
   } catch (error) {

@@ -17,8 +17,11 @@ import { excerpt } from "@/lib/site/format";
 export const metadata: Metadata = { title: "Is it about you?", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-export default async function ComplaintPage({ params }: PageProps<"/post/[id]/complaint">) {
+export default async function ComplaintPage({ params, searchParams }: PageProps<"/post/[id]/complaint">) {
   const { id } = await params;
+  // (opened for one kind, from "Something wrong?": it is chosen already)
+  const wanted = (await searchParams).kind;
+  const chosen = COMPLAINT_KINDS.find((one) => one.kind === wanted)?.kind ?? COMPLAINT_KINDS[0].kind;
   const t = await serverT();
   const post = await db.post.findUnique({ where: { id }, select: { id: true, headline: true, body: true, removedAt: true, parentId: true } });
   if (!post || post.removedAt || post.parentId) notFound();
@@ -36,9 +39,9 @@ export default async function ComplaintPage({ params }: PageProps<"/post/[id]/co
         <input type="hidden" name="postId" value={post.id} />
         <fieldset>
           <legend className="label">{t("What is it about?")}</legend>
-          {COMPLAINT_KINDS.map((one, at) => (
+          {COMPLAINT_KINDS.map((one) => (
             <label key={one.kind} className="flex items-start gap-3 py-2">
-              <input type="radio" name="kind" value={one.kind} defaultChecked={at === 0} className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" />
+              <input type="radio" name="kind" value={one.kind} defaultChecked={one.kind === chosen} className="mt-1 h-5 w-5 shrink-0 accent-[var(--brand)]" />
               <span>
                 {t(one.words)}
                 <span className="block text-sm text-ink-soft">{t(one.hint)}</span>

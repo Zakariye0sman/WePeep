@@ -280,19 +280,12 @@ export function PostMenu({ postId, title, author, reply = false, footage = false
                     </button>
                   </li>
                 ) : null}
-                {/* (someone it is about, with or without an account: blur, privacy, a false claim about them, a reply) */}
-                {onItsPage?.complaint ? (
-                  <li>
-                    <Link href={`/post/${postId}/complaint`} className={ROW} onClick={close}>
-                      <svg viewBox="0 0 24 24" className={SOFT} aria-hidden="true" {...stroke}><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.8 2.1c-.8.5-1.3 1-1.3 1.9M12 16.8v.1" /></svg>
-                      {t("Is it about you?")}
-                    </Link>
-                  </li>
-                ) : null}
+                {/* (one line for whatever is wrong: a rule broken, something false, the post being about them, their work
+                    used, its label, or WePeep itself; the owner, 13 November 2026: app/post/[id]/wrong) */}
                 <li>
-                  <Link href={`/post/${postId}?report=1#report`} className={`${ROW} text-danger`} onClick={close}>
+                  <Link href={`/post/${postId}/wrong`} className={`${ROW} text-danger`} onClick={close} data-something-wrong>
                     <svg viewBox="0 0 24 24" className={ICON} aria-hidden="true" {...stroke}><path d="M5 21V4h11l-1.5 4L16 12H5" /></svg>
-                    {t("Report this post")}
+                    {t("Something wrong?")}
                   </Link>
                 </li>
               </>

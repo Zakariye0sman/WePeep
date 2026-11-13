@@ -260,7 +260,7 @@ test("what is posted in the app is on the website: they are the same site, with 
   // ...to read, not to act on: the website shows no Like, no Reply, no way to report it
   await expect(visitor.getByRole("button", { name: /^Like/ })).toBeHidden();
   await expect(visitor.getByRole("link", { name: "Reply" })).toBeHidden();
-  await expect(visitor.getByText("Report this post")).toBeHidden();
+  await expect(visitor.getByText("Something wrong?")).toBeHidden();
   const picture = visitor.locator('main img:not([src^="/logo"])');
   await expect(picture).toHaveCount(1);
   expect((await visitor.request.get(new URL((await picture.getAttribute("src"))!, visitor.url()).href)).status()).toBe(200);

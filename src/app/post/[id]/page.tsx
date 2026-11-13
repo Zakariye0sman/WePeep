@@ -1143,7 +1143,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/pos
                 </details>
               ) : reporting ? (
                 <div id="report" className="w-full max-w-md scroll-mt-24 rounded-2xl bg-surface p-3" data-acts>
-                  {viewer ? <ReportForm postId={post.id} returnTo={returnTo} /> : <p className="text-sm"><SignInOrGetApp returnTo={returnTo} /> {t("to report a post.")}</p>}
+                  {viewer ? <ReportForm postId={post.id} returnTo={returnTo} kind={typeof asked.kind === "string" ? asked.kind : null} /> : <p className="text-sm"><SignInOrGetApp returnTo={returnTo} /> {t("to report a post.")}</p>}
                 </div>
               ) : null}
             </div>
