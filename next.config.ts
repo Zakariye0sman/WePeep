@@ -16,6 +16,9 @@ const nextConfig: NextConfig = {
   // (the live build checks the types first, in a process of its own, and only then builds: on this computer, with
   // little memory to spare, the build's own check beside everything it holds ran out of it; scripts/live.mjs)
   typescript: { ignoreBuildErrors: process.env.WEPEOP_TYPES_CHECKED === "1" },
+  // (and it collects its pages with as many helpers as it is told, one on this computer: three at once ran it out of
+  // memory, 12 November 2026. Elsewhere, as many as Next.js chooses)
+  experimental: { cpus: Number(process.env.WEPEOP_BUILD_CPUS) || undefined },
   // No development badge in the corner of the page: it sits on top of the notice about cookies (bottom left) and takes
   // the press meant for its button. Errors are still shown.
   devIndicators: false,

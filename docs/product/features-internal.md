@@ -1,6 +1,6 @@
 # WePeep: every feature, with its status (internal)
 
-As of 8 November 2026. Each feature appears once. Tags:
+As of 12 November 2026 (the map; the rest as of 8 November). Each feature appears once. Tags:
 **[Working]** built and working in the app (which is not yet public: see Status) ·
 **[Needs setup]** built, switched off until something is supplied ·
 **[Planned]** agreed or proposed, not built.
@@ -111,10 +111,15 @@ As of 8 November 2026. Each feature appears once. Tags:
 
 ## DISCOVER (THE MAP)
 
-- Bubbles of the newest posts, grouped when they overlap; heatmap; 24 hours / week / month / all. [Working]
-- Radius slider; markers by kind; place search; event replay; official warnings; list view. [Working]
-- Mapbox, with OpenStreetMap as the fallback. [Working]
-- The owner's map redesign (zoom levels, event mode, evidence-sized markers). [Planned: `docs/plans/map.md`]
+- Mapbox only, light or dark (no map offline; OpenStreetMap's map is shown or linked nowhere). [Working]
+- What each zoom shows: a region, the heat with events and warnings; a city, groups with counts; a neighbourhood,
+  each report, local issue, appeal and request area; a street, gatherings too. [Working]
+- Marks sized by evidence and faded by age; pins for local issues (amber, green once fixed), appeals and gatherings;
+  "On scene" ticks; events with their time and count, ringed while developing. [Working]
+- Official warnings drawn as hatched areas (red only when serious), closed roads as grey lines. [Working]
+- The list under the map (dragged up), places you watch with their reach ringed, the last view kept offline; search,
+  1 hour to All, Filters, Replay, event mode with its timeline, 3D, long press to report or ask. [Working]
+- Not built: camera-angle cones (no phone records its direction yet); Figtree place names (the owner's Studio style).
 
 ## PLACES, EVENTS AND OFFICIAL INFORMATION
 
