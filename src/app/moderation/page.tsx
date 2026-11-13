@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import { decideComplaintAction, decideNearCopyAction, resolveFlagAction } from "@/app/actions";
 import { COMPLAINT_KINDS } from "@/lib/safety/complaints";
 import { CAMPAIGN_HOURS, CAMPAIGN_PEOPLE, coordinatedGroups } from "@/lib/moderation/campaigns";
+import { confirmingTogether, LOOK_DAYS, SHARED_POSTS, WINDOW_MINUTES } from "@/lib/moderation/coordination";
 import { nearCopiesCredited, nearCopiesToDecide } from "@/lib/media/near-copies";
 import { ActionForm } from "@/components/shell/action-form";
 import { db } from "@/lib/db";
@@ -51,6 +52,8 @@ export default async function ModerationPage() {
   });
   // (the same words or link from several accounts: for moderators to look at; nothing happens by itself)
   const campaigns = await coordinatedGroups();
+  // (accounts that say "I saw this too" on the same reports, minutes apart, again and again: lib/moderation/coordination.ts)
+  const confirming = await confirmingTogether();
   const [nearCopies, creditedCopies] = await Promise.all([nearCopiesToDecide(viewer.id), nearCopiesCredited(viewer.id)]);
   const complaints = await db.complaint.findMany({
     where: { status: "OPEN" },
@@ -63,7 +66,7 @@ export default async function ModerationPage() {
     <div className="max-w-3xl">
       <h1 className="headline text-3xl">Moderation</h1>
       <p className="mt-2 text-ink-soft">
-        {flags.length ? `${flags.length} open ${flags.length === 1 ? "flag" : "flags"}, oldest first.` : "No open flags."} A post is removed only under the four rules on the <Link href="/help#rules" className="link">rules page</Link>.
+        {flags.length ? `${flags.length} open ${flags.length === 1 ? "flag" : "flags"}, oldest first.` : "No open flags."} A post is removed only under the five rules on the <Link href="/help#rules" className="link">rules page</Link>.
       </p>
       <ol className="mt-6 space-y-4">
         {flags.map((flag) => (
@@ -126,6 +129,22 @@ export default async function ModerationPage() {
             <p className="mt-1">{group.sample}</p>
             <p className="mt-1 flex flex-wrap gap-x-3 text-sm">
               {group.posts.map((post) => <Link key={post.id} href={`/post/${post.id}`} className="link">@{post.username ?? "someone"}</Link>)}
+            </p>
+          </li>
+        ))}
+      </ul>
+
+      <h2 id="confirming" className="headline mt-8 scroll-mt-20 text-2xl">Accounts confirming together</h2>
+      <p className="mt-2 text-ink-soft">{confirming.length ? `${confirming.length} found in the last ${LOOK_DAYS} days.` : `None found in the last ${LOOK_DAYS} days.`} Accounts that each said &ldquo;I saw this too&rdquo; on {SHARED_POSTS} or more of the same reports, within {WINDOW_MINUTES} minutes of each other. Friends at the same events do this too: this is only where to look, and nothing happens by itself.</p>
+      <ul className="mt-3 space-y-3" data-confirming>
+        {confirming.map((group) => (
+          <li key={group.members.map((person) => person.id).join(" ")} className="card p-4">
+            <p className="kicker">{group.members.length} accounts · {group.posts.length} reports · last {fullDate(group.lastAt)}</p>
+            <p className="mt-1 flex flex-wrap gap-x-3 text-sm">
+              {group.members.map((person) => <Link key={person.id} href={`/u/${person.username ?? ""}`} className="link">@{person.username ?? "someone"} <span className="text-ink-soft">(joined {fullDate(person.createdAt)})</span></Link>)}
+            </p>
+            <p className="mt-1 flex flex-wrap gap-x-3 text-sm">
+              {group.posts.slice(0, 12).map((id, index) => <Link key={id} href={`/post/${id}`} className="link">report {index + 1}</Link>)}
             </p>
           </li>
         ))}

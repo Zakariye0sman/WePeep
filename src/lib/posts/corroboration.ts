@@ -19,7 +19,10 @@ export { DISTANCE_MAX, ON_SCENE_METRES };
  * tapped (app/api/taps/route.ts).
  */
 export async function toggleCorroborate(userId: string, postId: string, distance: number | null = null, want?: boolean, at?: Date): Promise<boolean> {
-  take("corroborate", userId);
+  // (an account in its first day may say it a third as often: the owner, 12 November 2026, "anti-gaming protection ...
+  // rate limits"; lib/moderation/limits.ts)
+  const saying = await db.user.findUnique({ where: { id: userId }, select: { createdAt: true } });
+  take("corroborate", userId, { createdAt: saying?.createdAt ?? null });
   const post = await db.post.findUnique({ where: { id: postId }, select: { removedAt: true, parentId: true, authorId: true, stance: true } });
   if (!post || post.removedAt || post.parentId || post.authorId === userId || post.stance === "OPINION") return false;
   const existing = await db.vote.findFirst({ where: { userId, kind: "CORROBORATE", postId }, select: { id: true } });
