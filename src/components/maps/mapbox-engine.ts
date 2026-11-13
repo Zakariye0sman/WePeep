@@ -13,6 +13,8 @@
 //   colours of the page's theme (globals.css): red only for what is serious.
 // - Light or dark, as the page is (the owner's map spec: "base map light/dark"), and it follows the page when that
 //   changes: what is drawn on it is drawn again on the new style.
+// - The world beyond the United States is darkened (the owner, 13 November 2026: "we are launching in America first"),
+//   over the map's own colours and names, fading out as the map comes to a city (lib/places/united-states.ts).
 // - It can be turned and tilted (two fingers, or the right mouse button), and put back with "north"; in three dimensions
 //   (the owner's spec: "3D buildings and terrain at street zoom") it shows buildings from street level and the lie of
 //   the land. A long press, or the other mouse button, is told to the page (to report or ask about that spot).
@@ -25,6 +27,7 @@ import type { Drawn } from "@/components/maps/marks";
 import { CLEAR, nudgeFor, type HeatPoint, type OfficialShape, type OpenEngine, type RequestArea } from "@/components/maps/engine";
 import { HEAT_COLOURS, HEAT_FULL_UNTIL, HEAT_GONE_AT, HEAT_OPACITY, HEAT_REACH, ONE_POST } from "@/components/maps/heat";
 import { MAPBOX_STYLE, MAPBOX_STYLE_DARK, MAPBOX_TOKEN } from "@/lib/places/map-provider";
+import { UNITED_STATES } from "@/lib/places/united-states";
 import type { Position } from "@/lib/places/news-map";
 
 /** Mapbox's zoom for the same view as the others' (its tiles are twice as large). */
@@ -267,6 +270,14 @@ const requestsOf = (areas: readonly RequestArea[]) => ({
   features: areas.map((area) => ({ type: "Feature" as const, properties: { id: area.id }, geometry: { type: "Polygon" as const, coordinates: [area.ring] } })),
 });
 
+/** The world, with the United States cut out of it: what is darkened. */
+const BEYOND = {
+  type: "FeatureCollection" as const,
+  features: [{ type: "Feature" as const, properties: {}, geometry: { type: "Polygon" as const, coordinates: [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]], ...UNITED_STATES] } }],
+};
+/** How dark the world beyond is, by the site's zoom: as far out as a region, then fading to nothing by a city's. */
+export const BEYOND_SHADE: [number, number][] = [[4, 0.6], [7, 0.5], [9, 0]];
+
 /** What can be pressed among the shapes drawn (the rest is the map itself). */
 const PRESSABLE = ["official-fill-serious", "official-fill-notice", "official-fill-closed", "official-edge", "official-closed", "requests-fill"];
 
@@ -320,6 +331,15 @@ export const openMapboxMap: OpenEngine = async (element, events) => {
     // which way each report of an event was filmed: a light cone from where it is shown
     add({ id: "cones-fill", type: "fill", source: "cones", paint: { "fill-color": ink, "fill-opacity": 0.14 } });
     add({ id: "cones-edge", type: "line", source: "cones", paint: { "line-color": ink, "line-width": 1, "line-opacity": 0.6 } });
+    // the world beyond the United States, darkened: over the map's own colours and names (no layer below it), under the
+    // marks, which are not layers
+    if (!map.getSource("beyond")) map.addSource("beyond", { type: "geojson", data: BEYOND as never });
+    map.addLayer({
+      id: "beyond",
+      type: "fill",
+      source: "beyond",
+      paint: { "fill-color": "#0b0d0c", "fill-opacity": ["interpolate", ["linear"], ["zoom"], ...BEYOND_SHADE.flatMap(([zoom, shade]) => [zoom + ITS_ZOOM, shade])] },
+    } as never);
     // the heat, over the shapes
     const colours: unknown[] = ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(8, 117, 58, 0)"];
     for (const [at, colour] of HEAT_COLOURS) colours.push(at, colour);

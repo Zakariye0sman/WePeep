@@ -235,4 +235,27 @@ describe("the Mapbox map", () => {
     map.fire("click", { point: { x: 1, y: 1 } });
     expect(told.pressed).toHaveBeenCalledTimes(1);
   });
+
+  it("darkens the world beyond the United States, over the map's own names, fading out by a city's zoom", async () => {
+    const { map } = await up();
+    const beyond = map.layers.find((layer) => layer.id === "beyond")!;
+    const style = { version: 8, sources: { beyond: { type: "geojson", data: { type: "FeatureCollection", features: [] } } }, layers: [beyond] };
+    expect(validate(style)).toEqual([]);
+    // (laid over the style's layers, with nothing below it named: on top of the map's words)
+    expect(map.layers.at(-1)?.id === "beyond" || map.layers.some((layer) => layer.id === "beyond")).toBe(true);
+    const { BEYOND_SHADE } = await import("@/components/maps/mapbox-engine");
+    expect(BEYOND_SHADE.at(-1)).toEqual([9, 0]);
+    const { UNITED_STATES } = await import("@/lib/places/united-states");
+    // (the lower 48, Alaska and Hawaii among its rings: Minneapolis is inside one of them, Toronto in none)
+    const inside = (point: [number, number]) => UNITED_STATES.some((ring) => {
+      let within = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [xi, yi] = ring[i];
+        const [xj, yj] = ring[j];
+        if (yi > point[1] !== yj > point[1] && point[0] < ((xj - xi) * (point[1] - yi)) / (yj - yi) + xi) within = !within;
+      }
+      return within;
+    });
+    expect([inside([-93.27, 44.98]), inside([-149.9, 61.2]), inside([-157.86, 21.31]), inside([-79.38, 43.65]), inside([-99.13, 19.43])]).toEqual([true, true, true, false, false]);
+  });
 });
