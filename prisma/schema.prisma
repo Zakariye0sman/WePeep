@@ -75,6 +75,10 @@ model User {
   /// "changing your @handle, with limits"): said in "About this account".
   handleChanges      Int           @default(0)
   handleChangedAt    DateTime?
+  /// A verified person (lib/accounts/phone.ts): a fingerprint of the phone number they confirmed by a code (never the
+  /// number), so that one phone vouches for one account; and when. Shown as "A verified person".
+  phoneFingerprint   String?       @unique
+  phoneVerifiedAt    DateTime?
   /// What WePeep confirmed this account to be ("Reporter at the Star Tribune"; lib/verified.ts): a check mark beside
   /// the name. Given and taken only by an administrator; changing one's display name takes it away. Null: not verified.
   verifiedAs         String?

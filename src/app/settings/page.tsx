@@ -7,12 +7,14 @@
 // their feeds show; their privacy; notifications; who may message them; whom they blocked, restricted or muted;
 // wellbeing (Calm mode, less data, quiet hours, time in the app); how the app looks; and their account (a copy of their data, deleting it). Every control here does
 // something: there are no switches for things the site does not do.
+import { PhoneConfirm } from "@/components/settings/phone-confirm";
+import { phoneVerificationOn } from "@/lib/accounts/phone";
 import { HANDLE_EVERY_DAYS, HANDLE_HELD_DAYS } from "@/lib/accounts/handle";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 
-import { askCheckMarkAction, blockAction, changeHandleAction, briefingAction, findableAction, deleteAccountAction, pauseAccountAction, proveWebsiteAction, removeSavedSearchAction, unpauseAccountAction, emergencyContactAction, endSignInAction, feedSettingsAction, genresAction, messagesFromAction, muteAction, mutedWordAction, notificationChoicesAction, privacyAction, quietHoursAction, resetNotInterestedAction, restrictAction, safetySettingsAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
+import { askCheckMarkAction, blockAction, changeHandleAction, forgetPhoneNumberAction, briefingAction, findableAction, deleteAccountAction, pauseAccountAction, proveWebsiteAction, removeSavedSearchAction, unpauseAccountAction, emergencyContactAction, endSignInAction, feedSettingsAction, genresAction, messagesFromAction, muteAction, mutedWordAction, notificationChoicesAction, privacyAction, quietHoursAction, resetNotInterestedAction, restrictAction, safetySettingsAction, signOutEverywhereAction, unmuteWordAction, updateProfileAction } from "@/app/actions";
 import { AppLockSetup } from "@/components/safety/app-lock";
 import { PanicButton, PanicWipeChoice } from "@/components/safety/panic-button";
 import { WellbeingSettings } from "@/components/safety/wellbeing";
@@ -134,7 +136,7 @@ export default async function SettingsPage() {
     db.user.findUnique({
       where: { id: viewer.id },
       select: {
-        email: true, username: true, displayName: true, bio: true, avatarId: true, coverId: true, website: true, links: true, domainVerified: true, domainToken: true, pronouns: true, verifiedAs: true, messagesFrom: true, mutedNotifications: true, nearbyAlerts: true, nearbyRadiusKm: true, coverageAlerts: true, reporterType: true, homeLocation: { select: { name: true } }, ...privacySelect,
+        email: true, username: true, displayName: true, bio: true, phoneVerifiedAt: true, avatarId: true, coverId: true, website: true, links: true, domainVerified: true, domainToken: true, pronouns: true, verifiedAs: true, messagesFrom: true, mutedNotifications: true, nearbyAlerts: true, nearbyRadiusKm: true, coverageAlerts: true, reporterType: true, homeLocation: { select: { name: true } }, ...privacySelect,
         teen: true, pausedAt: true, language: true, findableByEmail: true, anonymousByDefault: true, placeDelayMinutes: true, panicHide: true, panicTell: true, panicSignOut: true, limitsUntil: true, approveComments: true, hiddenCommentWords: true, hideUnverified: true, defaultFeed: true, quietFrom: true, quietTo: true, quietZone: true, briefingHour: true, briefingZone: true, briefingEmail: true,
         _count: { select: { notInterested: true } },
       },
@@ -677,6 +679,24 @@ export default async function SettingsPage() {
       </Part>
 
       <Part id="settings-account" title="Account" icon="key">
+        {/* (a verified person: a phone confirmed by a code, only its fingerprint kept; once the site has a text-message
+            service: lib/accounts/phone.ts) */}
+        {phoneVerificationOn || me.phoneVerifiedAt ? (
+          <section aria-labelledby="verified-person-title" className="mb-6" data-verified-person>
+            <h3 id="verified-person-title" className="font-semibold">{t("A verified person")}</h3>
+            {me.phoneVerifiedAt ? (
+              <>
+                <p className="mt-1 text-sm">{t("Your profile says you are a verified person: you confirmed a phone number. WePeep keeps only a fingerprint of it, never the number.")}</p>
+                <form action={forgetPhoneNumberAction} className="mt-2"><button type="submit" className="button button-small button-quiet">{t("Take it away")}</button></form>
+              </>
+            ) : (
+              <>
+                <p className="mt-1 text-sm text-ink-soft">{t("Confirm a phone number with a code by text message, and your profile says you are a verified person. One phone vouches for one account; WePeep keeps only a fingerprint of the number, and Twilio, which sends the code, sees the number.")}</p>
+                <PhoneConfirm />
+              </>
+            )}
+          </section>
+        ) : null}
         <p>
           {t("Signed in as")} <span className="font-semibold">{me.email}</span>
         </p>

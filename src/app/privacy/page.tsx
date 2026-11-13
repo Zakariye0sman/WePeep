@@ -18,6 +18,7 @@ import { databaseHolder } from "@/lib/site/database-holder";
 const holder = databaseHolder();
 import { mapboxMaps } from "@/lib/places/map-provider";
 import { turnstileOn } from "@/lib/accounts/turnstile";
+import { phoneVerificationOn } from "@/lib/accounts/phone";
 import { WATCHED_DAYS } from "@/lib/posts/changes";
 
 export const metadata: Metadata = { title: "Privacy Policy", description: "What WePeep collects, why, who else sees it, how long it is kept, and what you can do about it." };
@@ -262,6 +263,9 @@ const sections: PolicySection[] = [
             <li>
               <strong>Mapbox</strong> draws the maps (on the Discover page, on a place&apos;s page, and for a place sent in a message). When you open one of those pages, your browser fetches the map from Mapbox, so Mapbox receives your IP address, details of your browser, this site&apos;s address, and the part of the map you look at, and handles them under <a href="https://www.mapbox.com/legal/privacy" className="link" target="_blank" rel="noopener noreferrer">Mapbox&apos;s Privacy Policy</a>. To count how often its maps are loaded, Mapbox also keeps a random identifier in your browser, which it replaces every day, and your browser sends it to Mapbox with a note of each map it loads (see the <Link href="/cookies#maps" className="link">Cookie Policy</Link>). Nothing else is sent to it: not who you are on WePeep, and not the news shown on the map, which WePeep draws on it in your browser.
             </li>
+          ) : null}
+          {phoneVerificationOn ? (
+            <li><strong>Twilio</strong> sends the code when you confirm a phone number (Settings, Account), so it receives that number. WePeep keeps only a fingerprint of the number, to stop one phone confirming many accounts, and never the number itself.</li>
           ) : null}
           {turnstileOn ? (
             <li><strong>Cloudflare Turnstile</strong> checks that a person, not a program, asks for a sign-in link: the sign-in page loads it from Cloudflare, which looks at your browser (and may ask you to tick a box) and tells our server only whether you passed. It sets no cookie of ours.</li>

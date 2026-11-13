@@ -32,6 +32,7 @@ type Account = {
   nameChangedAt: Date | null;
   handleChanges?: number;
   handleChangedAt?: Date | null;
+  phoneVerifiedAt?: Date | null;
 };
 
 const month = (date: Date) => date.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -48,6 +49,7 @@ export function aboutLines(account: Account): string[] {
   else if (account.role === "MODERATOR") lines.push("A WePeep moderator.");
   if (account.verifiedAs) lines.push(`Verified by WePeep as ${account.verifiedAs}${account.verifiedAt ? `, since ${day(account.verifiedAt)}` : ""}.`);
   if (account.officialAs) lines.push(`An official account: ${account.officialAs}.`);
+  if (account.phoneVerifiedAt) lines.push(`A verified person: confirmed a phone number on ${day(account.phoneVerifiedAt)}, which no other account has used (WePeep keeps only a fingerprint of it).`);
   if (domainProved(account)) lines.push(`Its website, ${account.domainVerified}, names this account in its own records.`);
   if (account.reporterType && account.reporterType in REPORTER_TYPE_WORDS) lines.push(`Says it is: ${REPORTER_TYPE_WORDS[account.reporterType as keyof typeof REPORTER_TYPE_WORDS]} (its own word, not checked).`);
   const times = (count: number) => (count === 1 ? "once" : `${count} times`);

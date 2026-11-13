@@ -15,6 +15,7 @@ import { setBell } from "@/lib/notifications/followed";
 import { mutePost } from "@/lib/notifications/post-mutes";
 import { nameChange, pronounsFrom } from "@/lib/accounts/about";
 import { changeHandle, HANDLE_HELD_DAYS, HandleError } from "@/lib/accounts/handle";
+import { confirmPhoneCode, forgetPhoneNumber, PhoneError, sendPhoneCode } from "@/lib/accounts/phone";
 import { CheckMarkError, askForCheckMark, giveAskedCheckMark } from "@/lib/accounts/verified";
 import { ListError, addToList, createList, deleteList, followAll, removeFromList, updateList } from "@/lib/social/lists";
 import { TipError, sendTip } from "@/lib/accounts/tips";
@@ -229,6 +230,38 @@ export async function handleFeedbackAction(_previous: ActionResult, form: FormDa
 }
 
 /** A person's own display name and bio. */
+/** Sends a code to a phone number, to confirm it (lib/accounts/phone.ts). */
+export async function sendPhoneCodeAction(phone: string): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/settings#settings-account");
+  try {
+    await sendPhoneCode(viewer.id, phone);
+  } catch (error) {
+    if (error instanceof PhoneError) return { error: error.message };
+    throw error;
+  }
+  return { ok: "A code is on its way by text message." };
+}
+
+/** Checks the code: on a match, the account is a verified person. */
+export async function confirmPhoneCodeAction(phone: string, code: string): Promise<ActionResult> {
+  const viewer = await viewerOrSignIn("/settings#settings-account");
+  try {
+    await confirmPhoneCode(viewer.id, phone, code);
+  } catch (error) {
+    if (error instanceof PhoneError) return { error: error.message };
+    throw error;
+  }
+  refresh();
+  return { ok: "Confirmed. Your profile says you are a verified person." };
+}
+
+/** Takes the confirmation away, and its fingerprint with it. */
+export async function forgetPhoneNumberAction(): Promise<void> {
+  const viewer = await viewerOrSignIn("/settings#settings-account");
+  await forgetPhoneNumber(viewer.id);
+  refresh();
+}
+
 /** Changes one's username, with its guards (lib/accounts/handle.ts). */
 export async function changeHandleAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
   const viewer = await viewerOrSignIn("/settings#settings-profile");
