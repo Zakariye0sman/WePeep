@@ -18,8 +18,14 @@ export const STARTED_MAX = 10;
 
 export class CommunityError extends Error {}
 
-/** Starts a community; its starter is its first member and its admin. Returns its slug. */
+/**
+ * Starts a community; its starter is its first member and its admin. Returns its slug. Since 13 November 2026 a community
+ * is for a topic: a place's own page is its community (the owner, from the review of the app: "Two homes for one place's
+ * news ... Make the place page the local community"), where everything reported from it is, and following it is joining
+ * it. The local communities started before stay, and point to their place's page.
+ */
 export async function startCommunity(userId: string, input: { name: string; about?: string; place?: string | null }): Promise<string> {
+  if (input.place?.trim()) throw new CommunityError("A place's own page is its community: follow it, and post from there. A community is for a topic.");
   const name = input.name.replace(/\s+/g, " ").trim().slice(0, COMMUNITY_NAME_MAX);
   if (name.length < 3) throw new CommunityError("Give it a name of three letters or more.");
   try {
@@ -29,13 +35,11 @@ export async function startCommunity(userId: string, input: { name: string; abou
     throw error;
   }
   if ((await db.community.count({ where: { startedById: userId } })) >= STARTED_MAX) throw new CommunityError(`You have started ${STARTED_MAX} communities.`);
-  const place = input.place?.trim() ? await db.location.findFirst({ where: { name: { equals: input.place.trim(), mode: "insensitive" } }, select: { id: true } }) : null;
-  if (input.place?.trim() && !place) throw new CommunityError("That place is not known yet: choose one from the list, or leave it empty.");
   const base = slugify(name) || "community";
   let slug = base;
   for (let at = 2; await db.community.count({ where: { slug } }); at += 1) slug = `${base}-${at}`;
   await db.community.create({
-    data: { slug, name, about: input.about?.replace(/\s+/g, " ").trim().slice(0, COMMUNITY_ABOUT_MAX) || null, locationId: place?.id ?? null, startedById: userId, members: { create: { userId, role: "ADMIN" } } },
+    data: { slug, name, about: input.about?.replace(/\s+/g, " ").trim().slice(0, COMMUNITY_ABOUT_MAX) || null, startedById: userId, members: { create: { userId, role: "ADMIN" } } },
   });
   return slug;
 }

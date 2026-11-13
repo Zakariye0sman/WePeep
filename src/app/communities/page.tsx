@@ -7,7 +7,6 @@ import { startCommunityAction } from "@/app/actions";
 import { ActionForm } from "@/components/shell/action-form";
 import { db } from "@/lib/db";
 import { getViewer } from "@/lib/accounts/session";
-import { knownPlaceNames } from "@/lib/places/home";
 import { COMMUNITY_ABOUT_MAX, COMMUNITY_NAME_MAX, communitiesOf, communitiesToFind } from "@/lib/social/communities";
 import { plural } from "@/lib/site/format";
 import { EmptyState } from "@/components/shell/empty-state";
@@ -18,13 +17,13 @@ export const dynamic = "force-dynamic";
 export default async function CommunitiesPage() {
   const viewer = await getViewer();
   const me = viewer ? await db.user.findUnique({ where: { id: viewer.id }, select: { homeLocationId: true } }) : null;
-  const [found, mine, places] = await Promise.all([communitiesToFind(me?.homeLocationId ?? null), viewer ? communitiesOf(viewer.id) : [], viewer ? knownPlaceNames() : []]);
+  const [found, mine] = await Promise.all([communitiesToFind(me?.homeLocationId ?? null), viewer ? communitiesOf(viewer.id) : []]);
   const inThem = new Set(mine.map(({ community }) => community.id));
 
   return (
     <div className="mx-auto max-w-2xl">
       <h1 className="headline text-3xl">Communities</h1>
-      <p className="mt-2 text-ink-soft">Groups for a place or a topic, like a neighbourhood news group. Anyone can read them; their members post in them.</p>
+      <p className="mt-2 text-ink-soft">Groups for a topic. Anyone can read them; their members post in them. A place&apos;s own news is on its page, where following it is joining it.</p>
 
       {mine.length ? (
         <section className="mt-6" aria-labelledby="yours">
@@ -63,11 +62,6 @@ export default async function CommunitiesPage() {
             <div>
               <label htmlFor="community-about" className="label">What it is for (optional)</label>
               <textarea id="community-about" name="about" rows={2} maxLength={COMMUNITY_ABOUT_MAX} className="field" />
-            </div>
-            <div>
-              <label htmlFor="community-place" className="label">Its place, if it is local (optional)</label>
-              <input id="community-place" name="place" list="community-places" maxLength={80} autoComplete="off" className="field" />
-              <datalist id="community-places">{places.map((name) => <option key={name} value={name} />)}</datalist>
             </div>
             <p className="hint">You look after it: you can take a post out of it, or a member out. The rules of WePeep apply here as everywhere.</p>
           </ActionForm>

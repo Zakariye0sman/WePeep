@@ -45,6 +45,11 @@ export default async function CommunityPage({ params, searchParams }: PageProps<
         {community.location ? <> · <Link href={`/discover/${community.location.slug}`} className="hover:underline">{community.location.name}</Link></> : null}
       </p>
       {community.about ? <p className="mt-2">{community.about}</p> : null}
+      {community.location ? (
+        <p className="mt-3 rounded-2xl bg-surface p-3 text-sm" data-place-community>
+          Everything reported from {community.location.name} is on <Link href={`/discover/${community.location.slug}`} className="link">its own page</Link>: follow it there. A place&apos;s page is its community now, and new communities are for topics.
+        </p>
+      ) : null}
       <div className="mt-3 flex flex-wrap gap-2">
         {viewer ? (
           <form action={joinCommunityAction} data-acts>

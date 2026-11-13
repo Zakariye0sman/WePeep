@@ -62,6 +62,8 @@ describe("communities", () => {
     const slug = await startCommunity(ana.id, { name: "Lindale Neighbours!", about: "What is happening on our streets" });
     expect(slug).toBe("lindale-neighbours");
     expect(await startCommunity(ben.id, { name: "Lindale neighbours" })).toBe("lindale-neighbours-2");
+    // (a place's own page is its community: a new one is for a topic, 13 November 2026)
+    await expect(startCommunity(ben.id, { name: "Lindale street news", place: "Lindale" })).rejects.toThrow(/own page is its community/);
     const { community } = (await communityPage(slug, null))!;
     await expect(report(ben.id, "Lindale", { communityId: community.id })).rejects.toThrow(/Join the community/);
     await joinCommunity(ben.id, community.id, true);
