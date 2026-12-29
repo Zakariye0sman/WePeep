@@ -5,9 +5,7 @@ A place to report what you saw and to argue about what is true. Three things hol
 2. **Discussion weighted by evidence.** A post is made of claims. Each claim carries its evidence and one of five badges. Reach comes from the evidence behind a post's claims and never from likes, replies, shares or views.
 3. **A fact-check that shows its work.** Every claim has a Breakdown: the rating and why, how many sources are truly independent, what each piece of evidence does and does not show, and which AI model wrote it.
 
-It is one app: a website that is installed on a phone. The website is for looking around; signing in and everything a person does is in the app. Home mixes posts with newsrooms' reports; the clips (short videos and pictures) are a screen of their own; stories, an Inbox, and a map of the news (Discover) complete it.
-
-> Since 22 October 2026 prosophic.com shows only a coming-soon page, and the app runs on its owner's PC. See [`docs/running/live-site.md`](docs/running/live-site.md).
+ [`docs/running/live-site.md`](docs/running/live-site.md).
 
 ## Run it
 
